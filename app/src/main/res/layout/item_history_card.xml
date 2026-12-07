@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 观看历史卡片：与主页 item_video_card 同款骨架，另加：
+     tv_meta（UP · 时间 · 已看进度）+ tv_progress（底部 2px 粉色续播进度条）。
+     progress>0 且未看完时显示（API.md §3.2 续播点）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="@dimen/video_card_w"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="@dimen/card_pad">
+
+    <FrameLayout
+        android:id="@+id/cover_frame"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/cover_h"
+        android:background="@drawable/ph_cover">
+
+        <ImageView
+            android:id="@+id/iv_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:id="@+id/cover_gradient"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/card_gradient_h"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_card_gradient" />
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="14dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/card_title_margin_start"
+            android:paddingRight="7.11dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/card_title" />
+
+        <TextView
+            android:id="@+id/tv_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="3.33dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/card_title_margin_start"
+            android:paddingRight="7.11dp"
+            android:textColor="@color/white_70"
+            android:textSize="8.3sp" />
+
+        <ProgressBar
+            android:id="@+id/tv_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:layout_gravity="bottom"
+            android:max="100"
+            android:progressBackgroundTint="@color/white_30"
+            android:progressTint="@color/bili_pink"
+            android:visibility="gone" />
+    </FrameLayout>
+</FrameLayout>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 收藏页（FavActivity）：顶栏（返回 + 标题“收藏夹”）+ 两级内容：
+     ① 收藏夹列表（RecyclerView 垂直）② 夹内内容网格（FeedPage 运行时挂载）。
+     state_action 覆盖层处理未登录/登录过期/风控/夹列表加载与空态。
+     主题继承 Theme.BiliTV（NoActionBar 纯黑），横屏由 Manifest 指定。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/root_black">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="16dp"
+            android:paddingTop="6dp">
+
+            <TextView
+                android:id="@+id/btn_fav_back"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_focus"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingLeft="10.67dp"
+                android:paddingTop="4dp"
+                android:paddingRight="10.67dp"
+                android:paddingBottom="4dp"
+                android:text="@string/back"
+                android:textColor="@color/white"
+                android:textSize="11.66sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:text="@string/fav_title"
+                android:textColor="@color/white"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/fav_body"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/fav_folder_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingLeft="28.8dp"
+                android:paddingRight="28.8dp"
+                android:paddingBottom="16dp" />
+
+            <FrameLayout
+                android:id="@+id/fav_feed_host"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <include layout="@layout/view_state_action" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

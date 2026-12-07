@@ -231,6 +231,20 @@ public class MainActivity extends AppCompatActivity {
                 selectTab(TAB_LIVE);
             }
         });
+        // 官方 TV 端同样有历史/收藏入口：新增两个气泡（同款 item_bubble 样式，
+        // LEFT/RIGHT 遍历自动纳入 bubbleViews，CENTER 打开对应页面）
+        addBubble(getString(R.string.bubble_history), new Runnable() {
+            @Override
+            public void run() {
+                startActivity(new Intent(MainActivity.this, HistoryActivity.class));
+            }
+        });
+        addBubble(getString(R.string.bubble_fav), new Runnable() {
+            @Override
+            public void run() {
+                startActivity(new Intent(MainActivity.this, FavActivity.class));
+            }
+        });
         // 气泡行内 LEFT/RIGHT 遍历由 onKeyDown 按 bubbleViews 索引处理
         // （不用 setId+nextFocusId 连线，避免覆盖 item_bubble 的 @id/bubble 资源名）
     }

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 页级动作状态覆盖层（收藏/历史共用）：不透明黑底盖住下层内容，
+     = 进度条 + 中文提示 + 动作按钮（去登录/重试，遥控可聚焦，白描边焦点）。
+     用于：未登录、登录过期（-101/-403）、风控稍后再试、收藏夹阶段加载/空态。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/state_action_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/root_black"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <ProgressBar
+        android:id="@+id/state_action_progress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/state_action_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:textColor="@color/white_70"
+        android:textSize="11.66sp" />
+
+    <TextView
+        android:id="@+id/state_action_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card_focus"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingLeft="16dp"
+        android:paddingTop="6.67dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="6.67dp"
+        android:text="@string/retry"
+        android:textColor="@color/white"
+        android:textSize="11.66sp"
+        android:visibility="gone" />
+</LinearLayout>
