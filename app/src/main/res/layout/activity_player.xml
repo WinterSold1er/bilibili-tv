@@ -116,7 +116,11 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- ===== 底部控制区（整屏容器，3s 无操作整体淡出；官方 v_bg 0,373 1184x347 渐变底） ===== -->
+    <!-- ===== 底部控制区（整屏容器，3s 无操作整体淡出；官方 v_bg 0,373 1184x347 渐变底） =====
+         几何映射（复审⑨ R-13 修复）：官方底栏各行的 y 取自 720 高 dump，直接当画布
+         （576 高）top-margin 用会把 进度/五键/时间/按键提示 行推出画布外（旧 bug：
+         五键行不可见、图标行与 tab 行重叠、焦点「卡」在系列）。现改为 bottom 锚定：
+         marginBottom = (720 - 官方行底) / 1.5dp，保持官方行距且全部落在画布内。 -->
     <FrameLayout
         android:id="@+id/bottom_bar"
         android:layout_width="match_parent"
@@ -137,7 +141,7 @@
             android:layout_height="30dp"
             android:layout_gravity="top"
             android:layout_marginStart="32dp"
-            android:layout_marginTop="320dp"
+            android:layout_marginTop="216dp"
             android:layout_marginEnd="32dp"
             android:visibility="gone">
 
@@ -172,9 +176,9 @@
             android:id="@+id/player_icon_row"
             android:layout_width="wrap_content"
             android:layout_height="25.33dp"
-            android:layout_gravity="top|start"
+            android:layout_gravity="bottom|start"
             android:layout_marginStart="32dp"
-            android:layout_marginTop="347.33dp"
+            android:layout_marginBottom="107.33dp"
             android:orientation="horizontal">
 
             <FrameLayout
@@ -296,9 +300,9 @@
             android:id="@+id/player_progress_row"
             android:layout_width="match_parent"
             android:layout_height="21.33dp"
-            android:layout_gravity="top|start"
+            android:layout_gravity="bottom|start"
             android:layout_marginStart="32dp"
-            android:layout_marginTop="388dp"
+            android:layout_marginBottom="70.67dp"
             android:layout_marginEnd="32dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
@@ -328,9 +332,9 @@
             android:id="@+id/player_menu_row"
             android:layout_width="wrap_content"
             android:layout_height="25.33dp"
-            android:layout_gravity="top|start"
+            android:layout_gravity="bottom|start"
             android:layout_marginStart="32dp"
-            android:layout_marginTop="422.67dp"
+            android:layout_marginBottom="32dp"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -457,8 +461,8 @@
             android:id="@+id/player_time_group"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="425.33dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginBottom="38dp"
             android:layout_marginEnd="32dp"
             android:orientation="horizontal">
 
@@ -486,8 +490,8 @@
             android:id="@+id/player_key_hint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="456.67dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="8.67dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
