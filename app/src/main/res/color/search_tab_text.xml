@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 复审⑧ 搜索页 tab/排序/推荐词文字色 selector：焦点/选中白，默认 #66EEEEEE
+     （与 histfav_tab_text 同口径，供系统/手机搜索、综合/视频、排序 chips、猜你想搜行共用）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/histfav_tab_active" />
+    <item android:state_selected="true" android:color="@color/histfav_tab_active" />
+    <item android:color="@color/histfav_tab_default" />
+</selector>

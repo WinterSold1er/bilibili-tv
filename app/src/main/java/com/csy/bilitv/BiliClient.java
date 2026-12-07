@@ -213,8 +213,18 @@ public final class BiliClient {
                 }.getType(), null, cb);
     }
 
-    /** 搜索：需 buvid3 Cookie（无则 412 风控）。 */
+    /** 搜索：需 buvid3 Cookie（无则 412 风控）。默认综合排序。 */
     public static void search(String keyword, int page, Callback<Models.SearchData> cb) {
+        search(keyword, page, "totalrank", cb);
+    }
+
+    /**
+     * 搜索（带排序）。order 为 web 搜索标准参数：totalrank=综合（默认）/ pubdate=新发布 /
+     * click=播放多。官方 TV 专用接口的 default/pubtime/view 语义与此一一对应
+     * （web 接口无 all_tv/tv_ugc 类型，综合/视频两个 tab 均以 search_type=video 查询，
+     * 见 SearchActivity 注释）。
+     */
+    public static void search(String keyword, int page, String order, Callback<Models.SearchData> cb) {
         String encoded;
         try {
             encoded = URLEncoder.encode(keyword, "UTF-8");
@@ -223,9 +233,54 @@ public final class BiliClient {
             return;
         }
         get(BASE + "/x/web-interface/search/type?search_type=video&keyword=" + encoded
-                        + "&page=" + page,
+                        + "&page=" + page + "&order=" + order,
                 new TypeToken<Models.Envelope<Models.SearchData>>() {
                 }.getType(), "buvid3=" + Prefs.buvid3(), cb);
+    }
+
+    /**
+     * 热搜榜（搜索页「热门搜索」列）。web 接口 /x/web-interface/search/trending/search；
+     * data.list[] 词条字段名做防御性提取（show_name/word/title/keyword/name）。
+     * 该接口受风控影响可能不可用（412/解析失败）→ cb.onError，由调用方按空态处理。
+     */
+    public static void fetchSearchTrending(final Callback<java.util.List<String>> cb) {
+        get(BASE + "/x/web-interface/search/trending/search",
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), "buvid3=" + Prefs.buvid3(), new Callback<com.google.gson.JsonElement>() {
+                    @Override
+                    public void onSuccess(com.google.gson.JsonElement data) {
+                        java.util.List<String> words = new java.util.ArrayList<>();
+                        try {
+                            if (data != null && data.isJsonObject()) {
+                                com.google.gson.JsonElement list = data.getAsJsonObject().get("list");
+                                if (list != null && list.isJsonArray()) {
+                                    for (com.google.gson.JsonElement it : list.getAsJsonArray()) {
+                                        if (!it.isJsonObject()) {
+                                            continue;
+                                        }
+                                        com.google.gson.JsonObject o = it.getAsJsonObject();
+                                        String[] keys = {"show_name", "word", "title", "keyword", "name"};
+                                        for (String k : keys) {
+                                            com.google.gson.JsonElement v = o.get(k);
+                                            if (v != null && v.isJsonPrimitive() && v.getAsString().trim().length() > 0) {
+                                                words.add(v.getAsString().trim());
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (RuntimeException e) {
+                            Log.w(TAG, "trending parse failed", e);
+                        }
+                        cb.onSuccess(words);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        cb.onError(reason);
+                    }
+                });
     }
 
     // ---------------------------------------------------------------- 登录 / 大会员

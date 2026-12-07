@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 复审⑧ 猜你想搜/热门搜索 列头（官方 tv_search_title 122x29 @列内 32px，区高约 66px）。 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/suggest_header_text"
+    android:layout_width="match_parent"
+    android:layout_height="44dp"
+    android:gravity="center_vertical"
+    android:paddingLeft="21.33dp"
+    android:singleLine="true"
+    android:textColor="@color/text_primary"
+    android:textSize="12.5sp"
+    android:textStyle="bold" />

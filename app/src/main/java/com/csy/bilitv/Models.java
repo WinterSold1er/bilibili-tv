@@ -1,5 +1,7 @@
 package com.csy.bilitv;
 
+import com.google.gson.annotations.SerializedName;
+
 import java.util.List;
 
 /**
@@ -175,6 +177,10 @@ public final class Models {
         public int page;
         public int numPages;
         public int numResults;
+        /** 搜索推荐词（官方 TV 接口 sug_keyword / web 接口 suggest_keyword）：
+         *  搜索页「猜你想搜」列数据源（复审⑧）。 */
+        @SerializedName("suggest_keyword")
+        public String suggestKeyword;
     }
 
     // ---------------------------------------------------------------- 评论（/x/v2/reply）

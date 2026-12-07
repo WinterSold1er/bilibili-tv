@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 复审⑧ 猜你想搜/热门搜索行焦点底：粉描边 + 白 10% 填充（官方行 focus 高亮口径）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#1AFFFFFF" />
+            <corners android:radius="2.67dp" />
+            <stroke
+                android:width="1.33dp"
+                android:color="@color/bili_pink" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+            <corners android:radius="2.67dp" />
+        </shape>
+    </item>
+</selector>

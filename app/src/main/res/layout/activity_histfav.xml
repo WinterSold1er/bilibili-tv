@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- P0⑧ 历史/收藏两级导航页（HistoryActivity/FavActivity 共用，GM-034/035）。
-     官方 off_histfav.xml（1184x720 窗口）→ 复刻画布 1280x720@240，官方 px 值直接用作画布 px（dp=px/1.5）：
+<!-- P0⑧ 历史/收藏两级导航页（HistoryActivity/FavActivity 共用，GM-034/035；复审⑧浮层重锚定）。
+     官方 off_histfav.xml（1184x720 窗口）→ 复刻画布 1024x576@240（ScaledLayout，dp=px/1.5，
+     画布 px=官方 1184 窗 px 1:1，右缘元素以画布右缘 1024 锚定，见 bc11c52 顶栏口径）：
      页标题 tv_page_title 113x39 @61,44；左 rail1 [0,0][196,720] 历史记录/我的收藏 76x29 @97,102/155；
      左 rail2 [196,0][392,720] 全部/连载/影视/视频/课堂 38x29 @331,102..314（步进 53）；
-     内容区 vp_right_page [392,81][1184,720]；未登录浮层三段 @957,369 / @972,415 / @1030,457。 -->
+     内容区 vp_right_page [392,81][1184,720]；未登录浮层三段右缘重锚 @531.33,246 / @541.33,276.67 / @580,304.67dp。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/histfav_root"
     android:layout_width="match_parent"
@@ -168,11 +169,12 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- 未登录右侧浮层（GM-035 官方三段式）：
-         面板 iv_history_fav_login_bg [434,335][1184,539] → @289.33,223.33dp 500x136dp
-         标题 227x37 @957,369 → @638,246dp 151.33x24.67dp
-         副标题 212x21 @972,415 → @648,276.67dp 141.33x14dp
-         立即登录 154x48 @1030,457 → @686.67,304.67dp 102.67x32dp -->
+    <!-- 未登录右侧浮层（GM-035 官方三段式，复审⑧修复）：
+         官方 1184 窗右缘三段 → 1024 画布右缘重锚定（右缘=画布缘，尺寸 1:1 官方 px）：
+         面板 iv_history_fav_login_bg [434,335][1184,539] → @289.33,223.33dp 393.33x136dp（右缘 1024）
+         标题 227x37 @957,369 → @531.33,246dp 151.33x24.67dp（右缘 1024；12.5sp 12 字=225px 不裁切）
+         副标题 212x21 @972,415 → @541.33,276.67dp 141.33x14dp（右缘 1024；6.5sp 21 字≈200px 不裁切）
+         立即登录 154x48 @1030,457 → @580,304.67dp 102.67x32dp（右缘 1024，可聚焦可点） -->
     <FrameLayout
         android:id="@+id/login_overlay"
         android:layout_width="match_parent"
@@ -181,7 +183,7 @@
 
         <ImageView
             android:id="@id/iv_history_fav_login_bg"
-            android:layout_width="500dp"
+            android:layout_width="393.33dp"
             android:layout_height="136dp"
             android:layout_marginLeft="289.33dp"
             android:layout_marginTop="223.33dp"
@@ -193,29 +195,31 @@
             android:id="@id/tv_history_fav_title"
             android:layout_width="151.33dp"
             android:layout_height="24.67dp"
-            android:layout_marginLeft="638dp"
+            android:layout_marginLeft="531.33dp"
             android:layout_marginTop="246dp"
             android:gravity="center"
+            android:maxLines="1"
             android:text="@string/histfav_login_title"
             android:textColor="@color/histfav_tab_active"
-            android:textSize="13sp" />
+            android:textSize="12.5sp" />
 
         <TextView
             android:id="@id/tv_history_fav_sub_title"
             android:layout_width="141.33dp"
             android:layout_height="14dp"
-            android:layout_marginLeft="648dp"
+            android:layout_marginLeft="541.33dp"
             android:layout_marginTop="276.67dp"
             android:gravity="center"
+            android:maxLines="1"
             android:text="@string/histfav_login_sub"
             android:textColor="@color/grey_50"
-            android:textSize="7sp" />
+            android:textSize="6.5sp" />
 
         <TextView
             android:id="@id/tv_history_fav_login_now"
             android:layout_width="102.67dp"
             android:layout_height="32dp"
-            android:layout_marginLeft="686.67dp"
+            android:layout_marginLeft="580dp"
             android:layout_marginTop="304.67dp"
             android:background="@drawable/bg_pink_pill"
             android:focusable="true"
