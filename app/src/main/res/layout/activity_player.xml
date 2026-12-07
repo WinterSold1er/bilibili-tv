@@ -397,6 +397,7 @@
 
                 <TextView
                     android:id="@+id/tv_menu_quality_label"
+                    android:fontFamily="@font/din_medium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="#99FFFFFF"
@@ -417,6 +418,7 @@
 
                 <TextView
                     android:id="@+id/tv_menu_speed_label"
+                    android:fontFamily="@font/din_medium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="#99FFFFFF"
@@ -462,6 +464,7 @@
 
             <TextView
                 android:id="@+id/tv_time_current"
+                android:fontFamily="@font/din_medium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="00:00"
@@ -470,6 +473,7 @@
 
             <TextView
                 android:id="@+id/tv_time_total"
+                android:fontFamily="@font/din_medium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="/00:00"
@@ -698,6 +702,7 @@
 
         <TextView
             android:id="@+id/tv_quality"
+            android:fontFamily="@font/din_medium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"

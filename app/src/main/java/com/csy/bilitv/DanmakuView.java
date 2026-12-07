@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -127,6 +128,27 @@ public class DanmakuView extends View {
         textPaint.setStyle(Paint.Style.FILL);
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setColor(0xB3000000);
+        applyDanmakuFont(context);
+    }
+
+    /**
+     * 弹幕字体：镜像官方 DanmakuFactory 的加载模式（tv.danmaku.danmaku.c：
+     * Typeface.createFromAsset(assets, "fonts/danmaku.ttf")，失败时记录
+     * "failed to load font danmaku.ttf" 并回退系统默认字体）。
+     * 官方 yst-1.9.0 包内该文件为 0 字节占位（真字体由 ChronosFontModManager
+     * 运行时下载 SourceHanSansCN），此处内置官方 7.75.0 包内的同名真字体
+     * （SimHei 子集）；加载失败保持默认字体，行为与官方一致。
+     */
+    private void applyDanmakuFont(Context context) {
+        try {
+            Typeface font = Typeface.createFromAsset(context.getAssets(), "fonts/danmaku.ttf");
+            if (font != null) {
+                textPaint.setTypeface(font);
+                strokePaint.setTypeface(font);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "failed to load font danmaku.ttf, fallback to default", e);
+        }
     }
 
     // ---------------------------------------------------------------- 外部接口（主线程）

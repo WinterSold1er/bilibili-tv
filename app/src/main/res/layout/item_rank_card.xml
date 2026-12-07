@@ -25,6 +25,7 @@
 
         <TextView
             android:id="@+id/tv_rank_num"
+            android:fontFamily="@font/din_medium"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"

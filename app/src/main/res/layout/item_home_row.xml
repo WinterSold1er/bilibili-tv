@@ -34,6 +34,7 @@
 
         <TextView
             android:id="@+id/iv_marker"
+            android:fontFamily="@font/din_medium"
             android:layout_width="@dimen/row_marker_w"
             android:layout_height="@dimen/row_marker_h"
             android:layout_gravity="top|end"
@@ -83,6 +84,7 @@
 
             <TextView
                 android:id="@+id/tv_source"
+                android:fontFamily="@font/din_medium"
                 android:layout_width="@dimen/row_title_w"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
