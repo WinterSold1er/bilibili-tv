@@ -301,8 +301,8 @@ public class MainActivity extends ScaledActivityBase {
     private void buildTabs() {
         LayoutInflater inflater = LayoutInflater.from(this);
         // fix-home P0：服务端样式 tab 行——HomeTabs 14 项（文字/图片混合）：
-        // 文字 tab 焦点即选中切页；图片 tab（首页/推广位）宽 138.67px 不可聚焦、
-        // 点击进入对应页（setupImageTab）。
+        // 文字 tab 焦点即选中切页；图片 tab（首页/推广位）官方实测宽 78px（位0）/
+        // 96px（位2）不可聚焦、点击进入对应页（setupImageTab）。
         for (int i = 0; i < homeTabs.size(); i++) {
             final int index = i;
             final HomeTabs.Tab tabDef = homeTabs.get(i);
@@ -386,7 +386,9 @@ public class MainActivity extends ScaledActivityBase {
     }
 
     /** fix-home P0：图片 tab（官方 ScalableImageView iv_title 服务端 banner）：
-     *  宽 138.67px/高 37.33px 由 ViewStub LayoutParams 接管（官方宽参数 0x7f07026f）；
+     *  fix-home2 宽度改官方真机实测——位0 首页 78px / 位2 推广 96px（off_* states
+     *  iv_title 78x37 @37,70、96x37 @189,70），高 37.33px 由 ViewStub LayoutParams
+     *  接管（推广位代码覆盖 img_tab_w_promo）；
      *  不可聚焦（官方焦点搜索跳过：从首页图片 tab 按 RIGHT 直接到「在追」）；
      *  点击进入对应页（targetTab；服务端 banner 链接未接 → 占位页）。 */
     private void setupImageTab(View view, HomeTabs.Tab tabDef, int index) {
@@ -414,18 +416,31 @@ public class MainActivity extends ScaledActivityBase {
                 }
             }
         });
-        // ViewStub inflate 后以 ViewStub LayoutParams 接管尺寸：宽 138.67px、高 37.33px
+        // fix-home2：ViewStub inflate 后以 ViewStub LayoutParams 接管尺寸；宽度按官方
+        // 真机实测（replica-audit/states off_* iv_title bounds）——位0 首页图片 tab
+        // 78px（ViewStub 默认 img_tab_w_home=52dp），位2 推广图片 tab 96px
+        // （img_tab_w_promo=64dp，此处覆盖）；高 37.33px（img_tab_h=24.89dp）。
         ViewStub vsImageTitle = view.findViewById(R.id.vs_image_title_view);
         if (vsImageTitle != null) {
-            vsImageTitle.inflate();
+            View inflatedTitle = vsImageTitle.inflate();
+            if (inflatedTitle != null && tabDef.page == HomeTabs.PAGE_PROMO) {
+                ViewGroup.LayoutParams lp = inflatedTitle.getLayoutParams();
+                if (lp != null) {
+                    lp.width = Math.round(getResources().getDimension(
+                            R.dimen.img_tab_w_promo));
+                    inflatedTitle.setLayoutParams(lp);
+                }
+            }
         }
     }
 
-    /** tab 三态视觉（官方 SPEC §1.4 MainTitleRecyclerAdapter 代码取证）：
-     *  选中 = 白字 #ffffffff + red_line 下划线（常规字重）；
-     *  焦点（未选中）= #212121 + bold；默认 = white_70 #b3ffffff。
-     *  焦点即选中切页 → 聚焦的内容 tab 稳态 = 选中态（白字+下划线），与官方 dump
-     *  证据一致；#212121+bold 出现在聚焦不选中场景（分区管理 tab 走自身 selector）。 */
+    /** tab 三态视觉（官方 SPEC §1.4 MainTitleRecyclerAdapter 代码取证 + fix-home2
+     *  lead 裁决的官方药丸组合）：
+     *  焦点（优先）= 白色药丸底（bg_tab_focus_pill selector，官方 0x7f0805e0 模式）
+     *  + #212121 bold（官方 onFocusChange 代码字面量）+ red_line 下划线；
+     *  选中（未聚焦）= 白字 #ffffffff + red_line 下划线（常规字重）；
+     *  默认 = white_70 #b3ffffff 无下划线。
+     *  官方焦点即选中切页（setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。 */
     private void updateTabVisuals() {
         for (int i = 0; i < tabViews.length; i++) {
             View tab = tabViews[i];
@@ -440,23 +455,24 @@ public class MainActivity extends ScaledActivityBase {
             boolean selected = i == selectedTab;
             boolean focused = tab.hasFocus();
             boolean imageTab = i < homeTabs.size() && homeTabs.get(i).isImage();
-            if (selected) {
+            if (focused) {
+                // fix-home2 焦点态（lead 裁决 + 官方代码取证）：白色药丸底（item_tab 根
+                // bg_tab_focus_pill selector：state_focused → 白色实心圆角 16px，官方
+                // 药丸模式 0x7f0805e0/0x7f07029b）+ 文字 #212121 bold（官方
+                // MainTitleRecyclerAdapter.onFocusChange 代码字面量
+                // Color.parseColor("#212121") + TextViewUtilKt.boldStyle）+ red_line 下划线。
+                // 白药丸底使深字可见（解决 SPEC §1.4 未决点）。焦点优先于选中：官方
+                // 焦点即切页（setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。
+                title.setTextColor(androidx.core.content.ContextCompat.getColor(
+                        this, R.color.focus_ink));
+                title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                underline.setVisibility(imageTab ? View.GONE : View.VISIBLE);
+            } else if (selected) {
                 // 官方选中态：白字 + red_line 下划线（常规字重，非 bold）
                 title.setTextColor(androidx.core.content.ContextCompat.getColor(
                         this, R.color.white));
                 title.setTypeface(android.graphics.Typeface.DEFAULT);
-                underline.setVisibility(selected && !imageTab
-                        ? View.VISIBLE : View.GONE);
-            } else if (focused) {
-                // 官方焦点态（未选中）代码取证为 #212121 + bold（MainTitleRecyclerAdapter
-                // onFocusChange），但 SPEC §1.4 ⚠️ 未决点：#212121 深色文字在黑色背景
-                // 上不可见（5558 真机像素实证：焦点 tab 亮像素=0，与空白区一致；默认态
-                // 150-273）。按 SPEC 建议的保守复刻：焦点 tab = 白字加粗 + 粉色下划线
-                // （与选中态一致；官方焦点即切页，稳态本就等同选中）。见 REPORT。
-                title.setTextColor(androidx.core.content.ContextCompat.getColor(
-                        this, R.color.white));
-                title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                underline.setVisibility(View.VISIBLE);
+                underline.setVisibility(!imageTab ? View.VISIBLE : View.GONE);
             } else {
                 // 官方默认态：white_70 #b3ffffff
                 title.setTextColor(androidx.core.content.ContextCompat.getColor(

@@ -30,6 +30,9 @@
     <dimen name="tab_sep_margin">7.11dp</dimen>    <!-- marginStart 10.67px -->
     <dimen name="tab_underline_w">17.78dp</dimen>  <!-- red_line 26.67px -->
     <dimen name="tab_underline_h">2.85dp</dimen>   <!-- 4.27px -->
+    <!-- fix-home2：焦点 tab 白色药丸底圆角 = 官方药丸 selector 0x7f0805e0 的
+         corners 0x7f07029b = 16px（官方顶栏 chip/气泡药丸同规格） -->
+    <dimen name="tab_pill_radius">10.67dp</dimen>  <!-- 16px -->
     <!-- fix-home：官方 tab 行 RecyclerView x=37px 起（off_h3 实测 [37,70][1153,107]） -->
     <dimen name="tab_scroll_pad_l">24.67dp</dimen> <!-- 37px -->
     <dimen name="tab_scroll_pad_r">17.07dp</dimen> <!-- paddingRight 25.6px -->
@@ -107,9 +110,14 @@
     <dimen name="tab_badge_pad_h">2.85dp</dimen>   <!-- 4.27px（0x7f0704c5） -->
     <dimen name="tab_badge_pad_v">0.35dp</dimen>   <!-- 0.53px（0x7f0701b5） -->
 
-    <!-- 图片 tab（ViewStub vsImageTitleView → layout 0x7f0c03c7 ScalableImageView iv_title；
-         宽参数 dimen 0x7f07026f=138.67px，高 0x7f070457=37.33px） -->
-    <dimen name="img_tab_w">92.44dp</dimen>        <!-- 138.67px -->
+    <!-- 图片 tab（ViewStub vsImageTitleView → layout 0x7f0c03c7 ScalableImageView iv_title）：
+         fix-home2 修正——宽度取官方真机实测值（replica-audit/states off_* XML bounds：
+         位0 首页图片 tab iv_title 78x37 @37,70；位2 推广图片 tab iv_title 96x37 @189,70，
+         2026-12-07 1184x720 dump），替换 fix-home 误用的 ViewStub 宽参数 138.67px
+         （0x7f07026f，为 1920x1080 桶缩放值，非官方实测）；高仍 37.33px（0x7f070457）。
+         推广位宽度在 setupImageTab 中按 tab 覆盖（ViewStub 默认 = 位0 首页宽）。 -->
+    <dimen name="img_tab_w_home">52dp</dimen>      <!-- 78px（位0 首页图片 tab） -->
+    <dimen name="img_tab_w_promo">64dp</dimen>     <!-- 96px（位2 推广图片 tab） -->
     <dimen name="img_tab_h">24.89dp</dimen>        <!-- 37.33px -->
 
     <!-- tab 行其余 ViewStub（0x7f0c012f 内）：vsRedDot 0x7f0c0130 高 0x7f0704c6=42.67px；

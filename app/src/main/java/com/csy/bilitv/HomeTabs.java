@@ -13,8 +13,10 @@ import java.util.List;
  * 推荐/影视/动画/TV专享/牧神记(动态推广)/频道/番剧/国创/电影/纪录片）。</p>
  *
  * <p>默认数据写入资源 {@code R.array.home_tab_titles}（12 个文字 tab 按序可覆盖），
- * 代码内 DEFAULT_TITLES 兜底。图片 tab（首页/推广位）固定位 0/2：宽 138.67px、
- * 不可聚焦（官方焦点搜索跳过，RIGHT 从首页图片 tab 直接到「在追」）、点击进入对应页。</p>
+ * 代码内 DEFAULT_TITLES 兜底。图片 tab（首页/推广位）固定位 0/2：fix-home2 宽度改
+ * 官方真机实测 78px（位0）/96px（位2，off_* states iv_title bounds；原 138.67px
+ * ViewStub 宽参数弃用）、不可聚焦（官方焦点搜索跳过，RIGHT 从首页图片 tab 直接到
+ * 「在追」）、点击进入对应页。</p>
  */
 public final class HomeTabs {
 
