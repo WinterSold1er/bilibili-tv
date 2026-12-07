@@ -108,7 +108,7 @@
     <string name="tab_follow">在追</string>
     <string name="tab_jingxuan">精选</string>
     <string name="tab_tv_exclusive">TV专享</string>
-    <string name="tab_promo">牧神记</string>
+    <string name="tab_promo">蓝色星球3</string>
     <string name="tab_channel">频道</string>
     <string-array name="home_tab_titles">
         <item>@string/tab_follow</item>
@@ -125,7 +125,9 @@
         <item>@string/tab_doc</item>
     </string-array>
 
-    <!-- fix-home P0：气泡行（搜索/账号/历史收藏/在追 + 营销位） -->
+    <!-- fix-tabstart P1：气泡行（推荐位/历史收藏/账号 + 营销位；推荐位文案=官方
+         2026-12-08 真机当前态「中国唱将2026」，服务端 TopBarData 未接入时的默认数据） -->
+    <string name="bubble_reco_default">中国唱将2026</string>
     <string name="bubble_history_fav">历史/收藏</string>
     <string name="marketing_text">年卡限时加赠</string>
 
