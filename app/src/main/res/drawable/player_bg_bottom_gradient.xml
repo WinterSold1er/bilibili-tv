@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 官方播放器底部渐变 v_bg（off_player_ui.xml：0,373 1184x347）：
+     顶部透明 → 底部 70% 黑；347px 画布高（231.33dp）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#00000000"
+        android:endColor="#B3000000" />
+</shape>
