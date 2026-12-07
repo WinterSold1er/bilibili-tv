@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-acct：login/我的资产/权益中心 默认底——官方 iv_login_bg/iv_coupon_bg/iv_privilege_bg
+     为程序化图片（素材不可恢复），取 vip 卡底色(#1D2837)加亮近似 #2A3A4E，radius 与官方按钮 32px 高一致。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/acct_btn_bg" />
+    <corners android:radius="2.85dp" />
+</shape>

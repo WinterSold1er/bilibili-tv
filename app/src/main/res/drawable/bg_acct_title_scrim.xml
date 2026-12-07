@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-acct：官方 0x7f080096 标题底衬——gradient black_70→transparent angle=90（底部起渐变），
+     bottomLeft/bottomRight radius 4.27px(0x7f0704c5)。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:startColor="@color/acct_scrim_black70"
+        android:endColor="@android:color/transparent"
+        android:angle="90" />
+    <corners
+        android:bottomLeftRadius="2.85dp"
+        android:bottomRightRadius="2.85dp" />
+</shape>

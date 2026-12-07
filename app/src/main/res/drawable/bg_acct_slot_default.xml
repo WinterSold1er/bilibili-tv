@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-acct：官方 0x7f080403 卡位默认态——全透明（视觉由封面图承担），保留同圆角占位。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <corners android:radius="4.27dp" />
+</shape>

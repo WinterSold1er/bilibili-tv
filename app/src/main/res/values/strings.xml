@@ -133,4 +133,9 @@
     <string name="row_focus_hint">按ok键，全屏播放</string>
     <string name="row_view_fmt">%1$s播放</string>
     <string name="row_wan_suffix">万</string>
+
+    <!-- fix-acct P0：账号页（GM-033 官方 VIP 中心，off_08_home2.xml 实测文案） -->
+    <string name="acct_login_open_vip">开通超级大会员</string>
+    <string name="acct_coupon_bt">我的资产</string>
+    <string name="acct_privilege_bt">权益中心</string>
 </resources>

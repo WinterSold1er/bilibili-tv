@@ -23,4 +23,13 @@
     <color name="cover_placeholder">#313131</color>     <!-- 封面占位 -->
     <color name="focus_ink">#212121</color>             <!-- 焦点 tab/气泡文字（代码字面量） -->
     <color name="region_tab_default_bg">#26EEEEEE</color><!-- 分区管理 tab 默认底（官方 grey_15/white_text_15 #26eeeeee，0x7f08061b default 项） -->
+
+    <!-- ================= fix-acct P0：账号页（GM-033 官方 VIP 中心复刻） ================= -->
+    <color name="acct_vip_card_bg">#FF1D2837</color>    <!-- 官方 advance_content_bk（0x7f080476 vip_header 底） -->
+    <color name="acct_grey_70">#B2EEEEEE</color>      <!-- 官方 grey_70（vip_tip/login/资产/权益 文字），ARGB 8 位原值 -->
+    <color name="acct_btn_bg">#FF2A3A4E</color>         <!-- login/资产/权益 默认底：官方 iv_login_bg 等为程序化图片（素材不可恢复），取 vip 卡底色加亮的近似值 -->
+    <color name="acct_focus_grad_start">#FFFF548C</color><!-- 官方 0x7f080404 焦点渐变起 -->
+    <color name="acct_focus_grad_center">#FFEF57AA</color><!-- 官方 0x7f080404 焦点渐变中 -->
+    <color name="acct_focus_grad_end">#FFFFB07E</color>  <!-- 官方 0x7f080404 焦点渐变止 -->
+    <color name="acct_scrim_black70">#B3000000</color>   <!-- 官方 black_70（0x7f080096 标题底衬渐变起） -->
 </resources>

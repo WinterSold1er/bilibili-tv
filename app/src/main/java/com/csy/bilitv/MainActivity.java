@@ -17,7 +17,6 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -115,14 +114,16 @@ public class MainActivity extends ScaledActivityBase {
     private FeedPage<Models.VideoCard> searchFeed;
     private String lastKeyword = "";
 
-    // 我的
+    // 我的（GM-033 官方 VIP 中心：账号页控件 + 会员影视榜）
     private ScrollView mineScroll;
-    private ImageView mineAvatar;
-    private TextView mineUname;
-    private TextView mineVipStatus;
-    private Button mineLoginButton;
-    private Button mineLogoutButton;
-    private RadioGroup qualityGroup;
+    private TextView mineVipName;
+    private TextView mineVipTip;
+    private TextView mineLoginButton;
+    private View[] acctSlots;       // [0]=image_big_layout，[1..6]=image_layout1..6
+    private TextView[] acctTitles;  // [0]=title_big，[1..6]=title1..6
+    private ImageView[] acctCovers; // [0]=iv_img_big，[1..6]=img1..6
+    private RankAdapter acctRankAdapter;
+    private List<Models.VideoCard> acctRankCards; // popular 缓存（成功一次后复用）
     private boolean navRefreshing;
 
     private final Handler clockHandler = new Handler(Looper.getMainLooper());
@@ -1314,50 +1315,64 @@ public class MainActivity extends ScaledActivityBase {
 
     // ---------------------------------------------------------------- 我的页
 
+    /** GM-033：我的覆盖页 = 官方 VIP 中心 1:1 复刻（off_08_home2.xml）。
+     *  VIP 卡（vip_name/vip_tip/login/我的资产/权益中心）+ 会员影视榜区（大卡位+title_big、
+     *  右列/第二行小卡位+title1..6、底部标题、sub_content 排行行）。
+     *  旧自研清晰度单选/登出按钮/版本号非官方页面结构，移除——清晰度在播放器设置面板设置，
+     *  登出保留在首页用户卡（applyAccountTo home 分支）。 */
     private View buildMinePage() {
-        View page = LayoutInflater.from(this).inflate(R.layout.page_mine, null);
+        View page = LayoutInflater.from(this).inflate(R.layout.page_account, null);
         mineScroll = page.findViewById(R.id.mine_scroll);
-        mineAvatar = page.findViewById(R.id.iv_avatar);
-        mineUname = page.findViewById(R.id.tv_uname);
-        mineVipStatus = page.findViewById(R.id.tv_vip_status);
-        mineLoginButton = page.findViewById(R.id.btn_login);
-        mineLogoutButton = page.findViewById(R.id.btn_logout);
 
+        // VIP 卡控件（官方 id 原样保留，便于真机 XML dump 与官方对照断言）
+        mineVipName = page.findViewById(R.id.vip_name);
+        mineVipTip = page.findViewById(R.id.vip_tip);
+        mineLoginButton = page.findViewById(R.id.login);
         mineLoginButton.setOnClickListener(v -> doLogin());
-        mineLogoutButton.setOnClickListener(v -> doLogout());
+        // 官方「我的资产」「权益中心」为 H5 入口（TV 端无对应页面），保持可聚焦、CENTER 无动作
 
-        TextView versionText = page.findViewById(R.id.tv_version);
-        versionText.setText("BiliTV " + BuildConfig.VERSION_NAME
-                + " (build " + BuildConfig.VERSION_CODE + ")");
+        // 会员影视榜区：大卡位 + 6 小卡位（title_big/title1..6 + 封面），popular 数据填充
+        acctSlots = new View[]{
+                page.findViewById(R.id.image_big_layout),
+                page.findViewById(R.id.image_layout1),
+                page.findViewById(R.id.image_layout2),
+                page.findViewById(R.id.image_layout3),
+                page.findViewById(R.id.image_layout4),
+                page.findViewById(R.id.image_layout5),
+                page.findViewById(R.id.image_layout6)};
+        acctTitles = new TextView[]{
+                page.findViewById(R.id.title_big),
+                page.findViewById(R.id.title1),
+                page.findViewById(R.id.title2),
+                page.findViewById(R.id.title3),
+                page.findViewById(R.id.title4),
+                page.findViewById(R.id.title5),
+                page.findViewById(R.id.title6)};
+        acctCovers = new ImageView[]{
+                page.findViewById(R.id.iv_img_big),
+                page.findViewById(R.id.img1),
+                page.findViewById(R.id.img2),
+                page.findViewById(R.id.img3),
+                page.findViewById(R.id.img4),
+                page.findViewById(R.id.img5),
+                page.findViewById(R.id.img6)};
 
-        qualityGroup = page.findViewById(R.id.rg_quality);
-        qualityGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(RadioGroup group, int checkedId) {
-                int qn = qnOfRadio(checkedId);
-                if (qn <= 0) {
-                    return;
-                }
-                if (qn >= Prefs.QN_VIP_MIN && !AuthSession.isVip()) {
-                    Toast.makeText(MainActivity.this,
-                            "1080P 及以上为大会员清晰度，请先登录大会员账号",
-                            Toast.LENGTH_SHORT).show();
-                    checkQualityRadio(Prefs.getQuality());
-                    return;
-                }
-                Prefs.setQuality(qn);
-                Toast.makeText(MainActivity.this,
-                        "清晰度已切换为 " + Prefs.qualityLabel(qn),
-                        Toast.LENGTH_SHORT).show();
-            }
-        });
+        // sub_content 排行行：复用首页 RankAdapter（官方 main_left6 sub_content 复刻：
+        // 序号区 92 + 竖版封面 125 + 角标 37x21，卡 pitch 238）
+        acctRankAdapter = new RankAdapter(this::playVideo);
+        RecyclerView rankRow = page.findViewById(R.id.sub_content);
+        rankRow.setLayoutManager(new LinearLayoutManager(
+                this, LinearLayoutManager.HORIZONTAL, false));
+        rankRow.setAdapter(acctRankAdapter);
+
         return page;
     }
 
     private void refreshMine() {
         refreshAccountAreas();
-        applyQualityOptions();
+        clampQualityToVip();
         refreshNavIfLogin();
+        loadAcctRankFeed();
     }
 
     // ---------------------------------------------------------------- 账号
@@ -1370,13 +1385,12 @@ public class MainActivity extends ScaledActivityBase {
         AuthSession.clear();
         clampQualityToVip();
         refreshAccountAreas();
-        applyQualityOptions();
-        // 焦点原在登出按钮，其变 GONE 后显式锚回登录按钮，避免焦点跳走
-        if (mineLoginButton != null && mineLoginButton.getVisibility() == View.VISIBLE) {
-            mineLoginButton.requestFocus();
-        }
+        // 焦点原在登出按钮（首页用户卡），其变 GONE 后显式锚回登录入口，避免焦点跳走
         if (homeLoginButton != null && homeLoginButton.getVisibility() == View.VISIBLE) {
             homeLoginButton.requestFocus();
+        }
+        if (mineLoginButton != null && mineLoginButton.getVisibility() == View.VISIBLE) {
+            mineLoginButton.requestFocus();
         }
         Toast.makeText(this, "已退出登录", Toast.LENGTH_SHORT).show();
     }
@@ -1386,19 +1400,37 @@ public class MainActivity extends ScaledActivityBase {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_LOGIN && resultCode == RESULT_OK) {
             refreshAccountAreas();
-            applyQualityOptions();
+            clampQualityToVip();
             refreshNavIfLogin();
-            if (mineLogoutButton != null && mineLogoutButton.getVisibility() == View.VISIBLE) {
-                mineLogoutButton.requestFocus();
-            }
+            // 页面控件无可见性变化，焦点自然保留在登录按钮（官方两态按钮恒在）
         }
     }
 
-    /** 按登录态渲染所有账号区（我的页 + 首页用户卡）。 */
+    /** 按登录态渲染所有账号区（首页用户卡 + 账号页 VIP 卡）。 */
     private void refreshAccountAreas() {
-        applyAccountTo(mineAvatar, mineUname, mineVipStatus, mineLoginButton, mineLogoutButton);
         applyAccountTo(homeLoginAvatar, homeLoginUname, homeLoginVip,
                 homeLoginButton, homeLogoutButton);
+        applyAccountPage();
+    }
+
+    /** GM-033：账号页 VIP 卡按登录态渲染（官方 off_08_home2 两态）。
+     *  未登录：昵称空 + 尚未开通；已登录：昵称 + 大会员到期日（vipLabel）或尚未开通。
+     *  登录按钮恒为「开通超级大会员」→ LoginActivity（官方该按钮为购买 H5，TV 端无对应页面）。 */
+    private void applyAccountPage() {
+        if (mineVipName == null) {
+            return; // 页面尚未构建
+        }
+        if (AuthSession.isLogin()) {
+            String name = AuthSession.uname();
+            mineVipName.setText(TextUtils.isEmpty(name)
+                    ? getString(R.string.account_login_done) : name);
+            mineVipTip.setText(AuthSession.isVip() ? AuthSession.vipLabel()
+                    : getString(R.string.home_vip_inactive));
+        } else {
+            mineVipName.setText("");
+            mineVipTip.setText(R.string.home_vip_inactive);
+        }
+        mineLoginButton.setText(R.string.acct_login_open_vip);
     }
 
     private void applyAccountTo(@Nullable ImageView avatar, @Nullable TextView uname,
@@ -1453,12 +1485,12 @@ public class MainActivity extends ScaledActivityBase {
                     AuthSession.saveNavInfo(data.uname, data.face, data.vipStatus,
                             data.vipType, data.vipDueDate);
                     refreshAccountAreas();
-                    applyQualityOptions();
+                    clampQualityToVip();
                 } else {
                     // nav 正常返回但 isLogin=false：SESSDATA 已过期，降级为未登录
                     AuthSession.clear();
                     refreshAccountAreas();
-                    applyQualityOptions();
+                    clampQualityToVip();
                     Toast.makeText(MainActivity.this, "登录状态已过期，请重新登录",
                             Toast.LENGTH_SHORT).show();
                 }
@@ -1472,68 +1504,71 @@ public class MainActivity extends ScaledActivityBase {
         });
     }
 
-    // ---------------------------------------------------------------- 清晰度设置
+    // ---------------------------------------------------------------- 清晰度 / 账号页榜单
 
-    private static int qnOfRadio(int checkedId) {
-        if (checkedId == R.id.rb_q360) {
-            return Prefs.QN_360;
-        }
-        if (checkedId == R.id.rb_q480) {
-            return Prefs.QN_480;
-        }
-        if (checkedId == R.id.rb_q720) {
-            return Prefs.QN_720;
-        }
-        if (checkedId == R.id.rb_q1080) {
-            return Prefs.QN_1080;
-        }
-        if (checkedId == R.id.rb_q1080p) {
-            return Prefs.QN_1080P;
-        }
-        if (checkedId == R.id.rb_q4k) {
-            return Prefs.QN_4K;
-        }
-        return -1;
-    }
-
-    private void checkQualityRadio(int qn) {
-        if (qualityGroup == null) {
-            return;
-        }
-        int id;
-        if (qn == Prefs.QN_360) {
-            id = R.id.rb_q360;
-        } else if (qn == Prefs.QN_480) {
-            id = R.id.rb_q480;
-        } else if (qn == Prefs.QN_1080) {
-            id = R.id.rb_q1080;
-        } else if (qn == Prefs.QN_1080P) {
-            id = R.id.rb_q1080p;
-        } else if (qn == Prefs.QN_4K) {
-            id = R.id.rb_q4k;
-        } else {
-            id = R.id.rb_q720;
-        }
-        qualityGroup.check(id);
-    }
-
-    /** 按登录态过滤清晰度选项；非大会员钳回 720。 */
-    private void applyQualityOptions() {
-        if (qualityGroup == null) {
-            return;
-        }
-        boolean vip = AuthSession.isVip();
-        int vipVis = vip ? View.VISIBLE : View.GONE;
-        qualityGroup.findViewById(R.id.rb_q1080).setVisibility(vipVis);
-        qualityGroup.findViewById(R.id.rb_q1080p).setVisibility(vipVis);
-        qualityGroup.findViewById(R.id.rb_q4k).setVisibility(vipVis);
-        clampQualityToVip();
-        checkQualityRadio(Prefs.getQuality());
-    }
-
+    /** 非大会员把清晰度钳回可用范围（账号态变化时调用；清晰度在播放器设置面板设置）。 */
     private void clampQualityToVip() {
         if (!AuthSession.isVip() && Prefs.getQuality() >= Prefs.QN_VIP_MIN) {
             Prefs.setQuality(Prefs.QN_720);
+        }
+    }
+
+    /** GM-033：账号页「会员影视榜」数据（popular，经 HomeFetchGate ≥2s 节流）。
+     *  成功后缓存复用；失败不缓存，下次进页重试（不阻塞页面主体）。 */
+    private void loadAcctRankFeed() {
+        if (acctRankCards != null) {
+            applyAcctRankFeed();
+            return;
+        }
+        HomeFetchGate.run(() -> BiliClient.fetchPopular(1, new BiliClient.Callback<Models.PopularData>() {
+            @Override
+            public void onSuccess(Models.PopularData data) {
+                if (data != null && data.list != null && !data.list.isEmpty()) {
+                    acctRankCards = data.list;
+                }
+                applyAcctRankFeed();
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 榜单失败静默：槽位保持可聚焦（焦点描边可见），下次进页重试
+            }
+        }));
+    }
+
+    /** 把 popular 数据落到榜单行 + 大卡位/6 小卡位（title_big=第 1 条，title1..6=第 2..7 条）。 */
+    private void applyAcctRankFeed() {
+        if (acctRankAdapter == null || acctRankCards == null) {
+            return;
+        }
+        acctRankAdapter.setItems(acctRankCards);
+        fillAcctSlots(acctRankCards);
+    }
+
+    /** 填充 7 个卡位：标题（官方实测 title_big 与 title1..6 为不同条目）+ 封面 + 点击播放。
+     *  条目不足或失败时槽位无标题/封面无图，仍可聚焦（官方焦点描边），点击无动作。 */
+    private void fillAcctSlots(@Nullable List<Models.VideoCard> list) {
+        if (acctSlots == null || list == null) {
+            return;
+        }
+        for (int i = 0; i < acctSlots.length; i++) {
+            View slot = acctSlots[i];
+            TextView title = acctTitles[i];
+            ImageView cover = acctCovers[i];
+            if (slot == null || title == null || cover == null || i >= list.size()) {
+                continue;
+            }
+            final Models.VideoCard card = list.get(i);
+            if (card == null) {
+                continue;
+            }
+            title.setText(card.title);
+            String url = TextUtils.isEmpty(card.pic) ? "" : card.pic.replace("http://", "https://");
+            Glide.with(this).load(TextUtils.isEmpty(url) ? null : url)
+                    .placeholder(R.drawable.ph_cover)
+                    .into(cover);
+            final View slotFinal = slot;
+            slotFinal.setOnClickListener(v -> playVideo(card));
         }
     }
 

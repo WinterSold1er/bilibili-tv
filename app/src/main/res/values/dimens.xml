@@ -171,4 +171,38 @@
     <dimen name="row_source_margin_top">2.67dp</dimen><!-- 4px（title 底 → source 顶） -->
     <dimen name="row_play_icon">7.33dp</dimen>     <!-- lv_play 11px -->
     <dimen name="feed_indent">18dp</dimen>         <!-- rv_list x=27px -->
+
+    <!-- ================= fix-acct P0：账号页（GM-033 官方 VIP 中心复刻） =================
+         证据 off_08_home2.xml（官方窗口 1184x720，top_bar 0..112）。
+         换算：官方 px 1:1 → 画布 px → dp = px/1.5（设备 240dpi；与 grid_pad 43.2px→28.8dp
+         等既有 dimen 同规则）。contentRoot 已 paddingTop=112px，页面内 y = 官方 y − 112。 -->
+    <dimen name="acct_card_w">145.07dp</dimen>     <!-- 217.6px 0x7f070313 vip_header 宽 -->
+    <dimen name="acct_card_h">176.35dp</dimen>     <!-- 264.53px 0x7f070374 vip_header 高 -->
+    <dimen name="acct_vip_name_text">9.95sp</dimen><!-- 14.93px 0x7f070284（vip_name/title_big/title1..6 同值） -->
+    <dimen name="acct_tip_text">7.11sp</dimen>     <!-- 10.67px 0x7f07022c vip_tip -->
+    <dimen name="acct_btn_text">8.53sp</dimen>     <!-- 12.8px 0x7f070258 login/资产/权益 -->
+    <dimen name="acct_login_w">123.73dp</dimen>    <!-- 185.6px 0x7f0702d0 login 宽 -->
+    <dimen name="acct_btn_h">21.33dp</dimen>       <!-- 32px 0x7f0703e8 login/资产/权益 高 -->
+    <dimen name="acct_asset_w">56.89dp</dimen>     <!-- 85.33px 0x7f070200 我的资产/权益中心 宽 -->
+    <dimen name="acct_dot">4dp</dimen>             <!-- 6px banner 圆点 -->
+    <dimen name="acct_dot_gap">6.67dp</dimen>      <!-- 10px 圆点间距（中心距 16px） -->
+    <dimen name="acct_slot_big_w">309.33dp</dimen> <!-- 464px 0x7f070514 大卡位宽 -->
+    <dimen name="acct_slot_big_h">182.75dp</dimen> <!-- 274.13px 0x7f070389 大卡位高 -->
+    <dimen name="acct_slot_w">151.47dp</dimen>     <!-- 227.2px 0x7f070327 小卡位宽 -->
+    <dimen name="acct_slot_h">88.18dp</dimen>      <!-- 132.27px 0x7f070261 小卡位高 -->
+    <dimen name="acct_scrim_w_small">144.67dp</dimen><!-- 217px layout_title_N 宽 -->
+    <dimen name="acct_scrim_h">26.67dp</dimen>     <!-- 40px layout_title 高 -->
+    <dimen name="acct_scrim_w_big">302.67dp</dimen><!-- 454px layout_title_big 宽 -->
+    <dimen name="acct_scrim_pad">5.69dp</dimen>    <!-- 8.53px 0x7f0701ff layout_title 内边距 -->
+    <dimen name="acct_title_w">132.67dp</dimen>    <!-- 199px title1..6 宽 -->
+    <dimen name="acct_title_big_w">290.67dp</dimen><!-- 436px title_big 宽 -->
+    <dimen name="acct_title_h">14.67dp</dimen>     <!-- 22px 标题高 -->
+    <dimen name="acct_cover_pad">3.2dp</dimen>     <!-- 4.8px 0x7f070534 封面内边距 -->
+    <dimen name="acct_section_text">13.33sp</dimen><!-- 20px 底部标题字号（高度 29px 反推，官方字重/字距不可考） -->
+    <dimen name="acct_section_w">256dp</dimen>     <!-- 384px 底部标题固定宽 -->
+    <dimen name="acct_section_h">19.33dp</dimen>   <!-- 29px 底部标题高 -->
+    <dimen name="acct_rank_w">654dp</dimen>        <!-- 981px sub_content 宽 -->
+    <dimen name="acct_page_h">405.33dp</dimen>     <!-- 608px 页面内容高（= 视口 720−112） -->
+    <dimen name="acct_row2_w">625.33dp</dimen>     <!-- 938px 第二行小卡 LinearLayout 宽 -->
+    <dimen name="acct_slot_gap">6.53dp</dimen>     <!-- 9.8px 小卡间距（pitch 237px − 227.2px） -->
 </resources>

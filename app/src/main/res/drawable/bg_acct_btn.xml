@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-acct：login/我的资产/权益中心 背景 selector。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:state_focused="true"
+        android:drawable="@drawable/bg_acct_btn_focus" />
+    <item android:drawable="@drawable/bg_acct_btn_default" />
+</selector>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-acct：按钮焦点态——与官方卡位焦点（0x7f080404）同一焦点语言：
+     渐变边框 #ff548c→#ef57aa→#ffb07e + 内填 #313131。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="@color/acct_focus_grad_start"
+                android:centerColor="@color/acct_focus_grad_center"
+                android:endColor="@color/acct_focus_grad_end"
+                android:angle="0"
+                android:type="linear"
+                android:useLevel="false" />
+            <corners android:radius="4.27dp" />
+        </shape>
+    </item>
+    <item
+        android:left="1.78dp"
+        android:top="1.78dp"
+        android:right="1.78dp"
+        android:bottom="1.78dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="4.27dp" />
+            <solid android:color="@color/cover_placeholder" />
+        </shape>
+    </item>
+</layer-list>
