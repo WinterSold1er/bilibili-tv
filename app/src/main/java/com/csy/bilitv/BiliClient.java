@@ -14,7 +14,9 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import okhttp3.Call;
 import okhttp3.OkHttpClient;
@@ -897,5 +899,168 @@ public final class BiliClient {
         String url = BASE + "/pgc/view/web/season?season_id=" + seasonId;
         getWithRetry(url, new TypeToken<Models.PgcEnvelope<Models.PgcSeasonDetail>>() {
         }.getType(), null, REFERER, cb);
+    }
+
+    // ---------------------------------------------------------------- 收藏夹 / 观看历史（风控门控）
+
+    /** 同一接口最小请求间隔（风控硬约束：≥2s、串行；API.md §0 限流建议）。 */
+    private static final long FAV_MIN_INTERVAL_MS = 2_000L;
+    /** 命中 412/-352/-509/-101/-403 后，该接口停用 ≥120s（用户风控硬约束）。 */
+    private static final long FAV_BLOCK_MS = 120_000L;
+
+    private static final Object RATE_LOCK = new Object();
+    private static final Map<String, Long> RATE_NEXT_ALLOWED = new HashMap<>();
+    private static final Map<String, Long> RATE_BLOCKED_UNTIL = new HashMap<>();
+
+    /**
+     * 风控/权限错误码识别：reason 为 get() 生成的文本
+     * （业务码 “接口返回 code=-403 …” 或 HTTP 状态 “HTTP 412”）。
+     */
+    private static boolean isBlockedReason(String reason) {
+        if (reason == null) {
+            return false;
+        }
+        return reason.contains("HTTP 412")
+                || reason.contains("-352")
+                || reason.contains("-509")
+                || reason.contains("-101")
+                || reason.contains("-403");
+    }
+
+    /**
+     * 风控安全 GET（收藏/历史专用）：
+     * - 同一接口串行且间隔 ≥2s：不足时经主线程 Handler 延迟发出（排队不丢弃）；
+     * - 命中 412/-352/-509/-101/-403：该接口停用 120s 并记录日志，期间请求直接报错不发出；
+     * - 不自动重试（“单接口最多试 2 次”由 UI 重试按钮承担第二次）；
+     * - onError 保留原始 reason，由调用方区分“去登录”（-101/-403）与“稍后再试”（风控）。
+     */
+    private static <T> void gatedGet(final String endpointKey, final String url,
+                                     final Type envelopeType, final Callback<T> cb) {
+        if (cb == null) {
+            return;
+        }
+        final Callback<T> wrapped = new Callback<T>() {
+            @Override
+            public void onSuccess(T data) {
+                deliverSuccess(cb, data);
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (isBlockedReason(reason)) {
+                    synchronized (RATE_LOCK) {
+                        RATE_BLOCKED_UNTIL.put(endpointKey,
+                                System.currentTimeMillis() + FAV_BLOCK_MS);
+                    }
+                    Log.w(TAG, "risk-control/auth hit, endpoint paused "
+                            + (FAV_BLOCK_MS / 1000) + "s: " + endpointKey + " (" + reason + ")");
+                }
+                deliverError(cb, reason);
+            }
+        };
+        synchronized (RATE_LOCK) {
+            long now = System.currentTimeMillis();
+            Long blockedUntil = RATE_BLOCKED_UNTIL.get(endpointKey);
+            if (blockedUntil != null && now < blockedUntil) {
+                Log.w(TAG, "endpoint paused by risk-control, skip request: " + endpointKey);
+                postError(wrapped, "访问过于频繁，服务器保护中，请稍后再试");
+                return;
+            }
+            Long nextAllowed = RATE_NEXT_ALLOWED.get(endpointKey);
+            long startAt = nextAllowed == null ? now : Math.max(now, nextAllowed);
+            RATE_NEXT_ALLOWED.put(endpointKey, startAt + FAV_MIN_INTERVAL_MS);
+            long delay = startAt - now;
+            if (delay <= 0) {
+                doGatedGet(endpointKey, url, envelopeType, wrapped);
+            } else {
+                Log.d(TAG, "rate gate: delay " + delay + "ms for " + endpointKey);
+                MAIN.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        doGatedGet(endpointKey, url, envelopeType, wrapped);
+                    }
+                }, delay);
+            }
+        }
+    }
+
+    private static <T> void doGatedGet(String endpointKey, String url,
+                                       Type envelopeType, Callback<T> cb) {
+        Log.d(TAG, "gated GET [" + endpointKey + "] " + url);
+        // get() 登录态自动携带 AuthSession Cookie（SESSDATA 等），未登录则不带。
+        get(url, envelopeType, null, REFERER, cb);
+    }
+
+    /**
+     * 收藏夹列表（无需 WBI）：GET /x/v3/fav/folder/created/list-all?up_mid=&web_location=333.1387。
+     * 匿名/坏 Cookie 时 code:0 但 data:{}（无 list 字段）→ 归一化为空列表，不算错误。
+     * 注意：返回的 FavFolder.id 是长 fid，内容接口 media_id 必须用它（勿用 fid）。
+     */
+    public static void fetchFavFolders(final long mid,
+                                       final Callback<Models.FavFoldersData> cb) {
+        if (cb == null) {
+            return;
+        }
+        String url = BASE + "/x/v3/fav/folder/created/list-all?up_mid=" + mid
+                + "&web_location=333.1387";
+        gatedGet("fav/folders", url,
+                new TypeToken<Models.Envelope<Models.FavFoldersData>>() {
+                }.getType(), new Callback<Models.FavFoldersData>() {
+                    @Override
+                    public void onSuccess(Models.FavFoldersData data) {
+                        if (data != null && data.list == null) {
+                            // 匿名/坏 Cookie：data:{} → 空列表（API.md §2.1 失败/降级）
+                            data.list = new ArrayList<>();
+                        }
+                        deliverSuccess(cb, data);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        deliverError(cb, reason);
+                    }
+                });
+    }
+
+    /**
+     * 收藏夹内容（分页）：GET /x/v3/fav/resource/list?media_id=&pn=&ps=20&platform=web&order=mtime&type=0&tid=0。
+     * media_id 用 FavFolder.id（长 fid）；data.has_more=true 则 pn+1 继续。
+     * 匿名/坏 Cookie → code:-403“访问权限不足”。
+     */
+    public static void fetchFavList(long folderId, int pn, Callback<Models.FavListData> cb) {
+        if (cb == null) {
+            return;
+        }
+        String url = BASE + "/x/v3/fav/resource/list?media_id=" + folderId
+                + "&pn=" + pn + "&ps=20&platform=web&order=mtime&type=0&tid=0";
+        gatedGet("fav/list", url,
+                new TypeToken<Models.Envelope<Models.FavListData>>() {
+                }.getType(), cb);
+    }
+
+    /**
+     * 观看历史（cursor 分页）：GET /x/web-interface/history/cursor?ps=20&type=archive。
+     * type 必须 archive（video/web 为非法枚举，实测 -400）；翻页传上一页 data.cursor
+     * （max/view_at/business 追加到 query）；接口无 has_more，list 为空即到头。
+     * 匿名/坏 Cookie → code:-101“账号未登录”。
+     *
+     * @param cursor null 表示第一页
+     */
+    public static void fetchHistory(Models.HistoryCursor cursor, Callback<Models.HistoryData> cb) {
+        if (cb == null) {
+            return;
+        }
+        StringBuilder url = new StringBuilder(BASE)
+                .append("/x/web-interface/history/cursor?ps=20&type=archive");
+        if (cursor != null) {
+            url.append("&max=").append(cursor.max)
+                    .append("&view_at=").append(cursor.view_at);
+            if (cursor.business != null && !cursor.business.isEmpty()) {
+                url.append("&business=").append(cursor.business);
+            }
+        }
+        gatedGet("history", url.toString(),
+                new TypeToken<Models.Envelope<Models.HistoryData>>() {
+                }.getType(), cb);
     }
 }

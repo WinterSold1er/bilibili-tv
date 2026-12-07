@@ -21,6 +21,26 @@
     <string name="bubble_search">搜索</string>
     <string name="bubble_account">账号</string>
     <string name="bubble_live">直播</string>
+    <string name="bubble_history">历史</string>
+    <string name="bubble_fav">收藏</string>
+
+    <!-- 收藏 / 观看历史（fav-history 功能） -->
+    <string name="fav_title">收藏夹</string>
+    <string name="history_title">观看历史</string>
+    <string name="back">返回</string>
+    <string name="fav_folder_count_fmt">%1$d 个内容</string>
+    <string name="fav_empty_folders">暂无收藏夹</string>
+    <string name="fav_empty_folder">该收藏夹暂无内容</string>
+    <string name="history_empty">暂无观看历史</string>
+    <string name="need_login">请先登录</string>
+    <string name="login_expired">登录已过期，请重新扫码登录</string>
+    <string name="go_login">去登录</string>
+    <string name="fav_login_hint">请先登录后查看收藏夹</string>
+    <string name="history_login_hint">请先登录后查看观看历史</string>
+    <string name="rate_limited">访问过于频繁，请稍后再试</string>
+    <string name="history_watched_fmt">已看 %1$s</string>
+    <string name="fav_load_failed_fmt">收藏夹加载失败：%1$s</string>
+    <string name="incomplete_video">视频信息不完整，无法播放</string>
 
     <!-- 顶栏品牌区 -->
     <string name="publish_no">视听备 [2023] B1292</string>

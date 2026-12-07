@@ -264,4 +264,89 @@ public final class Models {
             public int is_new;
         }
     }
+
+    // ---------------------------------------------------------------- 收藏夹（fav-history-spec/API.md §2 实测）
+
+    /**
+     * 收藏夹条目（folder/created/list-all 的 data.list[]）。
+     * 注意：id 是长 fid——内容接口 resource/list 的 media_id 必须用 id；
+     * fid 是短 fid，两者不同，勿混用（API.md §2.1）。
+     */
+    public static class FavFolder {
+        public long id;
+        public long fid;
+        public String title;
+        public int media_count;
+        public int attr;
+        public long mid;
+    }
+
+    /** list-all 的 data：匿名/坏 Cookie 时 code:0 但 data:{}（list 为 null），调用方必须判空。 */
+    public static class FavFoldersData {
+        public List<FavFolder> list;
+    }
+
+    public static class FavUpper {
+        public long mid;
+        public String name;
+        public String face;
+    }
+
+    /** 收藏夹内稿件（resource/list 的 data.medias[]）。 */
+    public static class FavMedia {
+        public String bvid;
+        public String title;
+        public String cover;
+        public String intro;
+        public int duration;      // 秒
+        public long fav_time;     // 秒级时间戳
+        public FavUpper upper;
+    }
+
+    /** resource/list 的 data：has_more=true 则 pn+1 继续。 */
+    public static class FavListData {
+        public List<FavMedia> medias;
+        public boolean has_more;
+    }
+
+    // ---------------------------------------------------------------- 观看历史（fav-history-spec/API.md §3 实测）
+
+    /** 历史条目的播放引用：bvid/cid 在 history 子对象里（list 顶层没有 bvid）。 */
+    public static class HistoryRef {
+        public long oid;          // archive=avid（即 aid）
+        public String bvid;
+        /** cid 必须 long：线上实测出现 43127736218（超 int 上限），sample 里是 int 会误导。 */
+        public long cid;
+        public int page;
+        public String part;
+        public String business;   // archive/pgc/live/article/…
+    }
+
+    /** 历史条目（history/cursor 的 data.list[]，type=archive 只出稿件）。 */
+    public static class HistoryItem {
+        public String title;
+        public String cover;
+        public long duration;     // 秒；非视频条目为 0
+        public long progress;     // 已观看秒数 → 续播点
+        public long view_at;      // 最近观看（秒级时间戳）
+        public long author_mid;
+        public String author_name;
+        public int is_fav;
+        public int is_finish;
+        public HistoryRef history;
+        public List<String> covers;  // 封面兜底（视频条目一般不用）
+    }
+
+    /** 历史游标：翻页追加 &max=&view_at=&business=；接口无 has_more，list 空即终止。 */
+    public static class HistoryCursor {
+        public long max;
+        public long view_at;
+        public String business;
+        public int ps;
+    }
+
+    public static class HistoryData {
+        public List<HistoryItem> list;
+        public HistoryCursor cursor;
+    }
 }

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 收藏夹列表行：标题（白）+ 条目数（灰），bg_card_focus 白描边焦点，
+     整行焦点 1.05 缩放由 FavFolderAdapter 设置（与主页卡片焦点样式一致）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/folder_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="10.67dp"
+    android:paddingTop="9.33dp"
+    android:paddingRight="10.67dp"
+    android:paddingBottom="9.33dp">
+
+    <View
+        android:layout_width="2.67dp"
+        android:layout_height="16dp"
+        android:layout_marginRight="8dp"
+        android:background="@color/bili_pink" />
+
+    <TextView
+        android:id="@+id/tv_folder_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/white"
+        android:textSize="11.66sp" />
+
+    <TextView
+        android:id="@+id/tv_folder_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="8dp"
+        android:textColor="@color/grey_50"
+        android:textSize="9.95sp" />
+</LinearLayout>
