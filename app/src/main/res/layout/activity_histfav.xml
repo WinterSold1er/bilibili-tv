@@ -24,6 +24,24 @@
         android:textSize="16sp"
         android:textStyle="bold" />
 
+    <!-- 集成修复（integrator10 Round4）：tabstart-p1 官方 4 气泡行（推荐位/历史收藏/账号/营销位）
+         移除搜索气泡后 SearchActivity 失去遥控入口。历史/收藏页头部右缘补可聚焦搜索药丸
+         （右锚定 1024 画布：marginRight 40.67dp 与标题 marginLeft 对称），不改动官方 4 气泡行。 -->
+    <TextView
+        android:id="@+id/btn_histfav_search"
+        android:layout_width="76dp"
+        android:layout_height="29dp"
+        android:layout_gravity="right|top"
+        android:layout_marginTop="29.33dp"
+        android:layout_marginRight="40.67dp"
+        android:background="@drawable/bg_histfav_tab"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:gravity="center"
+        android:text="@string/tab_search"
+        android:textColor="@color/histfav_tab_text"
+        android:textSize="12.5sp" />
+
     <!-- 左 rail1：历史记录/我的收藏（官方 rv_left_tab [0,0][196,720]，tab 76x29 @97,102/155） -->
     <LinearLayout
         android:id="@id/rv_left_tab"

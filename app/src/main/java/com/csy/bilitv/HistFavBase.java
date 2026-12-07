@@ -106,6 +106,18 @@ public abstract class HistFavBase extends ScaledActivityBase {
         bindOverlay();
         buildFavHost();
 
+        // 集成修复（integrator10 Round4）：官方 4 气泡行移除搜索气泡后的主搜索入口
+        // （历史/收藏页头部右缘药丸）。入口缺失会使 SearchActivity 不可达（回归）。
+        View searchEntry = findViewById(R.id.btn_histfav_search);
+        if (searchEntry != null) {
+            searchEntry.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(HistFavBase.this, SearchActivity.class));
+                }
+            });
+        }
+
         int extraMode = getIntent() == null ? -1 : getIntent().getIntExtra(EXTRA_MODE, -1);
         mode = extraMode >= 0 ? extraMode : initialMode();
         lastLoginState = AuthSession.isLogin();

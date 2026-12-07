@@ -644,6 +644,12 @@ public class MainActivity extends ScaledActivityBase {
             }
             // 极端情况无任何可放置控件：放行给默认焦点搜索，不吞按键。
         }
+        // 集成修复（integrator10 Round4）：遥控搜索键补充入口（主入口 = histfav 页头部药丸）。
+        // 官方 4 气泡行不含搜索气泡，无此入口时 SearchActivity 仅能 am start 到达。
+        if (keyCode == KeyEvent.KEYCODE_SEARCH) {
+            startActivity(new Intent(MainActivity.this, SearchActivity.class));
+            return true;
+        }
         boolean handled = handleDirectionKey(keyCode, event);
         if (!handled) {
             handled = super.onKeyDown(keyCode, event);
