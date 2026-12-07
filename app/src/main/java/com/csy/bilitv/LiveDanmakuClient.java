@@ -166,6 +166,9 @@ public class LiveDanmakuClient {
         if (w != null) {
             try {
                 w.close(1000, "client-close");
+                // 部分服务器不立即响应 close 帧仍持续推流；cancel 强制断开，
+                // 确保退出直播间后不再产生任何 WS 流量。
+                w.cancel();
             } catch (Exception ignored) {
                 // 关闭失败无需处理：进程退出路径
             }
@@ -361,6 +364,11 @@ public class LiveDanmakuClient {
 
             @Override
             public void onMessage(WebSocket webSocket, ByteString bytes) {
+                if (closed) {
+                    // 主动关闭后服务器可能仍在推送在途帧（graceful close 不保证立即断流）；
+                    // 丢弃而非继续解析，避免退出直播间后 WS 流量与回调泄漏。
+                    return;
+                }
                 lastRecvMs = System.currentTimeMillis();
                 parser.feed(bytes.toByteArray(), parserListener);
             }
