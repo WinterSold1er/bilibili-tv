@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P0⑧ 搜索框放大镜（官方 15x15px → 10x10dp @240dpi）。viewport 15 单位。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="10dp"
+    android:height="10dp"
+    android:viewportWidth="15"
+    android:viewportHeight="15">
+    <path
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M6.5,0.8 C3.33,0.8 0.8,3.33 0.8,6.5 C0.8,9.67 3.33,12.2 6.5,12.2 C7.83,12.2 9.06,11.75 10.04,11 L13.2,14.16 C13.5,14.46 13.98,14.46 14.28,14.16 C14.58,13.86 14.58,13.38 14.28,13.08 L11.12,9.92 C11.87,8.94 12.2,7.71 12.2,6.5 C12.2,3.33 9.67,0.8 6.5,0.8 Z M6.5,2.3 C8.83,2.3 10.7,4.17 10.7,6.5 C10.7,8.83 8.83,10.7 6.5,10.7 C4.17,10.7 2.3,8.83 2.3,6.5 C2.3,4.17 4.17,2.3 6.5,2.3 Z" />
+</vector>

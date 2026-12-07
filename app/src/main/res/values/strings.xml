@@ -138,4 +138,33 @@
     <string name="acct_login_open_vip">开通超级大会员</string>
     <string name="acct_coupon_bt">我的资产</string>
     <string name="acct_privilege_bt">权益中心</string>
-</resources>
+    <!-- P0⑧ 官方复刻：历史/收藏两级导航（GM-034/035，文案逐项对齐官方 off_histfav.xml） -->
+    <string name="histfav_page_title">历史/收藏</string>
+    <string name="histfav_tab_history">历史记录</string>
+    <string name="histfav_tab_fav">我的收藏</string>
+    <string name="histfav_sub_all">全部</string>
+    <string name="histfav_sub_serial">连载</string>
+    <string name="histfav_sub_movie">影视</string>
+    <string name="histfav_sub_video">视频</string>
+    <string name="histfav_sub_class">课堂</string>
+    <string name="histfav_login_title">登录可查看全部历史记录</string>
+    <string name="histfav_login_sub">·同步账号历史内容 ·可追溯本设备历史内容</string>
+    <string name="histfav_login_now">立即登录</string>
+    <!-- 官方卡片副标题带尾随两空格（dump："看到第32集  "）；更新类为"12月3日 更新" -->
+    <string name="histfav_seen_fmt">"看到第%1$s集  "</string>
+    <string name="histfav_time_min_fmt">%1$s分钟前</string>
+    <string name="histfav_time_hour_fmt">%1$s小时前</string>
+    <string name="histfav_time_day_fmt">%1$s天前</string>
+
+    <!-- P0⑧ 官方复刻：搜索页自定义键盘（GM-036/037，文案对齐官方 off_search.xml / spec.json） -->
+    <string name="search_input_hint">输入关键字或关键字首字母</string>
+    <string name="search_top_clear">清空</string>
+    <string name="search_top_backspace">退格</string>
+    <!-- GM-032 官方极简状态层（#loading 5x26 竖条指示；空/错误沿用同层） -->
+    <string name="search_state_empty">暂无内容</string>
+    <string name="search_state_error">加载失败，按确定重试</string>
+
+    <!-- P0⑧ 历史/收藏极简空态文案（GM-032 同层；官方无对应 dump 文案，最小化自拟） -->
+    <string name="histfav_empty_history">暂无历史记录</string>
+    <string name="histfav_empty_sub">该分类暂无内容</string>
+    <string name="histfav_empty_fav">暂无收藏内容</string></resources>

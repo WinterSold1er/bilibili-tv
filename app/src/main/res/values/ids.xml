@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P0⑧ 官方复刻 resource-id（与官方 dump 的 resource-id 同名，便于 XML 断言对照）：
+     官方来源 replica-audit/states/off_histfav.xml、off_search.xml。 -->
+<resources>
+    <item name="tv_page_title" type="id"/>
+    <item name="rv_left_tab" type="id"/>
+    <item name="tv_tab_name" type="id"/>
+    <item name="vp_right_page" type="id"/>
+    <item name="rv_cards" type="id"/>
+    <item name="iv_history_fav_login_bg" type="id"/>
+    <item name="tv_history_fav_title" type="id"/>
+    <item name="tv_history_fav_sub_title" type="id"/>
+    <item name="tv_history_fav_login_now" type="id"/>
+    <item name="search_text" type="id"/>
+    <item name="search_top_btn" type="id"/>
+    <item name="top_ic" type="id"/>
+    <item name="top_text" type="id"/>
+    <item name="text_view" type="id"/>
+    <item name="keyboard_view" type="id"/>
+    <item name="loading" type="id"/>
+</resources>

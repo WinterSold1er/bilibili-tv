@@ -214,7 +214,9 @@ public class MainActivity extends ScaledActivityBase {
         addBubble(getString(R.string.bubble_search), new Runnable() {
             @Override
             public void run() {
-                showSearchOverlay();
+                // P0⑧：官方搜索页（GM-036/037）——自定义键盘 + 结果区，独立 Activity。
+                // 原页内搜索 overlay（showSearchOverlay）保留为死代码，避免与账号页改动冲突。
+                startActivity(new Intent(MainActivity.this, SearchActivity.class));
             }
         });
         addBubble(getString(R.string.bubble_account), new Runnable() {

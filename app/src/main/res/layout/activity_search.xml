@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P0⑧ 搜索页（GM-036/037 + GM-032 状态层）。官方 off_search.xml（1184x720 窗口）→
+     复刻画布 1280x720@240，官方 px 直接用作画布 px（dp=px/1.5）：
+     左列 search_left_column [0,0][352,720]：搜索框容器 [48,101][304,144]（放大镜 15x15 @61,115 +
+     search_text 217x26 @87,109 + 下划线 [48,143][304,144]）；清空/退格 search_top_btn 85x32
+     @48/219,165（top_ic 15x15 + top_text 30x22）；键盘 keyboard_view [0,0][352,720]：
+     6x6 键 text_view 34x34，x=51/94/136/179/221/264（步进 42.5）y=221..436（步进 43）。
+     右侧结果区 [352,0][1280,720]；GM-032 加载态 #loading 5x26 @589,397（官方居中竖条）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/root_black">
+
+    <!-- 左列：键盘 + 搜索框 + 功能键（官方 search_left_column [0,0][352,720] → 234.67x480dp） -->
+    <FrameLayout
+        android:layout_width="234.67dp"
+        android:layout_height="match_parent">
+
+        <!-- 自定义键盘（键 text_view 34x34 由 KeyboardView 按官方坐标挂载） -->
+        <com.csy.bilitv.KeyboardView
+            android:id="@id/keyboard_view"
+            android:layout_width="234.67dp"
+            android:layout_height="match_parent" />
+
+        <!-- 搜索框容器：官方 [48,101][304,144] → @32,67.33dp 170.67x28.67dp -->
+        <FrameLayout
+            android:layout_width="170.67dp"
+            android:layout_height="28.67dp"
+            android:layout_marginLeft="32dp"
+            android:layout_marginTop="67.33dp"
+            android:background="@drawable/bg_search_pill">
+
+            <!-- 放大镜：官方 15x15 @61,115 → 10x10dp 容器内 @8.67,9.33dp -->
+            <ImageView
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginLeft="8.67dp"
+                android:layout_marginTop="9.33dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_search_small" />
+
+            <!-- 输入框：官方 search_text 217x26 @87,109 → 144.67x17.33dp 容器内 @26,5.33dp。
+                 TV 遥控下不作 D-pad 焦点（输入由屏幕键盘 OK 键驱动，硬件键盘由 Activity
+                 dispatchKeyEvent 接管），仅作文本显示载体。 -->
+            <EditText
+                android:id="@id/search_text"
+                android:layout_width="144.67dp"
+                android:layout_height="17.33dp"
+                android:layout_marginLeft="26dp"
+                android:layout_marginTop="5.33dp"
+                android:background="@null"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:gravity="center_vertical"
+                android:hint="@string/search_input_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="@color/histfav_tab_active"
+                android:textColorHint="@color/grey_50"
+                android:textSize="11.5sp" />
+        </FrameLayout>
+
+        <!-- 下划线：官方 [48,143][304,144] → @32,95.33dp 170.67x0.67dp -->
+        <View
+            android:layout_width="170.67dp"
+            android:layout_height="0.67dp"
+            android:layout_marginLeft="32dp"
+            android:layout_marginTop="95.33dp"
+            android:background="@color/search_underline" />
+
+        <!-- 清空键：官方 search_top_btn [48,165][133,197] → @32,110dp 56.67x21.33dp
+             （top_ic 15x15 @11.33,5.33dp + top_text 30x22 @24.67,3.33dp） -->
+        <FrameLayout
+            android:id="@id/search_top_btn"
+            android:layout_width="56.67dp"
+            android:layout_height="21.33dp"
+            android:layout_marginLeft="32dp"
+            android:layout_marginTop="110dp"
+            android:background="@drawable/bg_key"
+            android:focusable="true"
+            android:focusableInTouchMode="true">
+
+            <ImageView
+                android:id="@id/top_ic"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginLeft="11.33dp"
+                android:layout_marginTop="5.33dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_clear" />
+
+            <TextView
+                android:id="@id/top_text"
+                android:layout_width="20dp"
+                android:layout_height="14.67dp"
+                android:layout_marginLeft="24.67dp"
+                android:layout_marginTop="3.33dp"
+                android:gravity="center"
+                android:text="@string/search_top_clear"
+                android:textColor="@color/histfav_tab_text"
+                android:textSize="10sp" />
+        </FrameLayout>
+
+        <!-- 退格键：官方 search_top_btn [219,165][304,197] → @146,110dp 56.67x21.33dp -->
+        <FrameLayout
+            android:id="@id/search_top_btn"
+            android:layout_width="56.67dp"
+            android:layout_height="21.33dp"
+            android:layout_marginLeft="146dp"
+            android:layout_marginTop="110dp"
+            android:background="@drawable/bg_key"
+            android:focusable="true"
+            android:focusableInTouchMode="true">
+
+            <ImageView
+                android:id="@id/top_ic"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginLeft="11.33dp"
+                android:layout_marginTop="5.33dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_backspace" />
+
+            <TextView
+                android:id="@id/top_text"
+                android:layout_width="20dp"
+                android:layout_height="14.67dp"
+                android:layout_marginLeft="24.67dp"
+                android:layout_marginTop="3.33dp"
+                android:gravity="center"
+                android:text="@string/search_top_backspace"
+                android:textColor="@color/histfav_tab_text"
+                android:textSize="10sp" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- 右侧结果区：官方 [352,0][1184,720] → @234.67,0 至画布右缘 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginLeft="234.67dp">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/search_results"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingLeft="21.33dp"
+            android:paddingTop="21.33dp"
+            android:paddingRight="21.33dp"
+            android:scrollbars="none" />
+
+        <!-- GM-032 状态层：空/错误极简文案（居中于结果区；加载态用 root 级 #loading 竖条） -->
+        <TextView
+            android:id="@+id/search_state_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:textColor="@color/grey_50"
+            android:textSize="9.95sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- GM-032 加载态：官方 id/loading TextView 5x26 @589,397（1184 窗居中竖条指示）
+         → @392.67,264.67dp 3.33x17.33dp（代码做闪烁动画） -->
+    <TextView
+        android:id="@id/loading"
+        android:layout_width="3.33dp"
+        android:layout_height="17.33dp"
+        android:layout_marginLeft="392.67dp"
+        android:layout_marginTop="264.67dp"
+        android:background="@color/histfav_tab_active"
+        android:visibility="gone" />
+</FrameLayout>

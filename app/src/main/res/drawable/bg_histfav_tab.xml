@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P0⑧ 历史/收藏 rail/子 tab 背景 selector：焦点/选中 = 白 15% 药丸；默认透明。
+     官方 off_histfav.xml 的 tv_tab_name 为文本 tab（无可见底），焦点态用轻药丸保证遥控可见。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="3.2dp" /><!-- 4.8px/1.5 -->
+            <solid android:color="#26FFFFFF" />
+        </shape>
+    </item>
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="3.2dp" />
+            <solid android:color="#26FFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="3.2dp" />
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+</selector>

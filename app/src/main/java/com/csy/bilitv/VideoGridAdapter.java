@@ -61,7 +61,14 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
         final View itemView = h.root;
         h.title.setText(card.title == null ? "" : card.title);
 
-        String url = card.pic == null ? "" : card.pic.replace("http://", "https://");
+        // 封面归一：协议相对 URL（//i0.hdslb.com/...）补 https:；http:// 升 https://
+        // （app 禁 cleartext；不归一则 Glide 当本地文件路径 ENOENT）。
+        String url = card.pic == null ? "" : card.pic;
+        if (url.startsWith("//")) {
+            url = "https:" + url;
+        } else {
+            url = url.replace("http://", "https://");
+        }
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
                 .placeholder(R.drawable.ph_cover)

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P0⑧ 历史卡（官方 off_histfav.xml 横向卡，pitch 229.5px → item 153dp 宽）：
+     iv_cover 180x106 @x,92；pb_history 170x3 @x+5,190（封面底）；
+     card_bg 171x84 @x+5,193：tv_title 171x22(2行45) @+9、tv_subtitle 171x16 @+36、tv_info wrap x18 @+57。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="120dp"
+    android:layout_height="142dp"
+    android:layout_marginRight="33dp"
+    android:background="@drawable/bg_card_focus"
+    android:focusable="true">
+
+    <!-- 封面 180x106px → 120x70.67dp -->
+    <FrameLayout
+        android:id="@+id/cover_frame"
+        android:layout_width="120dp"
+        android:layout_height="70.67dp">
+
+        <ImageView
+            android:id="@+id/iv_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/cover_placeholder"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop" />
+
+        <!-- 续播进度条：官方 pb_history 170x3 @cover x+5,y+98 → 113.33x2dp @3.33,65.33dp -->
+        <ProgressBar
+            android:id="@+id/pb_history"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="113.33dp"
+            android:layout_height="2dp"
+            android:layout_marginLeft="3.33dp"
+            android:layout_marginTop="65.33dp"
+            android:max="100"
+            android:progressDrawable="@android:drawable/progress_horizontal" />
+    </FrameLayout>
+
+    <!-- 文字列 card_bg 171x84px @card x+5,y+101 → 114dp 宽 wrap_content 高
+         @3.33,67.33dp；官方 1 行标题时块高 84px = pad 9 + 22 + 5 + 16 + 5 + 18 + pad 9，
+         2 行标题时块扩至 107px（wrap_content 跟随），故高度 wrap + padding 6dp(9px)。 -->
+    <LinearLayout
+        android:layout_width="114dp"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="3.33dp"
+        android:layout_marginTop="67.33dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/histfav_tab_active"
+            android:textSize="9.95sp" />
+
+        <TextView
+            android:id="@+id/tv_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="10.67dp"
+            android:layout_marginTop="3.33dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/grey_50"
+            android:textSize="7.33sp" />
+
+        <TextView
+            android:id="@+id/tv_info"
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:layout_marginTop="3.33dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/grey_50"
+            android:textSize="8.33sp" />
+    </LinearLayout>
+</FrameLayout>

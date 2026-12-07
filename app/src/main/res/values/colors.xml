@@ -32,4 +32,10 @@
     <color name="acct_focus_grad_center">#FFEF57AA</color><!-- 官方 0x7f080404 焦点渐变中 -->
     <color name="acct_focus_grad_end">#FFFFB07E</color>  <!-- 官方 0x7f080404 焦点渐变止 -->
     <color name="acct_scrim_black70">#B3000000</color>   <!-- 官方 black_70（0x7f080096 标题底衬渐变起） -->
-</resources>
+    <!-- P0⑧ 官方复刻：历史/收藏两级导航 + 搜索键盘 -->
+    <color name="histfav_tab_default">#66EEEEEE</color>   <!-- rail/子 tab 默认文字（官方 white_text_40 同系） -->
+    <color name="histfav_tab_active">#FFFFFFFF</color>    <!-- rail/子 tab 选中/焦点文字 -->
+    <color name="key_default_bg">#14FFFFFF</color>        <!-- 键盘键默认底（白 8%） -->
+    <color name="key_focused_bg">#33FFFFFF</color>        <!-- 键盘键焦点底（白 20%） -->
+    <color name="overlay_panel_bg">#1AFFFFFF</color>      <!-- 未登录浮层面板底（白 10%） -->
+    <color name="search_underline">#4DFFFFFF</color>      <!-- 搜索框下划线（白 30%） --></resources>

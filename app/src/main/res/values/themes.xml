@@ -25,4 +25,15 @@
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowIsTranslucent">false</item>
     </style>
+
+    <!-- P0⑧ 全屏子页主题（历史/收藏/搜索）：与 MainActivity 同 windowFullscreen=true，
+         保证有系统栏 inset 的设备（5557 Android 13：app 区 1280x648）上窗口仍为
+         1280x720 → ScaledLayout scale=1.0，dump bounds 与官方 px 直接对照、
+         且与主页 1:1 渲染视觉一致（无 letterbox 收缩）。 -->
+    <style name="Theme.BiliTV.Fullscreen" parent="Theme.BiliTV">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowIsTranslucent">false</item>
+    </style>
 </resources>

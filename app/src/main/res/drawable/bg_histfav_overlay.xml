@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P0⑧ 未登录浮层面板底（官方 iv_history_fav_login_bg [434,335][1184,539]）：白 10% 圆角面板。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="5.33dp" /><!-- 8px/1.5 -->
+    <solid android:color="@color/overlay_panel_bg" />
+</shape>
