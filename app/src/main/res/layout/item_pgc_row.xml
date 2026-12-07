@@ -24,7 +24,8 @@
         android:layout_height="@dimen/row_cover_h"
         android:layout_marginStart="@dimen/row_inset"
         android:layout_marginTop="@dimen/row_inset"
-        android:background="@drawable/ph_cover">
+        android:duplicateParentState="true"
+        android:background="@drawable/ph_cover_bg">
 
         <ImageView
             android:id="@+id/iv_cover"

@@ -307,7 +307,7 @@ public class JxHistoryBlock extends FrameLayout {
         url = url == null ? "" : url.replace("http://", "https://");
         int radius = h.root.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         Glide.with(h.root).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(R.drawable.ph_cover)
+                .placeholder(android.R.color.transparent)
                 .transform(new RoundedCorners(radius))
                 .into(h.cover);
 

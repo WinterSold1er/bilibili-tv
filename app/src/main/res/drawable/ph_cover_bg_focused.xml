@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R-19/GM-066 封面占位 focused 态：官方 0x7f080205 selector focused 项
+     = 28x28 占位图（0x7f08021a，bubble_icon_focused.png 同素材），
+     与 default 30x30 形成双态尺寸切换（duplicateParentState 驱动）。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/cover_placeholder" />
+            <corners android:radius="@dimen/cover_radius" />
+        </shape>
+    </item>
+    <item android:gravity="center">
+        <!-- 官方 focused 素材为 #212121 深色（适配官方浅色气泡药丸底）；
+             封面底为深色 #313131，直接贴不可见 → tint 到 white_text #EEEEEE
+             保持 28px 双态切换在深色封面上可见。 -->
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/bubble_icon_focused"
+            android:tint="@color/white_text" />
+    </item>
+</layer-list>

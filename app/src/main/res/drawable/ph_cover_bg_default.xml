@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R-19/GM-066 封面占位 default 态：官方 0x7f080205 selector default 项
+     = 30x30 占位图（0x7f080219，bubble_icon_default.png 同素材）；
+     底为官方封面底色 color_313131 圆角 4.27px。bitmap gravity=center
+     保证图标按 intrinsic 30px 居中（不被 centerCrop 拉伸）。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/cover_placeholder" />
+            <corners android:radius="@dimen/cover_radius" />
+        </shape>
+    </item>
+    <item android:gravity="center">
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/bubble_icon_default" />
+    </item>
+</layer-list>

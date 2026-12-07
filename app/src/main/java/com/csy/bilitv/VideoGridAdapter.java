@@ -71,7 +71,7 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
         }
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(R.drawable.ph_cover)
+                .placeholder(android.R.color.transparent)
                 .transform(new RoundedCorners(radius))
                 .into(h.cover);
 
@@ -105,7 +105,7 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
         String url = picUrl == null ? "" : picUrl.replace("http://", "https://");
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(R.drawable.ph_cover)
+                .placeholder(android.R.color.transparent)
                 .transform(new RoundedCorners(radius))
                 .into(cover);
         applyFocusScale(itemView, itemView.findViewById(R.id.cover_frame));

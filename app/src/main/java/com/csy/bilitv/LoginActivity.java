@@ -80,6 +80,8 @@ public class LoginActivity extends ScaledActivityBase {
         Prefs.init(this);
         AuthSession.init(this);
         setContentViewScaled(R.layout.activity_login);
+        // R-16：登录页沉浸（与 MainActivity 同款 flags：隐藏状态栏+三键导航+immersive sticky）
+        enterImmersive();
 
         panelQr = findViewById(R.id.panel_qr);
         panelCookie = findViewById(R.id.panel_cookie);
@@ -372,5 +374,24 @@ public class LoginActivity extends ScaledActivityBase {
         qrPolling = false;
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            enterImmersive();
+        }
+    }
+
+    /** R-16：与 MainActivity.enterImmersive 同款 flags（状态栏+导航栏沉浸）。 */
+    private void enterImmersive() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
 }

@@ -22,7 +22,8 @@
             android:id="@+id/iv_avatar"
             android:layout_width="@dimen/mine_avatar"
             android:layout_height="@dimen/mine_avatar"
-            android:background="@drawable/ph_cover"
+            android:duplicateParentState="true"
+            android:background="@drawable/ph_cover_bg"
             android:contentDescription="@string/cover_desc"
             android:scaleType="centerCrop" />
 

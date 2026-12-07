@@ -159,13 +159,17 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
 
+            <!-- R-24 统一空态：图标(drawableTop) + 居中 + 灰字 grey_50 -->
             <TextView
                 android:id="@+id/tv_episode_empty"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical|start"
+                android:layout_gravity="center"
+                android:drawableTop="@drawable/ic_empty_hint"
+                android:drawablePadding="5.33dp"
+                android:gravity="center"
                 android:text="@string/player_empty_episodes"
-                android:textColor="#99FFFFFF"
+                android:textColor="@color/grey_50"
                 android:textSize="9.95sp"
                 android:visibility="gone" />
         </FrameLayout>
@@ -781,14 +785,20 @@
             android:textSize="9.95sp" />
     </LinearLayout>
 
-    <!-- 中央状态：加载 / 错误 + 重试 -->
+    <!-- 中央状态：加载 / 错误 + 重试（R-25：scrim 背板 + 错误插画 + 统一粉药丸按钮，
+         与 view_page_state 页级状态组件同规格） -->
     <LinearLayout
         android:id="@+id/center_state"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:background="@drawable/bg_player_state_scrim"
         android:gravity="center"
         android:orientation="vertical"
+        android:paddingLeft="24dp"
+        android:paddingTop="16dp"
+        android:paddingRight="24dp"
+        android:paddingBottom="16dp"
         android:visibility="gone">
 
         <ProgressBar
@@ -801,6 +811,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:drawableTop="@drawable/ic_player_error"
+            android:drawablePadding="8dp"
             android:gravity="center"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
@@ -809,22 +821,36 @@
         <Button
             android:id="@+id/btn_player_retry"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="10.67dp"
+            android:background="@drawable/bg_pink_pill"
             android:focusable="true"
+            android:minWidth="96dp"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:stateListAnimator="@null"
             android:text="@string/retry"
-            android:textSize="13sp"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="@dimen/card_title"
             android:visibility="gone" />
 
         <!-- 会员专享内容受限时的“去登录”入口 -->
         <Button
             android:id="@+id/btn_vip_login"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="10.67dp"
+            android:background="@drawable/bg_pink_pill"
             android:focusable="true"
+            android:minWidth="96dp"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:stateListAnimator="@null"
             android:text="去登录"
-            android:textSize="13sp"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="@dimen/card_title"
             android:visibility="gone" />
     </LinearLayout>
 

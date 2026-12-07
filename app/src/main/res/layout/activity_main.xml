@@ -101,11 +101,12 @@
                         android:src="@drawable/bilitv_brand_text" />
                 </LinearLayout>
 
-                <!-- 备案行：官方 tvPublishNo 65x11 @1071,40（约 7.5px 字）→ 70.27x11 @1157.84,40.2；
-                     文案按发布主体适配为 BiliTV（不恢复官方备案号），右锚 1228.11 -->
+                <!-- 备案行：官方 tvPublishNo 65x11 @1071,40（约 7.5px 字）；
+                     R-21：文案对齐官方「视听备 [2023] B1292」（off_01/08/09/12/cov1 dump 一致）；
+                     wrap_content 让文本盒贴合官方 65x11（固定 65px 盒会截断 66px 文本） -->
                 <TextView
                     android:id="@+id/tv_publish_no"
-                    android:layout_width="@dimen/publish_w"
+                    android:layout_width="wrap_content"
                     android:layout_height="@dimen/publish_h"
                     android:layout_gravity="end"
                     android:layout_marginTop="2.13dp"
@@ -132,7 +133,7 @@
                 android:id="@+id/tab_row"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/tab_item_h"
-                android:layout_gravity="bottom"
+                android:layout_gravity="center_vertical"
                 android:orientation="horizontal" />
         </HorizontalScrollView>
     </LinearLayout>

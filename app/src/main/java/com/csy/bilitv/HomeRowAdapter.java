@@ -110,7 +110,7 @@ public class HomeRowAdapter extends FeedAdapter<Models.VideoCard> {
         String url = card.pic == null ? "" : card.pic.replace("http://", "https://");
         int radius = context.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         Glide.with(context).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(R.drawable.ph_cover)
+                .placeholder(android.R.color.transparent)
                 .transform(new RoundedCorners(radius))
                 .into(cover);
 

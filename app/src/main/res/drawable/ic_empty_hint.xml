@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R-24 统一空态图标：灰色描边圆角框 + 居中播放三角（grey_50 #7FEEEEEE）。
+     官方无「暂无系列」样式证据，按修复建议「图标+居中+灰字」自洽实现。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M3,5.5 A2.5,2.5 0 0 1 5.5,3 L18.5,3 A2.5,2.5 0 0 1 21,5.5 L21,18.5 A2.5,2.5 0 0 1 18.5,21 L5.5,21 A2.5,2.5 0 0 1 3,18.5 Z"
+        android:strokeColor="#7FEEEEEE"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M10,8.5 L16,12 L10,15.5 Z"
+        android:fillColor="#7FEEEEEE" />
+</vector>

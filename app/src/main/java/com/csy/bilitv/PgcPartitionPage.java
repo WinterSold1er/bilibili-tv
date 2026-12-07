@@ -267,7 +267,7 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
         String url = season.cover == null ? "" : season.cover.replace("http://", "https://");
         int radius = getResources().getDimensionPixelSize(R.dimen.cover_radius);
         Glide.with(context).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(R.drawable.ph_cover)
+                .placeholder(android.R.color.transparent)
                 .transform(new RoundedCorners(radius))
                 .into(detailCover);
 

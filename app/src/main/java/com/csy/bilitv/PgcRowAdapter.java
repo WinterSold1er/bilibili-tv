@@ -90,7 +90,7 @@ public class PgcRowAdapter extends FeedAdapter<Season> {
         String url = season.cover == null ? "" : season.cover.replace("http://", "https://");
         int radius = h.itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         Glide.with(h.itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(R.drawable.ph_cover)
+                .placeholder(android.R.color.transparent)
                 .transform(new RoundedCorners(radius))
                 .into(h.cover);
 

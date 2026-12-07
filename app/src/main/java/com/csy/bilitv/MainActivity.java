@@ -373,32 +373,6 @@ public class MainActivity extends ScaledActivityBase {
             }
         }
 
-        // ---- fix-batch1：分区管理 tab（官方 0x7f0c03c8，tab 行末尾=官方位置）----
-        // 可聚焦入口（selector 三态样式按官方：底 #26eeeeee/#eeeeee、图标 focused 染黑、
-        // 文字 #b3ffffff/#212121）。官方点击打开分区管理页（setting_custom_tab），该页面
-        // 不在本批范围：点击给出明确提示（不做假跳转、不留空处理器）。
-        // 分区管理非内容 tab：聚焦不切页（不触发 selectTab）。
-        View regionTab = inflater.inflate(R.layout.item_region_tab, tabRow, false);
-        regionTab.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Toast.makeText(MainActivity.this,
-                        getString(R.string.region_manage_pending),
-                        Toast.LENGTH_SHORT).show();
-            }
-        });
-        regionTab.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override
-            public void onFocusChange(View v, boolean hasFocus) {
-                tabScroll.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        syncTabRowVisibility();
-                    }
-                });
-            }
-        });
-        tabRow.addView(regionTab);
 
         updateTabVisuals();
     }
@@ -1835,7 +1809,7 @@ public class MainActivity extends ScaledActivityBase {
             title.setText(card.title);
             String url = TextUtils.isEmpty(card.pic) ? "" : card.pic.replace("http://", "https://");
             Glide.with(this).load(TextUtils.isEmpty(url) ? null : url)
-                    .placeholder(R.drawable.ph_cover)
+                    .placeholder(android.R.color.transparent)
                     .into(cover);
             final View slotFinal = slot;
             slotFinal.setOnClickListener(v -> playVideo(card));

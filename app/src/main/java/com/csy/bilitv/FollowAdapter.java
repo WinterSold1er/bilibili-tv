@@ -201,7 +201,7 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             String url = season.cover == null ? "" : season.cover.replace("http://", "https://");
             int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
             Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                    .placeholder(R.drawable.ph_cover)
+                    .placeholder(android.R.color.transparent)
                     .transform(new RoundedCorners(radius))
                     .into(cover);
             itemView.setOnClickListener(new View.OnClickListener() {

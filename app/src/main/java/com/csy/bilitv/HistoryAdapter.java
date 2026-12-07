@@ -107,7 +107,7 @@ public class HistoryAdapter extends FeedAdapter<Models.HistoryItem> {
         url = url == null ? "" : url.replace("http://", "https://");
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(R.drawable.ph_cover)
+                .placeholder(android.R.color.transparent)
                 .transform(new RoundedCorners(radius))
                 .into(h.cover);
 

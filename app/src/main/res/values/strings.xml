@@ -43,7 +43,7 @@
     <string name="incomplete_video">视频信息不完整，无法播放</string>
 
     <!-- 顶栏品牌区 -->
-    <string name="publish_no">BiliTV · 学习项目</string>
+    <string name="publish_no">视听备 [2023] B1292</string>
 
     <string name="search_hint">输入关键词，按回车搜索</string>
     <string name="search_prompt">输入关键词，按回车搜索</string>
@@ -98,9 +98,7 @@
     <!-- fix-batch1：tab 角标/分区管理（官方 layout 0x7f0c012f 字面量「有更新」；
          分区管理=官方 string setting_custom_tab） -->
     <string name="tab_has_update">有更新</string>
-    <string name="region_manage">分区管理</string>
     <string name="image_tab_desc">图片标签</string>
-    <string name="region_manage_pending">分区管理页面待接入（官方 setting_custom_tab 入口）</string>
 
     <!-- fix-home P0：服务端样式 tab 行（官方 CategoryMeta 下发，接口不可用时保持官方
          实测顺序）。12 个文字 tab 文案可用 home_tab_titles 数组按序覆盖；图片 tab
@@ -132,7 +130,7 @@
     <string name="marketing_text">年卡限时加赠</string>
 
     <!-- fix-home P0：单列行卡（346x91） -->
-    <string name="row_focus_hint">按ok键，全屏播放</string>
+    <string name="row_focus_hint">按【OK】键，全屏播放</string>
     <string name="row_view_fmt">%1$s播放</string>
     <string name="row_wan_suffix">万</string>
 

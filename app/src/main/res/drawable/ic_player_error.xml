@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R-25 错误态插画：灰色描边圆 + 感叹号（grey_50 #7FEEEEEE）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:pathData="M16,3 A13,13 0 0 1 29,16 A13,13 0 0 1 16,29 A13,13 0 0 1 3,16 A13,13 0 0 1 16,3 Z"
+        android:strokeColor="#7FEEEEEE"
+        android:strokeWidth="2"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M15,9 L17,9 L16.6,18 L15.4,18 Z"
+        android:fillColor="#7FEEEEEE" />
+    <path
+        android:pathData="M16,21.2 A1.6,1.6 0 0 1 17.6,22.8 A1.6,1.6 0 0 1 16,24.4 A1.6,1.6 0 0 1 14.4,22.8 A1.6,1.6 0 0 1 16,21.2 Z"
+        android:fillColor="#7FEEEEEE" />
+</vector>
