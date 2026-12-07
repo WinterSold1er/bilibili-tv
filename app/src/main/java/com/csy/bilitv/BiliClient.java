@@ -22,7 +22,8 @@ import okhttp3.ResponseBody;
  * B 站公开 API 客户端（匿名链路，勘察结论见 api-recon/API.md）。
  * - 所有请求异步执行（OkHttp enqueue），回调保证切回主线程；
  * - UA 必填（CDN 播放地址无 UA 会 403），Referer 建议带；
- * - code!=0 / HTTP 非 2xx / 解析失败一律走 onError，携带中文原因。
+ * - code!=0 / HTTP 非 2xx / 解析失败一律走 onError，携带中文原因；
+ * - 回调内未捕获的 RuntimeException 兜底转 onError，不让异常击穿线程导致崩溃。
  */
 public final class BiliClient {
 
@@ -79,9 +80,14 @@ public final class BiliClient {
         HTTP.newCall(request).enqueue(new okhttp3.Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                Log.w(TAG, "request failed: " + url, e);
-                String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-                postError(cb, "网络请求失败：" + detail);
+                try {
+                    Log.w(TAG, "request failed: " + url, e);
+                    String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    postError(cb, "网络请求失败：" + detail);
+                } catch (RuntimeException re) {
+                    Log.e(TAG, "onFailure handling crashed: " + url, re);
+                    postError(cb, "网络请求处理异常：" + safeMsg(re));
+                }
             }
 
             @Override
@@ -107,7 +113,13 @@ public final class BiliClient {
                         MAIN.post(new Runnable() {
                             @Override
                             public void run() {
-                                cb.onSuccess(data);
+                                try {
+                                    cb.onSuccess(data);
+                                } catch (RuntimeException re) {
+                                    // 业务回调自身异常也兜底，避免击穿主线程
+                                    Log.e(TAG, "onSuccess callback crashed", re);
+                                    postError(cb, "数据处理异常：" + safeMsg(re));
+                                }
                             }
                         });
                     }
@@ -117,6 +129,10 @@ public final class BiliClient {
                 } catch (IOException e) {
                     Log.w(TAG, "read body failed: " + url, e);
                     postError(cb, "响应读取失败：" + e.getMessage());
+                } catch (RuntimeException re) {
+                    // 兜底：解析/处理链路中未捕获的 RuntimeException 不得击穿 OkHttp 线程
+                    Log.e(TAG, "response handling crashed: " + url, re);
+                    postError(cb, "响应处理异常：" + safeMsg(re));
                 } finally {
                     response.close();
                 }
@@ -131,6 +147,12 @@ public final class BiliClient {
                 cb.onError(reason);
             }
         });
+    }
+
+    /** 兜底提示用异常信息：无 message 时退化为异常类名。 */
+    private static String safeMsg(Throwable t) {
+        String m = t.getMessage();
+        return m == null || m.isEmpty() ? t.getClass().getSimpleName() : m;
     }
 
     /** 热门列表：data.list[]，分页 pn 从 1 起。 */

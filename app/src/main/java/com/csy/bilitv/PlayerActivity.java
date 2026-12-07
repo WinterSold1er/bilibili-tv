@@ -1,6 +1,11 @@
 package com.csy.bilitv;
 
+import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,7 +37,9 @@ import java.util.Locale;
  * - HttpDataSource 注入 UA/Referer（CDN 无 UA 会 403）；
  * - 控件极简：标题、进度时间（1s 刷新）、加载 spinner、错误码 + 原因 + 重试；
  * - D-pad：OK 播放/暂停，左右 ±10s，BACK 返回并释放；
- * - onDestroy 释放 ExoPlayer，避免泄漏/后台出声。
+ * - 音频焦点：前台持有 GAIN 焦点，失去焦点暂停、获得时恢复（仅当之前是播放态）；
+ *   进入后台（HOME/锁屏）暂停播放并释放焦点，回前台不自动续播；
+ * - onDestroy 释放 ExoPlayer 与音频焦点，避免泄漏/后台出声/重复释放。
  */
 public class PlayerActivity extends AppCompatActivity {
 
@@ -52,6 +59,21 @@ public class PlayerActivity extends AppCompatActivity {
     private ProgressBar playerProgress;
     private TextView stateText;
     private Button retryButton;
+
+    // 音频焦点：前台持有 GAIN 焦点；失去焦点暂停，重新获得时恢复（仅当失去前处于播放态）
+    @Nullable
+    private AudioManager audioManager;
+    @Nullable
+    private AudioFocusRequest audioFocusRequest; // API 26+；API 24/25 走旧 API
+    private boolean hasAudioFocus;
+    private boolean resumeOnFocusGain;
+    private final AudioManager.OnAudioFocusChangeListener audioFocusListener =
+            new AudioManager.OnAudioFocusChangeListener() {
+                @Override
+                public void onAudioFocusChange(int focusChange) {
+                    handleAudioFocusChange(focusChange);
+                }
+            };
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String bvid;
@@ -473,16 +495,139 @@ public class PlayerActivity extends AppCompatActivity {
         startPlaybackFlow();
     }
 
-    // ---------------------------------------------------------------- 生命周期
+    // ---------------------------------------------------------------- 生命周期与音频焦点
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        requestAudioFocus();
+    }
+
+    @Override
+    protected void onPause() {
+        // 进入后台：暂停播放并释放音频焦点，杜绝后台出声
+        pauseForLifecycle("onPause");
+        abandonAudioFocus();
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        // 兜底：确保进入后台时已暂停（onPause 已处理，双保险）。
+        // 回到前台不自动续播，由用户按 OK 恢复，避免自动重播循环
+        pauseForLifecycle("onStop");
+        super.onStop();
+    }
 
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        abandonAudioFocus();
         if (player != null) {
+            if (playerView != null) {
+                playerView.setPlayer(null);
+            }
             player.release();
             player = null;
         }
         super.onDestroy();
+    }
+
+    /** 进入后台时暂停；仅在确实处于播放/待播态时调用并记录日志。 */
+    private void pauseForLifecycle(String reason) {
+        if (player == null) {
+            return;
+        }
+        if (player.isPlaying() || player.getPlayWhenReady()) {
+            android.util.Log.i(TAG, reason + ": pausing playback (background)");
+            player.pause();
+        }
+    }
+
+    /** API 26+ 用 AudioFocusRequest，API 24/25 用旧版 requestAudioFocus。 */
+    @SuppressWarnings("deprecation")
+    private void requestAudioFocus() {
+        if (audioManager == null) {
+            audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        }
+        if (audioManager == null) {
+            android.util.Log.w(TAG, "audioManager unavailable, skip focus request");
+            return;
+        }
+        int result;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (audioFocusRequest == null) {
+                audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                                .build())
+                        .setOnAudioFocusChangeListener(audioFocusListener)
+                        .build();
+            }
+            result = audioManager.requestAudioFocus(audioFocusRequest);
+        } else {
+            result = audioManager.requestAudioFocus(audioFocusListener,
+                    AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        }
+        hasAudioFocus = (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+        android.util.Log.i(TAG, "requestAudioFocus result=" + result
+                + " (granted=" + hasAudioFocus + ")");
+    }
+
+    /** 释放音频焦点；重复调用安全（幂等），BACK/HOME/销毁路径不会重复释放。 */
+    @SuppressWarnings("deprecation")
+    private void abandonAudioFocus() {
+        resumeOnFocusGain = false;
+        if (audioManager == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (audioFocusRequest != null) {
+                audioManager.abandonAudioFocusRequest(audioFocusRequest);
+            }
+        } else if (hasAudioFocus) {
+            audioManager.abandonAudioFocus(audioFocusListener);
+        }
+        hasAudioFocus = false;
+    }
+
+    private void handleAudioFocusChange(int focusChange) {
+        if (player == null) {
+            return;
+        }
+        switch (focusChange) {
+            case AudioManager.AUDIOFOCUS_LOSS:
+                // 永久失去：暂停，之后不再自动恢复
+                resumeOnFocusGain = false;
+                pauseForFocus("AUDIOFOCUS_LOSS");
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                // 临时失去：记住播放态，焦点回来时恢复
+                resumeOnFocusGain = player.isPlaying() || player.getPlayWhenReady();
+                pauseForFocus("AUDIOFOCUS_LOSS_TRANSIENT");
+                break;
+            case AudioManager.AUDIOFOCUS_GAIN:
+                if (resumeOnFocusGain) {
+                    resumeOnFocusGain = false;
+                    if (player.getPlaybackState() != Player.STATE_ENDED) {
+                        player.play();
+                        android.util.Log.i(TAG, "audio focus regained: resumed playback");
+                    }
+                }
+                break;
+            default:
+                // AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK 等：不降音不暂停，保持原状
+                android.util.Log.i(TAG, "audio focus change ignored: " + focusChange);
+                break;
+        }
+    }
+
+    private void pauseForFocus(String reason) {
+        if (player != null && (player.isPlaying() || player.getPlayWhenReady())) {
+            player.pause();
+            android.util.Log.i(TAG, "paused by audio focus: " + reason);
+        }
     }
 
     private void enterImmersive() {
