@@ -53,6 +53,7 @@
 
     <!-- 弹幕设置面板 -->
     <string name="player_dm_settings_title">弹幕设置</string>
+    <string name="player_dm_switch">弹幕开关</string>
     <string name="player_dm_settings_hint">↑↓ 选择 · ←→ 调整 · OK/返回 关闭</string>
     <string name="player_dm_opacity">不透明度</string>
     <string name="player_dm_font">字号</string>
@@ -76,4 +77,55 @@
     <string name="player_hint_dm_settings_applied">弹幕设置已生效</string>
     <string name="player_hint_chatlist_on">弹幕列表已开启</string>
     <string name="player_hint_chatlist_off">弹幕列表已关闭</string>
+
+    <!-- ===== P0 播放器 UI 复刻批（player-p0）===== -->
+    <!-- 底部 5 键菜单（官方 unite_menu_layout：下一集/弹幕/清晰度/倍速/设置） -->
+    <string name="player_menu_next">下一集</string>
+    <string name="player_menu_dm_state_on">弹幕开</string>
+    <string name="player_menu_dm_state_off">弹幕关</string>
+    <string name="player_menu_settings">设置</string>
+    <string name="player_menu_comments_short">评论</string>
+    <string name="player_menu_chatlist_short">弹幕列表</string>
+    <!-- 分段计时（官方 time 03:11 @1045,638 + /46:32 @1087,638） -->
+    <string name="player_time_total_prefix">/%1$s</string>
+    <!-- 顶栏信息行（官方 sub_title：全84集 48x20 + 9.9分 37x20 + 300+人正在看 119x22） -->
+    <string name="player_info_episode_all">全%1$d集</string>
+    <string name="player_info_online">%1$s人正在看</string>
+    <!-- 按键提示（官方 GM-060：按[icon]键选集 @546,685） -->
+    <string name="player_key_hint_prefix">按</string>
+    <string name="player_key_hint_suffix">键选集</string>
+    <!-- 剧集 tab（官方 GM-059：选集/系列/花絮 @y713，76 宽 @29/105/181） -->
+    <string name="player_tab_episodes">选集</string>
+    <string name="player_tab_series">系列</string>
+    <string name="player_tab_extras">花絮</string>
+    <string name="player_empty_episodes">暂无选集</string>
+    <string name="player_empty_series">暂无系列</string>
+    <string name="player_empty_extras">暂无花絮</string>
+    <!-- 封面预览页（GM-038：bg_cover + v_title_bg 1184x160@y560 + 标题两行 21px） -->
+    <string name="player_preview_play">播放</string>
+    <!-- 设置面板（官方 rv_first_menu 869,68 268x270；行 268x43 step54） -->
+    <string name="player_settings_title">设置</string>
+    <string name="player_settings_hint">↑↓ 选行 · ←→ 调整 · OK 确认 · 返回 关闭</string>
+    <string name="player_speed_label">倍速</string>
+    <string name="player_speed_value">%1$sx</string>
+    <string name="player_menu_speed_value">倍速 %1$s</string>
+    <string name="player_play_mode">播放方式</string>
+    <string name="player_play_mode_auto">自动连播</string>
+    <string name="player_play_mode_single">单集播放</string>
+    <string name="player_line">线路</string>
+    <string name="player_line_main">主线路</string>
+    <string name="player_line_backup">备用线路</string>
+    <string name="player_longpress_ok">全屏长按【OK】效果</string>
+    <string name="player_longpress_2x">二倍速</string>
+    <string name="player_longpress_none">无</string>
+    <string name="player_switch_on">开</string>
+    <string name="player_switch_off">关</string>
+    <!-- 提示 -->
+    <string name="player_hint_no_next">没有下一集</string>
+    <string name="player_episode_switched">已切换到 P%1$d</string>
+    <string name="player_hint_longpress_2x">二倍速</string>
+    <string name="player_hint_speed_restored">倍速 %1$s</string>
+    <string name="player_hint_line_switched">线路：%1$s</string>
+    <string name="player_hint_play_mode">播放方式：%1$s</string>
+    <string name="player_hint_quality_vip">该清晰度需要大会员</string>
 </resources>

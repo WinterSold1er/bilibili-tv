@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 封面预览页底部渐变 v_title_bg（GM-038：1184x160 @y560）：
+     顶部透明 → 底部 80% 黑；160px 画布高。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#00000000"
+        android:endColor="#CC000000" />
+</shape>
