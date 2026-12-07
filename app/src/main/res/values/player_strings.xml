@@ -128,4 +128,11 @@
     <string name="player_hint_line_switched">线路：%1$s</string>
     <string name="player_hint_play_mode">播放方式：%1$s</string>
     <string name="player_hint_quality_vip">该清晰度需要大会员</string>
+
+    <!-- VIP 试看叠层（官方 GM-043 preview_tip2：tv_guide_weak 92x26@48,659 +
+         tv_guide_btn 137x32@157,656；文案取自官方 XML dump off_play2.xml） -->
+    <string name="player_vip_guide_weak">按【OK】键</string>
+    <string name="player_vip_guide_btn">开通超级大会员</string>
+    <!-- 顶栏信息行评分（官方 sub_title「9.9分」） -->
+    <string name="player_info_score">%1$s分</string>
 </resources>

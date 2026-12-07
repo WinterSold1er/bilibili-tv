@@ -623,6 +623,62 @@
         </LinearLayout>
     </FrameLayout>
 
+    <!-- ===== VIP 试看提示叠层（官方 GM-043 preview_tip2_context 0,560 1184x160：
+         preview_ll 黑→透明渐变底 + ll_guide_weak「按【OK】键」92x26@48,659 +
+         tv_guide_btn「开通超级大会员」137x32@157,656；仅会员专享试看时显示。
+         尺寸换算：官方 1024 桶 px ÷1.5 = dp（画布 1280x720@240）。） ===== -->
+    <FrameLayout
+        android:id="@+id/vip_preview_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="106.67dp"
+        android:layout_gravity="bottom"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/preview_ll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/player_bg_vip_preview_gradient" />
+
+        <LinearLayout
+            android:id="@+id/ll_guide_weak"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="21.33dp"
+            android:layout_marginStart="32dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_guide_weak"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/player_vip_guide_weak"
+                android:textColor="@color/white_text"
+                android:textSize="11.38sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_guide_btn"
+                android:layout_width="wrap_content"
+                android:layout_height="21.33dp"
+                android:layout_marginStart="11.38dp"
+                android:background="@drawable/player_bg_vip_guide_btn"
+                android:gravity="center"
+                android:paddingBottom="3.91dp"
+                android:paddingEnd="10.67dp"
+                android:paddingStart="10.67dp"
+                android:paddingTop="3.91dp"
+                android:text="@string/player_vip_guide_btn"
+                android:textColor="@color/focus_ink"
+                android:textSize="9.95sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
     <!-- ===== 顶栏（官方 v_top_bg 0,0 1184x160 渐变：标题 21.33px@48,29 +
          信息行 14.93px@48,69：全84集|9.9分|300+人正在看；右侧：LIVE 标识+清晰度） ===== -->
     <LinearLayout
@@ -663,6 +719,17 @@
                     android:id="@+id/tv_player_episode"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textColor="#B3EEEEEE"
+                    android:textSize="9.95sp"
+                    android:visibility="gone" />
+
+                <!-- 评分（官方 sub_title「9.9分」@107,70：集数后 11px 间隔，
+                     仅 PGC 有区评数据；拿不到数据保持 gone=官方空态） -->
+                <TextView
+                    android:id="@+id/tv_player_score"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7.33dp"
                     android:textColor="#B3EEEEEE"
                     android:textSize="9.95sp"
                     android:visibility="gone" />
