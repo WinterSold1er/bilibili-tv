@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BiliTV</string>
+    <string name="subtitle">Android TV 空壳工程 · Media3 就绪</string>
+    <string name="btn_focus_test">按 OK 键验证焦点</string>
+    <string name="focus_ok_toast">D-pad 焦点按钮已响应</string>
+</resources>
