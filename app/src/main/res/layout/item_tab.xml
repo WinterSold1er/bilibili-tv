@@ -2,7 +2,14 @@
 <!-- iBiliTV item_main_title（0x7f0c012f）复刻：
      高 37.33px(24.89dp)；文字 21.33px(14.22sp) 默认 white_70；
      blank_view 分隔条 5.33px(3.56dp) + marginStart 10.67px(7.11dp)；
-     red_line 选中下划线 26.67x4.27px(17.78x2.85dp) 粉渐变。 -->
+     red_line 选中下划线 26.67x4.27px(17.78x2.85dp) 粉渐变。
+     fix-batch1 新增（官方 0x7f0c012f 子树）：
+     - follow_update_tex「有更新」角标：34.13x14.93px(22.76x9.96dp)、8.53px(5.69sp) bold
+       white_text、底 0x7f080457(bg_tab_update_badge)、默认 gone、tab 右上（官方约束
+       top_spacer 锚定，LinearLayout 复刻取 top|end 覆盖）；
+     - 4 个 ViewStub：vsImageTitleView（图片 tab，layout 0x7f0c03c7，宽参数 138.67px=92.44dp、
+       高 37.33px）、vsRedDot（0x7f0c0130，高 42.67px=28.44dp）、vs_image_badge（0x7f0c032f，
+       16x16px=10.67dp）、vs_follow_remind（0x7f0c0331，194.67x32px=129.78x21.33dp）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tab_item"
     android:layout_width="wrap_content"
@@ -28,6 +35,26 @@
             android:textColor="@color/white_70"
             android:textSize="@dimen/tab_text" />
 
+        <!-- 「有更新」角标（官方 follow_update_tex；数据占位：显隐由 MainActivity 控制，
+             后续接追更接口按 tab 切换） -->
+        <TextView
+            android:id="@+id/tab_update_badge"
+            android:layout_width="@dimen/tab_badge_w"
+            android:layout_height="@dimen/tab_badge_h"
+            android:layout_gravity="top|end"
+            android:background="@drawable/bg_tab_update_badge"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/tab_badge_pad_h"
+            android:paddingRight="@dimen/tab_badge_pad_h"
+            android:paddingTop="@dimen/tab_badge_pad_v"
+            android:paddingBottom="@dimen/tab_badge_pad_v"
+            android:text="@string/tab_has_update"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/tab_badge_text"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <View
             android:id="@+id/tab_underline"
             android:layout_width="@dimen/tab_underline_w"
@@ -42,4 +69,35 @@
         android:layout_width="@dimen/tab_sep_w"
         android:layout_height="1dp"
         android:layout_marginStart="@dimen/tab_sep_margin" />
+
+    <!-- 官方 0x7f0c012f 的 4 个 ViewStub（默认 gone，不占位；inflate 后接管 ViewStub 尺寸）。
+         vsImageTitleView 宽度直接取官方宽参数 138.67px（官方经混淆 attr 0x7f040246 下发，
+         ViewStub layout_width 为标准等价写法）。 -->
+    <ViewStub
+        android:id="@+id/vs_image_title_view"
+        android:layout_width="@dimen/img_tab_w"
+        android:layout_height="@dimen/img_tab_h"
+        android:layout="@layout/tab_image_title"
+        android:visibility="gone" />
+
+    <ViewStub
+        android:id="@+id/vs_red_dot"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/red_dot_h"
+        android:layout="@layout/tab_red_dot"
+        android:visibility="gone" />
+
+    <ViewStub
+        android:id="@+id/vs_image_badge"
+        android:layout_width="@dimen/img_badge_size"
+        android:layout_height="@dimen/img_badge_size"
+        android:layout="@layout/tab_image_badge"
+        android:visibility="gone" />
+
+    <ViewStub
+        android:id="@+id/vs_follow_remind"
+        android:layout_width="@dimen/follow_remind_w"
+        android:layout_height="@dimen/follow_remind_h"
+        android:layout="@layout/tab_follow_remind"
+        android:visibility="gone" />
 </LinearLayout>

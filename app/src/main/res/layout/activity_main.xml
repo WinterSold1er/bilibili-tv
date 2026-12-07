@@ -61,7 +61,7 @@
                         android:textStyle="bold" />
 
                     <View
-                        android:layout_width="0.67dp"
+                        android:layout_width="@dimen/top_divider_w"
                         android:layout_height="5.69dp"
                         android:layout_marginStart="5.69dp"
                         android:background="@color/grey_50" />

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- vs_image_badge 目标布局：官方 0x7f0c032f（16x16px=10.67dp，树未展开）。
+     图片 tab 角标视觉为服务端下发，本批为官方尺寸容器占位（见 REPORT 对照表）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/image_badge_container"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content" />

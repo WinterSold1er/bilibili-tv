@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- iBiliTV 气泡 item（0x7f0c03d9）复刻：高 32px(21.33dp)，焦点白药丸/默认 15% 白药丸，
      文字 14.93px(9.95sp) 色 selector（焦点 #212121 / 默认 #66eeeeee）。
-     原版左侧 16px 图标为服务端下发素材，本地复刻省略（见 REPORT）。 -->
+     fix-batch1 补官方 bivLeftIcon（0x7f0c03d9 llContent 首子）：16x16px、fitXY、
+     alpha 0.7、marginEnd 5.33px(3.56dp)、duplicateParentState，src 官方占位 selector
+     0x7f080205（focused→28x28 / default→30x30，素材为官方 APK 提取）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/bubble"
     android:layout_width="wrap_content"
@@ -13,6 +15,16 @@
     android:orientation="horizontal"
     android:paddingLeft="@dimen/bubble_pad_h"
     android:paddingRight="@dimen/bubble_pad_h">
+
+    <ImageView
+        android:id="@+id/bubble_left_icon"
+        android:layout_width="@dimen/bubble_icon"
+        android:layout_height="@dimen/bubble_icon"
+        android:layout_marginEnd="@dimen/bubble_icon_margin_end"
+        android:alpha="0.7"
+        android:duplicateParentState="true"
+        android:scaleType="fitXY"
+        android:src="@drawable/bubble_icon_selector" />
 
     <TextView
         android:id="@+id/bubble_text"

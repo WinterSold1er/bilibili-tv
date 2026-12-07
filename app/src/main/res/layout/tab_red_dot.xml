@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- vsRedDot 目标布局：官方 0x7f0c0130（ViewStub 高 42.67px=28.44dp，树未展开）。
+     容器占位 + 16px 粉点（尺寸档取官方 0x7f07029b；位置 top|center 为推断，见 REPORT）。
+     显隐由后续追更接口数据驱动（本批 ViewStub 机制已就位）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/red_dot_container"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content">
+
+    <View
+        android:id="@+id/red_dot"
+        android:layout_width="@dimen/img_badge_size"
+        android:layout_height="@dimen/img_badge_size"
+        android:layout_gravity="top|center_horizontal"
+        android:background="@drawable/red_dot_pink" />
+</FrameLayout>

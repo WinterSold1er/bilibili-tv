@@ -6,9 +6,23 @@
         <item name="android:windowBackground">@color/root_black</item>
         <item name="android:statusBarColor">@color/root_black</item>
         <item name="android:navigationBarColor">@color/root_black</item>
-        <item name="colorPrimary">@color/bili_pink</item>
+        <!-- 官方品牌粉 #FF6186（spec.json color_pink_ff6186/pink；旧 bili_pink #FB7299
+             仅官方 appcompat 链 color_primary legacy 值，主题强调色按 SPEC2 §8-2 改引 pink） -->
+        <item name="colorPrimary">@color/pink</item>
         <item name="colorPrimaryDark">@color/root_black</item>
-        <item name="colorAccent">@color/bili_pink</item>
+        <item name="colorAccent">@color/pink</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
+    </style>
+
+    <!-- MainActivity 专属主题：复刻官方 0x7f110208（spec.json themes.key_styles）：
+         windowBackground=@drawable/window_background(1920x1080 webp)、windowNoTitle=true、
+         windowFullscreen=true、windowContentOverlay=@null、windowIsTranslucent=false。
+         webp 为 16:9 与 1280x720@240 画布同比，windowBackground 拉伸无变形。 -->
+    <style name="Theme.BiliTV.Main" parent="Theme.BiliTV">
+        <item name="android:windowBackground">@drawable/window_background</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowIsTranslucent">false</item>
     </style>
 </resources>

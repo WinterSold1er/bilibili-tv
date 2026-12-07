@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tab 红点（vsRedDot 内容物）：官方 0x7f0c0130 树未展开，取官方角标色系
+     #FF6186（color_pink_ff6186）+ 官方 16px 尺寸档（0x7f07029b，vs_image_badge 同档）。
+     直径 10.67dp(16px)，位置 top|center_horizontal 为推断值（见 REPORT 对照表）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/pink" />
+    <size
+        android:width="@dimen/img_badge_size"
+        android:height="@dimen/img_badge_size" />
+</shape>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV tab「有更新」角标底（官方 0x7f080457 精确复刻，spec.json drawables.key.update_badge_bg）：
+     solid #ff6186（color_pink_ff6186）+ 圆角 10.67px(7.11dp, 0x7f07022c)
+     + padding L/R 4.27px(2.85dp, 0x7f0704c5)、T/B 0.53px(0.35dp, 0x7f0701b5)。
+     与 bg_badge_pink（37x21px 角标用，圆角 4.27px）为不同官方资源，分开维护。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/pink" />
+    <corners android:radius="@dimen/tab_badge_radius" />
+    <padding
+        android:left="@dimen/tab_badge_pad_h"
+        android:right="@dimen/tab_badge_pad_h"
+        android:top="@dimen/tab_badge_pad_v"
+        android:bottom="@dimen/tab_badge_pad_v" />
+</shape>

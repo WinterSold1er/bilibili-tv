@@ -11,6 +11,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewStub;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -307,6 +308,63 @@ public class MainActivity extends ScaledActivityBase {
             tabViews[i] = tab;
             tabRow.addView(tab);
         }
+
+        // ---- fix-batch1：图片 tab（官方 0x7f0c012f + vsImageTitleView inflate 机制）----
+        // 官方图片 tab 为服务端下发 banner（实测 189-285@1184，不可聚焦，焦点搜索跳过）；
+        // 本批占位 = ph_cover（服务端图片未接）。点击行为与官方无数据态一致：无服务端
+        // 链接则无动作（不设 OnClickListener）。位置：「首页」之后（官方在「在追」后，
+        // 本工程无「在追」tab）。不可聚焦 → LEFT/RIGHT 焦点导航自动跳过，不影响遥控导航。
+        View imageTab = inflater.inflate(R.layout.item_tab, tabRow, false);
+        imageTab.findViewById(R.id.tab_title).setVisibility(View.GONE);
+        imageTab.findViewById(R.id.tab_underline).setVisibility(View.GONE);
+        imageTab.findViewById(R.id.tab_sep).setVisibility(View.GONE);
+        imageTab.findViewById(R.id.tab_update_badge).setVisibility(View.GONE);
+        imageTab.setFocusable(false);
+        imageTab.setFocusableInTouchMode(false);
+        imageTab.setClickable(false);
+        tabRow.addView(imageTab, 1);
+        // ViewStub  inflate 后以 ViewStub LayoutParams 接管尺寸：
+        // 宽 138.67px(92.44dp, 官方宽参数 0x7f07026f)、高 37.33px(24.89dp)
+        ViewStub vsImageTitle = imageTab.findViewById(R.id.vs_image_title_view);
+        vsImageTitle.inflate();
+
+        // ---- fix-batch1：「有更新」角标占位数据 ----
+        // 官方 follow_update_tex 默认 gone，显隐由追更接口按 tab 驱动（后续接入）；
+        // 本批在「推荐」(index 1) 展示占位，验证角标视觉规格（34.13x14.93px 等）。
+        if (tabViews.length > 1 && tabViews[1] != null) {
+            View badge = tabViews[1].findViewById(R.id.tab_update_badge);
+            if (badge != null) {
+                badge.setVisibility(View.VISIBLE);
+            }
+        }
+
+        // ---- fix-batch1：分区管理 tab（官方 0x7f0c03c8，tab 行末尾=官方位置）----
+        // 可聚焦入口（selector 三态样式按官方：底 #26eeeeee/#eeeeee、图标 focused 染黑、
+        // 文字 #b3ffffff/#212121）。官方点击打开分区管理页（setting_custom_tab），该页面
+        // 不在本批范围：点击给出明确提示（不做假跳转、不留空处理器）。
+        // 分区管理非内容 tab：聚焦不切页（不触发 selectTab）。
+        View regionTab = inflater.inflate(R.layout.item_region_tab, tabRow, false);
+        regionTab.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Toast.makeText(MainActivity.this,
+                        getString(R.string.region_manage_pending),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        regionTab.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                tabScroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        syncTabRowVisibility();
+                    }
+                });
+            }
+        });
+        tabRow.addView(regionTab);
+
         updateTabVisuals();
     }
 

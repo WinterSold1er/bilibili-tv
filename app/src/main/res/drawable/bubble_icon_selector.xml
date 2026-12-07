@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 气泡左图标占位 selector（官方 0x7f080205 复刻，
+     spec.json drawables.key.bubble_icon_placeholder）：
+     focused → bubble_icon_focused.png(28x28, 0x7f08021a)；
+     default → bubble_icon_default.png(30x30, 0x7f080219)。素材为官方 APK 提取。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:state_focused="true"
+        android:drawable="@drawable/bubble_icon_focused" />
+    <item android:drawable="@drawable/bubble_icon_default" />
+</selector>

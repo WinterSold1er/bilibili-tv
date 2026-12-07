@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 分区管理 tab 背景（官方 0x7f08061b selector 复刻，spec.json drawables.key.region_tab_bg）：
+     focused → solid #FFEEEEEE(grey_white) 圆角 16px(10.67dp)；
+     default → solid #26EEEEEE(grey_15/white_text_15) 圆角 16px。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/grey_white" />
+            <corners android:radius="@dimen/bubble_radius" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/region_tab_default_bg" />
+            <corners android:radius="@dimen/bubble_radius" />
+        </shape>
+    </item>
+</selector>

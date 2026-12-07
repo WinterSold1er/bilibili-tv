@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- vsImageTitleView 目标布局：官方 0x7f0c03c7 = ScalableImageView(iv_title) 单视图
+     （spec.json layouts.inventory：root_tag=ScalableImageView, ids=[iv_title]）。
+     实际尺寸由 ViewStub LayoutParams 接管（宽 138.67px=92.44dp、高 37.33px=24.89dp，
+     官方宽参数 dimen 0x7f07026f）。服务端 banner 下发前的占位 = ph_cover(#313131)。 -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/iv_title"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/ph_cover"
+    android:contentDescription="@string/image_tab_desc"
+    android:scaleType="fitXY" />

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- iBiliTV 卡片焦点 selector（0x7f0802c7 复刻）：
-     焦点 = 白描边 2.67px(1.78dp) #eeeeee + 圆角 6.4px(4.27dp)；默认透明。 -->
+<!-- iBiliTV 卡片焦点 selector（0x7f0802c7 精确复刻，spec.json drawables.key.card_focus_selector）：
+     官方三项——focused=stroke 2.67px(1.78dp) #eeeeee + 圆角 6.4px(4.27dp)；
+     state_focused=false=stroke 2.67px 透明色 + 同圆角（默认态无可见描边、描边几何恒定）；
+     末项 drawable=@color/transparent 为不可达兜底（state_focused=false 项已覆盖所有非焦点）。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
@@ -11,12 +13,14 @@
             <solid android:color="@android:color/transparent" />
         </shape>
     </item>
-    <item>
+    <item android:state_focused="false">
         <shape android:shape="rectangle">
             <stroke
-                android:width="0dp"
+                android:width="@dimen/focus_stroke"
                 android:color="@android:color/transparent" />
+            <corners android:radius="@dimen/focus_radius" />
             <solid android:color="@android:color/transparent" />
         </shape>
     </item>
+    <item android:drawable="@android:color/transparent" />
 </selector>

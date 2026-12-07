@@ -22,4 +22,5 @@
     <color name="pink">#FF6186</color>                  <!-- 主品牌粉（角标等） -->
     <color name="cover_placeholder">#313131</color>     <!-- 封面占位 -->
     <color name="focus_ink">#212121</color>             <!-- 焦点 tab/气泡文字（代码字面量） -->
+    <color name="region_tab_default_bg">#26EEEEEE</color><!-- 分区管理 tab 默认底（官方 grey_15/white_text_15 #26eeeeee，0x7f08061b default 项） -->
 </resources>
