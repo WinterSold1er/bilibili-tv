@@ -81,8 +81,9 @@
     <!-- ===== P0 播放器 UI 复刻批（player-p0）===== -->
     <!-- 底部 5 键菜单（官方 unite_menu_layout：下一集/弹幕/清晰度/倍速/设置） -->
     <string name="player_menu_next">下一集</string>
-    <string name="player_menu_dm_state_on">弹幕开</string>
-    <string name="player_menu_dm_state_off">弹幕关</string>
+    <!-- 官方五键第 2 键（off_player_ui：弹幕 icon + 「开启」）：开=开启 / 关=关闭 -->
+    <string name="player_menu_dm_state_on">开启</string>
+    <string name="player_menu_dm_state_off">关闭</string>
     <string name="player_menu_settings">设置</string>
     <string name="player_menu_comments_short">评论</string>
     <string name="player_menu_chatlist_short">弹幕列表</string>
