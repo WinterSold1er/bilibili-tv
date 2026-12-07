@@ -171,11 +171,17 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 设置面板（官方右侧 268x43 行式；UP/DOWN 选行、←→ 改值、OK 确认、BACK 逐层关）。 */
     private PlayerSettingsPanel settingsPanel;
 
-    // 顶栏信息行（官方 sub_title：全N集 | 在线人数）
+    // 顶栏信息行（官方 sub_title：全N集 | N.N分 | N人正在看）
     private View playerSubTitle;
     private TextView tvPlayerEpisode;
+    private TextView tvPlayerScore;
     private View vInfoDivider;
     private TextView tvPlayerOnline;
+
+    // VIP 试看叠层（官方 GM-043 preview_tip2_context）：会员专享试看时显示，
+    // 按【OK】键开通超级大会员 → 自研无会员半屏页，OK 触发受限提示+登录入口。
+    private View vipPreviewOverlay;
+    private boolean vipPreviewActive;
 
     // 底部控制区：图标行（官方 rv_top_menu 6×38x38 step54）
     private View btnIconNext;
@@ -374,8 +380,12 @@ public class PlayerActivity extends ScaledActivityBase {
         // ===== P0 播放器 UI 复刻（player-p0）：顶栏信息行/底部控制区/预览页/设置面板 =====
         playerSubTitle = findViewById(R.id.player_sub_title);
         tvPlayerEpisode = findViewById(R.id.tv_player_episode);
+        tvPlayerScore = findViewById(R.id.tv_player_score);
         vInfoDivider = findViewById(R.id.v_info_divider);
         tvPlayerOnline = findViewById(R.id.tv_player_online);
+
+        // VIP 试看叠层（GM-043）：纯展示，不抢焦点（OK/BACK 仍由 Activity 派发）
+        vipPreviewOverlay = findViewById(R.id.vip_preview_overlay);
 
         btnIconNext = findViewById(R.id.btn_icon_next);
         btnIconDanmaku = findViewById(R.id.btn_icon_danmaku);
@@ -591,6 +601,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * 会员专享 ep_id → pgc 播放接口。
      */
     private void startPlaybackFlow() {
+        // GM-043：新内容入口复位试看态并收起叠层（会员专享内容重新评估 is_preview）
+        hideVipPreviewOverlay();
         if (fetching) {
             return;
         }
@@ -652,7 +664,23 @@ public class PlayerActivity extends ScaledActivityBase {
         stallRetries = 0;
         fetching = true;
         showLoading(getString(R.string.player_loading));
+        // 顶栏信息行（官方 sub_title：全N集 | N.N分）：PGC 走 season 接口拉集数/区评；
+        // 失败静默显官方空态（隐藏），不影响播放主流程。
+        fetchPgcTopInfo();
         requestPgcPlaybackUrl();
+    }
+
+    /** 顶栏信息行 PGC 数据拉取（PlayerInfoClient；ep_id 直查，失败静默=官方空态）。 */
+    private void fetchPgcTopInfo() {
+        if (epId <= 0) {
+            return;
+        }
+        PlayerInfoClient.fetchSeasonInfoByEp(epId, new PlayerInfoClient.Callback() {
+            @Override
+            public void onSeasonInfo(double score, int episodeCount) {
+                updateTopInfoPgc(episodeCount, score);
+            }
+        });
     }
 
     /**
@@ -727,21 +755,27 @@ public class PlayerActivity extends ScaledActivityBase {
         };
     }
 
-    /** pgc 播放地址请求（会员专享）：DASH 优先，无 DASH 用 durl；试看/受限提示跳登录。 */
+    /** pgc 播放地址请求（会员专享）：DASH 优先，无 DASH 用 durl；试看=播试看段+GM-043 叠层。 */
     private void requestPgcPlaybackUrl() {
+        // GM-043：每次 playurl 请求重新评估试看态（切集/切清晰度后复位旧叠层）
+        hideVipPreviewOverlay();
         int qn = effectiveQuality();
         requestedQn = qn;
         BiliClient.fetchPgcPlayUrl(epId, qn, new BiliClient.Callback<Models.PlayurlData>() {
             @Override
             public void onSuccess(Models.PlayurlData data) {
                 fetching = false;
+                // GM-043：会员专享试看——不再拦截为受限提示，而是播放试看段
+                // 并显示底部 VIP 提示叠层（官方 preview_tip2：按【OK】键开通超级大会员）。
                 if (data.is_preview == 1) {
-                    showVipRequired("该内容为大会员专享，当前仅可试看。请登录大会员账号后观看");
-                    return;
+                    vipPreviewActive = true;
                 }
                 if (data.dash != null && pickDashVideo(data.dash) != null
                         && pickDashAudio(data.dash) != null) {
                     prepareDash(data);
+                    if (vipPreviewActive) {
+                        showVipPreviewOverlay();
+                    }
                     return;
                 }
                 String url = firstPlayableUrl(data);
@@ -753,6 +787,9 @@ public class PlayerActivity extends ScaledActivityBase {
                         requestedQn = Prefs.QN_720;
                         BiliClient.fetchPgcPlayUrl(epId, Prefs.QN_720,
                                 pgcDurlCallback());
+                    } else if (vipPreviewActive) {
+                        // 试看流也取不到：回到受限提示（官方空态兜底，不播错误页）
+                        showVipRequired("该内容为大会员专享，当前仅可试看。请登录大会员账号后观看");
                     } else {
                         showError("未获取到播放地址（pgc 返回为空）");
                     }
@@ -766,6 +803,9 @@ public class PlayerActivity extends ScaledActivityBase {
                 qualityView.setText(Prefs.qualityLabel(actual));
                 String[] sel = applyLineSelection(url, backupUrlOf(data, url));
                 prepareSource(sel[0], sel[1]);
+                if (vipPreviewActive) {
+                    showVipPreviewOverlay();
+                }
             }
 
             @Override
@@ -786,13 +826,17 @@ public class PlayerActivity extends ScaledActivityBase {
             @Override
             public void onSuccess(Models.PlayurlData data) {
                 fetching = false;
+                // GM-043：降清晰度回退路径同样支持试看叠层
+                if (data.is_preview == 1) {
+                    vipPreviewActive = true;
+                }
                 String url = firstPlayableUrl(data);
                 if (url == null) {
-                    showError("未获取到播放地址（pgc 回退后仍为空）");
-                    return;
-                }
-                if (data.is_preview == 1) {
-                    showVipRequired("该内容为大会员专享，当前仅可试看。请登录大会员账号后观看");
+                    if (vipPreviewActive) {
+                        showVipRequired("该内容为大会员专享，当前仅可试看。请登录大会员账号后观看");
+                    } else {
+                        showError("未获取到播放地址（pgc 回退后仍为空）");
+                    }
                     return;
                 }
                 hideState();
@@ -803,6 +847,9 @@ public class PlayerActivity extends ScaledActivityBase {
                 qualityView.setText(Prefs.qualityLabel(actual));
                 String[] sel = applyLineSelection(url, backupUrlOf(data, url));
                 prepareSource(sel[0], sel[1]);
+                if (vipPreviewActive) {
+                    showVipPreviewOverlay();
+                }
             }
 
             @Override
@@ -848,6 +895,8 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 会员受限提示：显示“该内容需要大会员”+ 去登录按钮。 */
     private void showVipRequired(String message) {
         android.util.Log.w(TAG, "vip required: " + message);
+        // GM-043：中心受限态与底部试看叠层不同时显示（避免双重提示）
+        hideVipPreviewOverlay();
         centerState.setVisibility(View.VISIBLE);
         playerProgress.setVisibility(View.GONE);
         stateText.setVisibility(View.VISIBLE);
@@ -864,6 +913,27 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (player != null) {
             player.pause();
+        }
+    }
+
+    /**
+     * GM-043：显示 VIP 试看叠层（官方 preview_tip2_context：底部 1184x160 渐变条 +
+     * 「按【OK】键」+「开通超级大会员」胶囊按钮）。仅会员专享试看（is_preview=1）
+     * 且试看流可播时调用；纯展示不抢焦点，OK 键由 handleOkKey 触发会员提示。
+     */
+    private void showVipPreviewOverlay() {
+        if (vipPreviewOverlay == null) {
+            return;
+        }
+        vipPreviewOverlay.setVisibility(View.VISIBLE);
+        android.util.Log.i(TAG, "vip preview overlay shown: ep=" + epId);
+    }
+
+    /** GM-043：收起 VIP 试看叠层并复位试看态（换内容/受限提示/错误态调用）。 */
+    private void hideVipPreviewOverlay() {
+        vipPreviewActive = false;
+        if (vipPreviewOverlay != null) {
+            vipPreviewOverlay.setVisibility(View.GONE);
         }
     }
 
@@ -1059,6 +1129,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     private void showError(String message) {
         android.util.Log.w(TAG, "player error: " + message);
+        // GM-043：错误态下试看叠层无意义，收起
+        hideVipPreviewOverlay();
         centerState.setVisibility(View.VISIBLE);
         playerProgress.setVisibility(View.GONE);
         stateText.setVisibility(View.VISIBLE);
@@ -1367,6 +1439,13 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             if (System.currentTimeMillis() - okPressTime >= MENU_LONG_PRESS_MS) {
                 return; // 按住≥阈值但效果=无：吞掉
+            }
+            // GM-043：试看态短按 OK =「开通超级大会员」提示（官方按【OK】键打开会员
+            // 半屏页；自研无会员页 → 显示受限提示+登录入口，登录成功返回后续播）。
+            if (vipPreviewActive && vipPreviewOverlay != null
+                    && vipPreviewOverlay.getVisibility() == View.VISIBLE) {
+                showVipRequired("该内容为大会员专享，当前仅可试看。请登录大会员账号后观看");
+                return;
             }
             togglePlayPause();
             showMenu(); // OK 同时唤出底部控制条（验收：OK 唤醒菜单）
@@ -2722,7 +2801,7 @@ public class PlayerActivity extends ScaledActivityBase {
 
     // ---------------------------------------------------------------- 顶栏信息行 / 线路 / 杂项
 
-    /** 顶栏信息行（官方 sub_title：全N集 | N人正在看）：VOD 显集数、直播显在线人数。 */
+    /** 顶栏信息行（官方 sub_title：全N集 | N.N分 | N人正在看）：VOD 显集数、直播显在线人数。 */
     private void updateTopInfo(Models.ViewData data) {
         boolean showEpisode = data != null && data.pages != null && data.pages.size() > 1;
         if (tvPlayerEpisode != null) {
@@ -2733,6 +2812,29 @@ public class PlayerActivity extends ScaledActivityBase {
             } else {
                 tvPlayerEpisode.setVisibility(View.GONE);
             }
+        }
+        // UGC 无区评数据：评分段显官方空态（隐藏；PGC 由 updateTopInfoPgc 填充）
+        if (tvPlayerScore != null) {
+            tvPlayerScore.setVisibility(View.GONE);
+        }
+        updateSubTitleVisibility();
+    }
+
+    /**
+     * 顶栏信息行 PGC 数据（官方 sub_title：全84集 | 9.9分 | 分隔 | 300+人正在看）。
+     * 集数仅 &gt;1 显示（单部电影不显「全1集」）；评分 &gt;0 显示；
+     * 在线人数仅直播有数据源（updateLiveOnline），VOD 显官方空态（隐藏）。
+     */
+    private void updateTopInfoPgc(int episodeCount, double score) {
+        if (tvPlayerEpisode != null && episodeCount > 1) {
+            tvPlayerEpisode.setText(getString(
+                    R.string.player_info_episode_all, episodeCount));
+            tvPlayerEpisode.setVisibility(View.VISIBLE);
+        }
+        if (tvPlayerScore != null && score > 0) {
+            tvPlayerScore.setText(getString(R.string.player_info_score,
+                    String.format(Locale.US, "%.1f", score)));
+            tvPlayerScore.setVisibility(View.VISIBLE);
         }
         updateSubTitleVisibility();
     }
@@ -2752,10 +2854,14 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         boolean ep = tvPlayerEpisode != null && tvPlayerEpisode.getVisibility() == View.VISIBLE;
+        boolean score = tvPlayerScore != null
+                && tvPlayerScore.getVisibility() == View.VISIBLE;
         boolean on = tvPlayerOnline != null && tvPlayerOnline.getVisibility() == View.VISIBLE;
-        playerSubTitle.setVisibility(ep || on ? View.VISIBLE : View.GONE);
+        playerSubTitle.setVisibility(ep || score || on ? View.VISIBLE : View.GONE);
         if (vInfoDivider != null) {
-            vInfoDivider.setVisibility(ep && on ? View.VISIBLE : View.GONE);
+            // 官方分隔线位于「集数|评分」组与「在线人数」之间：左组任一可见且在线可见才显示
+            vInfoDivider.setVisibility((ep || score) && on
+                    ? View.VISIBLE : View.GONE);
         }
     }
 
