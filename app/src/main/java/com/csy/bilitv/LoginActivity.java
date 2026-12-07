@@ -63,6 +63,9 @@ public class LoginActivity extends ScaledActivityBase {
     private long qrGeneratedAt;
     /** 二维码本地兜底过期时间：接口若未返回 86038，超过该时间也提示刷新。 */
     private static final long QR_LOCAL_EXPIRE_MS = 5 * 60 * 1000L;
+    /** 过期自动刷新的连续上限：防止异常情况下无限重取刷爆接口；手动点“刷新”后重置。 */
+    private static final int QR_MAX_AUTO_REFRESH = 2;
+    private int qrAutoRefreshes;
 
     private final Runnable qrPollTask = new Runnable() {
         @Override
@@ -104,6 +107,7 @@ public class LoginActivity extends ScaledActivityBase {
         qrRetry.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                qrAutoRefreshes = 0; // 手动刷新重置自动刷新计数
                 startQrFlow();
             }
         });
@@ -181,14 +185,15 @@ public class LoginActivity extends ScaledActivityBase {
         }
         if (System.currentTimeMillis() - qrGeneratedAt > QR_LOCAL_EXPIRE_MS) {
             qrPolling = false;
-            qrStatus.setText("二维码已过期，请点击刷新重试");
-            qrRetry.setVisibility(View.VISIBLE);
+            autoRefreshQr("二维码已过期");
             return;
         }
         BiliClient.qrcodePoll(qrcodeKey, new BiliClient.Callback<Models.QrPollResult>() {
             @Override
             public void onSuccess(Models.QrPollResult result) {
                 qrNetErrors = 0;
+                Log.d(TAG, "qrcode poll code=" + result.code
+                        + " msg=" + safe(result.message));
                 if (!qrPolling) {
                     return;
                 }
@@ -207,8 +212,7 @@ public class LoginActivity extends ScaledActivityBase {
                         break;
                     case 86038:
                         qrPolling = false;
-                        qrStatus.setText("二维码已过期，请点击刷新重试");
-                        qrRetry.setVisibility(View.VISIBLE);
+                        autoRefreshQr("二维码已过期");
                         break;
                     default:
                         qrStatus.setText("扫码状态异常（" + result.code + " "
@@ -239,47 +243,38 @@ public class LoginActivity extends ScaledActivityBase {
         handler.postDelayed(qrPollTask, QR_POLL_INTERVAL_MS);
     }
 
-    /** 扫码成功：从 Set-Cookie 头提取凭据 → 保存 → nav 校验。 */
+    /** 二维码过期：自动重新生成并提示用户；达上限后改为手动刷新，避免无限循环刷接口。 */
+    private void autoRefreshQr(String reason) {
+        if (qrAutoRefreshes < QR_MAX_AUTO_REFRESH) {
+            qrAutoRefreshes++;
+            qrStatus.setText(reason + "，正在自动刷新…");
+            Toast.makeText(this, reason + "，已自动刷新二维码", Toast.LENGTH_SHORT).show();
+            startQrFlow();
+        } else {
+            qrStatus.setText(reason + "，请点击刷新重试");
+            qrRetry.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** 扫码成功：从 Set-Cookie 头提取凭据 → 持久化 → nav 校验。 */
     private void handleQrLoginSuccess(List<String> setCookies) {
-        String cookie = cookiesFromSetCookieHeaders(setCookies);
-        Log.i(TAG, "qrcode login success, cookies parsed: " + (cookie == null ? "EMPTY" : cookie.length() + " chars"));
+        String cookie = AuthSession.cookieFromSetCookieHeaders(setCookies);
+        Log.i(TAG, "qrcode login success, cookies parsed: "
+                + (cookie == null ? "EMPTY" : cookie.length() + " chars"));
         if (cookie == null) {
             qrStatus.setText("登录成功但未获取到 Cookie，请刷新重试");
             qrRetry.setVisibility(View.VISIBLE);
             return;
         }
+        // 必须先持久化凭据：nav 校验走 AuthSession.getCookieHeader()，
+        // 不保存会导致 isLogin=false、永远提示“Cookie 无效或已过期”。
+        if (!AuthSession.saveCookieString(cookie)) {
+            qrStatus.setText("登录凭据保存失败，请刷新重试");
+            qrRetry.setVisibility(View.VISIBLE);
+            return;
+        }
         qrStatus.setText("登录成功，正在校验账号…");
         verifyAndFinish(cookie, "扫码登录");
-    }
-
-    /** Set-Cookie 头列表 → "k=v; k=v" Cookie 串（只取 name=value 部分）。 */
-    @Nullable
-    private static String cookiesFromSetCookieHeaders(@Nullable List<String> headers) {
-        if (headers == null || headers.isEmpty()) {
-            return null;
-        }
-        StringBuilder sb = new StringBuilder();
-        boolean hasSessdata = false;
-        for (String h : headers) {
-            if (TextUtils.isEmpty(h)) {
-                continue;
-            }
-            int semi = h.indexOf(';');
-            String pair = (semi >= 0 ? h.substring(0, semi) : h).trim();
-            int eq = pair.indexOf('=');
-            if (eq <= 0) {
-                continue;
-            }
-            String key = pair.substring(0, eq).trim();
-            if ("SESSDATA".equals(key)) {
-                hasSessdata = true;
-            }
-            if (sb.length() > 0) {
-                sb.append("; ");
-            }
-            sb.append(pair);
-        }
-        return hasSessdata ? sb.toString() : null;
     }
 
     // ---------------------------------------------------------------- Cookie 导入
@@ -348,7 +343,10 @@ public class LoginActivity extends ScaledActivityBase {
             Map<com.google.zxing.EncodeHintType, Object> hints =
                     new EnumMap<>(com.google.zxing.EncodeHintType.class);
             hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-            hints.put(EncodeHintType.MARGIN, 1);
+            // QR 规范静区至少 4 个模块；纠错等级 M（15% 冗余，扫码鲁棒性/密度平衡）
+            hints.put(EncodeHintType.MARGIN, 4);
+            hints.put(EncodeHintType.ERROR_CORRECTION,
+                    com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M);
             BitMatrix matrix = new QRCodeWriter().encode(
                     content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints);
             int w = matrix.getWidth();
