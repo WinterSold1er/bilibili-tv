@@ -9,12 +9,13 @@ import android.widget.FrameLayout;
 
 /**
  * 设计画布容器：把唯一子 View 锁定在 {@link UiScale#DESIGN_W_PX} x
- * {@link UiScale#DESIGN_H_PX} px（1280x720）的设计画布内测量，再按
- * min(screenW/1280, screenH/720) 等比缩放、居中绘制，其余区域由父容器黑底填充。
+ * {@link UiScale#DESIGN_H_PX} px（1024x576，即官方 1024 桶的设计空间）内测量，再按
+ * min(screenW/1024, screenH/576) 等比缩放、居中绘制，其余区域由父容器黑底填充。
  *
  * <ul>
- *   <li>1920x1080（TCL 55T7G）→ scale=1.5，画布精确铺满全屏；</li>
- *   <li>1280x720@240（5558 回归基准）→ scale=1.0，布局零变化。</li>
+ *   <li>1920x1080（TCL 55T7G）→ scale=1.875，画布精确铺满全屏，
+ *       物理输出等价官方 1920x1080 桶（tab 70px / 字 40px / 顶栏 210px）。</li>
+ *   <li>1280x720@240（5558 回归基准）→ scale=1.25，等价官方 1280 桶。</li>
  * </ul>
  *
  * <p>缩放用 View 变换（scaleX/scaleY + translation，pivot 保持默认中心）实现：
@@ -42,7 +43,7 @@ public class ScaledLayout extends FrameLayout {
         // 黑边填充色（画布外区域）
         setBackgroundColor(Color.BLACK);
         // 子 View 放大后绘制范围超出其布局边界，必须关掉裁剪，
-        // 否则 1.5x 时只能看到未缩放的 1280x720 区域。
+        // 否则放大时只能看到未缩放的画布区域。
         setClipChildren(false);
         setClipToPadding(false);
     }
@@ -90,8 +91,8 @@ public class ScaledLayout extends FrameLayout {
         }
         float scale = Math.min(w / (float) UiScale.DESIGN_W_PX,
                 h / (float) UiScale.DESIGN_H_PX);
-        // 子 View 位于 (0,0)、尺寸 1280x720，中心 (640,360)；
-        // 绕中心缩放后中心不动，平移把中心挪到窗口中心即可。
+        // 子 View 位于 (0,0)、尺寸 DESIGN_W_PX x DESIGN_H_PX，绕中心缩放后
+        // 中心不动，平移把中心挪到窗口中心即可。
         float tx = w / 2f - UiScale.DESIGN_W_PX / 2f;
         float ty = h / 2f - UiScale.DESIGN_H_PX / 2f;
         for (int i = 0; i < getChildCount(); i++) {
