@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-acct：官方 0x7f080343 卡位背景 selector（image_big_layout/image_layout1..6）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:state_focused="true"
+        android:drawable="@drawable/bg_acct_slot_focus" />
+    <item android:drawable="@drawable/bg_acct_slot_default" />
+</selector>

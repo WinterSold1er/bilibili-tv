@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-acct P0：账号页（GM-033 官方 VIP 中心 1:1 复刻）。
+     证据：off_08_home2.xml（官方窗口 1184x720，top_bar 0..112）。
+     换算：官方 px 1:1 → 画布 px → dp = px/1.5（设备 240dpi，UiScale.forceDesignDensity）。
+     contentRoot 已 paddingTop=112px（content_top），页面内 y = 官方 y − 112。
+     结构：VIP 卡（vip_header 218x265 @48,126）+ 会员影视榜区（大卡位 464x274、
+     右列小卡 ×2、第二行小卡 ×4、底部标题 384x29、sub_content 排行 981x116）。
+     官方 id 原样保留（vip_name/vip_tip/login/title_big/title1..6/sub_content…），
+     便于真机 XML dump 与官方断言对照。 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mine_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scrollbars="none"
+    android:addStatesFromChildren="false">
+
+    <FrameLayout
+        android:id="@+id/account_root"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/acct_page_h">
+
+        <!-- ============ VIP 卡：官方 48,126 218x265（0x7f070313/374 = 217.6x264.53px） ============ -->
+        <FrameLayout
+            android:id="@+id/vip_header"
+            android:layout_width="@dimen/acct_card_w"
+            android:layout_height="@dimen/acct_card_h"
+            android:layout_marginStart="32dp"
+            android:layout_marginTop="9.33dp"
+            android:background="@drawable/bg_acct_vip_card">
+
+            <!-- vip_name：官方 82,142 150x22（卡内水平居中，卡顶下 16px）；14.93px bold -->
+            <TextView
+                android:id="@+id/vip_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="10.67dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/white"
+                android:textSize="@dimen/acct_vip_name_text"
+                android:textStyle="bold" />
+
+            <!-- vip_tip：官方 135,168 44x17（居中，卡顶下 42px）；10.67px grey_70 -->
+            <TextView
+                android:id="@+id/vip_tip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="28dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_tip_text" />
+
+            <!-- login：官方 64,202 186x32（185.6x32px，卡内 x=16 y=76）；12.8px bold grey_70 居中 -->
+            <TextView
+                android:id="@+id/login"
+                android:layout_width="@dimen/acct_login_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="10.67dp"
+                android:layout_marginTop="50.67dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/acct_login_open_vip"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text"
+                android:textStyle="bold" />
+
+            <!-- 我的资产：官方 64,246 85x32（85.33x32px，卡内 x=16 y=120） -->
+            <TextView
+                android:id="@+id/vip_header_coupon_bt"
+                android:layout_width="@dimen/acct_asset_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="10.67dp"
+                android:layout_marginTop="80dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/acct_coupon_bt"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text"
+                android:textStyle="bold" />
+
+            <!-- 权益中心：官方 164,246 85x32（卡内 x=116 y=120，marginLeft 14.93px） -->
+            <TextView
+                android:id="@+id/vip_header_privilege_bt"
+                android:layout_width="@dimen/acct_asset_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="77.33dp"
+                android:layout_marginTop="80dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/acct_privilege_bt"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text"
+                android:textStyle="bold" />
+
+            <!-- banner 指示圆点：官方 4 个 6x6 @130/146/162/178,371（卡内 y=245，组居中）。
+                 官方 bannerViewPager 为网络促销轮播（素材不可得），此处仅复刻指示器。 -->
+            <LinearLayout
+                android:id="@+id/banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="9.33dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="@dimen/acct_dot"
+                    android:layout_height="@dimen/acct_dot"
+                    android:background="@drawable/bg_acct_dot_on" />
+
+                <View
+                    android:layout_width="@dimen/acct_dot"
+                    android:layout_height="@dimen/acct_dot"
+                    android:layout_marginStart="@dimen/acct_dot_gap"
+                    android:background="@drawable/bg_acct_dot_off" />
+
+                <View
+                    android:layout_width="@dimen/acct_dot"
+                    android:layout_height="@dimen/acct_dot"
+                    android:layout_marginStart="@dimen/acct_dot_gap"
+                    android:background="@drawable/bg_acct_dot_off" />
+
+                <View
+                    android:layout_width="@dimen/acct_dot"
+                    android:layout_height="@dimen/acct_dot"
+                    android:layout_marginStart="@dimen/acct_dot_gap"
+                    android:background="@drawable/bg_acct_dot_off" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- ============ 会员影视榜：大卡位 官方 280,121 464x274（页面内 y=9） ============ -->
+        <FrameLayout
+            android:id="@+id/image_big_layout"
+            android:layout_width="@dimen/acct_slot_big_w"
+            android:layout_height="@dimen/acct_slot_big_h"
+            android:layout_marginStart="186.67dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_acct_slot"
+            android:clickable="true"
+            android:focusable="true">
+
+            <!-- iv_img_big：官方 match_parent + padding 4.8px(0x7f070534) -->
+            <ImageView
+                android:id="@+id/iv_img_big"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="@dimen/acct_cover_pad"
+                android:contentDescription="@null"
+                android:scaleType="fitXY" />
+
+            <!-- layout_title_big：官方 285,350 454x40（卡位内 x=5，底距 5px），底衬 0x7f080096 -->
+            <FrameLayout
+                android:id="@+id/layout_title_big"
+                android:layout_width="@dimen/acct_scrim_w_big"
+                android:layout_height="@dimen/acct_scrim_h"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="3.33dp"
+                android:layout_marginBottom="3.33dp"
+                android:background="@drawable/bg_acct_title_scrim"
+                android:padding="@dimen/acct_scrim_pad">
+
+                <!-- title_big：官方 294,359 436x22；14.93px bold white ellipsize end -->
+                <TextView
+                    android:id="@+id/title_big"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/acct_vip_name_text"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- ============ 右列小卡 ×2：官方 image_layout1 754,121 / image_layout2 754,263（227x132） ============ -->
+        <FrameLayout
+            android:id="@+id/image_layout1"
+            android:layout_width="@dimen/acct_slot_w"
+            android:layout_height="@dimen/acct_slot_h"
+            android:layout_marginStart="502.67dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_acct_slot"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/img1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="@dimen/acct_cover_pad"
+                android:contentDescription="@null"
+                android:scaleType="fitXY" />
+
+            <FrameLayout
+                android:id="@+id/layout_title_1"
+                android:layout_width="@dimen/acct_scrim_w_small"
+                android:layout_height="@dimen/acct_scrim_h"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="3.33dp"
+                android:layout_marginBottom="3.51dp"
+                android:background="@drawable/bg_acct_title_scrim"
+                android:padding="@dimen/acct_scrim_pad">
+
+                <TextView
+                    android:id="@+id/title1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/acct_vip_name_text"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/image_layout2"
+            android:layout_width="@dimen/acct_slot_w"
+            android:layout_height="@dimen/acct_slot_h"
+            android:layout_marginStart="502.67dp"
+            android:layout_marginTop="100.67dp"
+            android:background="@drawable/bg_acct_slot"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/img2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="@dimen/acct_cover_pad"
+                android:contentDescription="@null"
+                android:scaleType="fitXY" />
+
+            <FrameLayout
+                android:id="@+id/layout_title_2"
+                android:layout_width="@dimen/acct_scrim_w_small"
+                android:layout_height="@dimen/acct_scrim_h"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="3.33dp"
+                android:layout_marginBottom="3.51dp"
+                android:background="@drawable/bg_acct_title_scrim"
+                android:padding="@dimen/acct_scrim_pad">
+
+                <TextView
+                    android:id="@+id/title2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/acct_vip_name_text"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- ============ 第二行小卡 ×4：官方 LinearLayout 44,405 938x132（页面内 y=293） ============ -->
+        <LinearLayout
+            android:id="@+id/acct_row2"
+            android:layout_width="@dimen/acct_row2_w"
+            android:layout_height="@dimen/acct_slot_h"
+            android:layout_marginStart="29.33dp"
+            android:layout_marginTop="195.33dp"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/image_layout3"
+                android:layout_width="@dimen/acct_slot_w"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_acct_slot"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/img3"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="@dimen/acct_cover_pad"
+                    android:contentDescription="@null"
+                    android:scaleType="fitXY" />
+
+                <FrameLayout
+                    android:id="@+id/layout_title_3"
+                    android:layout_width="@dimen/acct_scrim_w_small"
+                    android:layout_height="@dimen/acct_scrim_h"
+                    android:layout_gravity="bottom"
+                    android:layout_marginStart="3.33dp"
+                    android:layout_marginBottom="3.51dp"
+                    android:background="@drawable/bg_acct_title_scrim"
+                    android:padding="@dimen/acct_scrim_pad">
+
+                    <TextView
+                        android:id="@+id/title3"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="@dimen/acct_vip_name_text"
+                        android:textStyle="bold" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/image_layout4"
+                android:layout_width="@dimen/acct_slot_w"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/acct_slot_gap"
+                android:background="@drawable/bg_acct_slot"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/img4"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="@dimen/acct_cover_pad"
+                    android:contentDescription="@null"
+                    android:scaleType="fitXY" />
+
+                <FrameLayout
+                    android:id="@+id/layout_title_4"
+                    android:layout_width="@dimen/acct_scrim_w_small"
+                    android:layout_height="@dimen/acct_scrim_h"
+                    android:layout_gravity="bottom"
+                    android:layout_marginStart="3.33dp"
+                    android:layout_marginBottom="3.51dp"
+                    android:background="@drawable/bg_acct_title_scrim"
+                    android:padding="@dimen/acct_scrim_pad">
+
+                    <TextView
+                        android:id="@+id/title4"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="@dimen/acct_vip_name_text"
+                        android:textStyle="bold" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/image_layout5"
+                android:layout_width="@dimen/acct_slot_w"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/acct_slot_gap"
+                android:background="@drawable/bg_acct_slot"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/img5"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="@dimen/acct_cover_pad"
+                    android:contentDescription="@null"
+                    android:scaleType="fitXY" />
+
+                <FrameLayout
+                    android:id="@+id/layout_title_5"
+                    android:layout_width="@dimen/acct_scrim_w_small"
+                    android:layout_height="@dimen/acct_scrim_h"
+                    android:layout_gravity="bottom"
+                    android:layout_marginStart="3.33dp"
+                    android:layout_marginBottom="3.51dp"
+                    android:background="@drawable/bg_acct_title_scrim"
+                    android:padding="@dimen/acct_scrim_pad">
+
+                    <TextView
+                        android:id="@+id/title5"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="@dimen/acct_vip_name_text"
+                        android:textStyle="bold" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/image_layout6"
+                android:layout_width="@dimen/acct_slot_w"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/acct_slot_gap"
+                android:background="@drawable/bg_acct_slot"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/img6"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="@dimen/acct_cover_pad"
+                    android:contentDescription="@null"
+                    android:scaleType="fitXY" />
+
+                <FrameLayout
+                    android:id="@+id/layout_title_6"
+                    android:layout_width="@dimen/acct_scrim_w_small"
+                    android:layout_height="@dimen/acct_scrim_h"
+                    android:layout_gravity="bottom"
+                    android:layout_marginStart="3.33dp"
+                    android:layout_marginBottom="3.51dp"
+                    android:background="@drawable/bg_acct_title_scrim"
+                    android:padding="@dimen/acct_scrim_pad">
+
+                    <TextView
+                        android:id="@+id/title6"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="@dimen/acct_vip_name_text"
+                        android:textStyle="bold" />
+                </FrameLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- ============ 底部标题：官方 48,561 384x29（页面内 y=449）「会员影视榜奉上~精彩一键直达」 ============ -->
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="@dimen/acct_section_w"
+            android:layout_height="@dimen/acct_section_h"
+            android:layout_marginStart="32dp"
+            android:layout_marginTop="299.33dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:text="@string/home_section_title"
+            android:textColor="@color/white"
+            android:textSize="@dimen/acct_section_text" />
+
+        <!-- ============ sub_content：官方横向 RecyclerView 43,604 981x116（页面内 y=492） ============
+             复用首页 RankAdapter（官方 main_left6 sub_content 复刻：序号区 92 + 封面 125 + 角标 37x21）。 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/sub_content"
+            android:layout_width="@dimen/acct_rank_w"
+            android:layout_height="@dimen/rank_card_h"
+            android:layout_marginStart="28.67dp"
+            android:layout_marginTop="328dp"
+            android:clipToPadding="false"
+            android:paddingStart="@dimen/card_pad"
+            android:paddingEnd="@dimen/card_pad" />
+    </FrameLayout>
+</ScrollView>

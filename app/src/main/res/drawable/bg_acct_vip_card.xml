@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-acct：官方 0x7f080476 vip_header 底——solid advance_content_bk(#1D2837) + radius 4.27px(0x7f0704c5)。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/acct_vip_card_bg" />
+    <corners android:radius="2.85dp" />
+</shape>
