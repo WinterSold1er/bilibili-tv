@@ -39,6 +39,10 @@
     <string name="player_missing_room">缺少 room_id 参数</string>
     <string name="player_live_hls_fallback">FLV 不受支持，已切换 HLS 播放</string>
 
+    <!-- 直播实时弹幕（WS） -->
+    <string name="player_live_danmaku_connecting">弹幕连接中…</string>
+    <string name="player_live_danmaku_error">弹幕异常：%1$s</string>
+
     <!-- 其它 -->
     <string name="player_aid_failed">获取视频 aid 失败：%1$s</string>
 </resources>
