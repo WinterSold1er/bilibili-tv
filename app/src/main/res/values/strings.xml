@@ -167,4 +167,10 @@
     <!-- P0⑧ 历史/收藏极简空态文案（GM-032 同层；官方无对应 dump 文案，最小化自拟） -->
     <string name="histfav_empty_history">暂无历史记录</string>
     <string name="histfav_empty_sub">该分类暂无内容</string>
-    <string name="histfav_empty_fav">暂无收藏内容</string></resources>
+    <string name="histfav_empty_fav">暂无收藏内容</string>
+
+    <!-- GM-025 精选页历史记录块（官方 off_12_jx.xml / spec.json 实测文案） -->
+    <string name="jx_hist_subtitle">点击查看全部观看历史</string>  <!-- 官方 recommend_header_history_subtitle_login -->
+    <string name="jx_hist_login_hint">登录账号同步历史记录</string> <!-- 官方 history_login_text -->
+    <string name="jx_hist_progress_fmt">看至%1$d%%</string>       <!-- 官方 tvItemSubtitle「看至15%」 -->
+</resources>

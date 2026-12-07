@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GM-025 历史图标 tint：官方 PNG 像素采样 默认 #B3EEEEEE(a179) / 聚焦 #EEEEEE(a255)。
+     入口卡根 focusable + icon duplicateParentState → 焦点态自动切换。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="#FFEEEEEE" />
+    <item android:color="#B3EEEEEE" />
+</selector>

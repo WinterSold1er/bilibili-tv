@@ -217,4 +217,19 @@
     <dimen name="acct_page_h">405.33dp</dimen>     <!-- 608px 页面内容高（= 视口 720−112） -->
     <dimen name="acct_row2_w">625.33dp</dimen>     <!-- 938px 第二行小卡 LinearLayout 宽 -->
     <dimen name="acct_slot_gap">6.53dp</dimen>     <!-- 9.8px 小卡间距（pitch 237px − 227.2px） -->
+
+    <!-- GM-025 精选页历史记录块（官方 off_12_jx.xml y396-539 行；官方 XML px = 1024 画布 px 1:1，px÷1.5=dp/sp） -->
+    <dimen name="jx_hist_block_h">95.33dp</dimen>       <!-- 143px 行高（y396..539） -->
+    <dimen name="jx_hist_row_pad_l">28.67dp</dimen>     <!-- 43px 首卡左边距（llRoot x43） -->
+    <dimen name="jx_hist_card_gap">6.53dp</dimen>       <!-- 9.8px 卡间距（pitch 237px − 227.2px，同 acct_slot_gap） -->
+    <dimen name="jx_hist_entry_w">151.47dp</dimen>      <!-- 227.2px llRoot 宽（0x7f070327） -->
+    <dimen name="jx_hist_entry_h">88.18dp</dimen>       <!-- 132.27px llRoot 高（0x7f070261） -->
+    <dimen name="jx_hist_card_h">88.67dp</dimen>        <!-- 133px 历史视频卡高（bounds [280,396][507,529]） -->
+    <dimen name="jx_hist_item_row_h">27.02dp</dimen>    <!-- 40.53px includeItemOne 行高（0x7f0c03b1） -->
+    <dimen name="jx_hist_icon">14.22dp</dimen>          <!-- 21.33px iv_icon（0x7f07030a） -->
+    <dimen name="jx_hist_title_text">12.8sp</dimen>     <!-- 19.2px tv_title「历史记录」（0x7f070237 系） -->
+    <dimen name="jx_hist_sub_text">8.53sp</dimen>       <!-- 12.8px tv_subtitle/tvItemTitle/tvItemSubtitle -->
+    <dimen name="jx_hist_card_title_text">9.95sp</dimen><!-- 14.93px 卡内 tv_title（0x7f070284） -->
+    <dimen name="jx_hist_meta_text">6.4sp</dimen>       <!-- 9.6px 时长角标/「看至N%」（0x7f07020a 系） -->
+    <dimen name="jx_hist_scrim_h">35.56dp</dimen>       <!-- 53.33px view_title 渐变高（0x7f0701b7） -->
 </resources>

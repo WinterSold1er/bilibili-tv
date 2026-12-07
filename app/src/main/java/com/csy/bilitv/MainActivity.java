@@ -53,6 +53,9 @@ public class MainActivity extends ScaledActivityBase {
     /** 与 PlayerActivity 的直播入口契约（dev-player 实现该分支）。 */
     static final String EXTRA_LIVE_ROOM_ID = "live_room_id";
 
+    /** GM-025：精选页历史块续播点（秒）——PlayerActivity 续播集成的预留契约。 */
+    static final String EXTRA_PLAY_PROGRESS_SEC = "play_progress_sec";
+
     // fix-home P0：tab 行 = 服务端样式 14 项（HomeTabs：文字/图片混合；图片 tab 宽
     // 138.67px 不可聚焦、点击进入对应页；文字 tab 默认官方 2026-12-07 实测顺序，
     // 可被资源 home_tab_titles 覆盖；服务端 CategoryMeta 接口不可用时保持官方顺序）。
@@ -97,6 +100,8 @@ public class MainActivity extends ScaledActivityBase {
     private boolean homeLoaded;
     private boolean homeLoading;
     private RankAdapter rankAdapter;
+    /** GM-025：精选页顶部历史记录块（仅 PAGE_JX 页；buildFeedPage 注入，selectTab 刷新）。 */
+    private JxHistoryBlock jxHistBlock;
     /** fix-home：首页组合页单列行卡 feed（手动 LinearLayout，与推荐 tab 行卡
      *  共用 HomeRowAdapter.bindRowView；bindHomeMosaic 填充，同源 rcmd 无额外请求）。 */
     private LinearLayout homeRowFeed;
@@ -524,6 +529,11 @@ public class MainActivity extends ScaledActivityBase {
             if (feed != null) {
                 feed.start();
             }
+        }
+        // GM-025：精选页历史块——每次选中刷新（5min TTL 缓存 + HomeFetchGate
+        // ≥2s 串行风控；未登录零请求渲染登录态）。
+        if (pageKind == HomeTabs.PAGE_JX && jxHistBlock != null) {
+            jxHistBlock.refresh(false);
         }
         scrollTabIntoView(index);
     }
@@ -1087,6 +1097,34 @@ public class MainActivity extends ScaledActivityBase {
                     card -> playVideo(card));
         }
         feedPages[index] = feed;
+        // GM-025：精选页顶部追加历史记录块（官方 off_12_jx.xml y396-539 行；
+        // 官方位于双图 banner 之后，自研无 banner → 块置顶，下方保留原 popular 网格）。
+        if (pageKind == HomeTabs.PAGE_JX) {
+            jxHistBlock = new JxHistoryBlock(this, new JxHistoryBlock.Callbacks() {
+                @Override
+                public void onOpenHistory() {
+                    startActivity(new Intent(MainActivity.this, HistoryActivity.class));
+                }
+
+                @Override
+                public void onNeedLogin() {
+                    doLogin();
+                }
+
+                @Override
+                public void onPlayHistory(Models.HistoryItem item) {
+                    playHistoryItem(item);
+                }
+            });
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.addView(jxHistBlock, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    getResources().getDimensionPixelSize(R.dimen.jx_hist_block_h)));
+            root.addView(feed, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            return root;
+        }
         return feed;
     }
 
@@ -1772,6 +1810,25 @@ public class MainActivity extends ScaledActivityBase {
         Intent intent = new Intent(this, PlayerActivity.class);
         intent.putExtra(PlayerActivity.EXTRA_BVID, card.bvid);
         intent.putExtra(PlayerActivity.EXTRA_TITLE, card.title);
+        startActivity(intent);
+    }
+
+    /**
+     * GM-025：精选页历史块——观看历史续播（官方历史卡 CENTER 行为）。
+     * bvid/aid(oid)/cid 取 history 子对象（API.md §3：bvid 不在顶层）；
+     * progress=已看秒数经 EXTRA_PLAY_PROGRESS_SEC 传递（续播集成预留契约）。
+     */
+    private void playHistoryItem(@Nullable Models.HistoryItem item) {
+        if (item == null || item.history == null || TextUtils.isEmpty(item.history.bvid)) {
+            Toast.makeText(this, "视频信息不完整，无法播放", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(PlayerActivity.EXTRA_BVID, item.history.bvid);
+        intent.putExtra(PlayerActivity.EXTRA_TITLE, item.title);
+        intent.putExtra(PlayerActivity.EXTRA_AID, item.history.oid);
+        intent.putExtra(PlayerActivity.EXTRA_CID, item.history.cid);
+        intent.putExtra(EXTRA_PLAY_PROGRESS_SEC, item.progress);
         startActivity(intent);
     }
 

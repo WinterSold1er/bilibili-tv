@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GM-025 精选页历史块——历史视频卡（官方 0x7f0c0128 系复刻）。
+     官方 bounds（off_12_jx.xml 行内卡1 [280,396][507,529]，pitch 237）：
+       iv_cover [285,401][503,524] 218x123（根 padding 4.8px 内缩 5px）
+       view_title 渐变 [285,471][503,524] h53.33（#e6000000→透明 angle90，同 bg_card_gradient 系）
+       tv_title [293,493][456,515] 14.93px 白 + tvCardVideoDuration [467,503][498,519] 9.6px 角标
+     扩展（任务书要求）：标题右侧「看至N%」进度文案（官方 tvItemSubtitle 同款式 6.4sp）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jx_hist_card_root"
+    android:layout_width="@dimen/jx_hist_entry_w"
+    android:layout_height="@dimen/jx_hist_card_h"
+    android:layout_gravity="top"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="3.2dp">
+
+    <FrameLayout
+        android:id="@+id/jx_hist_cover_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/ph_cover">
+
+        <ImageView
+            android:id="@+id/iv_jx_hist_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/app_name"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:id="@+id/jx_hist_title_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/jx_hist_scrim_h"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_card_gradient" />
+
+        <!-- 标题行：标题 + 「看至N%」 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginLeft="5.33dp"
+            android:layout_marginRight="30dp"
+            android:layout_marginBottom="3.56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_jx_hist_card_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/grey_white"
+                android:textSize="@dimen/jx_hist_card_title_text" />
+
+            <TextView
+                android:id="@+id/tv_jx_hist_card_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3.56dp"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/white_text_40"
+                android:textSize="@dimen/jx_hist_meta_text" />
+        </LinearLayout>
+
+        <!-- 时长角标（官方 tvCardVideoDuration：9.6px grey_white + black_60 圆角底，右内缩 5px） -->
+        <TextView
+            android:id="@+id/tv_jx_hist_duration"
+            android:layout_width="wrap_content"
+            android:layout_height="10.67dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginRight="3.56dp"
+            android:layout_marginBottom="3.56dp"
+            android:background="@drawable/bg_duration"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingLeft="1.78dp"
+            android:paddingRight="1.78dp"
+            android:textColor="@color/grey_white"
+            android:textSize="@dimen/jx_hist_meta_text" />
+    </FrameLayout>
+</FrameLayout>

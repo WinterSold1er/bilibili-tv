@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GM-025 精选页历史块——入口卡（官方 0x7f0c014e llRoot 复刻）。
+     官方 bounds（off_12_jx.xml，1024 画布 1:1）：
+       llRoot [43,396][270,528] 227.2x132.27，padding 4.8px
+       llHistoryRecordContainer [48,401][265,523]（grey_15 底）
+       includeItemOne [48,401][265,442] h40.53：tvItemTitle 12.8px + tvItemSubtitle「看至15%」12.8px
+       clAllHistories [48,443][265,523]：iv_icon 21.33 @16 + tv_title「历史记录」19.2px bold
+       + tv_subtitle「点击查看全部观看历史」12.8px
+     焦点：根 bg_card_focus 白描边（全站一致）；icon tint 走 focused selector。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jx_hist_entry_root"
+    android:layout_width="@dimen/jx_hist_entry_w"
+    android:layout_height="@dimen/jx_hist_entry_h"
+    android:layout_gravity="top"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="3.2dp">
+
+    <LinearLayout
+        android:id="@+id/jx_hist_entry_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_hist_entry_card"
+        android:orientation="vertical">
+
+        <!-- 行1：最近一条历史（官方 includeItemOne 0x7f0c03b1） -->
+        <LinearLayout
+            android:id="@+id/jx_hist_item_row"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/jx_hist_item_row_h"
+            android:gravity="center_vertical"
+            android:paddingLeft="10.67dp"
+            android:paddingRight="10.67dp">
+
+            <TextView
+                android:id="@+id/tv_jx_hist_item_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/grey_white"
+                android:textSize="@dimen/jx_hist_sub_text" />
+
+            <TextView
+                android:id="@+id/tv_jx_hist_item_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10.67dp"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/white_text_40"
+                android:textSize="@dimen/jx_hist_sub_text" />
+        </LinearLayout>
+
+        <!-- 行2：历史记录入口（官方 clAllHistories，focusable 区=整卡） -->
+        <LinearLayout
+            android:id="@+id/jx_hist_all_row"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/iv_jx_hist_icon"
+                    android:layout_width="@dimen/jx_hist_icon"
+                    android:layout_height="@dimen/jx_hist_icon"
+                    android:layout_marginStart="10.67dp"
+                    android:duplicateParentState="true"
+                    android:src="@drawable/ic_hist_clock" />
+
+                <TextView
+                    android:id="@+id/tv_jx_hist_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="3.56dp"
+                    android:text="@string/histfav_tab_history"
+                    android:textColor="@color/grey_white"
+                    android:textSize="@dimen/jx_hist_title_text"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_jx_hist_subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10.67dp"
+                android:layout_marginTop="3.56dp"
+                android:text="@string/jx_hist_subtitle"
+                android:textColor="@color/white_text_40"
+                android:textSize="@dimen/jx_hist_sub_text" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
