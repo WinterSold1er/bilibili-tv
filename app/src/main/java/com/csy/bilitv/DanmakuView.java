@@ -1,0 +1,463 @@
+package com.csy.bilitv;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.os.SystemClock;
+import android.util.AttributeSet;
+import android.util.Log;
+import android.view.View;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * 弹幕渲染视图（覆盖在 PlayerView 之上）。
+ *
+ * 模式映射（按任务规格）：mode 1/2/3 = 滚动（右→左）；mode 4 = 底部固定；mode 5 = 顶部固定。
+ * 其它 mode（6/7/8 等）按滚动处理。
+ *
+ * 设计要点：
+ * - 数据侧：BiliClient.loadDanmaku 返回按 progressMs 排序的有序数组，配合双指针 cursor
+ *   按时间窗口取弹幕，O(1) 摊还，不做全表扫描；
+ * - 时间轴：内部时钟 clockMs 由 updatePlayback(posMs, playing) 驱动——播放时按真实帧间隔
+ *   推进（60fps 平滑），每秒的播放器位置校正偏差 >1.5s（seek/缓冲跳变）时硬对齐：
+ *   清空在屏弹幕、双指针跳到当前位置，暂停即时冻结；
+ * - 位置推导无状态：滚动弹幕 x = width - (age/duration)*(width+textWidth)，
+ *   顶/底弹幕居中固定 duration 后消失，无需逐帧积分速度；
+ * - 对象池：MAX_ACTIVE 个 ActiveDanmaku 槽位复用，运行期零 new；同屏上限 80 条，
+ *   满员时新弹幕丢弃（不阻塞、不排队）；
+ * - 泳道：滚动弹幕按行分配泳道（laneFreeClock 记录每泳道最早可占用时刻，
+ *   占用的最小间隔 = 弹幕自身宽度驶离时间 + 间隙），无空泳道则丢弃；
+ *   顶/底各 4 条固定泳道，同样按占用时间错开；
+ * - 颜色/字号/描边：color 取 DanmakuItem.color（0 时兜底白），字号按屏高缩放
+ *   （fontSize * height/600，钳制 [12, height/6]），描边为半透黑 STROKE 先绘；
+ * - 线程：全部方法主线程调用（PlayerActivity 已将 BiliClient 回调 post 到主线程）。
+ */
+public class DanmakuView extends View {
+
+    private static final String TAG = "BiliTV.Danmaku";
+
+    /** 同屏弹幕上限（性能约束）。 */
+    private static final int MAX_ACTIVE = 80;
+    /** 滚动弹幕驶屏时长。 */
+    private static final long SCROLL_DURATION_MS = 8_000L;
+    /** 顶部/底部固定弹幕展示时长。 */
+    private static final long FIXED_DURATION_MS = 4_000L;
+    /** 滚动泳道上限。 */
+    private static final int MAX_SCROLL_LANES = 10;
+    /** 同泳道两条弹幕的最小时间间隔（除驶离时间外）。 */
+    private static final long LANE_GAP_MS = 160L;
+    /** 播放器位置与内部时钟偏差超过该值 → 硬对齐（seek）。 */
+    private static final long RESYNC_THRESHOLD_MS = 1_500L;
+    /** 落后时钟超过该值的弹幕视为过期（缓冲跳变后不补发）。 */
+    private static final long STALE_LIMIT_MS = 2_000L;
+    /** 顶/底固定泳道数。 */
+    private static final int FIXED_LANES = 4;
+
+    /** 在屏弹幕槽位（对象池元素）。 */
+    private static final class ActiveDanmaku {
+        DanmakuItem item;
+        long spawnClock;   // 出现时刻（内部时钟，ms）
+        long durationMs;   // 存活时长
+        float y;           // 基线 y
+        float textWidth;   // 文本宽度（spawn 时测量）
+        float textSize;    // 缩放后字号 px
+        boolean fixed;     // true=顶部/底部固定
+    }
+
+    private final List<DanmakuItem> items = new ArrayList<>();
+    private int cursor;                 // 双指针：下一条待处理弹幕下标
+    private long clockMs = -1L;         // 内部时间轴（-1=未同步）
+    private boolean playing;
+    private boolean danmakuEnabled = true;
+    private boolean viewPaused;
+    private long lastFrameUptimeMs;
+    private boolean loopScheduled;
+    private int spawnedTotal;           // 验收/日志用：累计发射数
+
+    private final ActiveDanmaku[] pool = new ActiveDanmaku[MAX_ACTIVE];
+    private int activeCount;            // pool[0..activeCount) 有效（紧凑数组，释放时交换收尾）
+    private final long[] laneFreeClock = new long[MAX_SCROLL_LANES];
+    private final long[] topLaneFree = new long[FIXED_LANES];
+    private final long[] bottomLaneFree = new long[FIXED_LANES];
+
+    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    public DanmakuView(Context context) {
+        this(context, null);
+    }
+
+    public DanmakuView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        for (int i = 0; i < MAX_ACTIVE; i++) {
+            pool[i] = new ActiveDanmaku();
+        }
+        textPaint.setStyle(Paint.Style.FILL);
+        strokePaint.setStyle(Paint.Style.STROKE);
+        strokePaint.setColor(0xB3000000);
+    }
+
+    // ---------------------------------------------------------------- 外部接口（主线程）
+
+    /** 设置弹幕数据（有序数组，内部再排序兜底）。传 null 清空。 */
+    public void setItems(List<DanmakuItem> list) {
+        items.clear();
+        if (list != null) {
+            for (DanmakuItem it : list) {
+                if (it != null && it.text != null && !it.text.isEmpty()) {
+                    items.add(it);
+                }
+            }
+            java.util.Collections.sort(items, new Comparator<DanmakuItem>() {
+                @Override
+                public int compare(DanmakuItem a, DanmakuItem b) {
+                    return Long.compare(a.progressMs, b.progressMs);
+                }
+            });
+        }
+        cursor = 0;
+        clockMs = -1L; // 强制下次 updatePlayback 硬对齐
+        releaseAll();
+        resetLanes();
+        invalidate();
+        Log.i(TAG, "setItems: " + items.size());
+    }
+
+    /** 弹幕开关。关闭时清屏并停发；重新打开从当前时间轴继续（过期弹幕不补发）。 */
+    public void setEnabled(boolean enabled) {
+        danmakuEnabled = enabled;
+        if (!enabled) {
+            releaseAll();
+            invalidate();
+        } else {
+            lastFrameUptimeMs = 0;
+            scheduleFrame();
+        }
+    }
+
+    public boolean isDanmakuEnabled() {
+        return danmakuEnabled;
+    }
+
+    /**
+     * 播放状态同步（建议每秒由播放器 tick 调用）。
+     * 播放时内部时钟按帧推进；位置偏差过大（seek/跳变）时硬对齐。
+     */
+    public void updatePlayback(long posMs, boolean isPlaying) {
+        if (posMs < 0) {
+            return;
+        }
+        if (!danmakuEnabled) {
+            // 关闭态仍跟随时间轴，避免重新打开时补发海量过期弹幕
+            clockMs = posMs;
+            playing = false;
+            return;
+        }
+        if (clockMs < 0 || Math.abs(posMs - clockMs) > RESYNC_THRESHOLD_MS) {
+            hardSync(posMs);
+        }
+        boolean wasPlaying = playing;
+        playing = isPlaying;
+        if (playing && !wasPlaying) {
+            lastFrameUptimeMs = 0; // 恢复播放时重置帧间隔基准，避免跳变
+        }
+        if (playing || activeCount > 0) {
+            scheduleFrame();
+        }
+    }
+
+    /** 立即对齐到指定位置（seek 后调用，不等下一 tick）。 */
+    public void hardSync(long posMs) {
+        releaseAll();
+        resetLanes();
+        clockMs = posMs;
+        cursor = upperBound(posMs);
+        lastFrameUptimeMs = 0;
+        invalidate();
+    }
+
+    /** Activity 暂停/恢复：暂停时停帧循环，恢复时重启。 */
+    public void setPaused(boolean paused) {
+        viewPaused = paused;
+        if (!paused) {
+            lastFrameUptimeMs = 0;
+            scheduleFrame();
+        }
+    }
+
+    /** 释放（onDestroy）：停循环、清数据。 */
+    public void shutdown() {
+        viewPaused = true;
+        releaseAll();
+        items.clear();
+        invalidate();
+    }
+
+    public int getSpawnedTotal() {
+        return spawnedTotal;
+    }
+
+    // ---------------------------------------------------------------- 帧循环
+
+    private final Runnable frameRunnable = new Runnable() {
+        @Override
+        public void run() {
+            loopScheduled = false;
+            if (!isAttachedToWindow() || viewPaused) {
+                return;
+            }
+            long now = SystemClock.uptimeMillis();
+            long dt = lastFrameUptimeMs == 0 ? 0 : now - lastFrameUptimeMs;
+            lastFrameUptimeMs = now;
+            if (dt < 0) {
+                dt = 0;
+            }
+            if (dt > 200) {
+                dt = 200; // 后台/卡顿后防跳变
+            }
+            boolean changed = false;
+            if (danmakuEnabled && playing && clockMs >= 0) {
+                clockMs += dt;
+                changed = spawnDue();
+                changed |= expireActive();
+            }
+            if (changed || activeCount > 0) {
+                invalidate();
+            }
+            scheduleFrame();
+        }
+    };
+
+    private void scheduleFrame() {
+        if (!loopScheduled && isAttachedToWindow() && !viewPaused) {
+            loopScheduled = true;
+            postOnAnimation(frameRunnable);
+        }
+    }
+
+    /** 发射时钟到达且未过期的弹幕；返回是否有状态变化。 */
+    private boolean spawnDue() {
+        boolean changed = false;
+        while (cursor < items.size()) {
+            DanmakuItem it = items.get(cursor);
+            if (it.progressMs > clockMs) {
+                break;
+            }
+            cursor++;
+            if (clockMs - it.progressMs > STALE_LIMIT_MS) {
+                continue; // 过期弹幕（缓冲跳变）不补发
+            }
+            if (activeCount >= MAX_ACTIVE) {
+                continue; // 同屏满员：丢弃，保持流畅
+            }
+            if (spawn(it)) {
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private boolean spawn(DanmakuItem it) {
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) {
+            return false;
+        }
+        float scale = h / 600f;
+        float size = it.fontSize * scale;
+        if (size < 12f) {
+            size = 12f;
+        }
+        float maxsize = h / 6f;
+        if (size > maxsize) {
+            size = maxsize;
+        }
+        textPaint.setTextSize(size);
+        float tw = textPaint.measureText(it.text);
+
+        // 先定泳道（忙则直接丢弃，不占用对象池槽位），再取槽位
+        boolean fixed = it.mode == 4 || it.mode == 5; // 4=底部 5=顶部（B 站语义）
+        long duration;
+        float y;
+        if (fixed) {
+            duration = FIXED_DURATION_MS;
+            long[] lanes = it.mode == 5 ? topLaneFree : bottomLaneFree;
+            int lane = -1;
+            for (int i = 0; i < FIXED_LANES; i++) {
+                if (lanes[i] <= clockMs) {
+                    lane = i;
+                    break;
+                }
+            }
+            if (lane < 0) {
+                return false; // 固定泳道全忙：丢弃
+            }
+            lanes[lane] = clockMs + (long) (FIXED_DURATION_MS * 0.6);
+            float band = size * 1.35f;
+            y = it.mode == 5
+                    ? band * lane + size
+                    : h - band * lane - size * 0.55f;
+        } else {
+            duration = SCROLL_DURATION_MS;
+            int laneCount = Math.max(3, Math.min(MAX_SCROLL_LANES, h / (int) (size * 1.4f)));
+            int lane = -1;
+            for (int i = 0; i < laneCount; i++) {
+                if (laneFreeClock[i] <= clockMs) {
+                    lane = i;
+                    break;
+                }
+            }
+            if (lane < 0) {
+                return false; // 无空泳道：丢弃
+            }
+            // 泳道占用时长 = 弹幕自身宽度驶离时间 + 最小间隙，避免同轨追尾
+            float speedPerMs = (w + tw) / (float) SCROLL_DURATION_MS;
+            long occupy = Math.max(LANE_GAP_MS, (long) ((tw + 60f) / Math.max(1f, speedPerMs)));
+            laneFreeClock[lane] = clockMs + occupy;
+            y = lane * (size * 1.4f) + size;
+        }
+
+        ActiveDanmaku a = acquireSlot();
+        if (a == null) {
+            return false;
+        }
+        a.item = it;
+        a.textSize = size;
+        a.textWidth = tw;
+        a.spawnClock = clockMs;
+        a.durationMs = duration;
+        a.fixed = fixed;
+        a.y = y;
+        spawnedTotal++;
+        if (spawnedTotal % 50 == 0) {
+            Log.i(TAG, "spawned total=" + spawnedTotal + ", active=" + activeCount);
+        }
+        return true;
+    }
+
+    /** 取一个空闲槽位（不变量：pool[0..activeCount) 全部在用，[activeCount..MAX) 为 null）。 */
+    private ActiveDanmaku acquireSlot() {
+        if (activeCount < MAX_ACTIVE) {
+            return pool[activeCount++];
+        }
+        return null;
+    }
+
+    /** 清理过期在屏弹幕（紧凑数组：与末位交换）。返回是否有变化。 */
+    private boolean expireActive() {
+        boolean changed = false;
+        for (int i = 0; i < activeCount; i++) {
+            ActiveDanmaku a = pool[i];
+            if (a.item == null) {
+                continue;
+            }
+            if (clockMs - a.spawnClock >= a.durationMs) {
+                releaseSlot(i);
+                changed = true;
+                i--; // 交换过来的元素重查
+            }
+        }
+        return changed;
+    }
+
+    private void releaseSlot(int i) {
+        pool[i].item = null;
+        int last = activeCount - 1;
+        if (i != last) {
+            ActiveDanmaku tmp = pool[i];
+            pool[i] = pool[last];
+            pool[last] = tmp;
+        }
+        pool[last].item = null;
+        activeCount--;
+    }
+
+    private void releaseAll() {
+        for (int i = 0; i < activeCount; i++) {
+            pool[i].item = null;
+        }
+        activeCount = 0;
+    }
+
+    private void resetLanes() {
+        Arrays.fill(laneFreeClock, 0);
+        Arrays.fill(topLaneFree, 0);
+        Arrays.fill(bottomLaneFree, 0);
+    }
+
+    /** 第一个 progressMs > pos 的下标（双指针硬对齐用）。 */
+    private int upperBound(long posMs) {
+        int lo = 0;
+        int hi = items.size();
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (items.get(mid).progressMs <= posMs) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        return lo;
+    }
+
+    // ---------------------------------------------------------------- 绘制
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        if (!danmakuEnabled || activeCount == 0 || clockMs < 0) {
+            return;
+        }
+        int w = getWidth();
+        for (int i = 0; i < activeCount; i++) {
+            ActiveDanmaku a = pool[i];
+            if (a.item == null) {
+                continue;
+            }
+            long age = clockMs - a.spawnClock;
+            if (age < 0) {
+                age = 0;
+            }
+            if (age >= a.durationMs) {
+                continue; // 待帧循环清理
+            }
+            float x;
+            if (a.fixed) {
+                x = (w - a.textWidth) / 2f;
+            } else {
+                x = w - (age / (float) a.durationMs) * (w + a.textWidth);
+            }
+            if (x + a.textWidth < 0 || x > w) {
+                continue;
+            }
+            int color = a.item.color;
+            if (color == 0) {
+                color = Color.WHITE;
+            }
+            strokePaint.setTextSize(a.textSize);
+            strokePaint.setStrokeWidth(Math.max(1.5f, a.textSize / 12f));
+            textPaint.setTextSize(a.textSize);
+            textPaint.setColor(color);
+            canvas.drawText(a.item.text, x, a.y, strokePaint);
+            canvas.drawText(a.item.text, x, a.y, textPaint);
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        lastFrameUptimeMs = 0;
+        scheduleFrame();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        loopScheduled = false;
+        super.onDetachedFromWindow();
+    }
+}
