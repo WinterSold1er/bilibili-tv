@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 首页「会员影视榜」排行卡复刻（main_left6 sub_content 每卡）：
+     卡 222x116px(148x77.33dp)，pitch 238（间距 16px）；
+     ivCardSequence 序号区 92x111 @ (48,609)-(140,720)（官方为序号图素材，
+     本地以 TextView 数字复刻，前三名粉色区分）；
+     flCardFocusContent 135x116 @ (135,604) > cvCardContainer 125x111 @ (140,609)
+     > ivRankCardCover 竖版封面 125x111 + ivRankCardCornerRT 角标 37x21 @ (228,614)（右上内缩 5px）。
+     焦点 = 白描边 + 封面 1.05 瞬时放大（RankAdapter，同 VideoGridAdapter 焦点语言）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rank_card_root"
+    android:layout_width="@dimen/rank_card_w"
+    android:layout_height="@dimen/rank_card_h"
+    android:layout_marginEnd="@dimen/rank_gap"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- 序号区 92x111，相对卡原点 (0,+5) -->
+    <FrameLayout
+        android:id="@+id/iv_card_sequence"
+        android:layout_width="@dimen/rank_seq_w"
+        android:layout_height="@dimen/rank_seq_h"
+        android:layout_marginStart="0dp"
+        android:layout_marginTop="3.33dp">
+
+        <TextView
+            android:id="@+id/tv_rank_num"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="@dimen/rank_num_text"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <!-- flCardFocusContent 135x116，相对卡原点 (+87,0) -->
+    <FrameLayout
+        android:id="@+id/fl_card_focus_content"
+        android:layout_width="90dp"
+        android:layout_height="@dimen/rank_card_h"
+        android:layout_marginStart="58dp">
+
+        <!-- cvCardContainer 125x111，相对 fl 原点 (+5,+5) -->
+        <FrameLayout
+            android:id="@+id/cv_card_container"
+            android:layout_width="@dimen/rank_cover_w"
+            android:layout_height="@dimen/rank_cover_h"
+            android:layout_marginStart="3.33dp"
+            android:layout_marginTop="3.33dp">
+
+            <ImageView
+                android:id="@+id/iv_rank_card_cover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/ph_cover"
+                android:contentDescription="@string/cover_desc"
+                android:scaleType="centerCrop" />
+
+            <!-- ivRankCardCornerRT 角标 37x21：贴容器右上、上内缩 5px -->
+            <TextView
+                android:id="@+id/iv_rank_card_corner_rt"
+                android:layout_width="@dimen/rank_badge_w"
+                android:layout_height="@dimen/rank_badge_h"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="3.33dp"
+                android:background="@drawable/bg_badge_pink"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/rank_badge"
+                android:textColor="@color/white"
+                android:textSize="@dimen/badge_text" />
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>

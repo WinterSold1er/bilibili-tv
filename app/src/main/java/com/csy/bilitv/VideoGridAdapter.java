@@ -48,23 +48,9 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_video_card, parent, false);
-        // 横向列表（首页推荐行）中 item 宽度须固定为网格列宽，match_parent 会被拉伸
-        if (parent instanceof RecyclerView) {
-            RecyclerView.LayoutManager lm = ((RecyclerView) parent).getLayoutManager();
-            if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager
-                    && ((androidx.recyclerview.widget.LinearLayoutManager) lm).getOrientation()
-                    == androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL) {
-                android.util.DisplayMetrics dm =
-                        parent.getContext().getResources().getDisplayMetrics();
-                int gridPad = Math.round(dm.density * 28.8f);
-                int colW = Math.round((dm.widthPixels - 2 * gridPad) / 6f);
-                ViewGroup.LayoutParams lp = v.getLayoutParams();
-                if (lp != null) {
-                    lp.width = colW;
-                    v.setLayoutParams(lp);
-                }
-            }
-        }
+        // item 宽度固定为官方卡组宽 180.27px（item_video_card.xml video_card_w），
+        // 6 列 pitch 190 由 FeedPage 网格 padding 保证；本适配器仅用于垂直网格，
+        // 不再需要横向列表的列宽覆写（首页排行行已改用 RankAdapter）。
         return new Holder(v);
     }
 

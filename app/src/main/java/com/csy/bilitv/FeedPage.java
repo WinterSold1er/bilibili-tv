@@ -73,9 +73,17 @@ public class FeedPage<T> extends FrameLayout {
         grid = new RecyclerView(context);
         grid.setId(View.generateViewId());
         grid.setLayoutManager(new GridLayoutManager(context, 6));
-        int pad = dp(context, 28.8f);   // 网格 paddingStart/End 43.2px（SPEC §2.2）
+        int pad = dp(context, 28.8f);   // 网格起始 x=43.2px（SPEC §2.2）
+        // 官方 main_initial：6 列封面 170.67x96（16:9）、列 pitch 190px（卡组 180.27 + 间隙 ~9）。
+        // GridLayoutManager 列距 = (内容宽)/6，故左 padding 固定 43.2、右 padding 按屏宽反推，
+        // 使 6 列 pitch 恰为 190px；窄屏放不下时退回对称 padding。
+        int pitch = dp(context, 126.67f);   // 190px
+        int right = context.getResources().getDisplayMetrics().widthPixels - pad - pitch * 6;
+        if (right < pad) {
+            right = pad;
+        }
         int bottom = dp(context, 16f);
-        grid.setPadding(pad, 0, pad, bottom);
+        grid.setPadding(pad, 0, right, bottom);
         grid.setClipToPadding(false);
         addView(grid, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

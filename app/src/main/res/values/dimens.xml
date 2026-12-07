@@ -75,4 +75,20 @@
     <!-- 我的/搜索 TV 风格控件 -->
     <dimen name="mine_avatar">40dp</dimen>
     <dimen name="pill_radius">10.67dp</dimen>
+
+    <!-- 分类页网格（官方 main_initial：卡组 181px = 封面 171x96 16:9 + padding 5x2，列 pitch 190、间隙 9） -->
+    <dimen name="video_card_w">120.67dp</dimen>    <!-- 181px 官方卡组宽（cover_frame match_parent → 171x96） -->
+    <dimen name="grid_pitch">126.67dp</dimen>      <!-- 190px 官方列间距（卡组 181 + 间隙 9） -->
+
+    <!-- 首页「会员影视榜」排行卡（官方 main_left6 sub_content：序号图 92x111 + 竖版封面 125x111，pitch 238） -->
+    <dimen name="rank_card_w">148dp</dimen>        <!-- 222px 卡宽 -->
+    <dimen name="rank_card_h">77.33dp</dimen>      <!-- 116px 卡高（超出屏底可滚动） -->
+    <dimen name="rank_seq_w">61.33dp</dimen>       <!-- 92px 序号区宽（ivCardSequence） -->
+    <dimen name="rank_seq_h">74dp</dimen>          <!-- 111px 序号区高 -->
+    <dimen name="rank_cover_w">83.33dp</dimen>     <!-- 125px 竖版封面宽（ivRankCardCover） -->
+    <dimen name="rank_cover_h">74dp</dimen>        <!-- 111px 竖版封面高 -->
+    <dimen name="rank_badge_w">24.67dp</dimen>     <!-- 37px 角标宽（ivRankCardCornerRT） -->
+    <dimen name="rank_badge_h">14dp</dimen>        <!-- 21px 角标高 -->
+    <dimen name="rank_gap">10.67dp</dimen>         <!-- 16px 卡间距（pitch 238 = 222 + 16） -->
+    <dimen name="rank_num_text">26.67sp</dimen>    <!-- 40px 序号数字 -->
 </resources>

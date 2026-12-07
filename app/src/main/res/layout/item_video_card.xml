@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- iBiliTV 推荐卡（0x7f0c02e4）复刻：
      根 padding 4.8px(3.2dp) + bg_card_focus 白描边 selector；
-     封面 170.67x96px(宽随网格列,高 64dp) fitXY 圆角 4.27px 占位 #313131；
+     官方 main_initial：卡组宽 181px(120.67dp)（封面 171x96 16:9 + padding 5x2），
+     6 列 pitch 190px（FeedPage 右 padding 反推），封面 centerCrop 不拉伸，圆角 4.27px 占位 #313131；
      底部渐变高 53.33px(35.56dp) #cc000000→透明；标题 14.93px(9.95sp) 白覆盖。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card_root"
-    android:layout_width="match_parent"
+    android:layout_width="@dimen/video_card_w"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_card_focus"
     android:clickable="true"
@@ -23,7 +24,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/cover_desc"
-            android:scaleType="fitXY" />
+            android:scaleType="centerCrop" />
 
         <View
             android:id="@+id/cover_gradient"

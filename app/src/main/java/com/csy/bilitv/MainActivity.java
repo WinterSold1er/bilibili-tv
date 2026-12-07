@@ -38,7 +38,7 @@ import java.util.Locale;
  * BiliTV 主页（iBiliTV 1:1 复刻，SPEC.md）：
  * - 双层顶栏：气泡行 51px（搜索/账号/直播快捷气泡）+ tab 行 61.33px（12 个本地 tab）；
  *   右侧时间 HH:mm + 分隔线 + 品牌 logo + 备案号（switcherTopRight 复刻）。
- * - 内容区按 tab 切页：首页=马赛克（用户卡+大卡+小卡+推荐行），
+ * - 内容区按 tab 切页：首页=马赛克（用户卡+大卡+小卡+会员影视榜排行行），
  *   推荐/影视=rcmd/popular，动画/番剧/国创/电影/纪录片/电视剧=PGC 分区，
  *   直播=房间列表，搜索/我的=TV 风格保留原功能。
  * - 焦点导航：tab 行 LEFT/RIGHT 即选中切页；DOWN 进内容；UP（内容顶部）回 tab；
@@ -107,7 +107,9 @@ public class MainActivity extends AppCompatActivity {
     private Button homeRetryButton;
     private boolean homeLoaded;
     private boolean homeLoading;
-    private VideoGridAdapter popularAdapter;
+    private RankAdapter rankAdapter;
+    /** 气泡行视图（搜索/账号/直播）：遥控 UP 进入与行内遍历用。 */
+    private final List<View> bubbleViews = new ArrayList<>();
     private final List<Models.VideoCard> homeCards = new ArrayList<>();
     private View[] homeSmallCards = new View[6];
     private View homeBigCard;
@@ -229,6 +231,8 @@ public class MainActivity extends AppCompatActivity {
                 selectTab(TAB_LIVE);
             }
         });
+        // 气泡行内 LEFT/RIGHT 遍历由 onKeyDown 按 bubbleViews 索引处理
+        // （不用 setId+nextFocusId 连线，避免覆盖 item_bubble 的 @id/bubble 资源名）
     }
 
     private void addBubble(String text, final Runnable action) {
@@ -236,15 +240,21 @@ public class MainActivity extends AppCompatActivity {
                 .inflate(R.layout.item_bubble, bubbleList, false);
         TextView bubbleText = bubble.findViewById(R.id.bubble_text);
         bubbleText.setText(text);
+        // 高度必须取 item_bubble 的 bubble_h(21.33dp=32px)：
+        // 此前用 WRAP_CONTENT 覆写 LayoutParams 导致气泡实测高 23px（审查 §5.3）。
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
         lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
         bubbleList.addView(bubble, lp);
+        bubbleViews.add(bubble);
         bubble.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 action.run();
+                // 搜索气泡会 requestFocus 到内容区输入框：焦点离开 tab/气泡区后
+                // 无焦点监听触发，需手动同步 tab 行显隐
+                tabScroll.post(MainActivity.this::syncTabRowVisibility);
             }
         });
         // 气泡仅焦点高亮，CENTER/点击才触发跳转（避免 UP 到气泡行即误跳转）
@@ -406,11 +416,31 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            // 焦点在 tab 行 → 进入气泡行（官方气泡行位于 tab 行上方；默认焦点搜索
+            // 无法到达气泡（审查 §5.4），此处手动聚焦水平方向最近的气泡）
+            if (isFocusInTabRow() && focusNearestBubble()) {
+                tabScroll.post(this::syncTabRowVisibility);
+                return true;
+            }
             // 焦点在内容区（含 root 兜底焦点）且内容位于顶部 → 回 tab 行
             boolean inContent = contentRoot.hasFocus()
                     || (findViewById(R.id.root) != null && findViewById(R.id.root).hasFocus());
             if (inContent && isCurrentPageAtTop()) {
                 restoreTabFocus();
+                return true;
+            }
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            // 焦点在气泡行 → 直接回到当前内容页第一个可聚焦卡片
+            if (isFocusInBubbleRow() && focusFirstContentCard()) {
+                // 焦点离开 tab/气泡区进入内容：tabScroll 与 contentRoot 的焦点监听
+                // 都不会触发（焦点未经过它们自身），需手动同步 tab 行显隐
+                tabScroll.post(this::syncTabRowVisibility);
+                return true;
+            }
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            // 焦点在气泡行 → 按 bubbleViews 顺序在搜索/账号/直播间遍历（两端不绕回）
+            if (isFocusInBubbleRow() && focusSiblingBubble(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
                 return true;
             }
         } else if (keyCode == KeyEvent.KEYCODE_BACK) {
@@ -421,6 +451,104 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    /** 当前焦点是否位于 tab 行。 */
+    private boolean isFocusInTabRow() {
+        View focused = getCurrentFocus();
+        return focused != null && isViewInContainer(focused, tabScroll);
+    }
+
+    /** 当前焦点是否位于气泡行。 */
+    private boolean isFocusInBubbleRow() {
+        View focused = getCurrentFocus();
+        return focused != null && isViewInContainer(focused, bubbleList);
+    }
+
+    /** view 是否位于 container 内（含自身）。 */
+    private static boolean isViewInContainer(View view, View container) {
+        View cur = view;
+        while (cur != null) {
+            if (cur == container) {
+                return true;
+            }
+            if (!(cur.getParent() instanceof View)) {
+                break;
+            }
+            cur = (View) cur.getParent();
+        }
+        return false;
+    }
+
+    /** tab 行 UP：聚焦水平方向最近的气泡（搜索/账号/直播）。 */
+    private boolean focusNearestBubble() {
+        if (bubbleViews.isEmpty()) {
+            return false;
+        }
+        int focusCenter = Integer.MIN_VALUE;
+        View focused = getCurrentFocus();
+        if (focused != null) {
+            int[] loc = new int[2];
+            focused.getLocationOnScreen(loc);
+            focusCenter = loc[0] + focused.getWidth() / 2;
+        }
+        View best = null;
+        int bestDist = Integer.MAX_VALUE;
+        int[] loc = new int[2];
+        for (View bubble : bubbleViews) {
+            bubble.getLocationOnScreen(loc);
+            int center = loc[0] + bubble.getWidth() / 2;
+            int dist = Math.abs(center - focusCenter);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = bubble;
+            }
+        }
+        return best != null && best.requestFocus();
+    }
+
+    /** 气泡行 LEFT/RIGHT：聚焦相邻气泡（右移 forward=true；两端不绕回）。 */
+    private boolean focusSiblingBubble(boolean forward) {
+        View focused = getCurrentFocus();
+        int idx = bubbleViews.indexOf(focused);
+        if (idx < 0) {
+            return false;
+        }
+        int next = forward ? idx + 1 : idx - 1;
+        if (next < 0 || next >= bubbleViews.size()) {
+            return false;
+        }
+        return bubbleViews.get(next).requestFocus();
+    }
+
+    /** 气泡行 DOWN：聚焦当前内容页第一个可聚焦的可见视图。 */
+    private boolean focusFirstContentCard() {
+        if (selectedTab < 0 || selectedTab >= pages.length || pages[selectedTab] == null) {
+            return false;
+        }
+        View target = findFirstFocusable(pages[selectedTab]);
+        return target != null && target.requestFocus();
+    }
+
+    /** 先序查找第一个可聚焦的可见视图：自身可聚焦即返回（不深入其子控件，
+     *  与默认焦点搜索「DOWN 落到卡片根而非卡内按钮」的行为一致）。 */
+    private static View findFirstFocusable(View root) {
+        if (root == null || root.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (root.isFocusable()) {
+            return root;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findFirstFocusable(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- 页面工厂
@@ -611,7 +739,8 @@ public class MainActivity extends AppCompatActivity {
         }
         column.addView(row2, row2Lp);
 
-        // 区块标题
+        // 区块标题：官方「会员影视榜奉上~精彩一键直达」(48,561)-(432,588)，
+        // 列 padding 43.2 + marginStart 4.8 对齐官方 x=48
         TextView sectionTitle = new TextView(this);
         sectionTitle.setText(R.string.home_section_title);
         sectionTitle.setTextColor(androidx.core.content.ContextCompat.getColor(
@@ -621,24 +750,27 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleLp.topMargin = 24;
+        titleLp.setMarginStart(getResources().getDimensionPixelSize(R.dimen.card_pad));
         column.addView(sectionTitle, titleLp);
 
-        // 推荐行（popular 横向列表）
-        popularAdapter = new VideoGridAdapter(card -> playVideo(card));
-        RecyclerView popularRow = new RecyclerView(this);
-        popularRow.setId(View.generateViewId());
-        popularRow.setLayoutManager(new LinearLayoutManager(
+        // 排行行：官方 sub_content 横滑（43,602)-(1024,720)，每卡 = 序号区 92x111 +
+        // 竖版封面 125x111 + 角标 37x21，卡 pitch 238；数据源 popular 热门接口（rank=序）。
+        rankAdapter = new RankAdapter(card -> playVideo(card));
+        RecyclerView rankRow = new RecyclerView(this);
+        rankRow.setId(View.generateViewId());
+        rankRow.setLayoutManager(new LinearLayoutManager(
                 this, LinearLayoutManager.HORIZONTAL, false));
-        popularRow.setClipToPadding(false);
-        popularRow.setPadding(margin, 0, margin, 0);
-        int rowHeight = getResources().getDimensionPixelSize(R.dimen.cover_h)
-                + 2 * getResources().getDimensionPixelSize(R.dimen.card_pad)
-                + dp(8);
+        rankRow.setClipToPadding(false);
+        // 官方首卡 x=48：列 padding 43.2 + 行 padding 4.8
+        int rankPad = getResources().getDimensionPixelSize(R.dimen.card_pad);
+        rankRow.setPadding(rankPad, 0, rankPad, 0);
+        int rankRowH = getResources().getDimensionPixelSize(R.dimen.rank_card_h);
         LinearLayout.LayoutParams popLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, rowHeight);
-        popLp.topMargin = dp(9);
-        popularRow.setAdapter(popularAdapter);
-        column.addView(popularRow, popLp);
+                ViewGroup.LayoutParams.MATCH_PARENT, rankRowH);
+        // 官方标题底 588 → 卡顶 604，间距 16px
+        popLp.topMargin = dp(10.67f);
+        rankRow.setAdapter(rankAdapter);
+        column.addView(rankRow, popLp);
 
         wrapper.addView(homeScroll, new android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -702,12 +834,12 @@ public class MainActivity extends AppCompatActivity {
         BiliClient.fetchPopular(1, new BiliClient.Callback<Models.PopularData>() {
             @Override
             public void onSuccess(Models.PopularData data) {
-                popularAdapter.setItems(data == null ? null : data.list);
+                rankAdapter.setItems(data == null ? null : data.list);
             }
 
             @Override
             public void onError(String reason) {
-                // 推荐行失败不阻塞首页主体，仅提示
+                // 排行行失败不阻塞首页主体，仅提示
                 Toast.makeText(MainActivity.this,
                         getString(R.string.load_more_failed,
                                 reason == null ? "未知错误" : reason),

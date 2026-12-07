@@ -35,7 +35,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginStart="@dimen/bubble_indent"
-                android:gravity="center_vertical"
+                android:gravity="bottom"
                 android:orientation="horizontal" />
 
             <!-- switcherTopRight 复刻：160x32px，marginEnd 48px -->
