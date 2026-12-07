@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- jxpage-p1 精选页历史块 slot（官方历史行 y396 起，与双图行底 y386 间距 10px）。
+     RecyclerView item 不保证 margin 语义 → 用容器 paddingTop 保证官方行间距；
+     JxHistoryBlock 以 match_parent × jx_hist_block_h 填入。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jx_history_slot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="@dimen/jx_hist_row_top_gap" />

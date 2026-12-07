@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- jxpage-p1 精选页分区标题（官方 off_12_jx.xml tv_module_title [43,677][124,706] 81x29
+     「即将上线」复刻；llTitleContainer [0,677][1184,706]）。画布换算 ×0.8649，dp=画布÷1.5。
+     上间距 25px（官方 index 行底 y652→标题 y677）；下内边距 = 标题→内容 13px − 行卡自带
+     marginTop 5px（行卡间距 pitch 96=91+5）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jx_section_header_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingLeft="@dimen/jx_section_pad_l"
+    android:paddingTop="@dimen/jx_section_header_mt"
+    android:paddingBottom="@dimen/jx_section_header_pad_b">
+
+    <TextView
+        android:id="@+id/jx_section_title"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/jx_section_title_h"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/white_text"
+        android:textSize="@dimen/jx_section_title_text" />
+</FrameLayout>
