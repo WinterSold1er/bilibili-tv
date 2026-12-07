@@ -685,8 +685,19 @@ public class MainActivity extends ScaledActivityBase {
             }
         } else if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT
                 || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            // 焦点在气泡行 → 按 bubbleViews 顺序在搜索/账号/直播间遍历（两端不绕回）
-            if (isFocusInBubbleRow() && focusSiblingBubble(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            // 焦点在气泡行 → 按 bubbleViews 顺序在气泡间遍历（两端不绕回）。
+            // 集成修复（integrator10）：两端不绕回 = 消费按键保持焦点在气泡行；
+            // 旧实现端点 fall-through 到默认焦点搜索，LEFT 会走出气泡行落到 tab 行
+            // （accept case_02 实测「LEFT 走出气泡行」）。
+            if (isFocusInBubbleRow()) {
+                focusSiblingBubble(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT);
+                return true;
+            }
+            // 集成修复（integrator10）：单列行卡（推荐/影视/PGC 346x91 单列 feed）无横向
+            // 邻卡（官方单列 feed 无左右遍历）。旧实现放行默认焦点搜索，RIGHT 把焦点
+            // 抛到气泡/tab 行或悬空 NONE（accept case_03/09 实测「未匹配 card_root，
+            // 最后焦点 <无>」）。消费按键保持焦点在行卡。
+            if (isFocusOnSingleColumnCard()) {
                 return true;
             }
         } else if (keyCode == KeyEvent.KEYCODE_BACK) {
@@ -723,6 +734,17 @@ public class MainActivity extends ScaledActivityBase {
     private boolean isFocusInBubbleRow() {
         View focused = getCurrentFocus();
         return focused != null && isViewInContainer(focused, bubbleList);
+    }
+
+    /** 焦点是否位于单列行卡（推荐/影视/PGC 346x91 单列 feed 卡）。
+     *  集成修复（integrator10）：单列 feed 无横向遍历，LEFT/RIGHT 应消费保持焦点。 */
+    private boolean isFocusOnSingleColumnCard() {
+        View focused = getCurrentFocus();
+        if (focused == null) {
+            return false;
+        }
+        int id = focused.getId();
+        return id == R.id.row_card_root || id == R.id.pgc_row_root;
     }
 
     /** view 是否位于 container 内（含自身）。 */
