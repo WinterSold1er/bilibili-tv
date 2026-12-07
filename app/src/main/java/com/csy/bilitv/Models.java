@@ -175,4 +175,92 @@ public final class Models {
         public int numPages;
         public int numResults;
     }
+
+    // ---------------------------------------------------------------- 评论（/x/v2/reply）
+
+    /** /x/v2/reply 与 /x/v2/reply/reply 的 data：page 分页信息 + replies 评论数组。 */
+    public static class CommentData {
+        public CommentPageInfo page;
+        public List<CommentItem> replies;
+        /** UP 主置顶评论（可能为 null）。 */
+        public CommentItem upper;
+        /** 热门评论（可能为 null）。 */
+        public CommentItem top;
+    }
+
+    public static class CommentPageInfo {
+        /** 当前页码（从 1 起）。 */
+        public int num;
+        public int size;
+        /** 总评论数。 */
+        public long count;
+        public long acount;
+    }
+
+    /**
+     * 评论分页结果（客户端组装，非接口直接返回）。
+     * hasMore = num*size < count；匿名态实测首页仅 3 条且 pn≥2 为空，
+     * 完整分页需登录 Cookie（BiliClient 已自动携带）。
+     */
+    public static class CommentPage {
+        public final List<CommentItem> items;
+        public final int page;
+        public final boolean hasMore;
+        /** 总评论数（接口 page.count；无 page 信息时为 0）。 */
+        public final long total;
+
+        public CommentPage(List<CommentItem> items, int page, boolean hasMore, long total) {
+            this.items = items == null ? java.util.Collections.<CommentItem>emptyList() : items;
+            this.page = page;
+            this.hasMore = hasMore;
+            this.total = total;
+        }
+    }
+
+    // ---------------------------------------------------------------- PGC（番剧/电影/纪录片/国创/电视剧）
+
+    /**
+     * pgc/season/index/result 的 data。
+     * ⚠️ 无 page 键：翻页用 has_next + total（season_type：1=番剧 2=电影 3=纪录片 4=国创 5=电视剧）。
+     */
+    public static class PgcSeasonListData {
+        /** 是否有下一页：实测为数字 0/1（非布尔）。 */
+        public int has_next;
+        public List<Season> list;
+        public int num;
+        public int size;
+        public long total;
+    }
+
+    /**
+     * pgc/view/web/season 的 result（⚠️ 业务数据在 result 键，data 为空）。
+     * episodes[].cid 供弹幕 seg.so；episodes[].id（ep_id）供 fetchPgcPlayUrl。
+     */
+    public static class PgcSeasonDetail {
+        public long season_id;
+        public long media_id;
+        public String season_title;
+        public int status;
+        /** 地区：实测为对象数组 [{id, name}]。 */
+        public List<Area> areas;
+        public List<String> styles;
+        public List<Episode> episodes;
+        /** 最新一话速览。 */
+        public NewEp new_ep;
+        /** 区评（一句话简介）。 */
+        public String evaluate;
+        public String link;
+
+        public static class Area {
+            public long id;
+            public String name;
+        }
+
+        public static class NewEp {
+            public long id;
+            public String title;
+            public String desc;
+            public int is_new;
+        }
+    }
 }
