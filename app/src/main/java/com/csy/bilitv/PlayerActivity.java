@@ -30,10 +30,18 @@ import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import org.json.JSONObject;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 
 /**
  * 播放页：view 接口拿 cid → playurl 取流 → ExoPlayer 播放。
@@ -58,6 +66,49 @@ public class PlayerActivity extends AppCompatActivity {
     /** “去登录”跳 LoginActivity 的请求码（与 MainActivity 的 0x1001 区分）。 */
     private static final int REQ_LOGIN = 0x1002;
 
+    // ---------------------------------------------------------------- 播放增强 extras/常量
+
+    /** 内容类型："video"（默认）/"live"/"pgc"。 */
+    public static final String EXTRA_TYPE = "type";
+    /** 直播房间号：dev-ui 契约用 live_room_id；兼容 room_id 与 type=live。 */
+    public static final String EXTRA_LIVE_ROOM_ID = "live_room_id";
+    public static final String EXTRA_ROOM_ID = "room_id";
+    /** 视频 aid（可选；未提供时从 bvid 经 view 接口解析，弹幕/评论需要）。 */
+    public static final String EXTRA_AID = "aid";
+    /** 视频 cid（可选；播放流程仍以 fetchView 结果为准）。 */
+    public static final String EXTRA_CID = "cid";
+
+    private static final String TYPE_LIVE = "live";
+    /** MENU 长按阈值（ms）：短按=弹幕开关，长按=底部控制条。 */
+    private static final long MENU_LONG_PRESS_MS = 500L;
+    /** 顶/底叠层无操作淡出延迟（ms）。 */
+    private static final long OVERLAY_HIDE_DELAY_MS = 3_000L;
+    /** 弹幕加载段数：seg.so 每段 6 分钟，20 段覆盖前 2 小时。 */
+    private static final int DANMAKU_MAX_SEGMENTS = 20;
+
+    /**
+     * long extra 读取：优先 getLongExtra；`am start --ei` 只支持 int32，
+     * 64 位 aid/cid 经 shell 测试时用 --es 传字符串，这里回退解析。
+     */
+    private static long longExtra(@Nullable Intent intent, String key) {
+        if (intent == null) {
+            return 0L;
+        }
+        long v = intent.getLongExtra(key, 0L);
+        if (v != 0L) {
+            return v;
+        }
+        String s = intent.getStringExtra(key);
+        if (s != null) {
+            try {
+                return Long.parseLong(s.trim());
+            } catch (NumberFormatException ignored) {
+                // 非法数字串按未提供处理
+            }
+        }
+        return 0L;
+    }
+
     private static final String TAG = "BiliTV.Player";
     private static final long SEEK_STEP_MS = 10_000L;
 
@@ -72,6 +123,71 @@ public class PlayerActivity extends AppCompatActivity {
     private TextView stateText;
     private Button retryButton;
     private Button vipLoginButton;
+
+    // ---------------------------------------------------------------- 播放增强控件
+
+    private DanmakuView danmakuView;
+    private CommentPanel commentPanel;
+    private View menuBar;
+    private Button menuDanmakuButton;
+    private Button menuCommentsButton;
+    private Button menuQualityButton;
+    private TextView hintView;
+    private TextView liveBadge;
+    private View topBar;
+    private View bottomBar;
+
+    /** 弹幕开关（MENU 短按切换；默认开，会话内记忆）。 */
+    private boolean danmakuEnabled = true;
+    private boolean menuVisible;
+    private boolean menuLongPressFired;
+    /** 控制条可见时 MENU DOWN 直接关菜单并吞掉对应 UP，避免 UP 误触发短按逻辑 */
+    private boolean menuKeySwallowUp;
+    private final Runnable menuLongPressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!menuLongPressFired) {
+                menuLongPressFired = true;
+                toggleMenu();
+            }
+        }
+    };
+
+    // 直播状态
+    private boolean isLive;
+    private long roomId;
+    /** FLV 已尝试过播放（media3 无 FLV 提取器，失败后自动降级 HLS）。 */
+    private boolean liveFlvAttempted;
+    private boolean liveHlsAttempted;
+
+    // aid 解析（ViewData 无 aid 字段；弹幕/评论需要 aid，intent 未传时经 view 接口解析）
+    private boolean aidResolving;
+    private long resolvedAid = -1;
+    private final List<BiliClient.Callback<Long>> aidWaiters = new ArrayList<>();
+    private OkHttpClient auxHttp; // 辅助请求（aid 解析 / 直播 HLS 地址）
+
+    // 叠层淡出
+    private final Runnable overlayHideRunnable = new Runnable() {
+        @Override
+        public void run() {
+            hideOverlay();
+        }
+    };
+    private final Runnable hintHideRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (hintView != null) {
+                hintView.animate().alpha(0f).setDuration(250).withEndAction(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (hintView != null) {
+                            hintView.setVisibility(View.GONE);
+                        }
+                    }
+                }).start();
+            }
+        }
+    };
 
     // 音频焦点：前台持有 GAIN 焦点；失去焦点暂停，重新获得时恢复（仅当失去前处于播放态）
     @Nullable
@@ -135,11 +251,59 @@ public class PlayerActivity extends AppCompatActivity {
         retryButton = findViewById(R.id.btn_player_retry);
         vipLoginButton = findViewById(R.id.btn_vip_login);
 
+        // 播放增强控件：弹幕/评论面板/控制条/提示/直播标识/叠层
+        danmakuView = findViewById(R.id.danmaku_view);
+        commentPanel = findViewById(R.id.comment_panel);
+        menuBar = findViewById(R.id.player_menu);
+        menuDanmakuButton = findViewById(R.id.btn_menu_danmaku);
+        menuCommentsButton = findViewById(R.id.btn_menu_comments);
+        menuQualityButton = findViewById(R.id.btn_menu_quality);
+        hintView = findViewById(R.id.tv_player_hint);
+        liveBadge = findViewById(R.id.tv_live_badge);
+        topBar = findViewById(R.id.top_bar);
+        bottomBar = findViewById(R.id.bottom_bar);
+        // 评论面板宽度 = 屏宽一半（px，与 density 无关；1280x720 → 640px）
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        if (screenWidth > 0 && commentPanel != null && commentPanel.getLayoutParams() != null) {
+            commentPanel.getLayoutParams().width = screenWidth / 2;
+        }
+        menuDanmakuButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleDanmaku();
+            }
+        });
+        menuCommentsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleCommentPanel();
+            }
+        });
+        menuQualityButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                cycleQuality();
+            }
+        });
+        updateMenuDanmakuLabel();
+
         playerView.setUseController(false);
 
         Intent intent = getIntent();
         bvid = intent == null ? null : intent.getStringExtra(EXTRA_BVID);
-        epId = intent == null ? 0L : intent.getLongExtra(EXTRA_EP_ID, 0L);
+        epId = longExtra(intent, EXTRA_EP_ID);
+        // 直播入口：dev-ui 契约 live_room_id（>0 即直播）；兼容 room_id / type=live
+        String type = intent == null ? null : intent.getStringExtra(EXTRA_TYPE);
+        long liveRoomId = longExtra(intent, EXTRA_LIVE_ROOM_ID);
+        if (liveRoomId <= 0) {
+            liveRoomId = longExtra(intent, EXTRA_ROOM_ID);
+        }
+        isLive = TYPE_LIVE.equals(type) || liveRoomId > 0;
+        roomId = liveRoomId;
+        long aidExtra = longExtra(intent, EXTRA_AID);
+        if (aidExtra > 0) {
+            resolvedAid = aidExtra;
+        }
         String title = intent == null ? null : intent.getStringExtra(EXTRA_TITLE);
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
@@ -160,12 +324,19 @@ public class PlayerActivity extends AppCompatActivity {
             }
         });
 
-        if (TextUtils.isEmpty(bvid) && epId <= 0) {
+        if (isLive) {
+            if (roomId <= 0) {
+                showError(getString(R.string.player_missing_room));
+                return;
+            }
+            liveBadge.setVisibility(View.VISIBLE);
+        } else if (TextUtils.isEmpty(bvid) && epId <= 0) {
             showError("缺少 bvid/ep_id 参数");
             return;
         }
         buildPlayer();
         startPlaybackFlow();
+        scheduleOverlayHide();
     }
 
     // ---------------------------------------------------------------- 播放器
@@ -192,6 +363,14 @@ public class PlayerActivity extends AppCompatActivity {
                 String detail = "错误码 " + error.errorCode + "(" + error.getErrorCodeName() + ")"
                         + (error.getMessage() == null ? "" : "：" + error.getMessage());
                 android.util.Log.w(TAG, "player error: " + detail, error);
+                if (isLive && liveFlvAttempted && !liveHlsAttempted) {
+                    // media3 无 FLV 提取器：FLV 播放失败自动降级 HLS（getRoomPlayInfo protocol=1）
+                    liveHlsAttempted = true;
+                    android.util.Log.i(TAG, "live FLV playback failed, falling back to HLS");
+                    showLoading(getString(R.string.player_live_addr_loading));
+                    fetchLiveHlsUrl();
+                    return;
+                }
                 showError(detail);
             }
 
@@ -200,6 +379,8 @@ public class PlayerActivity extends AppCompatActivity {
                 android.util.Log.i(TAG, "onIsPlayingChanged: " + isPlaying);
                 if (isPlaying) {
                     hideState();
+                    showOverlay();
+                    scheduleOverlayHide();
                 }
             }
 
@@ -230,6 +411,10 @@ public class PlayerActivity extends AppCompatActivity {
         if (fetching) {
             return;
         }
+        if (isLive) {
+            startLiveFlow();
+            return;
+        }
         if (epId > 0) {
             startPgcFlow();
             return;
@@ -258,6 +443,7 @@ public class PlayerActivity extends AppCompatActivity {
                     titleView.setText(data.title);
                 }
                 requestPlaybackUrl(cid);
+                scheduleDanmakuLoad(cid);
             }
 
             @Override
@@ -671,10 +857,18 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
         long pos = player.getCurrentPosition();
-        long dur = player.getDuration();
-        String durText = (dur > 0 && dur != C.TIME_UNSET) ? formatMs(dur) : "--:--";
-        progressView.setText(formatMs(pos) + " / " + durText);
-        detectStall(pos);
+        if (isLive) {
+            // 直播无固定时长：显示直播状态标识
+            progressView.setText("● " + getString(R.string.player_live_status));
+        } else {
+            long dur = player.getDuration();
+            String durText = (dur > 0 && dur != C.TIME_UNSET) ? formatMs(dur) : "--:--";
+            progressView.setText(formatMs(pos) + " / " + durText);
+            detectStall(pos);
+        }
+        if (!isLive && danmakuView != null) {
+            danmakuView.updatePlayback(pos, player.isPlaying());
+        }
     }
 
     /**
@@ -685,6 +879,9 @@ public class PlayerActivity extends AppCompatActivity {
      * （CDN 边缘按请求随机调度，最多 2 次）；仍失败则提示错误+重试。
      */
     private void detectStall(long pos) {
+        if (isLive) {
+            return; // 直播流无固定时长/CDN 调度不同，停滞重取逻辑不适用
+        }
         if (player == null || currentUrl == null) {
             return;
         }
@@ -763,6 +960,35 @@ public class PlayerActivity extends AppCompatActivity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // 评论面板打开：BACK 关闭面板；其余按键交给面板 RecyclerView 焦点导航
+        if (commentPanel != null && commentPanel.isOpen()) {
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                commentPanel.close();
+                return true;
+            }
+            return super.onKeyDown(keyCode, event);
+        }
+        // 控制条可见：BACK 关闭；LEFT/RIGHT 在条目间移动焦点；CENTER 由焦点按钮消费（点击）
+        if (menuVisible) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_BACK:
+                    hideMenu();
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    focusMenuButton(-1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    focusMenuButton(1);
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    // 控制条可见时 MENU 直接关闭（不走长按计时）
+                    hideMenu();
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return super.onKeyDown(keyCode, event);
+            }
+        }
         if (player == null) {
             return super.onKeyDown(keyCode, event);
         }
@@ -780,15 +1006,74 @@ public class PlayerActivity extends AppCompatActivity {
                     }
                     player.play();
                 }
+                showOverlay();
+                scheduleOverlayHide();
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 seekRelative(-SEEK_STEP_MS);
+                showOverlay();
+                scheduleOverlayHide();
                 return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 seekRelative(SEEK_STEP_MS);
+                showOverlay();
+                scheduleOverlayHide();
+                return true;
+            case KeyEvent.KEYCODE_MENU:
+                // 短按 = 弹幕开/关（屏幕提示）；长按 = 底部控制条
+                handleMenuKey(event);
                 return true;
             default:
                 return super.onKeyDown(keyCode, event);
+        }
+    }
+
+    /** MENU 的 ACTION_UP 系统派发到 onKeyUp（不经 onKeyDown），在此路由以完成短按/长按判定 */
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_MENU) {
+            if (menuKeySwallowUp) {
+                menuKeySwallowUp = false;
+                return true;
+            }
+            if (commentPanel != null && commentPanel.isOpen()) {
+                return super.onKeyUp(keyCode, event);
+            }
+            handleMenuKey(event);
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    /**
+     * MENU 键：短按触发 onShortPress（弹幕开关/关菜单），长按（≥500ms）触发控制条。
+     * DOWN(repeat=0) 起计时；UP 取消计时，未达阈值按短按处理。
+     */
+    private void handleMenuKey(KeyEvent event) {
+        final int action = event.getAction();
+        if (action == KeyEvent.ACTION_DOWN) {
+            if (event.isLongPress()) {
+                // 系统已判定长按（FLAG_LONG_PRESS：input --longpress / 遥控器按住超过系统阈值）
+                handler.removeCallbacks(menuLongPressRunnable);
+                if (!menuLongPressFired) {
+                    menuLongPressFired = true;
+                    toggleMenu();
+                }
+            } else if (event.getRepeatCount() == 0) {
+                // 兜底：对不发送 FLAG_LONG_PRESS 的遥控器做计时长按检测
+                menuLongPressFired = false;
+                handler.postDelayed(menuLongPressRunnable, MENU_LONG_PRESS_MS);
+            }
+        } else if (action == KeyEvent.ACTION_UP) {
+            handler.removeCallbacks(menuLongPressRunnable);
+            if (menuLongPressFired) {
+                return; // 长按已处理
+            }
+            if (menuVisible) {
+                hideMenu();
+            } else {
+                toggleDanmaku();
+            }
         }
     }
 
@@ -806,27 +1091,60 @@ public class PlayerActivity extends AppCompatActivity {
             target = dur;
         }
         player.seekTo(target);
+        if (danmakuView != null) {
+            danmakuView.hardSync(target); // seek 后弹幕立即对齐（不等下一秒 tick）
+        }
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
-        // singleTop 复用：换 bvid/ep_id 重新走播放流程
+        // singleTop 复用：换 bvid/ep_id/live_room_id 重新走播放流程
         super.onNewIntent(intent);
         setIntent(intent);
-        String newBvid = intent == null ? null : intent.getStringExtra(EXTRA_BVID);
-        long newEpId = intent == null ? 0L : intent.getLongExtra(EXTRA_EP_ID, 0L);
-        boolean bvidChanged = !TextUtils.isEmpty(newBvid) && !newBvid.equals(bvid);
-        boolean epChanged = newEpId > 0 && newEpId != epId;
-        if (!bvidChanged && !epChanged) {
+        if (intent == null) {
             return;
         }
-        bvid = bvidChanged ? newBvid : null;
+        String newType = intent.getStringExtra(EXTRA_TYPE);
+        String newBvid = intent.getStringExtra(EXTRA_BVID);
+        long newEpId = longExtra(intent, EXTRA_EP_ID);
+        long newLiveRoomId = longExtra(intent, EXTRA_LIVE_ROOM_ID);
+        if (newLiveRoomId <= 0) {
+            newLiveRoomId = longExtra(intent, EXTRA_ROOM_ID);
+        }
+        boolean newIsLive = TYPE_LIVE.equals(newType) || newLiveRoomId > 0;
+        boolean changed = newIsLive != isLive
+                || (newIsLive && newLiveRoomId != roomId)
+                || (!newIsLive && !TextUtils.isEmpty(newBvid) && !newBvid.equals(bvid))
+                || (newEpId > 0 && newEpId != epId);
+        if (!changed) {
+            return;
+        }
+        android.util.Log.i(TAG, "onNewIntent: live=" + newIsLive + ", room=" + newLiveRoomId
+                + ", bvid=" + newBvid + ", ep=" + newEpId);
+        isLive = newIsLive;
+        roomId = newLiveRoomId;
+        bvid = newBvid;
         epId = newEpId;
+        long aidExtra = longExtra(intent, EXTRA_AID);
+        resolvedAid = aidExtra > 0 ? aidExtra : -1;
+        aidWaiters.clear();
+        aidResolving = false;
+        liveFlvAttempted = false;
+        liveHlsAttempted = false;
+        fetching = false;
+        if (commentPanel != null && commentPanel.isOpen()) {
+            commentPanel.close();
+        }
+        if (danmakuView != null) {
+            danmakuView.setItems(null);
+        }
+        if (liveBadge != null) {
+            liveBadge.setVisibility(isLive ? View.VISIBLE : View.GONE);
+        }
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
         }
-        fetching = false;
         startPlaybackFlow();
     }
 
@@ -854,12 +1172,18 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (danmakuView != null) {
+            danmakuView.setPaused(false);
+        }
         requestAudioFocus();
     }
 
     @Override
     protected void onPause() {
-        // 进入后台：暂停播放并释放音频焦点，杜绝后台出声
+        // 进入后台：暂停播放并释放音频焦点，杜绝后台出声；弹幕同步停帧
+        if (danmakuView != null) {
+            danmakuView.setPaused(true);
+        }
         pauseForLifecycle("onPause");
         abandonAudioFocus();
         super.onPause();
@@ -877,6 +1201,12 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         abandonAudioFocus();
+        if (danmakuView != null) {
+            danmakuView.shutdown();
+        }
+        if (commentPanel != null) {
+            commentPanel.shutdown();
+        }
         if (player != null) {
             if (playerView != null) {
                 playerView.setPlayer(null);
@@ -1000,5 +1330,582 @@ public class PlayerActivity extends AppCompatActivity {
         if (hasFocus) {
             enterImmersive();
         }
+    }
+
+    // ---------------------------------------------------------------- 弹幕
+
+    /** 视频流拿到 cid 后安排弹幕加载（直播/PGC 跳过；直播弹幕 WS 不要求）。 */
+    private void scheduleDanmakuLoad(final long cid) {
+        if (isLive || epId > 0 || cid <= 0) {
+            return;
+        }
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(final Long aid) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        loadDanmakuSegments(aid == null ? -1L : aid, cid);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(final String reason) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        android.util.Log.w(TAG, "aid resolve failed: " + reason);
+                        showHint(getString(R.string.player_danmaku_load_failed));
+                    }
+                });
+            }
+        });
+    }
+
+    /** seg.so 加载前 N 段；失败/空列表降级 list.so（loadDanmakuLegacy）。 */
+    private void loadDanmakuSegments(final long aid, final long cid) {
+        if (aid <= 0) {
+            showHint(getString(R.string.player_danmaku_load_failed));
+            return;
+        }
+        BiliClient.loadDanmaku(aid, cid, DANMAKU_MAX_SEGMENTS,
+                new BiliClient.Callback<List<DanmakuItem>>() {
+            @Override
+            public void onSuccess(final List<DanmakuItem> list) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (list != null && !list.isEmpty()) {
+                            applyDanmaku(list, "seg");
+                        } else {
+                            android.util.Log.i(TAG, "seg.so empty, trying list.so");
+                            loadDanmakuLegacyFallback(cid);
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onError(final String reason) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        android.util.Log.w(TAG, "danmaku seg.so failed: " + reason);
+                        showHint(getString(R.string.player_danmaku_load_failed));
+                        loadDanmakuLegacyFallback(cid);
+                    }
+                });
+            }
+        });
+    }
+
+    private void loadDanmakuLegacyFallback(final long cid) {
+        BiliClient.loadDanmakuLegacy(cid, new BiliClient.Callback<List<DanmakuItem>>() {
+            @Override
+            public void onSuccess(final List<DanmakuItem> list) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (list != null && !list.isEmpty()) {
+                            applyDanmaku(list, "legacy");
+                        } else {
+                            showHint(getString(R.string.player_danmaku_empty));
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onError(final String reason) {
+                android.util.Log.w(TAG, "danmaku legacy failed: " + reason);
+            }
+        });
+    }
+
+    private void applyDanmaku(List<DanmakuItem> list, String channel) {
+        if (danmakuView == null) {
+            return;
+        }
+        danmakuView.setItems(list);
+        if (player != null) {
+            danmakuView.updatePlayback(player.getCurrentPosition(), player.isPlaying());
+        }
+        android.util.Log.i(TAG, "danmaku applied (" + channel + "): " + list.size() + " items");
+    }
+
+    /**
+     * 确保 aid 可用（弹幕/评论依赖）。intent 带 aid 直接用；否则解析
+     * /x/web-interface/view?bvid= 的 data.aid（ViewData 无 aid 字段，BiliClient 不在本任务改动范围）。
+     * 结果缓存并通知所有等待者；回调统一切主线程。
+     */
+    private void ensureAid(final BiliClient.Callback<Long> cb) {
+        if (resolvedAid > 0) {
+            cb.onSuccess(resolvedAid);
+            return;
+        }
+        aidWaiters.add(cb);
+        if (aidResolving) {
+            return;
+        }
+        if (TextUtils.isEmpty(bvid)) {
+            notifyAidWaiters("缺少 bvid");
+            return;
+        }
+        aidResolving = true;
+        final String target = bvid;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                long aid = -1;
+                String err = null;
+                Request req = new Request.Builder()
+                        .url("https://api.bilibili.com/x/web-interface/view?bvid=" + target)
+                        .header("User-Agent", BiliClient.UA)
+                        .header("Referer", BiliClient.REFERER)
+                        .get().build();
+                Response resp = null;
+                try {
+                    resp = auxHttp().newCall(req).execute();
+                    if (!resp.isSuccessful() || resp.body() == null) {
+                        err = "HTTP " + resp.code();
+                    } else {
+                        JSONObject root = new JSONObject(resp.body().string());
+                        JSONObject data = root.optJSONObject("data");
+                        aid = data == null ? -1 : data.optLong("aid", -1);
+                        if (aid <= 0) {
+                            err = "响应无 aid";
+                        }
+                    }
+                } catch (Exception e) {
+                    err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                } finally {
+                    if (resp != null) {
+                        resp.close();
+                    }
+                }
+                final long fAid = aid;
+                final String fErr = err;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        aidResolving = false;
+                        if (fAid > 0) {
+                            resolvedAid = fAid;
+                            android.util.Log.i(TAG, "aid resolved: " + fAid);
+                            List<BiliClient.Callback<Long>> waiters =
+                                    new ArrayList<>(aidWaiters);
+                            aidWaiters.clear();
+                            for (BiliClient.Callback<Long> w : waiters) {
+                                w.onSuccess(fAid);
+                            }
+                        } else {
+                            notifyAidWaiters(fErr == null ? "解析失败" : fErr);
+                        }
+                    }
+                });
+            }
+        }, "aid-resolve").start();
+    }
+
+    private void notifyAidWaiters(String reason) {
+        List<BiliClient.Callback<Long>> waiters = new ArrayList<>(aidWaiters);
+        aidWaiters.clear();
+        for (BiliClient.Callback<Long> w : waiters) {
+            w.onError(reason == null ? "失败" : reason);
+        }
+        android.util.Log.w(TAG, "aid resolve failed: " + reason);
+    }
+
+    private synchronized OkHttpClient auxHttp() {
+        if (auxHttp == null) {
+            auxHttp = new OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(15, TimeUnit.SECONDS)
+                    .build();
+        }
+        return auxHttp;
+    }
+
+    // ---------------------------------------------------------------- 弹幕开关 / 控制条 / 提示
+
+    private void toggleDanmaku() {
+        danmakuEnabled = !danmakuEnabled;
+        if (danmakuView != null) {
+            danmakuView.setEnabled(danmakuEnabled);
+        }
+        showHint(getString(danmakuEnabled ? R.string.player_hint_danmaku_on
+                : R.string.player_hint_danmaku_off));
+        updateMenuDanmakuLabel();
+        android.util.Log.i(TAG, "danmaku toggled: " + (danmakuEnabled ? "on" : "off"));
+    }
+
+    private void updateMenuDanmakuLabel() {
+        if (menuDanmakuButton != null) {
+            menuDanmakuButton.setText(danmakuEnabled
+                    ? R.string.player_menu_danmaku_on : R.string.player_menu_danmaku_off);
+        }
+    }
+
+    private void toggleMenu() {
+        if (menuVisible) {
+            hideMenu();
+        } else {
+            showMenu();
+        }
+    }
+
+    private void showMenu() {
+        menuVisible = true;
+        updateMenuDanmakuLabel();
+        menuBar.setVisibility(View.VISIBLE);
+        showOverlay();
+        menuDanmakuButton.requestFocus();
+        android.util.Log.i(TAG, "menu shown");
+    }
+
+    private void hideMenu() {
+        menuVisible = false;
+        menuBar.setVisibility(View.GONE);
+        menuBar.clearFocus();
+        scheduleOverlayHide();
+        android.util.Log.i(TAG, "menu hidden");
+    }
+
+    /** 控制条条目间焦点移动（LEFT/RIGHT；CENTER 由焦点按钮自身消费）。 */
+    private void focusMenuButton(int direction) {
+        Button[] buttons = {menuDanmakuButton, menuCommentsButton, menuQualityButton};
+        View focused = getCurrentFocus();
+        int idx = -1;
+        for (int i = 0; i < buttons.length; i++) {
+            if (buttons[i] == focused) {
+                idx = i;
+            }
+        }
+        int next = idx < 0 ? 0 : (idx + direction + buttons.length) % buttons.length;
+        buttons[next].requestFocus();
+    }
+
+    private void toggleCommentPanel() {
+        if (commentPanel == null) {
+            return;
+        }
+        if (commentPanel.isOpen()) {
+            commentPanel.close();
+            return;
+        }
+        hideMenu();
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(final Long aid) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (aid == null || aid <= 0) {
+                            showHint(getString(R.string.player_comments_need_aid));
+                            return;
+                        }
+                        if (commentPanel != null) {
+                            commentPanel.open(aid);
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onError(final String reason) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        android.util.Log.w(TAG, "open comments failed, aid: " + reason);
+                        showHint(getString(R.string.player_comments_need_aid));
+                    }
+                });
+            }
+        });
+    }
+
+    /** 清晰度循环切换：360→480→720→1080→1080P+→4K→360；切换后重取播放地址。 */
+    private void cycleQuality() {
+        if (isLive) {
+            showHint(getString(R.string.player_quality_live));
+            return;
+        }
+        int cur = Prefs.getQuality();
+        int next;
+        if (cur == Prefs.QN_360) {
+            next = Prefs.QN_480;
+        } else if (cur == Prefs.QN_480) {
+            next = Prefs.QN_720;
+        } else if (cur == Prefs.QN_720) {
+            next = Prefs.QN_1080;
+        } else if (cur == Prefs.QN_1080) {
+            next = Prefs.QN_1080P;
+        } else if (cur == Prefs.QN_1080P) {
+            next = Prefs.QN_4K;
+        } else {
+            next = Prefs.QN_360;
+        }
+        Prefs.setQuality(next);
+        qualityView.setText(Prefs.qualityLabel(next));
+        showHint(getString(R.string.player_quality_changed, Prefs.qualityLabel(next)));
+        android.util.Log.i(TAG, "quality cycled: " + cur + " -> " + next);
+        fetching = false;
+        startPlaybackFlow();
+    }
+
+    /** 居中提示（1.6s 后自动淡出）。 */
+    private void showHint(String text) {
+        if (hintView == null) {
+            return;
+        }
+        handler.removeCallbacks(hintHideRunnable);
+        hintView.setText(text);
+        hintView.setAlpha(1f);
+        hintView.setVisibility(View.VISIBLE);
+        handler.postDelayed(hintHideRunnable, 1600);
+    }
+
+    // ---------------------------------------------------------------- 叠层淡出（3s 无操作）
+
+    private void showOverlay() {
+        handler.removeCallbacks(overlayHideRunnable);
+        if (topBar != null) {
+            topBar.setAlpha(1f);
+        }
+        if (bottomBar != null) {
+            bottomBar.setAlpha(1f);
+        }
+    }
+
+    private void scheduleOverlayHide() {
+        // 菜单/评论面板打开时不隐藏叠层
+        if (menuVisible || (commentPanel != null && commentPanel.isOpen())) {
+            return;
+        }
+        handler.removeCallbacks(overlayHideRunnable);
+        handler.postDelayed(overlayHideRunnable, OVERLAY_HIDE_DELAY_MS);
+    }
+
+    private void hideOverlay() {
+        if (menuVisible || (commentPanel != null && commentPanel.isOpen())) {
+            return;
+        }
+        if (topBar != null) {
+            topBar.animate().alpha(0f).setDuration(300).start();
+        }
+        if (bottomBar != null) {
+            bottomBar.animate().alpha(0f).setDuration(300).start();
+        }
+    }
+
+    // ---------------------------------------------------------------- 直播
+
+    private void startLiveFlow() {
+        if (roomId <= 0) {
+            showError(getString(R.string.player_missing_room));
+            return;
+        }
+        fetching = true;
+        showLoading(getString(R.string.player_loading));
+        liveBadge.setVisibility(View.VISIBLE);
+        android.util.Log.i(TAG, "live flow: room=" + roomId);
+        BiliClient.fetchLiveRoomInfo(roomId, new BiliClient.Callback<LiveRoomInfo>() {
+            @Override
+            public void onSuccess(final LiveRoomInfo info) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        fetching = false;
+                        if (info == null) {
+                            showError(getString(R.string.player_live_info_failed, "空响应"));
+                            return;
+                        }
+                        if (!TextUtils.isEmpty(info.title)) {
+                            titleView.setText(info.title);
+                        }
+                        if (info.online > 0) {
+                            qualityView.setText(info.online + " 人气");
+                        }
+                        if (!info.isLive()) {
+                            android.util.Log.i(TAG, "room " + roomId + " not live, status="
+                                    + info.live_status);
+                            showError(getString(R.string.player_live_not_started));
+                            return;
+                        }
+                        fetchLiveStream();
+                    }
+                });
+            }
+
+            @Override
+            public void onError(final String reason) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        fetching = false;
+                        android.util.Log.w(TAG, "live room info failed: " + reason);
+                        showError(getString(R.string.player_live_info_failed,
+                                reason == null ? "网络异常" : reason));
+                    }
+                });
+            }
+        });
+    }
+
+    /** 拉直播流地址：BiliClient 内部 FLV 优先；FLV 播放失败时 onPlayerError 降级 HLS。 */
+    private void fetchLiveStream() {
+        showLoading(getString(R.string.player_live_addr_loading));
+        BiliClient.fetchLivePlayInfo(roomId, new BiliClient.Callback<LivePlayInfo>() {
+            @Override
+            public void onSuccess(final LivePlayInfo info) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (info == null || TextUtils.isEmpty(info.url)) {
+                            showError(getString(R.string.player_live_no_stream));
+                            return;
+                        }
+                        hideState();
+                        liveFlvAttempted = "flv".equals(info.format);
+                        android.util.Log.i(TAG, "live stream: format=" + info.format
+                                + ", qn=" + info.qn + ", codec=" + info.codec);
+                        prepareSource(info.url, info.backupUrl);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(final String reason) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        fetching = false;
+                        android.util.Log.w(TAG, "live playinfo failed: " + reason);
+                        showError(getString(R.string.player_live_addr_failed,
+                                reason == null ? "网络异常" : reason));
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * HLS 降级地址：直连 getRoomPlayInfo（protocol=1 仅 HLS）。
+     * URL = url_info[0].host + codec[].base_url + url_info[0].extra（与 BiliClient 同规则）。
+     */
+    private void fetchLiveHlsUrl() {
+        final long target = roomId;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String url = null;
+                String err = null;
+                Request req = new Request.Builder()
+                        .url("https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo"
+                                + "?room_id=" + target + "&protocol=1&format=1,2&codec=0,1"
+                                + "&qn=10000&platform=web&ptype=8")
+                        .header("User-Agent", BiliClient.UA)
+                        .header("Referer", BiliClient.LIVE_REFERER)
+                        .get().build();
+                Response resp = null;
+                try {
+                    resp = auxHttp().newCall(req).execute();
+                    if (!resp.isSuccessful() || resp.body() == null) {
+                        err = "HTTP " + resp.code();
+                    } else {
+                        url = parseHlsUrl(new JSONObject(resp.body().string()));
+                    }
+                } catch (Exception e) {
+                    err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                } finally {
+                    if (resp != null) {
+                        resp.close();
+                    }
+                }
+                final String fUrl = url;
+                final String fErr = err;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        fetching = false;
+                        if (!TextUtils.isEmpty(fUrl)) {
+                            android.util.Log.i(TAG, "live HLS fallback url ok");
+                            showHint(getString(R.string.player_live_hls_fallback));
+                            hideState();
+                            prepareSource(fUrl, null);
+                        } else {
+                            android.util.Log.w(TAG, "live HLS fallback failed: " + fErr);
+                            showError(getString(R.string.player_live_addr_failed,
+                                    fErr == null ? "HLS 不可用" : fErr));
+                        }
+                    }
+                });
+            }
+        }, "live-hls").start();
+    }
+
+    /** 从 getRoomPlayInfo JSON 提取 HLS 地址：http_hls → ts 优先 → avc 优先。 */
+    private static String parseHlsUrl(JSONObject root) throws Exception {
+        JSONObject data = root.optJSONObject("data");
+        JSONObject playurlInfo = data == null ? null : data.optJSONObject("playurl_info");
+        JSONObject playurl = playurlInfo == null ? null : playurlInfo.optJSONObject("playurl");
+        if (playurl == null) {
+            return null;
+        }
+        org.json.JSONArray streams = playurl.optJSONArray("stream");
+        if (streams == null) {
+            return null;
+        }
+        JSONObject targetCodec = null;
+        for (int i = 0; i < streams.length() && targetCodec == null; i++) {
+            JSONObject stream = streams.optJSONObject(i);
+            if (stream == null || !"http_hls".equals(stream.optString("protocol_name"))) {
+                continue;
+            }
+            org.json.JSONArray formats = stream.optJSONArray("format");
+            if (formats == null) {
+                continue;
+            }
+            for (int j = 0; j < formats.length(); j++) {
+                JSONObject format = formats.optJSONObject(j);
+                if (format == null || !"ts".equals(format.optString("format_name"))) {
+                    continue;
+                }
+                org.json.JSONArray codecs = format.optJSONArray("codec");
+                if (codecs == null) {
+                    continue;
+                }
+                for (int k = 0; k < codecs.length(); k++) {
+                    JSONObject codec = codecs.optJSONObject(k);
+                    if (codec == null || TextUtils.isEmpty(codec.optString("base_url"))) {
+                        continue;
+                    }
+                    if ("avc".equals(codec.optString("codec_name")) || targetCodec == null) {
+                        targetCodec = codec;
+                    }
+                    if ("avc".equals(codec.optString("codec_name"))) {
+                        break;
+                    }
+                }
+            }
+        }
+        if (targetCodec == null) {
+            return null;
+        }
+        org.json.JSONArray urlInfos = playurl.optJSONArray("url_info");
+        String host = null;
+        String extra = "";
+        if (urlInfos != null && urlInfos.length() > 0) {
+            JSONObject ui = urlInfos.optJSONObject(0);
+            if (ui != null) {
+                host = ui.optString("host");
+                extra = ui.optString("extra");
+            }
+        }
+        if (TextUtils.isEmpty(host)) {
+            return null;
+        }
+        return host + targetCodec.optString("base_url") + extra;
     }
 }

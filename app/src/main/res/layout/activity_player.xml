@@ -12,6 +12,13 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- 弹幕覆盖层（DanmakuView 自绘，不拦截焦点/按键） -->
+    <com.csy.bilitv.DanmakuView
+        android:id="@+id/danmaku_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusable="false" />
+
     <!-- 顶部：标题 + 清晰度 -->
     <LinearLayout
         android:id="@+id/top_bar"
@@ -24,6 +31,23 @@
         android:paddingTop="8dp"
         android:paddingRight="16dp"
         android:paddingBottom="8dp">
+
+        <!-- 直播 LIVE 标识（仅直播内容显示） -->
+        <TextView
+            android:id="@+id/tv_live_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/player_bg_live"
+            android:paddingLeft="6dp"
+            android:paddingTop="2dp"
+            android:paddingRight="6dp"
+            android:paddingBottom="2dp"
+            android:text="@string/player_live_badge"
+            android:textColor="@color/text_primary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tv_player_title"
@@ -110,4 +134,79 @@
             android:textSize="13sp"
             android:visibility="gone" />
     </LinearLayout>
+
+    <!-- 屏幕提示（弹幕开关/清晰度切换等，居中胶囊，自动淡出） -->
+    <TextView
+        android:id="@+id/tv_player_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/player_bg_hint"
+        android:paddingLeft="24dp"
+        android:paddingTop="12dp"
+        android:paddingRight="24dp"
+        android:paddingBottom="12dp"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp"
+        android:visibility="gone" />
+
+    <!-- 底部控制条（MENU 长按弹出）：[弹幕 开/关] [评论区] [清晰度] -->
+    <LinearLayout
+        android:id="@+id/player_menu"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="56dp"
+        android:background="@drawable/player_bg_menu"
+        android:orientation="horizontal"
+        android:padding="8dp"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/btn_menu_danmaku"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/player_bg_menu_item"
+            android:focusable="true"
+            android:minWidth="120dp"
+            android:text="@string/player_menu_danmaku_on"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_menu_comments"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/player_bg_menu_item"
+            android:focusable="true"
+            android:minWidth="120dp"
+            android:text="@string/player_menu_comments"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_menu_quality"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/player_bg_menu_item"
+            android:focusable="true"
+            android:minWidth="120dp"
+            android:text="@string/player_menu_quality"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- 右侧半屏评论面板（宽度由 PlayerActivity 按屏宽一半设置；不阻塞播放） -->
+    <com.csy.bilitv.CommentPanel
+        android:id="@+id/comment_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:visibility="gone" />
 </FrameLayout>
