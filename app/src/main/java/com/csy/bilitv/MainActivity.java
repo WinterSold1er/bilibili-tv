@@ -6,12 +6,14 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Html;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewStub;
+import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -169,11 +171,23 @@ public class MainActivity extends ScaledActivityBase {
         buildTabs();
         selectTab(0);
 
-        // fix-home：初始焦点落内容区第一个可聚焦卡（首页组合页）。官方位 0 为图片 tab
-        // （不可聚焦）。触发时机 = onWindowFocusChanged(true)：ViewRootImpl 只在窗口
-        // 获得焦点后分配焦点，更早的 requestFocus 会被扣住不生效（→ 冷启动 NONE
-        // 焦点既有时序）。窗口在 onCreate 完成前已获焦点时在此直接触发兜底。
-        tryInitialFocus();
+        // fix-focus P1：初始焦点健壮化——官方冷启动即有首卡焦点。旧 tryInitialFocus
+        // 一次性请求失败后无重试；且 5557（redroid/Android 13）冷启动处于触摸模式，
+        // requestFocus 被一律拒绝（根因详见「初始焦点健壮化」段注释）。现由三处触发
+        // converge 到 ensureInitialFocus：① 布局完成（本 pre-draw，首帧遍历后）；
+        // ② onWindowFocusChanged(true)；③ 首页数据加载完成。仅在焦点缺失/无效时介入
+        // （幂等守卫，不抢占用户操作）。
+        contentRoot.getViewTreeObserver().addOnPreDrawListener(
+                new ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        contentRoot.getViewTreeObserver().removeOnPreDrawListener(this);
+                        ensureInitialFocus("layout-ready");
+                        return true;
+                    }
+                });
+        // 窗口在 onCreate 完成前已获焦点时在此直接触发兜底（pre-draw 亦会触发，幂等）。
+        ensureInitialFocus("on-create");
     }
 
     @Override
@@ -558,7 +572,8 @@ public class MainActivity extends ScaledActivityBase {
             suppressFocusSelect = true;
         }
         if (focusIndex >= 0) {
-            tabViews[focusIndex].requestFocus();
+            // fix-focus P1：触摸模式感知（冷启动 touch mode 下裸 requestFocus 被拒）。
+            requestFocusForPlace(tabViews[focusIndex]);
             scrollTabIntoView(focusIndex);
         }
         suppressFocusSelect = false;
@@ -588,6 +603,24 @@ public class MainActivity extends ScaledActivityBase {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // fix-focus P1：按键兜底——焦点缺失（NONE）时方向键/OK 主动把焦点放到合理
+        // 默认控件并消费该事件（官方行为：任意键唤焦点）。旧行为落到 super 默认焦点
+        // 搜索，落点不可控（5557 实测 UP→root、DOWN→row_card_root 漂移）。
+        if (getCurrentFocus() == null && isFocusWakeKey(keyCode)) {
+            boolean placed = placeInitialFocus();
+            Log.i(TAG, "wakeFocus(" + KeyEvent.keyCodeToString(keyCode) + ") placed="
+                    + placed + " focused=" + describeFocus());
+            if (placed) {
+                tabScroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        syncTabRowVisibility();
+                    }
+                });
+                return true;
+            }
+            // 极端情况无任何可放置控件：放行给默认焦点搜索，不吞按键。
+        }
         boolean handled = handleDirectionKey(keyCode, event);
         if (!handled) {
             handled = super.onKeyDown(keyCode, event);
@@ -637,7 +670,9 @@ public class MainActivity extends ScaledActivityBase {
                     contentRoot.removeAllViews();
                     contentRoot.addView(page);
                 }
-                tabScroll.post(this::syncTabRowVisibility);
+                // fix-focus P1：覆盖页移除后原焦点随之失效 → 焦点恢复到原 tab
+                // （要求：切页/返回时焦点恢复到原 tab），避免返回后焦点悬空 NONE。
+                restoreTabFocus();
                 return true;
             }
             // tab 行隐藏时 BACK 先恢复 tab 行，再按退出
@@ -731,7 +766,7 @@ public class MainActivity extends ScaledActivityBase {
             return false;
         }
         View target = findFirstFocusable(page);
-        return target != null && target.requestFocus();
+        return target != null && requestFocusForPlace(target);
     }
 
     /** 先序查找第一个可聚焦的可见视图：先查子视图再查容器自身——避免落到
@@ -754,25 +789,174 @@ public class MainActivity extends ScaledActivityBase {
         return root.isFocusable() ? root : null;
     }
 
-    /** fix-home：初始焦点（仅一次）——内容区第一个可聚焦卡，失败兜底 tab 行。
-     *  必须在窗口获得焦点后触发（ViewRootImpl 只在窗口焦点后分配焦点）。 */
-    private boolean initialFocusDone = false;
+    // ---------------------------------------------------------- 初始焦点健壮化
+    // fix-focus P1：冷启动初始焦点缺失修复（harness-fix2 5557 实测 focused NONE）。
+    // 两层根因（5557 实证）：
+    // ① 旧 tryInitialFocus 一次性（initialFocusDone）且只在 onWindowFocusChanged 触发，
+    //    失败后无重试；
+    // ② 真正阻断：redroid（Android 13）冷启动无遥控器输入时窗口处于触摸模式，
+    //    focusable 视图未设 focusableInTouchMode → requestFocus 一律返回 false
+    //    （诊断实证：视图 focusable/shown/attached/laidOut 全真、窗口有焦点、
+    //    touchMode=true、liveReq=false）；首个方向键到达后框架退出触摸模式，
+    //    故「UP/DOWN 可唤醒」。官方 TV 硬件冷启动即非触摸模式，首卡即有焦点。
+    // 修复：多触发点（窗口焦点/数据加载完成/布局完成）converge 到
+    // ensureInitialFocus + 焦点有效性校验 + 有界重试 + 按键兜底 + 触摸模式感知
+    // requestFocus（requestFocusForPlace）。
 
-    private void tryInitialFocus() {
-        if (initialFocusDone) {
+    /** fix-focus：初始焦点放置尝试上限——requestFocus 被 ViewRootImpl 扣住时经
+     *  下一帧 pre-draw 复检重试；上限防无限循环（有焦点即停，无抖动）。 */
+    private static final int MAX_INITIAL_FOCUS_ATTEMPTS = 3;
+    private int initialFocusAttempts = 0;
+
+    /** fix-focus：初始焦点兜底再入守卫（同帧多触发点：窗口焦点/数据/布局）。 */
+    private boolean initialFocusPending = false;
+
+    /** fix-focus：初始焦点健壮化统一入口。仅在 getCurrentFocus() 为 null 或 focused
+     *  节点无效（未挂载/不可聚焦/不可见/容器自身）时介入——已有有效焦点即 no-op
+     *  （幂等守卫：不抢占用户操作、不产生抖动）。窗口未获焦时不消耗机会（requestFocus
+     *  会被 ViewRootImpl 扣住），等 onWindowFocusChanged(true) 再触发。
+     *  放置优先级：内容区首个可见卡 → tab 行 → 窗口内任意可聚焦视图。 */
+    private void ensureInitialFocus(String reason) {
+        if (initialFocusPending) {
             return;
         }
-        // 窗口未获焦点时 requestFocus 会被 ViewRootImpl 扣住不分配——不消耗
-        // 一次性机会，等 onWindowFocusChanged(true) 再触发。
-        if (!contentRoot.hasWindowFocus()) {
+        if (isValidFocus(getCurrentFocus())) {
             return;
         }
-        initialFocusDone = true;
-        if (!focusFirstContentCard()) {
-            restoreTabFocus();
+        if (contentRoot == null || !contentRoot.hasWindowFocus()) {
+            return;
         }
-        // 初始焦点落定后同步 tab 行显隐（内容聚焦 → 隐藏 tab 行，官方行为）。
-        tabScroll.post(this::syncTabRowVisibility);
+        initialFocusPending = true;
+        // 每个触发点独立计数：新触发重置上限（窗口焦点阶段的失败不应饿死后续触发点）。
+        initialFocusAttempts = 0;
+        // post：当前布局遍历完成后执行，避免 measure/layout 中 requestFocus 被扣住。
+        contentRoot.post(new Runnable() {
+            @Override
+            public void run() {
+                initialFocusPending = false;
+                if (isValidFocus(getCurrentFocus())) {
+                    return;
+                }
+                attemptInitialFocus(reason);
+            }
+        });
+    }
+
+    /** fix-focus：执行焦点放置并校验；requestFocus 被扣住（焦点仍无效）→ 下一帧
+     *  pre-draw 复检重试（有界）。放置成功后同步 tab 行显隐（官方：内容聚焦隐藏 tab 行）。 */
+    private void attemptInitialFocus(String reason) {
+        initialFocusAttempts++;
+        boolean placed = placeInitialFocus();
+        boolean valid = isValidFocus(getCurrentFocus());
+        Log.i(TAG, "initialFocus[" + reason + "] attempt=" + initialFocusAttempts
+                + " placed=" + placed + " valid=" + valid
+                + " focused=" + describeFocus());
+        tabScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                syncTabRowVisibility();
+            }
+        });
+        if (valid) {
+            return;
+        }
+        if (initialFocusAttempts >= MAX_INITIAL_FOCUS_ATTEMPTS) {
+            Log.w(TAG, "initialFocus[" + reason + "] gave up after "
+                    + MAX_INITIAL_FOCUS_ATTEMPTS + " attempts (focused="
+                    + describeFocus() + ")");
+            return;
+        }
+        // 下一帧布局完成复检：焦点仍无效才重试（幂等，无焦点不放置→无循环）。
+        contentRoot.getViewTreeObserver().addOnPreDrawListener(
+                new ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        contentRoot.getViewTreeObserver().removeOnPreDrawListener(this);
+                        if (!isValidFocus(getCurrentFocus()) && contentRoot.hasWindowFocus()) {
+                            attemptInitialFocus(reason + ":retry");
+                        }
+                        return true;
+                    }
+                });
+    }
+
+    /** fix-focus：放置优先级链——内容区首个可见卡 → tab 行 → 任意可聚焦视图。 */
+    private boolean placeInitialFocus() {
+        if (focusFirstContentCard()) {
+            return true;
+        }
+        if (restoreTabRowFocus()) {
+            return true;
+        }
+        return focusAnyFocusable();
+    }
+
+    /** fix-focus：触摸模式感知的 requestFocus——5557（redroid/Android 13）实证根因：
+     *  冷启动无遥控器输入时窗口处于触摸模式（touchMode=true），focusable 但未设
+     *  focusableInTouchMode 的视图 requestFocus 一律返回 false（实测 liveReq=false，
+     *  视图 focusable/shown/attached/laidOut 全真、窗口有焦点）→ 初始焦点恒 NONE；
+     *  首个方向键到达后框架退出触摸模式，故「UP/DOWN 可唤醒」。官方 TV 硬件
+     *  （uiMode=television）冷启动即非触摸模式，不存在此限制。
+     *  对策：放置前给目标视图补 focusableInTouchMode（TV 应用无触摸焦点交互场景，
+     *  无副作用；遥控器首次按键后该标志即不再起作用）。 */
+    private boolean requestFocusForPlace(View target) {
+        if (target == null) {
+            return false;
+        }
+        if (target.isInTouchMode() && !target.isFocusableInTouchMode()) {
+            target.setFocusableInTouchMode(true);
+        }
+        return target.requestFocus();
+    }
+
+    /** fix-focus：focused 节点有效性——null/未挂载/不可聚焦/不可见/容器自身
+     *  （内容区、tab 滚动、滚动容器、root 兜底）均视为无效：容器聚焦时焦点分发
+     *  与 a11y 行为异常（findFirstFocusable 同结论），需重放到具体控件。 */
+    private boolean isValidFocus(@Nullable View focused) {
+        if (focused == null || !focused.isAttachedToWindow() || !focused.isShown()
+                || !focused.isFocusable()) {
+            return false;
+        }
+        if (focused == contentRoot || focused == tabScroll || focused == homeScroll
+                || focused == mineScroll) {
+            return false;
+        }
+        View root = findViewById(R.id.root);
+        return focused != root;
+    }
+
+    /** fix-focus：tab 行焦点恢复（复用 restoreTabFocus 的「焦点即选中」与图片 tab
+     *  跳过逻辑）；返回焦点是否真实落定。 */
+    private boolean restoreTabRowFocus() {
+        restoreTabFocus();
+        return isValidFocus(getCurrentFocus());
+    }
+
+    /** fix-focus：末位兜底——窗口 decor 内先序第一个可见可聚焦视图。 */
+    private boolean focusAnyFocusable() {
+        View decor = getWindow() != null ? getWindow().getDecorView() : null;
+        View target = findFirstFocusable(decor);
+        return requestFocusForPlace(target);
+    }
+
+    /** fix-focus：按键兜底判定——方向键/OK（官方行为：任意键唤焦点）。 */
+    private static boolean isFocusWakeKey(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_UP
+                || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_ENTER;
+    }
+
+    /** fix-focus：焦点描述（日志/断言证据）：类名+id，无焦点为 NONE。 */
+    private String describeFocus() {
+        View focused = getCurrentFocus();
+        if (focused == null) {
+            return "NONE";
+        }
+        return focused.getClass().getSimpleName() + "@0x"
+                + Integer.toHexString(focused.getId());
     }
 
     // ---------------------------------------------------------------- 页面工厂
@@ -1080,6 +1264,9 @@ public class MainActivity extends ScaledActivityBase {
                 homeLoaded = true;
                 bindHomeMosaic(data == null ? null : data.item);
                 homeStateView.setVisibility(View.GONE);
+                // fix-focus P1：触发点③ 数据加载完成——冷启动窗口焦点早于本回调时
+                // 初始焦点曾竞争失败（focused NONE）；此处卡片已绑定，焦点缺失即补放。
+                ensureInitialFocus("home-data");
             }
 
             @Override
@@ -1090,7 +1277,8 @@ public class MainActivity extends ScaledActivityBase {
                 homeStateText.setText(getString(R.string.load_failed,
                         reason == null ? "未知错误" : reason));
                 homeRetryButton.setVisibility(View.VISIBLE);
-                homeRetryButton.requestFocus();
+                // fix-focus P1：触摸模式感知——否则冷启动加载失败时重试按钮也拿不到焦点。
+                requestFocusForPlace(homeRetryButton);
             }
         }));
         HomeFetchGate.run(() -> BiliClient.fetchPopular(1, new BiliClient.Callback<Models.PopularData>() {
@@ -1630,9 +1818,10 @@ public class MainActivity extends ScaledActivityBase {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
             enterImmersive();
-            // fix-home：窗口获得焦点后才请求初始焦点（ViewRootImpl 只在窗口焦点后
-            // 分配焦点，更早的 requestFocus 被扣住 → 冷启动 NONE 焦点既有时序）。
-            tryInitialFocus();
+            // fix-focus P1：触发点① 窗口获得焦点（ViewRootImpl 只在窗口焦点后分配
+            // 焦点）。焦点缺失/无效即补放（幂等），不再是一次性请求——冷启动竞态
+            // 失败后由本处/数据/布局触发点重试，杜绝 focused NONE。
+            ensureInitialFocus("window-focus");
         }
     }
 
