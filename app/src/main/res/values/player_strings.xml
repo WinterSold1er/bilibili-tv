@@ -45,4 +45,35 @@
 
     <!-- 其它 -->
     <string name="player_aid_failed">获取视频 aid 失败：%1$s</string>
+
+    <!-- 控制条新增项 -->
+    <string name="player_menu_danmaku_settings">弹幕设置</string>
+    <string name="player_menu_chatlist_on">弹幕列表：开</string>
+    <string name="player_menu_chatlist_off">弹幕列表：关</string>
+
+    <!-- 弹幕设置面板 -->
+    <string name="player_dm_settings_title">弹幕设置</string>
+    <string name="player_dm_settings_hint">↑↓ 选择 · ←→ 调整 · OK/返回 关闭</string>
+    <string name="player_dm_opacity">不透明度</string>
+    <string name="player_dm_font">字号</string>
+    <string name="player_dm_font_small">小</string>
+    <string name="player_dm_font_mid">中</string>
+    <string name="player_dm_font_big">大</string>
+    <string name="player_dm_area">显示区域</string>
+    <string name="player_dm_area_quarter">1/4屏</string>
+    <string name="player_dm_area_half">半屏</string>
+    <string name="player_dm_area_full">全屏</string>
+    <string name="player_dm_speed">速度</string>
+    <string name="player_dm_speed_slow">慢</string>
+    <string name="player_dm_speed_mid">适中</string>
+    <string name="player_dm_speed_fast">快</string>
+    <string name="player_dm_type_scroll">滚动弹幕</string>
+    <string name="player_dm_type_top">顶部弹幕</string>
+    <string name="player_dm_type_bottom">底部弹幕</string>
+    <string name="player_dm_type_color">彩色弹幕</string>
+    <string name="player_dm_on">显示</string>
+    <string name="player_dm_off">屏蔽</string>
+    <string name="player_hint_dm_settings_applied">弹幕设置已生效</string>
+    <string name="player_hint_chatlist_on">弹幕列表已开启</string>
+    <string name="player_hint_chatlist_off">弹幕列表已关闭</string>
 </resources>

@@ -211,6 +211,34 @@
             android:text="@string/player_menu_quality"
             android:textColor="@color/text_primary"
             android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_menu_dm_settings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/player_bg_menu_item"
+            android:focusable="true"
+            android:minWidth="120dp"
+            android:text="@string/player_menu_danmaku_settings"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <!-- 直播弹幕列表开关：仅直播模式可见（PlayerActivity 控制 visibility） -->
+        <Button
+            android:id="@+id/btn_menu_chatlist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/player_bg_menu_item"
+            android:focusable="true"
+            android:minWidth="120dp"
+            android:text="@string/player_menu_chatlist_off"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- 右侧半屏评论面板（宽度由 PlayerActivity 按屏宽一半设置；不阻塞播放） -->

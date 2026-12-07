@@ -61,6 +61,15 @@ public class LiveDanmakuClient {
         void onDanmaku(String text, String user, int color, long tsMs);
 
         /**
+         * 收到弹幕（含模式/字号，供飞行弹幕渲染）。mode：1=滚动 4=底部 5=顶部；
+         * fontSize：服务器字号（常见 18/25）。默认回落 onDanmaku，保持旧实现兼容。
+         */
+        default void onDanmakuEx(String text, String user, int color, long tsMs,
+                                 int mode, int fontSize) {
+            onDanmaku(text, user, color, tsMs);
+        }
+
+        /**
          * 出错。willRetry=true 表示客户端会自动重试/重连。
          */
         void onError(String message, boolean willRetry);
@@ -541,7 +550,9 @@ public class LiveDanmakuClient {
                     final String fu = msg.user;
                     final int fc = msg.color;
                     final long fts = msg.tsMs > 0 ? msg.tsMs : System.currentTimeMillis();
-                    main.post(() -> callback.onDanmaku(ft, fu, fc, fts));
+                    final int fmode = msg.mode;
+                    final int ffs = msg.fontSize;
+                    main.post(() -> callback.onDanmakuEx(ft, fu, fc, fts, fmode, ffs));
                     break;
                 case GIFT:
                     giftCount++;

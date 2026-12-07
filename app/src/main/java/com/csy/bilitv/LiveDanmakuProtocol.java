@@ -56,12 +56,18 @@ public final class LiveDanmakuProtocol {
         public final String user;
         public final int color;
         public final long tsMs;
+        /** 弹幕模式：1=滚动 4=底部 5=顶部（info[0][1]，缺省 1）。 */
+        public final int mode;
+        /** 字号（info[0][2]，缺省 25）。 */
+        public final int fontSize;
 
-        DanmakuMsg(String text, String user, int color, long tsMs) {
+        DanmakuMsg(String text, String user, int color, long tsMs, int mode, int fontSize) {
             this.text = text;
             this.user = user;
             this.color = color;
             this.tsMs = tsMs;
+            this.mode = mode;
+            this.fontSize = fontSize;
         }
     }
 
@@ -278,8 +284,22 @@ public final class LiveDanmakuProtocol {
             String text = info.optString(1, "");
             int color = 16777215;
             long ts = 0;
+            int mode = 1;      // 缺省滚动
+            int fontSize = 25; // 缺省字号（与 VOD 常见值一致）
             JSONArray meta = info.optJSONArray(0);
             if (meta != null) {
+                if (meta.length() > 1) {
+                    int m = meta.optInt(1, 1);
+                    if (m >= 1 && m <= 8) {
+                        mode = m; // info[0][1]：1=滚动 4=底部 5=顶部（实测样本佐证）
+                    }
+                }
+                if (meta.length() > 2) {
+                    int fs = meta.optInt(2, 0);
+                    if (fs >= 10 && fs <= 50) {
+                        fontSize = fs; // info[0][2]：实测样本为 25
+                    }
+                }
                 if (meta.length() > 3) {
                     color = meta.optInt(3, color);
                 }
@@ -292,7 +312,7 @@ public final class LiveDanmakuProtocol {
             if (u != null && u.length() > 1) {
                 user = u.optString(1, "");
             }
-            return new DanmakuMsg(text, user, color == 0 ? 16777215 : color, ts);
+            return new DanmakuMsg(text, user, color == 0 ? 16777215 : color, ts, mode, fontSize);
         } catch (Exception e) {
             return null;
         }

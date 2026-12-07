@@ -10,9 +10,11 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -158,6 +160,13 @@ public class PlayerActivity extends AppCompatActivity {
     private boolean menuLongPressFired;
     /** 控制条可见时 MENU DOWN 直接关菜单并吞掉对应 UP，避免 UP 误触发短按逻辑 */
     private boolean menuKeySwallowUp;
+
+    /** 直播弹幕列表（聊天列表）开关：默认关，控制条「弹幕列表」项切换。 */
+    private boolean liveChatListEnabled;
+    /** 弹幕设置面板（遥控：↑↓ 选行 / ←→ 调整 / OK·BACK 关闭）。 */
+    private DanmakuSettingsPanel danmakuSettingsPanel;
+    private Button menuDmSettingsButton;
+    private Button menuChatlistButton;
     private final Runnable menuLongPressRunnable = new Runnable() {
         @Override
         public void run() {
@@ -310,6 +319,41 @@ public class PlayerActivity extends AppCompatActivity {
         });
         updateMenuDanmakuLabel();
 
+        // 弹幕设置面板入口 + 直播弹幕列表开关（控制条新增项）
+        menuDmSettingsButton = findViewById(R.id.btn_menu_dm_settings);
+        menuChatlistButton = findViewById(R.id.btn_menu_chatlist);
+        if (menuDmSettingsButton != null) {
+            menuDmSettingsButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openDanmakuSettings();
+                }
+            });
+        }
+        if (menuChatlistButton != null) {
+            menuChatlistButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    toggleChatList();
+                }
+            });
+        }
+        // 弹幕设置面板：程序化挂到根容器居中（深色 TV 风格），默认隐藏
+        if (danmakuView != null) {
+            FrameLayout root = findViewById(R.id.root_player);
+            if (root != null) {
+                danmakuSettingsPanel = new DanmakuSettingsPanel(
+                        this, danmakuView, dmSettingsListener);
+                root.addView(danmakuSettingsPanel, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        Gravity.CENTER));
+                danmakuSettingsPanel.setVisibility(View.GONE);
+            }
+        }
+        // Prefs 弹幕设置 → DanmakuView（VOD/直播通用；播放页启动即生效）
+        applyDanmakuSettings();
+
         playerView.setUseController(false);
 
         Intent intent = getIntent();
@@ -323,11 +367,18 @@ public class PlayerActivity extends AppCompatActivity {
         }
         isLive = TYPE_LIVE.equals(type) || liveRoomId > 0;
         roomId = liveRoomId;
-        // 直播弹幕列表：直播模式默认开启（开关由 MENU 短按/控制条控制）
-        if (liveDanmakuOverlay != null) {
-            liveDanmakuOverlay.setVisibility(isLive && danmakuEnabled
-                    ? View.VISIBLE : View.GONE);
+        // 直播飞行弹幕：DanmakuView 切墙上时钟模式（默认展示）；
+        // 聊天列表（LiveDanmakuOverlay）默认关，由控制条「弹幕列表」开关控制。
+        if (danmakuView != null) {
+            danmakuView.setLiveMode(isLive);
         }
+        if (liveDanmakuOverlay != null) {
+            liveDanmakuOverlay.setVisibility(View.GONE);
+        }
+        if (menuChatlistButton != null) {
+            menuChatlistButton.setVisibility(isLive ? View.VISIBLE : View.GONE);
+        }
+        updateChatlistLabel();
         long aidExtra = longExtra(intent, EXTRA_AID);
         if (aidExtra > 0) {
             resolvedAid = aidExtra;
@@ -1017,6 +1068,17 @@ public class PlayerActivity extends AppCompatActivity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // 弹幕设置面板打开：按键全部路由给面板（↑↓ 选行 / ←→ 调整 / OK·BACK·MENU 关闭）
+        if (danmakuSettingsPanel != null && danmakuSettingsPanel.isOpen()) {
+            if (danmakuSettingsPanel.onPanelKeyDown(keyCode)) {
+                if (keyCode == KeyEvent.KEYCODE_MENU) {
+                    // 面板用 MENU 关闭时吞掉对应 UP，防止 onKeyUp 误触短按弹幕开关
+                    menuKeySwallowUp = true;
+                }
+                return true;
+            }
+            return super.onKeyDown(keyCode, event);
+        }
         // 评论面板打开：BACK 关闭面板；其余按键交给面板 RecyclerView 焦点导航
         if (commentPanel != null && commentPanel.isOpen()) {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
@@ -1203,10 +1265,17 @@ public class PlayerActivity extends AppCompatActivity {
         }
         // 切房间/切内容：关闭旧直播弹幕 WS（间隔纪律由 client 内部保证），清理列表
         stopLiveDanmaku();
-        if (liveDanmakuOverlay != null) {
-            liveDanmakuOverlay.setVisibility(isLive && danmakuEnabled
-                    ? View.VISIBLE : View.GONE);
+        // 直播 ⇄ VOD 切换：DanmakuView 在墙上时钟（直播）与播放器时钟（VOD）间切换
+        if (danmakuView != null) {
+            danmakuView.setLiveMode(isLive);
         }
+        if (liveDanmakuOverlay != null) {
+            liveDanmakuOverlay.setVisibility(View.GONE); // 聊天列表默认关，控制条再开启
+        }
+        if (menuChatlistButton != null) {
+            menuChatlistButton.setVisibility(isLive ? View.VISIBLE : View.GONE);
+        }
+        updateChatlistLabel();
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
@@ -1634,14 +1703,16 @@ public class PlayerActivity extends AppCompatActivity {
     private void toggleDanmaku() {
         danmakuEnabled = !danmakuEnabled;
         if (danmakuView != null) {
+            // VOD：滚动飞行弹幕开/关；直播：飞行弹幕开/关（墙上时钟模式同样受此开关控制）
             danmakuView.setEnabled(danmakuEnabled);
         }
-        // 直播模式：开关实时弹幕列表（VOD 滚动弹幕与直播列表互斥使用）
+        // 直播模式：聊天列表独立由「弹幕列表」开关控制（默认关），此处只同步可见性
         if (isLive && liveDanmakuOverlay != null) {
-            liveDanmakuOverlay.setVisibility(danmakuEnabled ? View.VISIBLE : View.GONE);
+            liveDanmakuOverlay.setVisibility(danmakuEnabled && liveChatListEnabled
+                    ? View.VISIBLE : View.GONE);
             if (!danmakuEnabled) {
                 liveDanmakuOverlay.clear();
-            } else if (liveDanmakuWanted) {
+            } else if (liveChatListEnabled && liveDanmakuWanted) {
                 startLiveDanmaku(); // 关闭期间可能已断连，重新拉起
             }
         }
@@ -1650,6 +1721,94 @@ public class PlayerActivity extends AppCompatActivity {
         updateMenuDanmakuLabel();
         android.util.Log.i(TAG, "danmaku toggled: " + (danmakuEnabled ? "on" : "off")
                 + (isLive ? " (live)" : ""));
+    }
+
+    // ---------------------------------------------------------------- 弹幕设置面板 / 聊天列表
+
+    /** 设置面板持久化回调：写 Prefs（重启播放页生效）+ 日志。 */
+    private final DanmakuSettingsPanel.Listener dmSettingsListener =
+            new DanmakuSettingsPanel.Listener() {
+                @Override
+                public void onDanmakuSettingsPersist(int opacity, int fontStep, int area,
+                                                     int speedStep, int typeMask) {
+                    Prefs.setDanmakuOpacity(opacity);
+                    Prefs.setDanmakuFontStep(fontStep);
+                    Prefs.setDanmakuDisplayArea(area);
+                    Prefs.setDanmakuSpeedStep(speedStep);
+                    Prefs.setDanmakuTypeMask(typeMask);
+                    android.util.Log.i(TAG, "danmaku settings persisted: opacity=" + opacity
+                            + ", fontStep=" + fontStep + ", area=" + area
+                            + ", speedStep=" + speedStep + ", typeMask=0x"
+                            + Integer.toHexString(typeMask));
+                }
+
+                @Override
+                public void onDanmakuSettingsClosed() {
+                    showHint(getString(R.string.player_hint_dm_settings_applied));
+                }
+            };
+
+    /** Prefs 弹幕设置 → DanmakuView（onCreate/onNewIntent 调用；播放页启动即生效）。 */
+    private void applyDanmakuSettings() {
+        if (danmakuView == null) {
+            return;
+        }
+        float[] fontScales = {0.8f, 1.0f, 1.3f};   // 小/中/大
+        float[] speedFactors = {1.3f, 1.0f, 0.75f}; // 慢/适中/快
+        int fontStep = Math.max(0, Math.min(2, Prefs.getDanmakuFontStep()));
+        int speedStep = Math.max(0, Math.min(2, Prefs.getDanmakuSpeedStep()));
+        danmakuView.setOpacityPercent(Prefs.getDanmakuOpacity());
+        danmakuView.setFontScalePercent(fontScales[fontStep]);
+        danmakuView.setDisplayArea(Prefs.getDanmakuDisplayArea());
+        danmakuView.setSpeedFactor(speedFactors[speedStep]);
+        danmakuView.setTypeMask(Prefs.getDanmakuTypeMask());
+        android.util.Log.i(TAG, "danmaku settings applied: opacity="
+                + Prefs.getDanmakuOpacity() + ", fontStep=" + fontStep
+                + ", area=" + Prefs.getDanmakuDisplayArea()
+                + ", speedStep=" + speedStep + ", typeMask=0x"
+                + Integer.toHexString(Prefs.getDanmakuTypeMask()));
+    }
+
+    /** 控制条「弹幕设置」：收起控制条并打开设置面板。 */
+    private void openDanmakuSettings() {
+        if (danmakuSettingsPanel == null) {
+            return;
+        }
+        if (menuVisible) {
+            hideMenu();
+        }
+        danmakuSettingsPanel.open();
+        android.util.Log.i(TAG, "danmaku settings panel opened");
+    }
+
+    /** 直播「弹幕列表」开关（默认关）：开=右下聊天列表可见并拉起 WS。 */
+    private void toggleChatList() {
+        if (!isLive) {
+            return;
+        }
+        liveChatListEnabled = !liveChatListEnabled;
+        if (liveDanmakuOverlay != null) {
+            liveDanmakuOverlay.setVisibility(liveChatListEnabled && danmakuEnabled
+                    ? View.VISIBLE : View.GONE);
+            if (!liveChatListEnabled) {
+                liveDanmakuOverlay.clear();
+            }
+        }
+        if (liveChatListEnabled && liveDanmakuWanted && danmakuEnabled) {
+            startLiveDanmaku(); // 关闭期间可能已断连，重新拉起
+        }
+        updateChatlistLabel();
+        showHint(getString(liveChatListEnabled ? R.string.player_hint_chatlist_on
+                : R.string.player_hint_chatlist_off));
+        android.util.Log.i(TAG, "chat list toggled: "
+                + (liveChatListEnabled ? "on" : "off"));
+    }
+
+    private void updateChatlistLabel() {
+        if (menuChatlistButton != null) {
+            menuChatlistButton.setText(liveChatListEnabled
+                    ? R.string.player_menu_chatlist_on : R.string.player_menu_chatlist_off);
+        }
     }
 
     private void updateMenuDanmakuLabel() {
@@ -1674,7 +1833,7 @@ public class PlayerActivity extends AppCompatActivity {
         }
         liveDanmakuWanted = true;
         liveDanmakuErrorShown = false;
-        if (liveDanmakuOverlay != null && danmakuEnabled) {
+        if (liveDanmakuOverlay != null && danmakuEnabled && liveChatListEnabled) {
             liveDanmakuOverlay.setVisibility(View.VISIBLE);
         }
         LiveDanmakuClient client = new LiveDanmakuClient(new LiveDanmakuClient.Callback() {
@@ -1686,7 +1845,27 @@ public class PlayerActivity extends AppCompatActivity {
 
             @Override
             public void onDanmaku(String text, String user, int color, long tsMs) {
-                if (liveDanmakuOverlay != null) {
+                // 兼容回落路径：默认只喂聊天列表（飞行弹幕走 onDanmakuEx）
+                if (liveDanmakuOverlay != null && liveChatListEnabled && danmakuEnabled) {
+                    liveDanmakuOverlay.addDanmaku(text, user, color);
+                }
+            }
+
+            @Override
+            public void onDanmakuEx(String text, String user, int color, long tsMs,
+                                    int mode, int fontSize) {
+                // 飞行弹幕（直播默认形态）：墙上时钟模式推入 DanmakuView
+                if (danmakuView != null && danmakuView.isLiveMode() && danmakuEnabled) {
+                    DanmakuItem item = new DanmakuItem();
+                    item.text = text;
+                    item.color = color;
+                    item.mode = mode;
+                    item.fontSize = fontSize > 0 ? fontSize : 25;
+                    item.progressMs = tsMs;
+                    danmakuView.pushLive(item);
+                }
+                // 聊天列表（可选，默认关）：右下列表
+                if (liveDanmakuOverlay != null && liveChatListEnabled && danmakuEnabled) {
                     liveDanmakuOverlay.addDanmaku(text, user, color);
                 }
             }
@@ -1746,6 +1925,7 @@ public class PlayerActivity extends AppCompatActivity {
     private void showMenu() {
         menuVisible = true;
         updateMenuDanmakuLabel();
+        updateChatlistLabel();
         menuBar.setVisibility(View.VISIBLE);
         showOverlay();
         menuDanmakuButton.requestFocus();
@@ -1760,9 +1940,10 @@ public class PlayerActivity extends AppCompatActivity {
         android.util.Log.i(TAG, "menu hidden");
     }
 
-    /** 控制条条目间焦点移动（LEFT/RIGHT；CENTER 由焦点按钮自身消费）。 */
+    /** 控制条条目间焦点移动（LEFT/RIGHT；CENTER 由焦点按钮自身消费；跳过隐藏项）。 */
     private void focusMenuButton(int direction) {
-        Button[] buttons = {menuDanmakuButton, menuCommentsButton, menuQualityButton};
+        Button[] buttons = {menuDanmakuButton, menuCommentsButton, menuQualityButton,
+                menuDmSettingsButton, menuChatlistButton};
         View focused = getCurrentFocus();
         int idx = -1;
         for (int i = 0; i < buttons.length; i++) {
@@ -1771,7 +1952,15 @@ public class PlayerActivity extends AppCompatActivity {
             }
         }
         int next = idx < 0 ? 0 : (idx + direction + buttons.length) % buttons.length;
-        buttons[next].requestFocus();
+        // 跳过 GONE 项（如「弹幕列表」仅直播可见），最多绕行一圈
+        for (int guard = 0; guard < buttons.length; guard++) {
+            if (buttons[next] != null
+                    && buttons[next].getVisibility() == View.VISIBLE) {
+                buttons[next].requestFocus();
+                return;
+            }
+            next = (next + direction + buttons.length) % buttons.length;
+        }
     }
 
     private void toggleCommentPanel() {

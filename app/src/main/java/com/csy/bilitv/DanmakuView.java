@@ -79,6 +79,29 @@ public class DanmakuView extends View {
     private boolean loopScheduled;
     private int spawnedTotal;           // 验收/日志用：累计发射数
 
+    // ---------------------------------------------------------------- 直播模式（墙上时钟）
+
+    /** 直播模式：时钟由 SystemClock.uptimeMillis 驱动，不依赖播放器位置/暂停。 */
+    private boolean liveMode;
+    /** 直播弹幕到达队列：pushLive 追加、帧循环按到达序消费；上限防无界增长。 */
+    private final java.util.ArrayDeque<DanmakuItem> liveQueue = new java.util.ArrayDeque<>();
+    private static final int LIVE_QUEUE_MAX = 300;
+    /** 队列满丢弃计数（日志/验收用）。 */
+    private int liveDroppedQueue;
+
+    // ---------------------------------------------------------------- 弹幕设置（遥控设置面板）
+
+    /** 不透明度百分比（40/60/80/100，默认 100 醒目）。 */
+    private int opacityPercent = 100;
+    /** 字号缩放（0.8 小 / 1.0 中 / 1.3 大）。 */
+    private float fontScalePercent = 1.0f;
+    /** 显示区域：0=1/4 屏 1=半屏 2=全屏（滚动弹幕顶部锚定、底部弹幕锚定区域下缘）。 */
+    private int displayArea = 1;
+    /** 滚动驶屏时长倍率（慢 1.3 / 适中 1.0 / 快 0.75）。 */
+    private float speedFactor = 1.0f;
+    /** 类型屏蔽位掩码：bit0=滚动 bit1=顶部 bit2=底部 bit3=彩色（0=屏蔽；与 Prefs 一致）。 */
+    private int typeMask = 0xF;
+
     private final ActiveDanmaku[] pool = new ActiveDanmaku[MAX_ACTIVE];
     private int activeCount;            // pool[0..activeCount) 有效（紧凑数组，释放时交换收尾）
     private final long[] laneFreeClock = new long[MAX_SCROLL_LANES];
@@ -182,11 +205,126 @@ public class DanmakuView extends View {
         return danmakuEnabled;
     }
 
+    // ---------------------------------------------------------------- 直播模式 API
+
+    /**
+     * 直播模式开关。true：内部时钟改用墙上时钟（uptimeMillis），pushLive 到达即飞行，
+     * 不依赖播放器位置/暂停；false：回到播放器驱动（VOD 时间轴，等 updatePlayback 对齐）。
+     * 切换即清空队列与在屏弹幕，避免旧模式残留。
+     */
+    public void setLiveMode(boolean live) {
+        if (liveMode == live) {
+            return;
+        }
+        liveMode = live;
+        liveQueue.clear();
+        liveDroppedQueue = 0;
+        releaseAll();
+        resetLanes();
+        if (live) {
+            clockMs = SystemClock.uptimeMillis();
+            lastFrameUptimeMs = 0;
+            Log.i(TAG, "live mode on (wall clock)");
+            scheduleFrame();
+        } else {
+            clockMs = -1L; // 等待下次 updatePlayback 硬对齐
+            Log.i(TAG, "live mode off (player clock)");
+        }
+        invalidate();
+    }
+
+    public boolean isLiveMode() {
+        return liveMode;
+    }
+
+    /**
+     * 推入一条直播弹幕（DANMU_MSG 回调，调用方须保证主线程）。
+     * 队列满（300）时丢最旧让位，保证弹幕高峰期内存与延迟有界。
+     */
+    public void pushLive(DanmakuItem it) {
+        if (!liveMode || it == null || it.text == null || it.text.isEmpty()) {
+            return;
+        }
+        while (liveQueue.size() >= LIVE_QUEUE_MAX) {
+            liveQueue.pollFirst();
+            liveDroppedQueue++;
+        }
+        liveQueue.addLast(it);
+        if (danmakuEnabled && !viewPaused) {
+            scheduleFrame();
+        }
+    }
+
+    /** 直播队列长度（日志/验收用）。 */
+    public int getLiveQueueSize() {
+        return liveQueue.size();
+    }
+
+    // ---------------------------------------------------------------- 弹幕设置 API
+
+    /** 不透明度百分比（40/60/80/100）；下一帧即生效。 */
+    public void setOpacityPercent(int percent) {
+        int v = Math.max(10, Math.min(100, percent));
+        if (opacityPercent == v) {
+            return;
+        }
+        opacityPercent = v;
+        Log.i(TAG, "settings: opacity=" + v + "%");
+        invalidate();
+    }
+
+    /** 字号缩放（0.8 小 / 1.0 中 / 1.3 大）。 */
+    public void setFontScalePercent(float scale) {
+        float v = Math.max(0.5f, Math.min(2.0f, scale));
+        if (fontScalePercent == v) {
+            return;
+        }
+        fontScalePercent = v;
+        Log.i(TAG, "settings: fontScale=" + v);
+        invalidate();
+    }
+
+    /** 显示区域：0=1/4 屏 1=半屏 2=全屏。新发射弹幕按新区域排布泳道。 */
+    public void setDisplayArea(int area) {
+        int v = Math.max(0, Math.min(2, area));
+        if (displayArea == v) {
+            return;
+        }
+        displayArea = v;
+        Log.i(TAG, "settings: displayArea=" + v);
+        invalidate();
+    }
+
+    /** 滚动速度倍率（慢 1.3 / 适中 1.0 / 快 0.75）：驶屏时长 = SCROLL_DURATION × 倍率。 */
+    public void setSpeedFactor(float factor) {
+        float v = Math.max(0.4f, Math.min(3.0f, factor));
+        if (speedFactor == v) {
+            return;
+        }
+        speedFactor = v;
+        Log.i(TAG, "settings: speedFactor=" + v);
+        invalidate();
+    }
+
+    /** 类型屏蔽位掩码：bit0=滚动 bit1=顶部 bit2=底部 bit3=彩色（0=屏蔽）。默认 0xF 全显示。 */
+    public void setTypeMask(int mask) {
+        int v = mask & 0xF;
+        if (typeMask == v) {
+            return;
+        }
+        typeMask = v;
+        Log.i(TAG, "settings: typeMask=0x" + Integer.toHexString(v));
+        invalidate();
+    }
+
     /**
      * 播放状态同步（建议每秒由播放器 tick 调用）。
      * 播放时内部时钟按帧推进；位置偏差过大（seek/跳变）时硬对齐。
      */
     public void updatePlayback(long posMs, boolean isPlaying) {
+        if (liveMode) {
+            return; // 直播弹幕由墙上时钟驱动，忽略播放器位置/暂停
+        }
         if (posMs < 0) {
             return;
         }
@@ -231,6 +369,7 @@ public class DanmakuView extends View {
     /** 释放（onDestroy）：停循环、清数据。 */
     public void shutdown() {
         viewPaused = true;
+        liveQueue.clear();
         releaseAll();
         items.clear();
         invalidate();
@@ -259,7 +398,14 @@ public class DanmakuView extends View {
                 dt = 200; // 后台/卡顿后防跳变
             }
             boolean changed = false;
-            if (danmakuEnabled && playing && clockMs >= 0) {
+            if (liveMode) {
+                // 直播模式：墙上时钟推进，与播放器位置/暂停无关；按到达序消费队列
+                clockMs = SystemClock.uptimeMillis();
+                if (danmakuEnabled) {
+                    changed = spawnLiveDue();
+                }
+                changed |= expireActive();
+            } else if (danmakuEnabled && playing && clockMs >= 0) {
                 clockMs += dt;
                 changed = spawnDue();
                 changed |= expireActive();
@@ -303,6 +449,34 @@ public class DanmakuView extends View {
         return changed;
     }
 
+    /**
+     * 直播模式：消费到达队列。每帧限额 20 条防弹幕高峰长尾卡主线程；
+     * 同屏满员/泳道全忙按「超限丢弃」策略，与 VOD 路径一致。
+     */
+    private boolean spawnLiveDue() {
+        boolean changed = false;
+        int budget = 20;
+        while (budget-- > 0 && !liveQueue.isEmpty()) {
+            DanmakuItem it = liveQueue.pollFirst();
+            if (it == null) {
+                continue;
+            }
+            if (activeCount >= MAX_ACTIVE) {
+                droppedSpawns++; // 同屏满员：丢弃，保持流畅
+                continue;
+            }
+            if (spawn(it)) {
+                changed = true;
+            } else {
+                droppedSpawns++; // 泳道全忙/类型屏蔽等：丢弃
+            }
+        }
+        if (!liveQueue.isEmpty()) {
+            scheduleFrame(); // 仍有积压：下一帧继续消费
+        }
+        return changed;
+    }
+
     private boolean spawn(DanmakuItem it) {
         int w = getWidth();
         int h = getHeight();
@@ -310,7 +484,7 @@ public class DanmakuView extends View {
             return false;
         }
         float scale = h / 600f;
-        float size = it.fontSize * scale;
+        float size = it.fontSize * scale * fontScalePercent;
         if (size < 12f) {
             size = 12f;
         }
@@ -323,6 +497,26 @@ public class DanmakuView extends View {
 
         // 先定泳道（忙则直接丢弃，不占用对象池槽位），再取槽位
         boolean fixed = it.mode == 4 || it.mode == 5; // 4=底部 5=顶部（B 站语义）
+        // 类型屏蔽（设置面板）：bit0=滚动 bit1=顶部 bit2=底部 bit3=彩色
+        if (fixed) {
+            if (it.mode == 5 && (typeMask & 0x2) == 0) {
+                return false; // 顶部弹幕被屏蔽
+            }
+            if (it.mode == 4 && (typeMask & 0x4) == 0) {
+                return false; // 底部弹幕被屏蔽
+            }
+        } else if ((typeMask & 0x1) == 0) {
+            return false; // 滚动弹幕被屏蔽
+        }
+        // B 站默认白色为 16777215（0x00FFFFFF，无 alpha 位）：只比较 RGB 低 24 位，
+        // 避免把无 alpha 的白色误判为彩色（否则「屏蔽彩色」会连默认白弹幕一起挡掉）。
+        boolean colored = it.color != 0 && (it.color & 0xFFFFFF) != 0xFFFFFF;
+        if (colored && (typeMask & 0x8) == 0) {
+            return false; // 彩色弹幕被屏蔽
+        }
+        // 显示区域（顶部锚定）：滚动泳道分布与底部弹幕锚点均限制在区域内
+        float areaFrac = displayArea == 0 ? 0.25f : (displayArea == 1 ? 0.5f : 1.0f);
+        float areaH = h * areaFrac;
         long duration;
         float y;
         if (fixed) {
@@ -344,10 +538,11 @@ public class DanmakuView extends View {
             float band = size * 1.35f;
             y = it.mode == 5
                     ? band * lane + size
-                    : h - band * lane - size * 0.55f;
+                    : areaH - band * lane - size * 0.55f;
         } else {
-            duration = SCROLL_DURATION_MS;
-            int laneCount = Math.max(3, Math.min(MAX_SCROLL_LANES, h / (int) (size * 1.4f)));
+            duration = (long) (SCROLL_DURATION_MS * speedFactor);
+            int laneCount = Math.max(3, Math.min(MAX_SCROLL_LANES,
+                    (int) (areaH / (size * 1.4f))));
             int lane = -1;
             for (int i = 0; i < laneCount; i++) {
                 if (laneFreeClock[i] <= clockMs) {
@@ -358,10 +553,10 @@ public class DanmakuView extends View {
             if (lane < 0) {
                 return false; // 无空泳道：丢弃
             }
-            // 轨道独占：滚动弹幕驶屏时长恒为 SCROLL_DURATION_MS（与文本宽度无关），
+            // 轨道独占：滚动弹幕驶屏时长 = SCROLL_DURATION × 速度倍率（与文本宽度无关），
             // 上一条完全驶离前本条不得进入同轨——否则更快（更宽）的本条会追尾重叠。
             // 占轨 = 完整驶屏时长 + 最小间隙；同刻多余弹幕走「超限丢弃」策略。
-            long occupy = SCROLL_DURATION_MS + LANE_GAP_MS;
+            long occupy = duration + LANE_GAP_MS;
             laneFreeClock[lane] = clockMs + occupy;
             y = lane * (size * 1.4f) + size;
         }
@@ -483,6 +678,15 @@ public class DanmakuView extends View {
             if (color == 0) {
                 color = Color.WHITE;
             }
+            if ((color >>> 24) == 0) {
+                color |= 0xFF000000; // 无 alpha 位的 RGB：视为不透明，避免 setColor 后全透明
+            }
+            // 不透明度设置：文字按百分比；描边按同比例缩放（保持原始 0xB3 描边观感）。
+            // 注意 setAlpha 必须在 setColor 之后（setColor 会重置 alpha 通道）。
+            textPaint.setColor(color);
+            textPaint.setAlpha((opacityPercent * 255) / 100);
+            strokePaint.setColor(0xB3000000);
+            strokePaint.setAlpha((int) (0xB3 * opacityPercent / 100f));
             strokePaint.setTextSize(a.textSize);
             strokePaint.setStrokeWidth(Math.max(1.5f, a.textSize / 12f));
             textPaint.setTextSize(a.textSize);

@@ -71,6 +71,56 @@ public final class Prefs {
         return "720P";
     }
 
+    // ------------------------------------------------------------ 弹幕设置（持久化）
+
+    /** 不透明度百分比：100/80/60/40（默认 100，醒目）。 */
+    public static int getDanmakuOpacity() {
+        return prefs().getInt("dm_opacity", 100);
+    }
+
+    public static void setDanmakuOpacity(int percent) {
+        prefs().edit().putInt("dm_opacity", percent).apply();
+    }
+
+    /** 字号档位：0=小 1=中 2=大（默认中）。 */
+    public static int getDanmakuFontStep() {
+        return prefs().getInt("dm_font_step", 1);
+    }
+
+    public static void setDanmakuFontStep(int step) {
+        prefs().edit().putInt("dm_font_step", step).apply();
+    }
+
+    /** 显示区域：0=1/4 屏 1=半屏 2=全屏（默认半屏，上半屏锚定）。 */
+    public static int getDanmakuDisplayArea() {
+        return prefs().getInt("dm_area", 1);
+    }
+
+    public static void setDanmakuDisplayArea(int area) {
+        prefs().edit().putInt("dm_area", area).apply();
+    }
+
+    /** 速度档位：0=慢 1=适中 2=快（默认适中）。 */
+    public static int getDanmakuSpeedStep() {
+        return prefs().getInt("dm_speed_step", 1);
+    }
+
+    public static void setDanmakuSpeedStep(int step) {
+        prefs().edit().putInt("dm_speed_step", step).apply();
+    }
+
+    /**
+     * 类型屏蔽位掩码：bit0=滚动 bit1=顶部 bit2=底部 bit3=彩色（默认全开 0xF）。
+     * 位为 0 表示屏蔽该类型。
+     */
+    public static int getDanmakuTypeMask() {
+        return prefs().getInt("dm_type_mask", 0xF);
+    }
+
+    public static void setDanmakuTypeMask(int mask) {
+        prefs().edit().putInt("dm_type_mask", mask & 0xF).apply();
+    }
+
     /** 搜索接口风控要求 buvid3 Cookie：随机 UUID（去横线），持久化复用。 */
     public static String buvid3() {
         SharedPreferences sp = prefs();
