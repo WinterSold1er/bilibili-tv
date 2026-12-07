@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 气泡 selector（0x7f0802d9 复刻）：
+     焦点 = 实心 white_text #eeeeee 圆角 16px(10.67dp)；默认 = white_15 #26ffffff 同圆角。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white_text" />
+            <corners android:radius="@dimen/bubble_radius" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white_text" />
+            <corners android:radius="@dimen/bubble_radius" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white_15" />
+            <corners android:radius="@dimen/bubble_radius" />
+        </shape>
+    </item>
+</selector>

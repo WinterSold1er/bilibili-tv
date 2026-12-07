@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页马赛克小卡（image_layoutN 227x132px 复刻）：封面 + 渐变 + 标题覆盖。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="@dimen/home_small_w"
+    android:layout_height="@dimen/home_small_h"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="@dimen/card_pad">
+
+    <FrameLayout
+        android:id="@+id/cover_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/ph_cover">
+
+        <ImageView
+            android:id="@+id/iv_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="fitXY" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/card_gradient_h"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_card_gradient" />
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="@dimen/card_title_margin_bottom"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/card_title_margin_start"
+            android:paddingRight="7.11dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/card_title" />
+    </FrameLayout>
+</FrameLayout>

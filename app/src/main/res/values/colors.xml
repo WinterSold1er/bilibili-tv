@@ -1,9 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 旧名保留：PlayerActivity/LoginActivity 等仍在引用 -->
     <color name="bg_dark">#12121A</color>
     <color name="text_primary">#FFFFFFFF</color>
     <color name="text_secondary">#B3FFFFFF</color>
     <color name="bili_pink">#FB7299</color>
     <color name="card_bg">#1E1E28</color>
     <color name="black">#FF000000</color>
+
+    <!-- iBiliTV 1:1 复刻色板（SPEC.md §4，values/colors.xml 实测值） -->
+    <color name="root_black">#FF000000</color>          <!-- black：根背景 -->
+    <color name="white">#FFFFFFFF</color>               <!-- 选中 tab 文字、卡片标题 -->
+    <color name="white_70">#B3FFFFFF</color>            <!-- 默认 tab 文字 -->
+    <color name="white_text">#FFEEEEEE</color>          <!-- 焦点描边、气泡焦点底、标题兜底 -->
+    <color name="white_text_40">#66EEEEEE</color>       <!-- 气泡默认文字 -->
+    <color name="white_text_70">#B3EEEEEE</color>       <!-- hero 分类/标签/描述文字 -->
+    <color name="grey_white">#FFEEEEEE</color>          <!-- hero 标题兜底 -->
+    <color name="white_15">#26FFFFFF</color>            <!-- 气泡默认药丸底 -->
+    <color name="white_30">#4DFFFFFF</color>            <!-- 备案号文字 -->
+    <color name="grey_50">#7FEEEEEE</color>             <!-- 时钟/分隔线/品牌区文字 -->
+    <color name="pink">#FF6186</color>                  <!-- 主品牌粉（角标等） -->
+    <color name="cover_placeholder">#313131</color>     <!-- 封面占位 -->
+    <color name="focus_ink">#212121</color>             <!-- 焦点 tab/气泡文字（代码字面量） -->
 </resources>

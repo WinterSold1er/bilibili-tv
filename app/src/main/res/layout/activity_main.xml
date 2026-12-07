@@ -1,427 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 主页：顶部应用名 + Tab 行；内容区 = 搜索条 / 网格 / 设置面板 / 状态层 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root_main"
+<!-- iBiliTV activity_main 复刻（SPEC §1）：
+     根 FrameLayout（黑）= content_root（内容页容器，盖满全屏）
+     + top_bar 覆盖层（垂直：气泡行 51px + tab 行 61.33px = 112px）。
+     content_root 预留顶部 padding=112px，与 iBiliTV recycler_view (0,111) 起点对齐。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_dark"
-    android:clipChildren="false"
-    android:clipToPadding="false"
-    android:orientation="vertical">
+    android:background="@color/root_black"
+    android:focusable="true">
 
-    <!-- 顶部：应用名 -->
+    <FrameLayout
+        android:id="@+id/content_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingTop="@dimen/content_top" />
+
     <LinearLayout
+        android:id="@+id/top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="16dp"
-        android:paddingTop="6dp"
-        android:paddingRight="16dp"
-        android:paddingBottom="2dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textColor="@color/bili_pink"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="@string/app_subtitle"
-            android:textColor="@color/text_secondary"
-            android:textSize="10sp" />
-    </LinearLayout>
-
-    <!-- Tab 行：全宽等分，保证网格任意列 UP 焦点可到达对应 Tab -->
-    <LinearLayout
-        android:id="@+id/tab_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingLeft="12dp"
-        android:paddingTop="4dp"
-        android:paddingRight="12dp"
-        android:paddingBottom="6dp">
-
-        <TextView
-            android:id="@+id/tab_recommend"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tab"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:gravity="center"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp"
-            android:text="@string/tab_recommend"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/tab_hot"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tab"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:gravity="center"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp"
-            android:text="@string/tab_hot"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/tab_search"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tab"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:gravity="center"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp"
-            android:text="@string/tab_search"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/tab_mine"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tab"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:gravity="center"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp"
-            android:text="@string/tab_mine"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-    </LinearLayout>
-
-    <!-- 内容区 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipChildren="false"
         android:orientation="vertical">
 
-        <!-- 搜索条（仅搜索 Tab 可见） -->
+        <!-- 气泡行：高 51px(34dp)；左侧气泡列表 + 右侧时间/品牌区 -->
         <LinearLayout
-            android:id="@+id/search_bar"
+            android:id="@+id/bubble_row"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="16dp"
-            android:paddingTop="4dp"
-            android:paddingRight="16dp"
-            android:paddingBottom="4dp"
-            android:visibility="gone">
+            android:layout_height="@dimen/bubble_row_h"
+            android:orientation="horizontal">
 
-            <com.csy.bilitv.KeywordEditText
-                android:id="@+id/et_keyword"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="@string/search_hint"
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btn_search"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:focusable="true"
-                android:text="@string/search_action"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <FrameLayout
-            android:id="@+id/body"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipChildren="false">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/grid_rv"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:padding="8dp" />
-
-            <!-- 设置面板（我的 Tab） -->
             <LinearLayout
-                android:id="@+id/settings_panel"
-                android:layout_width="match_parent"
+                android:id="@+id/bubble_list"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:padding="24dp"
-                android:visibility="gone">
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/bubble_indent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
 
-                <TextView
+            <!-- switcherTopRight 复刻：160x32px，marginEnd 48px -->
+            <LinearLayout
+                android:layout_width="@dimen/top_right_w"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/top_right_margin_end"
+                android:layout_marginTop="12.67dp"
+                android:orientation="vertical">
+
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/settings"
-                    android:textColor="@color/bili_pink"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <!-- 账号区：未登录显示登录按钮；已登录显示头像/昵称/大会员状态/退出登录 -->
-                <LinearLayout
-                    android:id="@+id/account_panel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
+                    <TextView
+                        android:id="@+id/tv_time"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/grey_50"
+                        android:textSize="@dimen/clock_text"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0.67dp"
+                        android:layout_height="5.69dp"
+                        android:layout_marginStart="5.69dp"
+                        android:background="@color/grey_50" />
+
                     <ImageView
-                        android:id="@+id/iv_avatar"
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:background="@color/card_bg"
-                        android:contentDescription="用户头像"
-                        android:scaleType="centerCrop" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="14dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tv_uname"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="未登录"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tv_vip_status"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="登录后可观看大会员清晰度"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
-                    <Button
-                        android:id="@+id/btn_login"
+                        android:id="@+id/iv_logo"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="true"
-                        android:text="登录" />
+                        android:layout_height="@dimen/brand_logo_h"
+                        android:layout_marginStart="5.33dp"
+                        android:adjustViewBounds="true"
+                        android:contentDescription="@string/app_name"
+                        android:src="@drawable/yst_logo" />
 
-                    <Button
-                        android:id="@+id/btn_logout"
+                    <ImageView
+                        android:id="@+id/iv_brand"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="true"
-                        android:text="退出登录"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="120dp"
-                        android:layout_height="wrap_content"
-                        android:text="@string/setting_version"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tv_version"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="120dp"
-                        android:layout_height="wrap_content"
-                        android:text="@string/setting_api"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/setting_api_value"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp" />
+                        android:layout_height="@dimen/brand_text_h"
+                        android:layout_marginStart="1.33dp"
+                        android:adjustViewBounds="true"
+                        android:contentDescription="@string/app_subtitle"
+                        android:src="@drawable/yst_text_brand" />
                 </LinearLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/setting_quality"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-
-                <RadioGroup
-                    android:id="@+id/rg_quality"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
-
-                    <RadioButton
-                        android:id="@+id/rb_q360"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/q360"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp" />
-
-                    <RadioButton
-                        android:id="@+id/rb_q480"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:text="@string/q480"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp" />
-
-                    <RadioButton
-                        android:id="@+id/rb_q720"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:text="@string/q720"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp" />
-
-                    <!-- 大会员专享清晰度：登录后按会员状态显示/隐藏 -->
-                    <RadioButton
-                        android:id="@+id/rb_q1080"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:text="@string/q1080"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
-
-                    <RadioButton
-                        android:id="@+id/rb_q1080p"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:text="@string/q1080p"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
-
-                    <RadioButton
-                        android:id="@+id/rb_q4k"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:text="@string/q4k"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
-                </RadioGroup>
-
-                <TextView
-                    android:id="@+id/tv_quality_hint"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="1080P 及以上为大会员清晰度，登录大会员账号后解锁"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/about"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
+                    android:id="@+id/tv_publish_no"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/about_text"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:layout_marginTop="2.13dp"
+                    android:ellipsize="end"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    android:text="@string/publish_no"
+                    android:textColor="@color/white_30"
+                    android:textSize="@dimen/publish_text" />
             </LinearLayout>
+        </LinearLayout>
 
-            <!-- 状态层：加载中 / 失败 / 空态 -->
+        <!-- Tab 行：高 61.33px(40.89dp)；MagicIndicator 左 padding 32px 右 25.6px -->
+        <HorizontalScrollView
+            android:id="@+id/tab_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/tab_row_h"
+            android:fillViewport="true"
+            android:paddingLeft="@dimen/tab_scroll_pad_l"
+            android:paddingRight="@dimen/tab_scroll_pad_r"
+            android:scrollbars="none">
+
             <LinearLayout
-                android:id="@+id/state_view"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@color/bg_dark"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <ProgressBar
-                    android:id="@+id/state_progress"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-
-                <TextView
-                    android:id="@+id/state_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp" />
-
-                <Button
-                    android:id="@+id/btn_retry"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:focusable="true"
-                    android:text="@string/retry"
-                    android:textSize="13sp"
-                    android:visibility="gone" />
-            </LinearLayout>
-        </FrameLayout>
+                android:id="@+id/tab_row"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/tab_item_h"
+                android:layout_gravity="bottom"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页马赛克大卡（image_big_layout 464x274px 复刻）：
+     封面 + 底部渐变 + 标题覆盖 + 右上角标 37x21px。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="@dimen/home_big_w"
+    android:layout_height="@dimen/home_big_h"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="@dimen/card_pad">
+
+    <FrameLayout
+        android:id="@+id/cover_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/ph_cover">
+
+        <ImageView
+            android:id="@+id/iv_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="fitXY" />
+
+        <TextView
+            android:id="@+id/tv_marker"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/home_marker_h"
+            android:layout_gravity="top|end"
+            android:layout_margin="6.67dp"
+            android:background="@drawable/bg_badge_pink"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minWidth="@dimen/home_marker_w"
+            android:paddingLeft="3.56dp"
+            android:paddingRight="3.56dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/badge_text"
+            android:visibility="gone" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/card_gradient_h"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_card_gradient" />
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="10.67dp"
+            android:paddingRight="10.67dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/section_title" />
+    </FrameLayout>
+</FrameLayout>

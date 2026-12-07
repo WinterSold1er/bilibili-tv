@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 选中 tab 下划线 red_line（0x7f080496 复刻）：
+     粉色渐变 #fe4f78→#ff6473，angle 0，圆角 4.27px(2.85dp)。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="#FFFE4F78"
+        android:endColor="#FFFF6473" />
+    <corners android:radius="@dimen/tab_underline_h" />
+</shape>
