@@ -10,8 +10,8 @@ android {
         applicationId "com.csy.bilitv"
         minSdk 21
         targetSdk 34
-        versionCode 10001
-        versionName "1.0.1"
+        versionCode 10002
+        versionName "1.0.2"
     }
 
     // release 签名：凭据从 ~/.gradle/gradle.properties（或环境变量）读取，绝不入库。

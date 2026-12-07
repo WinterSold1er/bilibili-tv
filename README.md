@@ -7,6 +7,16 @@ AndroidX + Media3(ExoPlayer)，面向遥控器（D-pad）操作，支持在 redr
 
 ## 版本变更
 
+### 1.0.2（versionCode 10002）
+
+- **TV 分辨率适配**：UI 锁定 1280x720@240dpi 设计画布（`ScaledLayout` 等比缩放
+  居中 + `UiScale` 固定 densityDpi=240），1920x1080 电视 1.5x 精确铺满、
+  1280x720 设备零变化；遥控焦点/按键导航不受缩放影响。
+- **播放页**：PlayerView 改用 TextureView（surface_type=texture_view），
+  画面跟随画布缩放，避免 SurfaceView 独立图层在缩放下错位黑屏。
+- **布局修正**：首页网格右 padding、评论面板宽度改按设计画布宽（1280px）
+  计算，不再依赖物理屏宽。
+
 ### 1.0.1（versionCode 10001）
 
 - **弹幕重做**：直播飞行弹幕（直播间弹幕实时飞越画面）。
