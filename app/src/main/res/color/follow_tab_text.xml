@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：在追左竖 tab 文字（追更/追番/追剧/预约）。
+     官方 off_tab_zz dump 无焦点态视觉证据 → 采用 replica 统一焦点约定：
+     焦点/选中 = 白字（bg_card_focus 白描边），默认 = white_70。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/white" android:state_focused="true" />
+    <item android:color="@color/white" android:state_selected="true" />
+    <item android:color="@color/white_70" />
+</selector>

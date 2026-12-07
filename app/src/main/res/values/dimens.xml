@@ -232,4 +232,86 @@
     <dimen name="jx_hist_card_title_text">9.95sp</dimen><!-- 14.93px 卡内 tv_title（0x7f070284） -->
     <dimen name="jx_hist_meta_text">6.4sp</dimen>       <!-- 9.6px 时长角标/「看至N%」（0x7f07020a 系） -->
     <dimen name="jx_hist_scrim_h">35.56dp</dimen>       <!-- 53.33px view_title 渐变高（0x7f0701b7） -->
+
+    <!-- ==================== pgcstruct-p1：分区页结构（官方 1024x768 桶 px÷1.5） ====================
+         证据：off_tab_fanju/off_cov1（PGC 分区页）、off_tab_zz（在追）、off_tab_pd（频道）。
+         官方 dump 1184x720 设备用 1024x768 桶（llRoot 227.2px=0x7f070327 实证）；
+         页面内 y = 官方 y − 112（content_root paddingTop）。
+         右侧详情区横向压缩：官方内容宽 1184 > 自研画布 1024，详情区 424..1024（600px）。 -->
+
+    <!-- PGC 分区页：入口行（mRecommendTabRv 32,117,378,149；cl_tab_item 66.13x32 0x7f0701d7/0x7f0703e8） -->
+    <dimen name="pgc_entry_row_margin_start">21.33dp</dimen>   <!-- 32px（mRecommendTabRv x） -->
+    <dimen name="pgc_entry_row_margin_top">3.33dp</dimen>      <!-- 5px（117-112） -->
+    <dimen name="pgc_entry_item_w">44.09dp</dimen>             <!-- 66.13px 0x7f0701d7 -->
+    <dimen name="pgc_entry_item_h">21.33dp</dimen>             <!-- 32px 0x7f0703e8 -->
+    <dimen name="pgc_entry_bg_margin_start">1.78dp</dimen>     <!-- 2.67px 0x7f070378（bg_tab_title 内缩） -->
+    <dimen name="pgc_entry_bg_margin_end">1.42dp</dimen>       <!-- 2.13px 0x7f070309 -->
+    <dimen name="pgc_entry_pill_radius">17.42dp</dimen>        <!-- 26.13px 0x7f07036d（白 pill 圆角） -->
+    <dimen name="pgc_entry_text">11.38sp</dimen>               <!-- 17.07px 0x7f0702b1（tab_title 34x23） -->
+    <dimen name="pgc_entry_line_w">12.8dp</dimen>              <!-- 19.2px 0x7f0702dd（选中下划线） -->
+    <dimen name="pgc_entry_line_h">2.13dp</dimen>              <!-- 3.2px 0x7f0703e7 -->
+    <dimen name="pgc_entry_line_margin_bottom">0.71dp</dimen>  <!-- 1.07px 0x7f07022b -->
+    <dimen name="pgc_entry_line_radius">2.84dp</dimen>         <!-- 4.27px 0x7f0704c5 -->
+    <dimen name="pgc_entry_divider_w">0.36dp</dimen>           <!-- 0.53px 0x7f0701b5（item 间竖线） -->
+    <dimen name="pgc_entry_divider_h">9.95dp</dimen>           <!-- 14.93px 0x7f070284 -->
+
+    <!-- PGC 分区页：列表（mPlayListRv 27,163,405,720 378 宽；行卡 pitch 94=91+3） -->
+    <dimen name="pgc_list_margin_start">18dp</dimen>           <!-- 27px -->
+    <dimen name="pgc_list_margin_top">34dp</dimen>             <!-- 51px（163-112） -->
+    <dimen name="pgc_list_w">252dp</dimen>                     <!-- 378px -->
+    <dimen name="pgc_list_pad_h">10.67dp</dimen>               <!-- 16px（卡片 x=43=27+16） -->
+    <dimen name="pgc_row_gap">2dp</dimen>                      <!-- 3px 行距（pitch 94） -->
+    <dimen name="pgc_row_sub_gap">6.67dp</dimen>               <!-- 副标距标题底 10px（官方 tv_subtitle=title+10） -->
+
+    <!-- PGC 分区页：右侧详情（预览位 622x351 @(562,118)；信息栏 760x90 @(424,630)→压缩 600 宽） -->
+    <dimen name="pgc_detail_cover_w">414.67dp</dimen>          <!-- 622px mMainPlayerContainerFl 宽 -->
+    <dimen name="pgc_detail_cover_h">234dp</dimen>             <!-- 351px -->
+    <dimen name="pgc_detail_cover_margin_top">4dp</dimen>      <!-- 6px（118-112） -->
+    <dimen name="pgc_detail_info_margin_start">282.67dp</dimen><!-- 424px（信息栏左缘，官方同值） -->
+    <dimen name="pgc_detail_info_w">400dp</dimen>              <!-- 600px（官方 760 压缩至画布右缘） -->
+    <dimen name="pgc_detail_row_gap">8dp</dimen>               <!-- 12px（行1底 652→行2顶 664） -->
+    <dimen name="pgc_detail_divider_w">6dp</dimen>             <!-- 9px dividerPgcType -->
+    <dimen name="pgc_detail_divider_h">0.67dp</dimen>          <!-- 1px -->
+
+    <!-- 在追页：左竖 tab（rv_left 0,320,128,532；item 109x43 pitch 53） -->
+    <dimen name="follow_tab_margin_top">138.67dp</dimen>       <!-- 208px（320-112） -->
+    <dimen name="follow_tab_w">72.67dp</dimen>                 <!-- 109px -->
+    <dimen name="follow_tab_h">28.67dp</dimen>                 <!-- 43px -->
+    <dimen name="follow_tab_gap">6.67dp</dimen>                <!-- 10px（pitch 53） -->
+    <dimen name="follow_tab_text">12sp</dimen>                 <!-- 估 18px（tv_tab_name 满格 109x43，dump 无字号证据） -->
+    <dimen name="follow_content_margin_start">65.33dp</dimen>  <!-- 98px fl_right_content x -->
+    <dimen name="follow_grid_pad_start">14dp</dimen>          <!-- 网格内左偏 21px（官方首卡 x=119 − rv_right 98） -->
+    <dimen name="follow_grid_pad_top">6dp</dimen>             <!-- 网格内上偏 9px（官方首行 y=121 − rv_right 110） -->
+    <dimen name="follow_section_gap">25.33dp</dimen>          <!-- 入口行→分区标题 38px（官方 330→368） -->
+    <dimen name="follow_rec_row_gap">7.33dp</dimen>           <!-- 分区标题→推荐行 11px（官方 397→408） -->
+
+    <!-- 在追页：右侧内容（入口卡 209x209；推荐卡 209x227；pitch 258=209+49） -->
+    <dimen name="follow_entry_card_wh">139.33dp</dimen>        <!-- 209x209 -->
+    <dimen name="follow_card_pitch_gap">32.67dp</dimen>       <!-- 推荐卡列距 gap 49px（官方 pitch 258 = 209+49） -->
+    <dimen name="follow_rec_card_h">151.33dp</dimen>           <!-- 227px -->
+    <dimen name="follow_rec_cover_h">81.33dp</dimen>           <!-- 122px iv_cover -->
+    <dimen name="follow_rec_bg_inset">3.33dp</dimen>           <!-- 5px（card_bg 199x105 内缩） -->
+    <dimen name="follow_rec_bg_h">70dp</dimen>                 <!-- 105px card_bg -->
+    <dimen name="follow_rec_text_w">120.67dp</dimen>           <!-- 181px 文本宽 -->
+    <dimen name="follow_rec_title_text">10.67sp</dimen>        <!-- 16px（tv_title 181x22） -->
+    <dimen name="follow_rec_sub_text">8.53sp</dimen>           <!-- 12.8px（tv_subtitle 181x16） -->
+    <dimen name="follow_rec_info_text">7.82sp</dimen>          <!-- 11.73px（tv_info 18px 高） -->
+    <dimen name="follow_entry_title_text">12.67sp</dimen>      <!-- 19px（我的常看 tv_title 76x29） -->
+    <dimen name="follow_entry_sub_text">9.95sp</dimen>         <!-- 14.93px（tv_subtitle 20px 高） -->
+    <dimen name="follow_login_icon_wh">40dp</dimen>            <!-- 60px my_login_icon -->
+    <dimen name="follow_login_btn_w">62.67dp</dimen>           <!-- 94px my_login_button -->
+    <dimen name="follow_login_btn_h">25.33dp</dimen>           <!-- 38px -->
+    <dimen name="follow_section_text">12.67sp</dimen>          <!-- 19px（标题 1017x29） -->
+
+    <!-- 频道页：左 chips 列（mGroupRv 0,120,162,720；tvName 157x48 pitch 59）+ 右侧单列（mCardListRv 147,115,535,720 388 宽） -->
+    <dimen name="channel_col_w">108dp</dimen>                  <!-- 162px -->
+    <dimen name="channel_chip_margin_top">8.67dp</dimen>       <!-- 13px（125-112） -->
+    <dimen name="channel_chip_w">104.67dp</dimen>              <!-- 157px -->
+    <dimen name="channel_chip_h">32dp</dimen>                  <!-- 48px -->
+    <dimen name="channel_chip_gap">7.33dp</dimen>              <!-- 11px（pitch 59） -->
+    <dimen name="channel_chip_text">12sp</dimen>               <!-- 估 18px（tvName 满格 157x48，dump 无字号证据） -->
+    <dimen name="channel_list_margin_start">98dp</dimen>       <!-- 147px mCardListRv x -->
+    <dimen name="channel_list_margin_top">2dp</dimen>          <!-- 3px（115-112） -->
+    <dimen name="channel_list_w">258.67dp</dimen>              <!-- 388px（官方固定宽，右侧留黑=官方同构） -->
+    <dimen name="channel_list_pad_h">14dp</dimen>              <!-- 21px（卡片 x=168=147+21） -->
 </resources>

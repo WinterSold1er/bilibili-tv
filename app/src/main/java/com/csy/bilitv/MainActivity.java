@@ -79,8 +79,9 @@ public class MainActivity extends ScaledActivityBase {
 
     /** 每个 tab 的内容页（懒加载缓存）。fix-home：onCreate 按 homeTabs.size() 分配。 */
     private View[] pages;
-    /** feed 类页面（懒加载缓存，按 tab 索引）。 */
-    private FeedPage<?>[] feedPages;
+    /** feed 类页面（懒加载缓存，按 tab 索引）。pgcstruct-p1：FeedPage 与新分区页组件
+     *  统一走 {@link PageController}（start/isAtTop 同入口）。 */
+    private PageController[] feedPages;
     private boolean[] tabStarted;
 
     /** fix-home：覆盖页（搜索/我的——气泡 CENTER 进入，非 tab；BACK 返回内容 tab）。 */
@@ -169,7 +170,7 @@ public class MainActivity extends ScaledActivityBase {
         int tabCount = homeTabs.size();
         tabViews = new View[tabCount];
         pages = new View[tabCount];
-        feedPages = new FeedPage<?>[tabCount];
+        feedPages = new PageController[tabCount];
         tabStarted = new boolean[tabCount];
 
         buildBubbles();
@@ -537,7 +538,7 @@ public class MainActivity extends ScaledActivityBase {
             loadHomeIfNeeded(false);
         } else if (!tabStarted[index]) {
             tabStarted[index] = true;
-            FeedPage<?> feed = feedPages[index];
+            PageController feed = feedPages[index];
             if (feed != null) {
                 feed.start();
             }
@@ -619,7 +620,7 @@ public class MainActivity extends ScaledActivityBase {
         if (pageKind == HomeTabs.PAGE_HOME) {
             return homeScroll == null || homeScroll.getScrollY() == 0;
         }
-        FeedPage<?> feed = feedPages[selectedTab];
+        PageController feed = feedPages[selectedTab];
         return feed == null || feed.isAtTop();
     }
 
@@ -1006,7 +1007,9 @@ public class MainActivity extends ScaledActivityBase {
         // fix-home P0：按 HomeTabs 内容页类型分发；全部 B 站请求经 HomeFetchGate
         // （≥2s 串行风控闸，批次验收要求）。
         final int pageKind = homeTabs.get(tab).page;
-        FeedPage<?> feed;
+        // pgcstruct-p1：页面视图（View）与控制器（PageController）双职责——
+        // addView/return 走 View，feedPages 缓存走 PageController（start/isAtTop）。
+        View feed;
         if (pageKind == HomeTabs.PAGE_RCMD) {
             // P0 核心：推荐 tab = 官方单列行卡（rv_list x=27，346x91 垂直滚动），
             // 数据源不变 = rcmd（与网格卡同源，仅布局不同）。
@@ -1028,8 +1031,16 @@ public class MainActivity extends ScaledActivityBase {
                     cb -> new HomeRowAdapter(MainActivity.this, card -> playVideo(card)),
                     card -> playVideo(card),
                     true);
-        } else if (pageKind == HomeTabs.PAGE_FOLLOW || pageKind == HomeTabs.PAGE_PROMO) {
-            // 在追/推广位 P0 占位：rcmd 网格（官方追更页/推广内容 = P1 GM-026），数据源保留。
+        } else if (pageKind == HomeTabs.PAGE_FOLLOW) {
+            // pgcstruct-p1：在追页 = 左竖 tab（追更/追番/追剧/预约）+ 右侧内容。
+            // 我的常看 → HistoryActivity；登录卡 → LoginActivity；推荐卡 → 番剧索引接口；
+            // 追番/追剧/预约无可用 API → 官方空态。结构与数据映射见 FollowPage javadoc。
+            feed = new FollowPage(this,
+                    season -> playPgc(season),
+                    () -> startActivity(new Intent(MainActivity.this, HistoryActivity.class)),
+                    this::doLogin);
+        } else if (pageKind == HomeTabs.PAGE_PROMO) {
+            // 推广位 P0 占位：rcmd 网格（官方推广内容 = P1 GM-026），数据源保留。
             feed = new FeedPage<Models.VideoCard>(this,
                     (page, cb) -> HomeFetchGate.run(() -> BiliClient.fetchRcmd(page,
                             new BiliClient.Callback<Models.RcmdData>() {
@@ -1047,8 +1058,13 @@ public class MainActivity extends ScaledActivityBase {
                             })),
                     cb -> new VideoGridAdapter(card -> playVideo(card)),
                     card -> playVideo(card));
-        } else if (pageKind == HomeTabs.PAGE_JX || pageKind == HomeTabs.PAGE_CHANNEL) {
-            // 精选/频道 P0 占位：popular 网格（官方 sections/chips = P1 GM-027/028），数据源保留。
+        } else if (pageKind == HomeTabs.PAGE_CHANNEL) {
+            // pgcstruct-p1：频道页 = 左 chips 列（157x48 pitch 59）+ 右侧单列行卡（mCardListRv
+            // 388 固定宽）。官方频道内容无拉取 API → chips 承载结构/焦点/选中态 1:1，
+            // 右侧 = popular feed（与替换前占位同源）。详见 ChannelPage javadoc。
+            feed = new ChannelPage(this, card -> playVideo(card));
+        } else if (pageKind == HomeTabs.PAGE_JX) {
+            // 精选 P0 占位：popular 网格（官方 sections = P1 GM-027），数据源保留。
             feed = new FeedPage<Models.VideoCard>(this,
                     (page, cb) -> HomeFetchGate.run(() -> BiliClient.fetchPopular(page,
                             new BiliClient.Callback<Models.PopularData>() {
@@ -1068,25 +1084,11 @@ public class MainActivity extends ScaledActivityBase {
                     cb -> new VideoGridAdapter(card -> playVideo(card)),
                     card -> playVideo(card));
         } else if (pageKind == HomeTabs.PAGE_PGC) {
-            // 番剧/国创/电影/纪录片/动画/TV专享：seasonType 来自 HomeTabs（官方分区映射）
+            // pgcstruct-p1：PGC 分区页 = 入口行（推荐/热播，焦点即选中切 sort）+
+            // 单列行卡（346x91）+ 右侧详情区（预览位+信息栏，焦点联动）。
+            // seasonType 来自 HomeTabs（官方分区映射）；详见 PgcPartitionPage javadoc。
             final int seasonType = homeTabs.get(tab).pgcType;
-            feed = new FeedPage<Season>(this,
-                    (page, cb) -> HomeFetchGate.run(() -> BiliClient.fetchPgcSeasonList(seasonType, page,
-                            new BiliClient.Callback<Models.PgcSeasonListData>() {
-                                @Override
-                                public void onSuccess(Models.PgcSeasonListData data) {
-                                    List<Season> items = data == null ? null : data.list;
-                                    boolean hasNext = data != null && data.has_next == 1;
-                                    cb.onResult(items, hasNext);
-                                }
-
-                                @Override
-                                public void onError(String reason) {
-                                    cb.onError(reason);
-                                }
-                            })),
-                    cb -> new PgcAdapter(season -> playPgc(season)),
-                    season -> playPgc(season));
+            feed = new PgcPartitionPage(this, seasonType, season -> playPgc(season));
         } else {
             // PAGE_POPULAR（影视/热门）：6 列网格，现有数据源
             feed = new FeedPage<Models.VideoCard>(this,
@@ -1108,7 +1110,7 @@ public class MainActivity extends ScaledActivityBase {
                     cb -> new VideoGridAdapter(card -> playVideo(card)),
                     card -> playVideo(card));
         }
-        feedPages[index] = feed;
+        feedPages[index] = (PageController) feed;
         // GM-025：精选页顶部追加历史记录块（官方 off_12_jx.xml y396-539 行；
         // 官方位于双图 banner 之后，自研无 banner → 块置顶，下方保留原 popular 网格）。
         if (pageKind == HomeTabs.PAGE_JX) {

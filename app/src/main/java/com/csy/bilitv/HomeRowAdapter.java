@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -40,6 +41,18 @@ public class HomeRowAdapter extends FeedAdapter<Models.VideoCard> {
     public HomeRowAdapter(Context context, FeedPage.ItemCallback<Models.VideoCard> callback) {
         this.context = context;
         this.callback = callback;
+    }
+
+    /**
+     * pgcstruct-p1：翻页追加（notifyItemRangeInserted，保持现有焦点/滚动位置）。
+     * 频道页右侧单列使用；setItems 整体回灌语义不变。
+     */
+    public void addItems(List<Models.VideoCard> list) {
+        int start = items.size();
+        if (list != null) {
+            items.addAll(list);
+        }
+        notifyItemRangeInserted(start, list == null ? 0 : list.size());
     }
 
     static class Holder extends RecyclerView.ViewHolder {

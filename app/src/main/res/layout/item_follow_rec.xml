@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：在追页更新推荐卡（官方 dump 复刻，数据源 rcmd）。
+     官方 bounds：卡 209x227 @(119,408)，pitch 258（gap 49）：
+       ├─ iv_cover 209x122 顶部满宽
+       ├─ iv_marker 76x21/54x21 封面右上（官方为角标；replica = season.badgeLabel 粉色角标）
+       ├─ card_bg 199x105 内缩 5（y=cover 底-5）
+       │   ├─ tv_title 181x22（16px，card_bg +9px 内边距）
+       │   ├─ tv_subtitle 181x16（12.8px，title 底 +5px）
+       │   └─ tv_info 84x18（11.73px，subtitle 底 +5px；上映日期/全集数）
+     点击 → playVideo（现有播放链路）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rec_card_root"
+    android:layout_width="@dimen/follow_entry_card_wh"
+    android:layout_height="@dimen/follow_rec_card_h"
+    android:layout_marginTop="@dimen/follow_rec_row_gap"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true">
+
+    <ImageView
+        android:id="@+id/iv_cover"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/follow_rec_cover_h"
+        android:background="@drawable/ph_cover"
+        android:contentDescription="@string/cover_desc"
+        android:scaleType="centerCrop" />
+
+    <TextView
+        android:id="@+id/iv_marker"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/badge_h"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="@dimen/follow_rec_bg_inset"
+        android:layout_marginEnd="@dimen/follow_rec_bg_inset"
+        android:background="@drawable/bg_badge_pink"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingStart="3.56dp"
+        android:paddingEnd="3.56dp"
+        android:textColor="@color/white"
+        android:textSize="@dimen/badge_text"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/card_bg"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/follow_rec_bg_h"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="@dimen/follow_rec_bg_inset"
+        android:layout_marginEnd="@dimen/follow_rec_bg_inset"
+        android:background="@drawable/follow_card_bg"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/follow_rec_bg_inset"
+        android:paddingTop="@dimen/follow_rec_bg_inset"
+        android:paddingEnd="@dimen/follow_rec_bg_inset">
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="@dimen/follow_rec_title_text" />
+
+        <TextView
+            android:id="@+id/tv_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/follow_rec_bg_inset"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/white_text_40"
+            android:textSize="@dimen/follow_rec_sub_text" />
+
+        <TextView
+            android:id="@+id/tv_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/follow_rec_bg_inset"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/white_text_40"
+            android:textSize="@dimen/follow_rec_info_text" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：在追页左竖 tab item（官方 rv_left item 复刻）。
+     官方 bounds（off_tab_zz 实测）：rv_left (0,320,128,532)；item 109x43，
+     pitch 53（gap 10），tv_tab_name 满格 109x43。replica dp = px÷1.5。
+     焦点态：官方 dump 无视觉证据 → replica 统一 bg_card_focus 白描边 + 白字。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/follow_tab_root"
+    android:layout_width="@dimen/follow_tab_w"
+    android:layout_height="@dimen/follow_tab_h"
+    android:background="@drawable/bg_card_focus"
+    android:focusable="true">
+
+    <TextView
+        android:id="@+id/tv_tab_name"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:textColor="@color/follow_tab_text"
+        android:textSize="@dimen/follow_tab_text" />
+</FrameLayout>

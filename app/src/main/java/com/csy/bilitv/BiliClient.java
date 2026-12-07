@@ -878,15 +878,31 @@ public final class BiliClient {
     /**
      * PGC 分区列表：pgc/season/index/result（匿名；data 无 page 键，
      * 翻页用 has_next + total）。seasonType 用 PGC_SEASON_* 常量。
+     * 默认排序（sort=0，综合/推荐序列）。
      */
     public static void fetchPgcSeasonList(int seasonType, int page,
+                                          Callback<Models.PgcSeasonListData> cb) {
+        fetchPgcSeasonList(seasonType, PGC_SORT_RECOMMEND, page, cb);
+    }
+
+    /**
+     * 入口行排序：推荐=0（综合序列，实测带评分的头部内容）；热播=1。
+     * 官方「推荐/热播」入口 label 由服务端 IndexLabel 配置下发（smali
+     * IndexFragment 从 Label.sort 取值），web API 无对应配置接口；sort=1 实测
+     * 返回与 sort=0 不同的列表（新上架序列），作为「热播」入口的数据源近似。
+     */
+    public static final int PGC_SORT_RECOMMEND = 0;
+    public static final int PGC_SORT_POPULAR = 1;
+
+    /** PGC 分区列表（指定入口排序 sort）。 */
+    public static void fetchPgcSeasonList(int seasonType, int sort, int page,
                                           Callback<Models.PgcSeasonListData> cb) {
         if (cb == null) {
             return;
         }
         int pn = Math.max(1, page);
         String url = BASE + "/pgc/season/index/result?season_type=" + seasonType
-                + "&st=1&sort=0&page=" + pn + "&pagesize=20&type=1&area=-1&year=-1&style=-1";
+                + "&st=1&sort=" + sort + "&page=" + pn + "&pagesize=20&type=1&area=-1&year=-1&style=-1";
         getWithRetry(url, new TypeToken<Models.Envelope<Models.PgcSeasonListData>>() {
         }.getType(), null, REFERER, cb);
     }

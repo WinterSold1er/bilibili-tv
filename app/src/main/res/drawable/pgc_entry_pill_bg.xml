@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：官方 0x7f0802f5 复刻（bg_tab_title 焦点底）：
+     focused = 纯白 pill（radius 0x7f07036d=26.13px→17.42dp）；默认 = 透明。
+     挂载 view 需 duplicateParentState=true 以响应 item 焦点。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white" />
+            <corners android:radius="@dimen/pgc_entry_pill_radius" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white" />
+            <corners android:radius="@dimen/pgc_entry_pill_radius" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="@dimen/pgc_entry_pill_radius" />
+        </shape>
+    </item>
+</selector>

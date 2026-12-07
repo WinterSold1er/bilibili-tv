@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：频道页骨架（官方 UGCChannelFragment 结构复刻）。
+     官方 bounds（off_tab_pd 实测，页面内 y = 官方 y − 112）：
+       左 chips 列 mGroupRv (0,120,162,720) → 页面 y 8..底，宽 162（chip 见 item_channel_chip）
+       右侧单列 mCardListRv (147,115,535,720) 388 宽 → x 147 起固定宽，右侧留黑（官方同构）
+         行卡 346x92 @x=168（list padding 21）
+     replica：右侧复用 item_home_row 行卡（346x91，与官方 346x92 差 1px，记录对照表）；
+     数据源 = popular feed（现有接口）。官方频道内容按 CategoryManager 服务端分区下发，
+     无可用拉取 API → chips 承载结构/焦点/选中态 1:1，切换不过滤内容（记录对照表）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/channel_page_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 右侧行卡列表（官方 388 固定宽） -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/channel_list"
+        android:layout_width="@dimen/channel_list_w"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/channel_list_margin_start"
+        android:layout_marginTop="@dimen/channel_list_margin_top"
+        android:clipToPadding="false"
+        android:paddingStart="@dimen/channel_list_pad_h"
+        android:paddingEnd="@dimen/channel_list_pad_h" />
+
+    <!-- 空态/加载态 -->
+    <include
+        layout="@layout/view_page_state"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/channel_list_margin_start" />
+
+    <!-- 左 chips 列（可滚动；官方 11 chips × pitch 59 > 页高 → RecyclerView） -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/channel_chip_rv"
+        android:layout_width="@dimen/channel_col_w"
+        android:layout_height="match_parent"
+        android:layout_marginTop="@dimen/channel_chip_margin_top"
+        android:clipToPadding="false" />
+</FrameLayout>

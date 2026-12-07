@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：官方 0x7f080603 复刻（cl_tab_item 焦点底）：
+     focused = grey_white #eeeeee 全圆角 pill（radius 0x7f070379≥item 高一半）；
+     默认 = 透明。与 pgc_entry_pill_bg（白 pill）叠加出「白底+灰环」焦点态。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFEEEEEE" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFEEEEEE" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+</selector>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：PGC 分区页入口行 item（官方 0x7f0c01d9 cl_tab_item 复刻）。
+     官方 bounds（off_tab_fanju/off_cov1 实测，1184x720 dump）：
+       mRecommendTabRv (32,117,378,149) 346x32；cl_tab_item 66x32 @(32,117)/(98,117)
+       ├─ bg_tab_title 61x32（marginStart 2.67px/marginEnd 2.13px，焦点白 pill 0x7f0802f5）
+       │   └─ tab_title 34x23（textSize 17.07px，focus_text_color_white_black：焦点黑/默认白）
+       ├─ view_header_tab_item_line_selected 19x3 底部居中（选中粉色渐变下划线 0x7f0802f8；
+       │   官方 selector：focused→透明，由白 pill 接管；visibility 代码按选中项切换）
+       └─ view_vertical_line 1x15 #eeeeee alpha0.4（item 间竖线，官方 layout 每 item 挂载）
+     replica：dp = 官方 1024x768 桶 px ÷1.5；焦点=选中（focus-move 切列表 sort）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cl_tab_item"
+    android:layout_width="@dimen/pgc_entry_item_w"
+    android:layout_height="@dimen/pgc_entry_item_h"
+    android:background="@drawable/pgc_entry_item_bg"
+    android:focusable="true">
+
+    <FrameLayout
+        android:id="@+id/bg_tab_title"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/pgc_entry_bg_margin_start"
+        android:layout_marginEnd="@dimen/pgc_entry_bg_margin_end"
+        android:background="@drawable/pgc_entry_pill_bg"
+        android:duplicateParentState="true">
+
+        <TextView
+            android:id="@+id/tab_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/pgc_entry_text"
+            android:textSize="@dimen/pgc_entry_text" />
+    </FrameLayout>
+
+    <View
+        android:id="@+id/view_header_tab_item_line_selected"
+        android:layout_width="@dimen/pgc_entry_line_w"
+        android:layout_height="@dimen/pgc_entry_line_h"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="@dimen/pgc_entry_line_margin_bottom"
+        android:background="@drawable/pgc_entry_line_bg"
+        android:duplicateParentState="true"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/view_vertical_line"
+        android:layout_width="@dimen/pgc_entry_divider_w"
+        android:layout_height="@dimen/pgc_entry_divider_h"
+        android:layout_gravity="end|center_vertical"
+        android:background="#66EEEEEE" />
+</FrameLayout>

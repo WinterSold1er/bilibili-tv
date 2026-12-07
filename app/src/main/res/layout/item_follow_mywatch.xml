@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：在追页「我的常看」入口卡（官方 dump 复刻）。
+     官方 bounds：卡 209x209 @(119,121)；view_bg 199x199 内缩 5；
+     tv_title 76x29「我的常看」(19px)；tv_subtitle 143x20「点击浏览常看的视频更新」(14px 系)。
+     点击 → HistoryActivity（现有历史页）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/follow_entry_root"
+    android:layout_width="@dimen/follow_entry_card_wh"
+    android:layout_height="@dimen/follow_entry_card_wh"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true">
+
+    <View
+        android:id="@+id/view_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="@dimen/follow_rec_bg_inset"
+        android:background="@drawable/follow_card_bg" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/follow_my_watch"
+            android:textColor="@color/white"
+            android:textSize="@dimen/follow_entry_title_text" />
+
+        <TextView
+            android:id="@+id/tv_subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/follow_rec_bg_inset"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/follow_my_watch_sub"
+            android:textColor="@color/white_text_40"
+            android:textSize="@dimen/follow_entry_sub_text" />
+    </LinearLayout>
+</FrameLayout>

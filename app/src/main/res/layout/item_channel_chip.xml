@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：频道页左列 chip item（官方 mGroupRv tvName 复刻）。
+     官方 bounds（off_tab_pd 实测）：mGroupRv (0,120,162,720)；chip 157x48，
+     pitch 59（gap 11），首个 y=125 → 页面 y 13。replica dp = px÷1.5。
+     焦点态：官方 dump 无视觉证据 → replica 统一 bg_card_focus 白描边 + 白字。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/channel_chip_root"
+    android:layout_width="@dimen/channel_chip_w"
+    android:layout_height="@dimen/channel_chip_h"
+    android:background="@drawable/bg_card_focus"
+    android:focusable="true">
+
+    <TextView
+        android:id="@+id/tv_chip_name"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:textColor="@color/channel_chip_text"
+        android:textSize="@dimen/channel_chip_text" />
+</FrameLayout>

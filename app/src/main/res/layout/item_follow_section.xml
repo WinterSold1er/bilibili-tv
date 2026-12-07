@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：在追页分区标题（官方 tv_title 1017x29「你可能想添加的更新提醒」，
+     横跨整行 → GridLayoutManager spanSize=列数）。 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tv_section_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/follow_section_gap"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="@string/follow_section_update"
+    android:textColor="@color/white_70"
+    android:textSize="@dimen/follow_section_text" />
