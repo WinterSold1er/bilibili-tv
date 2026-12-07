@@ -39,10 +39,23 @@ public final class CategoryMeta {
     public final int pgcType;
     /** TYPE_IMAGE 点击跳转的目标 tab 索引；-1 = 无跳转。 */
     public final int targetTab;
+    /**
+     * R-05 服务端驱动：图片 tab 宽度资源（官方 CategoryMeta.imageSize←{@code image_size}
+     * 映射，见 {@link ServerTabSource#mapTabs}）；0 = 未指定（按页面类型取
+     * img_tab_w_home / img_tab_w_promo，静态 14 tab 行为不变）。
+     */
+    public final int imageWidthRes;
 
     public CategoryMeta(String name, int type, String image, String imageFocused,
                         int imageRes, boolean focusable, int page, int pgcType,
                         int targetTab) {
+        this(name, type, image, imageFocused, imageRes, focusable, page, pgcType,
+                targetTab, 0);
+    }
+
+    public CategoryMeta(String name, int type, String image, String imageFocused,
+                        int imageRes, boolean focusable, int page, int pgcType,
+                        int targetTab, int imageWidthRes) {
         this.name = name;
         this.type = type;
         this.image = image;
@@ -52,6 +65,7 @@ public final class CategoryMeta {
         this.page = page;
         this.pgcType = pgcType;
         this.targetTab = targetTab;
+        this.imageWidthRes = imageWidthRes;
     }
 
     /** 文字 tab 便捷构造（可聚焦，无图）。 */
@@ -62,6 +76,19 @@ public final class CategoryMeta {
     /** 图片 tab 便捷构造（不可聚焦；imageRes=本地默认 banner）。 */
     public static CategoryMeta image(String name, int imageRes, int page, int targetTab) {
         return new CategoryMeta(name, TYPE_IMAGE, "", "", imageRes, false, page, 0, targetTab);
+    }
+
+    /**
+     * R-05 服务端驱动图片 tab 构造：banner URL 来自官方 CategoryMeta
+     * image/imageSelectedV2/imageFocusV2（{@code image}/{@code image_selected_v2}/
+     * {@code image_focus_v2}）；宽度资源由 image_size 映射（imageWidthRes）。
+     * 官方图片 tab 焦点搜索跳过 → focusable=false。
+     */
+    public static CategoryMeta imageServer(String name, String image, String imageFocused,
+                                           int imageWidthRes, int page, int pgcType,
+                                           int targetTab) {
+        return new CategoryMeta(name, TYPE_IMAGE, image, imageFocused, 0, false,
+                page, pgcType, targetTab, imageWidthRes);
     }
 
     public boolean isImage() {

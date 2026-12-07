@@ -1,6 +1,8 @@
 package com.csy.bilitv;
 
+import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -165,19 +167,45 @@ public class MainActivity extends ScaledActivityBase {
             }
         });
 
-        // fix-home P0：加载服务端样式 14 项 tab（资源覆盖 + 官方顺序兜底）并分配页面缓存
-        homeTabs.addAll(HomeTabs.load(this));
+        // fix-home P0 / R-05：tab 行数据源 = 官方服务端 CategoryMeta（region/list）。
+        // 10min 缓存命中 → 零网络直接按服务端顺序渲染；无缓存 → 先渲染官方实测
+        // 静态 14 项兜底，随后 refreshServerData() 异步抓取重建（失败保持兜底）。
+        List<TvTabModels.RegionTab> cachedRegionTabs = ServerTabSource.cachedRegionTabs(this);
+        List<CategoryMeta> initialTabs = null;
+        if (cachedRegionTabs != null && !cachedRegionTabs.isEmpty()) {
+            try {
+                initialTabs = ServerTabSource.mapTabs(cachedRegionTabs);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "cached region map failed", e);
+            }
+        }
+        if (initialTabs != null && !initialTabs.isEmpty()) {
+            homeTabs.addAll(initialTabs);
+        } else {
+            homeTabs.addAll(HomeTabs.load(this));
+        }
         int tabCount = homeTabs.size();
         tabViews = new View[tabCount];
         pages = new View[tabCount];
         feedPages = new PageController[tabCount];
         tabStarted = new boolean[tabCount];
 
-        buildBubbles();
+        // 气泡行：topbar/combine 缓存命中 → 服务端气泡（搜索/个人中心/营销位）；
+        // 否则静态 4 气泡兜底（buildServerBubbles 内部含不可渲染时静态回退）。
+        TvTabModels.TopBarData cachedTopBar = ServerTabSource.cachedTopBar(this);
+        if (cachedTopBar != null) {
+            buildServerBubbles(cachedTopBar);
+        } else {
+            buildBubbles();
+        }
         buildTabs();
         // fix-tabstart GM 复审⑦：冷启动停「推荐」tab（官方 off_01_cold_start/off_now
         // red_line@383,104 在推荐 375-417 区间；首页 tab 仍存在但非默认）。
         selectTab(HomeTabs.defaultSelectedIndex(homeTabs));
+
+        // R-05 异步刷新：缓存过期/缺失时抓取 region/list + topbar/combine。
+        // HomeFetchGate ≥2s 串行（两请求自然拉开 ≥2s；每接口每冷启动 ≤1 请求）。
+        refreshServerData();
 
         // fix-focus P1：初始焦点健壮化——官方冷启动即有首卡焦点。旧 tryInitialFocus
         // 一次性请求失败后无重试；且 5557（redroid/Android 13）冷启动处于触摸模式，
@@ -314,6 +342,364 @@ public class MainActivity extends ScaledActivityBase {
         // 气泡仅焦点高亮，CENTER/点击才触发跳转（避免 UP 到气泡行即误跳转）
     }
 
+    // ---------------------------------------------------------------- R-05：服务端数据刷新
+
+    /**
+     * R-05：异步抓取 region/list（tab）+ topbar/combine（气泡）。两端点经
+     * {@link HomeFetchGate}（≥2s 串行风控闸，预约制：两请求自然拉开 ≥2s；
+     * 每接口每冷启动 ≤1 请求，缓存命中 0 请求）。失败保持当前数据（静态兜底
+     * 或旧缓存），不重试放大请求量（风控预算：任务规格「请求 ≥2s、少请求」）。
+     */
+    private void refreshServerData() {
+        final Context ctx = getApplicationContext();
+        HomeFetchGate.run(new Runnable() {
+            @Override
+            public void run() {
+                ServerTabSource.fetchTabs(ctx, new BiliClient.Callback<List<CategoryMeta>>() {
+                    @Override
+                    public void onSuccess(List<CategoryMeta> tabs) {
+                        applyServerTabs(tabs);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        Log.w(TAG, "region/list failed, keep current tabs: " + reason);
+                    }
+                });
+            }
+        });
+        HomeFetchGate.run(new Runnable() {
+            @Override
+            public void run() {
+                ServerTabSource.fetchTopBar(ctx,
+                        new BiliClient.Callback<TvTabModels.TopBarData>() {
+                            @Override
+                            public void onSuccess(TvTabModels.TopBarData data) {
+                                applyServerTopBar(data);
+                            }
+
+                            @Override
+                            public void onError(String reason) {
+                                Log.w(TAG, "topbar/combine failed, keep current bubbles: "
+                                        + reason);
+                            }
+                        });
+            }
+        });
+    }
+
+    /**
+     * 服务端 tab 列表生效：与当前列表一致 → 跳过（防无谓重建）；否则按服务端
+     * 顺序整体重建 tab 行。选中态按「内容页类型」保持（重建前所在 page 在新
+     * 列表首个同 page 的索引；无则 defaultSelectedIndex）。页面缓存数组随
+     * tabCount 重建（旧页 View 随 selectTab 换页脱离视图树）。
+     */
+    private void applyServerTabs(List<CategoryMeta> serverTabs) {
+        if (serverTabs == null || serverTabs.isEmpty()) {
+            return;
+        }
+        if (isSameTabs(homeTabs, serverTabs)) {
+            return;
+        }
+        int keepPage = selectedTab >= 0 && selectedTab < homeTabs.size()
+                ? homeTabs.get(selectedTab).page : -1;
+        homeTabs.clear();
+        homeTabs.addAll(serverTabs);
+        int n = homeTabs.size();
+        tabViews = new View[n];
+        pages = new View[n];
+        feedPages = new PageController[n];
+        tabStarted = new boolean[n];
+        tabRow.removeAllViews();
+        buildTabs();
+        int idx = -1;
+        for (int i = 0; i < n; i++) {
+            if (homeTabs.get(i).page == keepPage) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) {
+            idx = HomeTabs.defaultSelectedIndex(homeTabs);
+        }
+        selectTab(idx);
+        // 重建后焦点可能悬空（旧 tab View 已移除）→ 收敛到初始焦点逻辑
+        ensureInitialFocus("tabs-rebuild");
+    }
+
+    /** 两 tab 列表是否等价（名称/类型/图/页面路由全同 → 无需重建）。 */
+    private static boolean isSameTabs(List<CategoryMeta> a, List<CategoryMeta> b) {
+        if (a == null || b == null || a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            CategoryMeta x = a.get(i);
+            CategoryMeta y = b.get(i);
+            if (x == null || y == null
+                    || !TextUtils.equals(x.name, y.name)
+                    || x.type != y.type
+                    || !TextUtils.equals(x.image, y.image)
+                    || x.page != y.page
+                    || x.pgcType != y.pgcType) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 服务端气泡生效：重建气泡行；不可渲染（空 items）→ 保持当前静态气泡。 */
+    private void applyServerTopBar(TvTabModels.TopBarData data) {
+        if (data == null || !hasRenderableItems(data)) {
+            Log.w(TAG, "topbar items 不可渲染，保持当前气泡");
+            return;
+        }
+        bubbleList.removeAllViews();
+        bubbleViews.clear();
+        buildServerBubbles(data);
+    }
+
+    /** topbar data 是否含可渲染项（name/icon 至少其一非空；104 空占位项剔除）。 */
+    private static boolean hasRenderableItems(TvTabModels.TopBarData data) {
+        if (data == null || data.items == null) {
+            return false;
+        }
+        for (TvTabModels.TopBarItem item : data.items) {
+            if (isRenderableItem(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRenderableItem(TvTabModels.TopBarItem item) {
+        if (item == null) {
+            return false;
+        }
+        boolean hasName = item.name != null && !item.name.trim().isEmpty();
+        boolean hasIcon = item.icon != null && !item.icon.isEmpty();
+        return hasName || hasIcon;
+    }
+
+    /**
+     * 按 topbar/combine items 渲染气泡行（服务端顺序）：
+     * 101 搜索 → item_bubble_server + Glide(item.icon) → SearchActivity；
+     * 103 个人中心 → item_bubble_server + Glide(item.icon) → 账号覆盖页；
+     * 4 营销位 → item_bubble_marketing + Glide(item.icon) logo → yst://uri
+     * （无处理器 → Toast 提示，任务规格）；其他有 name/icon 项 → 通用气泡
+     * （uri 尝试 VIEW，失败 Toast）。red_dot>0 → 药丸右上红点；lottie_url
+     * 无播放器不消费（官方 lottie 动画降级静态图标）。bubble{text,...} →
+     * 频率许可时追加提示气泡（点击关闭）。全部不可渲染 → 静态 4 气泡兜底。
+     */
+    private void buildServerBubbles(TvTabModels.TopBarData data) {
+        boolean any = false;
+        if (data != null && data.items != null) {
+            for (TvTabModels.TopBarItem item : data.items) {
+                if (!isRenderableItem(item)) {
+                    continue;
+                }
+                if (item.type == 4) {
+                    addMarketingServerBubble(item);
+                } else {
+                    addServerBubble(item);
+                }
+                any = true;
+            }
+        }
+        if (!any) {
+            // 服务端无可用项 → 官方当前态静态 4 气泡（推荐位/历史收藏/账号/营销位）
+            buildBubbles();
+            return;
+        }
+        TvTabModels.TopBarBubble hint = data.bubble;
+        if (hint != null && hint.text != null && !hint.text.trim().isEmpty()
+                && hint.frequency != 0 && hintGateAllows(hint.frequency)) {
+            addHintBubble(hint.text.trim());
+        }
+    }
+
+    /** 气泡提示频率闸：frequency=1 → 每日一次（Prefs 日期键）；>1 → 每次加载。 */
+    private boolean hintGateAllows(int frequency) {
+        if (frequency > 1) {
+            return true;
+        }
+        try {
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            int day = cal.get(java.util.Calendar.YEAR) * 1000
+                    + cal.get(java.util.Calendar.DAY_OF_YEAR);
+            android.content.SharedPreferences prefs = getSharedPreferences(
+                    "tv_server_tabs", Context.MODE_PRIVATE);
+            int last = prefs.getInt("hint_last_day", 0);
+            if (last == day) {
+                return false;
+            }
+            prefs.edit().putInt("hint_last_day", day).apply();
+            return true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "hint gate failed", e);
+            return true;
+        }
+    }
+
+    /** 服务端通用气泡（搜索 101/个人中心 103/其他项）：图标 Glide + 文案 + 红点。 */
+    private void addServerBubble(final TvTabModels.TopBarItem item) {
+        View root = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble_server, bubbleList, false);
+        ImageView icon = root.findViewById(R.id.bubble_left_icon);
+        TextView text = root.findViewById(R.id.bubble_text);
+        View dot = root.findViewById(R.id.bubble_red_dot);
+        String label = item.name == null ? "" : item.name.trim();
+        if (label.isEmpty()) {
+            if (item.type == 101) {
+                label = getString(R.string.bubble_search);
+            } else if (item.searchExtWord != null && !item.searchExtWord.isEmpty()) {
+                label = item.searchExtWord;
+            }
+        }
+        if (text != null) {
+            text.setText(label);
+            text.setVisibility(label.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        // dump 身份键（官方气泡节点语义）：根节点 content-desc = 文案
+        root.setContentDescription(label);
+        if (icon != null) {
+            String iconUrl = item.icon != null && !item.icon.isEmpty()
+                    ? item.icon : item.iconFocus;
+            if (iconUrl != null && !iconUrl.isEmpty()) {
+                Glide.with(this).load(iconUrl).into(icon);
+                icon.setVisibility(View.VISIBLE);
+            } else {
+                icon.setVisibility(View.GONE);
+            }
+        }
+        if (dot != null) {
+            dot.setVisibility(item.redDot > 0 ? View.VISIBLE : View.GONE);
+        }
+        root.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onServerBubbleClick(item);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        bubbleList.addView(root, lp);
+        bubbleViews.add(root);
+        // 气泡仅焦点高亮，CENTER/点击才触发跳转（同静态气泡语义）
+    }
+
+    /** 服务端气泡点击路由：101 → 搜索页；103 → 账号覆盖页；其余 → uri/提示。 */
+    private void onServerBubbleClick(TvTabModels.TopBarItem item) {
+        if (item.type == 101) {
+            // 官方搜索入口：内容区覆盖页（与静态搜索入口同行为）
+            startActivity(new Intent(MainActivity.this, SearchActivity.class));
+        } else if (item.type == 103) {
+            showMineOverlay();
+        } else {
+            openUriOrToast(item.uri);
+        }
+        // 焦点离开气泡区后无监听触发，手动同步 tab 行显隐（同 addBubble）
+        tabScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                syncTabRowVisibility();
+            }
+        });
+    }
+
+    /** 营销位气泡（type=4）：bivLogo Glide(item.icon) + 文案；点击 → yst://uri。 */
+    private void addMarketingServerBubble(final TvTabModels.TopBarItem item) {
+        View bubble = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble_marketing, bubbleList, false);
+        ImageView logo = bubble.findViewById(R.id.biv_logo);
+        TextView tv = bubble.findViewById(R.id.tv_marketing);
+        String label = item.name == null ? "" : item.name.trim();
+        if (tv != null) {
+            tv.setText(label.isEmpty() ? getString(R.string.marketing_text) : label);
+        }
+        if (logo != null) {
+            String iconUrl = item.icon != null && !item.icon.isEmpty()
+                    ? item.icon : item.iconFocus;
+            if (iconUrl != null && !iconUrl.isEmpty()) {
+                Glide.with(this).load(iconUrl).into(logo);
+            }
+            // dump 身份键：logo content-desc = 营销文案（官方 bivLogo 语义）
+            logo.setContentDescription(
+                    label.isEmpty() ? getString(R.string.marketing_text) : label);
+        }
+        bubble.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openUriOrToast(item.uri);
+                tabScroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        syncTabRowVisibility();
+                    }
+                });
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        bubbleList.addView(bubble, lp);
+        bubbleViews.add(bubble);
+    }
+
+    /**
+     * 营销位/通用项 URI 打开：官方 yst:// 等 scheme 本机无处理器 →
+     * ActivityNotFoundException/SecurityException → Toast 提示（任务规格
+     * 「营销→yst://uri（无处理则提示）」）。
+     */
+    private void openUriOrToast(String uri) {
+        if (uri == null || uri.isEmpty()) {
+            Toast.makeText(this, R.string.topbar_uri_unsupported,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(uri)));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "uri not handled: " + uri, e);
+            Toast.makeText(this,
+                    getString(R.string.topbar_uri_unsupported_fmt, uri),
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 气泡提示（topbar data.bubble.text）：行尾追加，点击关闭（移除自身）。 */
+    private void addHintBubble(final String hintText) {
+        View root = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble_server, bubbleList, false);
+        ImageView icon = root.findViewById(R.id.bubble_left_icon);
+        TextView text = root.findViewById(R.id.bubble_text);
+        View dot = root.findViewById(R.id.bubble_red_dot);
+        if (icon != null) {
+            icon.setVisibility(View.GONE);
+        }
+        if (dot != null) {
+            dot.setVisibility(View.GONE);
+        }
+        if (text != null) {
+            text.setText(hintText);
+        }
+        root.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                bubbleViews.remove(root);
+                ((ViewGroup) root.getParent()).removeView(root);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        bubbleList.addView(root, lp);
+        bubbleViews.add(root);
+    }
+
     // ---------------------------------------------------------------- 顶栏：Tab 行
 
     private void buildTabs() {
@@ -415,12 +801,20 @@ public class MainActivity extends ScaledActivityBase {
         ViewStub vsImageTitle = view.findViewById(R.id.vs_image_title_view);
         if (vsImageTitle != null) {
             View inflatedTitle = vsImageTitle.inflate();
-            // fix-tabstart GM 复审⑤：图片 tab 显示 banner 图（CategoryMeta.imageRes
-            // 本地默认；服务端 image/imageFocused URL 语义字段保留未接）+ 不可聚焦；
-            // content-desc = tab 名称（dump 身份键，官方 iv_title 语义）。
+            // fix-tabstart GM 复审⑤ / R-05：图片 tab banner = 服务端 image URL
+            // （Glide 加载；image 空回退 imageFocused/image_selected_v2，再回退
+            // 本地 imageRes 默认图）+ 不可聚焦；content-desc = tab 名称
+            // （dump 身份键，官方 iv_title 语义）。
             if (inflatedTitle instanceof ImageView) {
                 ImageView iv = (ImageView) inflatedTitle;
-                if (tabDef.imageRes != 0) {
+                String url = tabDef.image;
+                if (url == null || url.isEmpty()) {
+                    url = tabDef.imageFocused;
+                }
+                if (url != null && !url.isEmpty()) {
+                    Glide.with(this).load(url).into(iv);
+                    iv.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                } else if (tabDef.imageRes != 0) {
                     iv.setImageResource(tabDef.imageRes);
                     iv.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                 }
@@ -428,13 +822,16 @@ public class MainActivity extends ScaledActivityBase {
                     iv.setContentDescription(tabDef.name);
                 }
             }
-            if (inflatedTitle != null && tabDef.page == HomeTabs.PAGE_PROMO) {
-                ViewGroup.LayoutParams lp = inflatedTitle.getLayoutParams();
-                if (lp != null) {
-                    lp.width = Math.round(getResources().getDimension(
-                            R.dimen.img_tab_w_promo));
-                    inflatedTitle.setLayoutParams(lp);
-                }
+            // R-05：图片 tab 宽度——服务端 image_size 映射（imageWidthRes）优先；
+            // 静态 tab（imageWidthRes=0）保持官方实测（位0 首页 78px / 位2 推广
+            // 96px，fix-home2），行为不变。
+            int widthRes = tabDef.imageWidthRes != 0 ? tabDef.imageWidthRes
+                    : (tabDef.page == HomeTabs.PAGE_PROMO
+                            ? R.dimen.img_tab_w_promo : R.dimen.img_tab_w_home);
+            ViewGroup.LayoutParams lp = inflatedTitle.getLayoutParams();
+            if (lp != null) {
+                lp.width = Math.round(getResources().getDimension(widthRes));
+                inflatedTitle.setLayoutParams(lp);
             }
         }
     }

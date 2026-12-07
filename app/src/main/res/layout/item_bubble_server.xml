@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R-05 服务端驱动气泡 item（topbar/combine items：搜索 101/个人中心 103/通用）：
+     官方气泡行 rvTopBubbles 药丸复刻同 item_bubble（bg_bubble selector：焦点白药丸/
+     默认 15% 白；文字 bubble_text_color selector；bivLeftIcon 16x16 alpha 0.7），
+     差异：
+     ① 根为 FrameLayout（可聚焦）——红点叠加在药丸右上（官方 red_dot 语义），
+        LinearLayout 根无法叠加子层；
+     ② 图标/文案由服务端 item.icon/item.name 经 Glide 驱动（静态气泡保持
+        item_bubble 本地素材不变）；
+     ③ 焦点状态经 duplicateParentState 传导到内容层（文字/图标选择器同 item_bubble）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bubble_server"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/bubble_h"
+    android:background="@drawable/bg_bubble"
+    android:clickable="true"
+    android:focusable="true"
+    android:paddingLeft="@dimen/bubble_pad_h"
+    android:paddingRight="@dimen/bubble_pad_h">
+
+    <LinearLayout
+        android:id="@+id/bubble_server_content"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:duplicateParentState="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/bubble_left_icon"
+            android:layout_width="@dimen/bubble_icon"
+            android:layout_height="@dimen/bubble_icon"
+            android:layout_marginEnd="@dimen/bubble_icon_margin_end"
+            android:alpha="0.7"
+            android:duplicateParentState="true"
+            android:scaleType="fitXY" />
+
+        <TextView
+            android:id="@+id/bubble_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:maxLines="1"
+            android:textColor="@color/bubble_text_color"
+            android:textSize="@dimen/bubble_text" />
+    </LinearLayout>
+
+    <!-- 服务端 item.red_dot > 0 时显示（官方 bivRedDot 语义；位置药丸右上） -->
+    <View
+        android:id="@+id/bubble_red_dot"
+        android:layout_width="@dimen/img_badge_size"
+        android:layout_height="@dimen/img_badge_size"
+        android:layout_gravity="top|end"
+        android:background="@drawable/red_dot_pink"
+        android:visibility="gone" />
+</FrameLayout>

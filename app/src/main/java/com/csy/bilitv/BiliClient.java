@@ -1139,4 +1139,117 @@ public final class BiliClient {
                 new TypeToken<Models.Envelope<Models.HistoryData>>() {
                 }.getType(), cb);
     }
+
+    // ---------------------------------------------------------------- R-05 服务端驱动
+    // Tab/CategoryMeta + 气泡 TopBar（tvapi-recon/API.md 2026-12-08 匿名实测）：
+    // 两接口无强制签名校验，匿名直连可用；官方 UA `Mozilla/5.0 BiliTV/1.9.0` +
+    // Referer + buvid3 Cookie。调用方须经 HomeFetchGate（≥2s 串行）+ 10min 缓存
+    // （ServerTabSource）控风控；失败由调用方回退静态数据（不重试放大请求量）。
+
+    /** 官方电视端 UA（smali 常量，勘察报告 §0 实测）。 */
+    private static final String TV_UA = "Mozilla/5.0 BiliTV/1.9.0";
+
+    private static Request.Builder baseTv(String url) {
+        return new Request.Builder()
+                .url(url)
+                .header("User-Agent", TV_UA)
+                .header("Referer", REFERER)
+                .header("Accept", "application/json, text/plain, */*");
+    }
+
+    /**
+     * TV 端点 GET（官方 UA 变体）：语义与 {@link #get} 一致（Envelope 解析、
+     * 主线程回调、异常兜底），仅 User-Agent 换成 {@link #TV_UA}。既有 get() 不变。
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> void getTv(String url, Type envelopeType, String cookie,
+                                  final Callback<T> cb) {
+        if (cb == null) {
+            return;
+        }
+        Request.Builder builder = baseTv(url);
+        String authCookie = AuthSession.getCookieHeader();
+        String effective = authCookie != null ? authCookie : cookie;
+        if (effective != null && !effective.isEmpty()) {
+            builder.header("Cookie", effective);
+        }
+        Request request = builder.get().build();
+        Log.d(TAG, "GET(tv) " + url);
+        HTTP.newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                try {
+                    Log.w(TAG, "tv request failed: " + url, e);
+                    String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    postError(cb, "网络请求失败：" + detail);
+                } catch (RuntimeException re) {
+                    Log.e(TAG, "onFailure handling crashed: " + url, re);
+                    postError(cb, "网络请求处理异常：" + safeMsg(re));
+                }
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try {
+                    ResponseBody body = response.body();
+                    String text = body == null ? "" : body.string();
+                    if (!response.isSuccessful()) {
+                        postError(cb, "HTTP " + response.code());
+                        return;
+                    }
+                    Models.Envelope<T> env =
+                            (Models.Envelope<T>) GSON.fromJson(text, envelopeType);
+                    if (env == null) {
+                        postError(cb, "响应解析为空");
+                    } else if (env.code != 0) {
+                        postError(cb, "接口返回 code=" + env.code
+                                + (env.message == null || env.message.isEmpty() ? "" : " " + env.message));
+                    } else if (env.data == null) {
+                        postError(cb, "接口数据为空");
+                    } else {
+                        postSuccess(cb, env.data);
+                    }
+                } catch (JsonSyntaxException e) {
+                    Log.w(TAG, "json parse failed: " + url, e);
+                    postError(cb, "响应解析失败");
+                } catch (IOException e) {
+                    Log.w(TAG, "read body failed: " + url, e);
+                    postError(cb, "响应读取失败：" + e.getMessage());
+                } catch (RuntimeException re) {
+                    Log.e(TAG, "response handling crashed: " + url, re);
+                    postError(cb, "响应处理异常：" + safeMsg(re));
+                } finally {
+                    response.close();
+                }
+            }
+        });
+    }
+
+    /**
+     * Tab 配置（R-05 核心）：GET /x/tv/region/list —— 官方 CategoryMeta tab 列表
+     * （匿名可用；参数 access_key/buvid_smart 可选，实测无参可返 17 tab）。
+     * data[] 顺序 = 官方渲染顺序（含追加 tab/图片 tab）。回调主线程。
+     */
+    public static void fetchTvRegions(Callback<List<TvTabModels.RegionTab>> cb) {
+        if (cb == null) {
+            return;
+        }
+        String url = BASE + "/x/tv/region/list?access_key=";
+        getTv(url, new TypeToken<Models.Envelope<List<TvTabModels.RegionTab>>>() {
+        }.getType(), "buvid3=" + Prefs.buvid3(), cb);
+    }
+
+    /**
+     * TopBar/气泡（R-05）：GET /x/tv/topbar/combine —— items（搜索 101/个人中心
+     * 103/营销位 4 yst://uri/红点/lottie）+ bubble{text,duration,frequency}
+     * （匿名可用；guest/transfer_bubble 需登录 -101，不在本接口消费）。回调主线程。
+     */
+    public static void fetchTopBarCombine(Callback<TvTabModels.TopBarData> cb) {
+        if (cb == null) {
+            return;
+        }
+        String url = BASE + "/x/tv/topbar/combine?access_key=";
+        getTv(url, new TypeToken<Models.Envelope<TvTabModels.TopBarData>>() {
+        }.getType(), "buvid3=" + Prefs.buvid3(), cb);
+    }
 }

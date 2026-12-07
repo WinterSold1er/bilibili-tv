@@ -226,4 +226,7 @@
     <string name="channel_chip_sport">体育运动</string>
     <string name="channel_chip_knowledge">知识</string>
     <string name="channel_chip_beauty">美妆穿搭</string>
+    <!-- R-05 服务端驱动气泡 TopBar：营销位/未知入口 yst:// URI 无处理时的提示 -->
+    <string name="topbar_uri_unsupported">该入口暂不支持</string>
+    <string name="topbar_uri_unsupported_fmt">营销入口暂不支持：%1$s</string>
 </resources>
