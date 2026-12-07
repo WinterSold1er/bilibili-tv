@@ -2074,7 +2074,8 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         // 保留控制条可见：设置面板是其子层，BACK 逐层关闭（面板 → 控制条 → 退出）
-        settingsPanel.open();
+        // integration 修复：传入当前弹幕开关，保证 L1「弹幕开关」行显示真实状态
+        settingsPanel.open(danmakuEnabled);
         android.util.Log.i(TAG, "settings panel opened (menu kept visible for layered BACK)");
     }
 

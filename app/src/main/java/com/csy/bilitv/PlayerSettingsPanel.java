@@ -122,9 +122,16 @@ public class PlayerSettingsPanel extends FrameLayout {
         return open;
     }
 
-    /** 打开面板：加载持久化值 → 主面板 → 显示并选中首行。 */
-    public void open() {
+    /**
+     * 打开面板：加载持久化值 → 主面板 → 显示并选中首行。
+     *
+     * <p>integration 修复：dmEnabled 以播放器当前弹幕开关状态初始化——旧实现
+     * 字段默认 false 且从不与 PlayerActivity.danmakuEnabled 同步，导致弹幕实际
+     * 开启时 L1「弹幕开关」行恒显「关」（状态显示与实际相反）。</p>
+     */
+    public void open(boolean danmakuOn) {
         loadValues();
+        dmEnabled = danmakuOn;
         level = 0;
         open = true;
         setVisibility(VISIBLE);
