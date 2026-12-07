@@ -1,7 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BiliTV</string>
-    <string name="subtitle">Android TV 空壳工程 · Media3 就绪</string>
-    <string name="btn_focus_test">按 OK 键验证焦点</string>
-    <string name="focus_ok_toast">D-pad 焦点按钮已响应</string>
+    <string name="app_subtitle">自研 TV 客户端</string>
+
+    <string name="tab_recommend">推荐</string>
+    <string name="tab_hot">热门</string>
+    <string name="tab_search">搜索</string>
+    <string name="tab_mine">我的</string>
+
+    <string name="search_hint">输入关键词，按回车搜索</string>
+    <string name="search_prompt">输入关键词，按回车搜索</string>
+    <string name="search_action">搜索</string>
+
+    <string name="loading">加载中…</string>
+    <string name="empty">暂无内容</string>
+    <string name="retry">重试</string>
+    <string name="load_failed">加载失败：%1$s</string>
+    <string name="load_more_failed">加载更多失败：%1$s</string>
+    <string name="search_empty">没有找到相关视频</string>
+
+    <string name="settings">设置</string>
+    <string name="setting_version">版本</string>
+    <string name="setting_api">API</string>
+    <string name="setting_api_value">https://api.bilibili.com</string>
+    <string name="setting_quality">默认清晰度</string>
+    <string name="q360">360P</string>
+    <string name="q480">480P</string>
+    <string name="q720">720P</string>
+    <string name="about">关于</string>
+    <string name="about_text">BiliTV 是自研的 Android TV 哔哩哔哩第三方客户端。数据来自 bilibili 公开接口，仅供学习交流，与哔哩哔哩官方无关。</string>
+
+    <string name="player_loading">正在获取播放地址…</string>
+    <string name="player_error">播放失败：%1$s</string>
+    <string name="cover_desc">视频封面</string>
 </resources>
