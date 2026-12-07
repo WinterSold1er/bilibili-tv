@@ -7,14 +7,17 @@
      - follow_update_tex「有更新」角标：34.13x14.93px(22.76x9.96dp)、8.53px(5.69sp) bold
        white_text、底 0x7f080457(bg_tab_update_badge)、默认 gone、tab 右上（官方约束
        top_spacer 锚定，LinearLayout 复刻取 top|end 覆盖）；
-     - 4 个 ViewStub：vsImageTitleView（图片 tab，layout 0x7f0c03c7，宽参数 138.67px=92.44dp、
-       高 37.33px）、vsRedDot（0x7f0c0130，高 42.67px=28.44dp）、vs_image_badge（0x7f0c032f，
-       16x16px=10.67dp）、vs_follow_remind（0x7f0c0331，194.67x32px=129.78x21.33dp）。 -->
+     - 4 个 ViewStub：vsImageTitleView（图片 tab，layout 0x7f0c03c7；fix-home2 宽度改
+       官方实测 78px=52dp（位0）/96px=64dp（位2，代码覆盖）、高 37.33px）、vsRedDot
+       （0x7f0c0130，高 42.67px=28.44dp）、vs_image_badge（0x7f0c032f，16x16px=10.67dp）、
+       vs_follow_remind（0x7f0c0331，194.67x32px=129.78x21.33dp）。
+     fix-home2：根背景 @drawable/bg_tab_focus_pill（官方 0x7f0805e0 药丸模式：
+     focused → 白色实心圆角 16px；default → 透明），配合焦点态 #212121 bold 文字。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tab_item"
     android:layout_width="wrap_content"
     android:layout_height="@dimen/tab_item_h"
-    android:background="@null"
+    android:background="@drawable/bg_tab_focus_pill"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
@@ -64,18 +67,24 @@
             android:visibility="gone" />
     </FrameLayout>
 
+    <!-- fix-home：官方 tab 实测连续无间隙（在追 115..189 → 图片 189..285 → 精选 285..359，
+         off_h3 bounds；blank_view 5.33x37 在运行时不渲染 → 默认 gone，保留结构证据）。
+         高度取官方 blank_view 全高 37.33px。 -->
     <View
         android:id="@+id/tab_sep"
         android:layout_width="@dimen/tab_sep_w"
-        android:layout_height="1dp"
-        android:layout_marginStart="@dimen/tab_sep_margin" />
+        android:layout_height="@dimen/tab_item_h"
+        android:layout_marginStart="@dimen/tab_sep_margin"
+        android:visibility="gone" />
 
     <!-- 官方 0x7f0c012f 的 4 个 ViewStub（默认 gone，不占位；inflate 后接管 ViewStub 尺寸）。
-         vsImageTitleView 宽度直接取官方宽参数 138.67px（官方经混淆 attr 0x7f040246 下发，
-         ViewStub layout_width 为标准等价写法）。 -->
+         fix-home2：vsImageTitleView 宽度改官方真机实测——位0 首页图片 tab 78px
+         （off_* states iv_title 78x37 @37,70）；位2 推广图片 tab 96px（96x37 @189,70，
+         setupImageTab 按 tab 覆盖）。原 138.67px（0x7f07026f ViewStub 宽参数）为
+         1920x1080 桶缩放值，非官方实测，弃用。 -->
     <ViewStub
         android:id="@+id/vs_image_title_view"
-        android:layout_width="@dimen/img_tab_w"
+        android:layout_width="@dimen/img_tab_w_home"
         android:layout_height="@dimen/img_tab_h"
         android:layout="@layout/tab_image_title"
         android:visibility="gone" />

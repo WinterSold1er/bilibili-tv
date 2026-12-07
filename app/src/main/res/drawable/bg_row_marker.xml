@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-home P0：行卡封面右上时长角标（官方 iv_marker 54x21 为服务端下发图片；
+     本地占位 = 半透黑底 + 圆角 4.27px（cover_radius），白字 7.47sp）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#B3000000" />
+    <corners android:radius="@dimen/cover_radius" />
+</shape>

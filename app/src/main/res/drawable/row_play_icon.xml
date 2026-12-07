@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-home P0：行卡焦点副标播放图标 lv_play（官方 11x11，服务端图；
+     本地占位 = 白色三角 vector）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="11dp"
+    android:height="11dp"
+    android:viewportWidth="11"
+    android:viewportHeight="11">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2.5,0.8 L9.8,5.5 L2.5,10.2 Z" />
+</vector>

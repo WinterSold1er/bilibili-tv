@@ -101,4 +101,36 @@
     <string name="region_manage">分区管理</string>
     <string name="image_tab_desc">图片标签</string>
     <string name="region_manage_pending">分区管理页面待接入（官方 setting_custom_tab 入口）</string>
+
+    <!-- fix-home P0：服务端样式 tab 行（官方 CategoryMeta 下发，接口不可用时保持官方
+         实测顺序）。12 个文字 tab 文案可用 home_tab_titles 数组按序覆盖；图片 tab
+         （首页/推广位）固定位 0/2，不可聚焦、点击进入对应页。 -->
+    <string name="tab_follow">在追</string>
+    <string name="tab_jingxuan">精选</string>
+    <string name="tab_tv_exclusive">TV专享</string>
+    <string name="tab_promo">牧神记</string>
+    <string name="tab_channel">频道</string>
+    <string-array name="home_tab_titles">
+        <item>@string/tab_follow</item>
+        <item>@string/tab_jingxuan</item>
+        <item>@string/tab_recommend</item>
+        <item>@string/tab_video</item>
+        <item>@string/tab_anime</item>
+        <item>@string/tab_tv_exclusive</item>
+        <item>@string/tab_promo</item>
+        <item>@string/tab_channel</item>
+        <item>@string/tab_bangumi</item>
+        <item>@string/tab_guochuang</item>
+        <item>@string/tab_movie</item>
+        <item>@string/tab_doc</item>
+    </string-array>
+
+    <!-- fix-home P0：气泡行（搜索/账号/历史收藏/在追 + 营销位） -->
+    <string name="bubble_history_fav">历史/收藏</string>
+    <string name="marketing_text">年卡限时加赠</string>
+
+    <!-- fix-home P0：单列行卡（346x91） -->
+    <string name="row_focus_hint">按ok键，全屏播放</string>
+    <string name="row_view_fmt">%1$s播放</string>
+    <string name="row_wan_suffix">万</string>
 </resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-home P0：营销位气泡文字（rvTopBubbles 第 5 项 tvMarketingText）：
+     官方默认 #4dffffff(white_30)、无药丸背景。焦点态官方未取证：保守取
+     white #ffffffff（黑色背景下可见；药丸类气泡焦点才用 #212121+白药丸）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/white" android:state_focused="true" />
+    <item android:color="@color/white_30" />
+</selector>

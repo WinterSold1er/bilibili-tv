@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-home P0：官方单列行卡（gl_item 346x91）复刻。
+     结构（off_h3/off_03_home_back 实测 bounds）：
+       根 346x91（bg_card_focus 白描边 selector，行距 5 → pitch 96）
+       ├─ 封面 145x81 @offset(5,5)（占位 #313131 + Glide 圆角 4.27px）
+       │   └─ iv_marker 54x21 封面右上（服务端角标图；本地=时长角标占位）
+       └─ 文本列 191x81 @x=193（封面右缘）
+           ├─ tv_title 165 宽 @x=206（maxLines=2，行高 22.5，白 16px）
+           └─ 副标行 @y=title底+4：tv_source 165 宽 h18（14.93px #66eeeeee）
+               + lv_play 11x11（焦点显示，副标替换为「按ok键，全屏播放」） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/row_card_root"
+    android:layout_width="@dimen/row_card_w"
+    android:layout_height="@dimen/row_card_h"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:id="@+id/row_cover_frame"
+        android:layout_width="@dimen/row_cover_w"
+        android:layout_height="@dimen/row_cover_h"
+        android:layout_marginStart="@dimen/row_inset"
+        android:layout_marginTop="@dimen/row_inset"
+        android:background="@drawable/ph_cover">
+
+        <ImageView
+            android:id="@+id/iv_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/iv_marker"
+            android:layout_width="@dimen/row_marker_w"
+            android:layout_height="@dimen/row_marker_h"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="@dimen/row_inset"
+            android:background="@drawable/bg_row_marker"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="@dimen/badge_text"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/row_text_col"
+        android:layout_width="@dimen/row_text_w"
+        android:layout_height="@dimen/row_cover_h"
+        android:layout_gravity="center_vertical"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="@dimen/row_title_w"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/row_text_margin_start"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/white"
+            android:textSize="@dimen/row_title_text" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/row_text_margin_start"
+            android:layout_marginTop="@dimen/row_source_margin_top"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/lv_play"
+                android:layout_width="@dimen/row_play_icon"
+                android:layout_height="@dimen/row_play_icon"
+                android:contentDescription="@string/cover_desc"
+                android:src="@drawable/row_play_icon"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_source"
+                android:layout_width="@dimen/row_title_w"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/white_text_40"
+                android:textSize="@dimen/row_source_text" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
