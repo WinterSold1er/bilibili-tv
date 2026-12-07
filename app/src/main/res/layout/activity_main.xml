@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- iBiliTV activity_main 复刻（SPEC §1）：
      根 FrameLayout（黑）= content_root（内容页容器，盖满全屏）
-     + top_bar 覆盖层（垂直：气泡行 51px + tab 行 61.33px = 112px）。
+     + top_bar 覆盖层（垂直：气泡行 51px + tab 行 61px = 112px，GM-023）。
      content_root 预留顶部 padding=112px，与 iBiliTV recycler_view (0,111) 起点对齐。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
@@ -38,10 +38,17 @@
                 android:gravity="bottom"
                 android:orientation="horizontal" />
 
-            <!-- switcherTopRight 复刻：160x32px，marginEnd 48px -->
+            <!-- switcherTopRight 复刻（官方 0x7f0c03de + off_h3 实测 bounds，
+                 画布换算 = 官方 1184 画布 px × 1280/1184，纵向不变）：
+                 容器 172.97x32 @1055.13,19（右距 51.89px）；
+                 品牌行右锚 1228.11：时钟 31.35x18 + 分隔线 1.08x9(间隔 9.73)
+                 + logo 20.54x16(间隔 9.73) + 字标 76.76x10(间隔 2.16)；
+                 备案行 70.27x11 @1157.84,40.2（右锚同品牌行）。
+                 品牌内容保持 BiliTV 自有素材（不恢复官方 YST 商标/备案号），
+                 几何/尺寸/字号完全按官方换算值。 -->
             <LinearLayout
                 android:layout_width="@dimen/top_right_w"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/top_right_h"
                 android:layout_marginEnd="@dimen/top_right_margin_end"
                 android:layout_marginTop="12.67dp"
                 android:orientation="vertical">
@@ -49,46 +56,58 @@
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="end"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
+                    <!-- 时钟：官方 29x18 @996,19（1184 画布）→ 31.35x18 @1076.76；
+                         DIN-Medium bold 11.73px(7.82sp)，灰 #7FEEEEEE(grey_50) -->
                     <TextView
                         android:id="@+id/tv_time"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="@dimen/clock_w"
+                        android:layout_height="@dimen/clock_h"
+                        android:fontFamily="@font/din_medium"
                         android:textColor="@color/grey_50"
                         android:textSize="@dimen/clock_text"
                         android:textStyle="bold" />
 
+                    <!-- 分隔线：官方 viewDivider 1x9 @1034,23 → 1.08x9 @1117.84,23 -->
                     <View
+                        android:id="@+id/viewDivider"
                         android:layout_width="@dimen/top_divider_w"
-                        android:layout_height="5.69dp"
-                        android:layout_marginStart="5.69dp"
+                        android:layout_height="@dimen/top_divider_h"
+                        android:layout_marginStart="@dimen/top_divider_ms"
                         android:background="@color/grey_50" />
 
+                    <!-- BiliTV logo：官方 ivYstLogo 19x16 @1044,20 → 20.54x16 @1128.65,20；
+                         fitXY 按换算盒填充（自有素材横比 4% 拉伸，肉眼不可辨） -->
                     <ImageView
                         android:id="@+id/iv_logo"
-                        android:layout_width="wrap_content"
+                        android:layout_width="@dimen/brand_logo_w"
                         android:layout_height="@dimen/brand_logo_h"
-                        android:layout_marginStart="5.33dp"
-                        android:adjustViewBounds="true"
+                        android:layout_marginStart="@dimen/top_divider_ms"
                         android:contentDescription="@string/app_name"
+                        android:scaleType="fitXY"
                         android:src="@drawable/bilitv_logo" />
 
+                    <!-- BiliTV 字标：官方 ivYstTextBrand 71x10 @1065,23 → 76.76x10 @1151.35,23 -->
                     <ImageView
                         android:id="@+id/iv_brand"
-                        android:layout_width="wrap_content"
+                        android:layout_width="@dimen/brand_text_w"
                         android:layout_height="@dimen/brand_text_h"
-                        android:layout_marginStart="1.33dp"
-                        android:adjustViewBounds="true"
+                        android:layout_marginStart="@dimen/brand_text_ms"
                         android:contentDescription="@string/app_subtitle"
+                        android:scaleType="fitXY"
                         android:src="@drawable/bilitv_brand_text" />
                 </LinearLayout>
 
+                <!-- 备案行：官方 tvPublishNo 65x11 @1071,40（约 7.5px 字）→ 70.27x11 @1157.84,40.2；
+                     文案按发布主体适配为 BiliTV（不恢复官方备案号），右锚 1228.11 -->
                 <TextView
                     android:id="@+id/tv_publish_no"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_width="@dimen/publish_w"
+                    android:layout_height="@dimen/publish_h"
+                    android:layout_gravity="end"
                     android:layout_marginTop="2.13dp"
                     android:ellipsize="end"
                     android:gravity="end"
@@ -99,7 +118,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Tab 行：高 61.33px(40.89dp)；MagicIndicator 左 padding 32px 右 25.6px -->
+        <!-- Tab 行：高 61px(40.67dp)；MagicIndicator 左 padding 32px 右 25.6px -->
         <HorizontalScrollView
             android:id="@+id/tab_scroll"
             android:layout_width="match_parent"

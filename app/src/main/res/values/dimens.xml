@@ -14,15 +14,25 @@
     <dimen name="bubble_indent">32dp</dimen>       <!-- 首个气泡左缩进 48px -->
 
     <!-- 右上时间+品牌区：160x32px，marginEnd 48px -->
-    <dimen name="top_right_w">106.67dp</dimen>     <!-- 160px -->
-    <dimen name="top_right_margin_end">32dp</dimen><!-- 48px -->
-    <dimen name="clock_text">7.82sp</dimen>        <!-- 11.73px bold -->
-    <dimen name="publish_text">4.98sp</dimen>      <!-- 7.47px -->
+    <!-- 顶栏右上区：官方 switcherTopRight 160x32 @976,19（1184 画布）→
+         ×1280/1184 换算 = 172.97x32 @1055.13,19，右距 51.89px（fix-topbar） -->
+    <dimen name="top_right_w">115.31dp</dimen>     <!-- 172.97px -->
+    <dimen name="top_right_h">21.33dp</dimen>      <!-- 32px -->
+    <dimen name="top_right_margin_end">34.59dp</dimen><!-- 51.89px -->
+    <dimen name="clock_text">7.82sp</dimen>        <!-- 11.73px bold DIN-Medium -->
+    <dimen name="clock_w">20.9dp</dimen>           <!-- 31.35px = 官方 29×1280/1184 -->
+    <dimen name="clock_h">12dp</dimen>             <!-- 18px（官方纵向不变） -->
+    <dimen name="publish_text">4.98sp</dimen>      <!-- 7.47px（官方约 7.5px） -->
+    <dimen name="publish_w">46.85dp</dimen>        <!-- 70.27px = 官方 65×1280/1184 -->
+    <dimen name="publish_h">7.33dp</dimen>         <!-- 11px -->
     <dimen name="brand_logo_h">10.67dp</dimen>     <!-- 16px -->
-    <dimen name="brand_text_h">6.75dp</dimen>      <!-- 10.13px -->
+    <dimen name="brand_logo_w">13.69dp</dimen>     <!-- 20.54px = 官方 19×1280/1184 -->
+    <dimen name="brand_text_h">6.67dp</dimen>      <!-- 10px -->
+    <dimen name="brand_text_w">51.17dp</dimen>     <!-- 76.76px = 官方 71×1280/1184 -->
+    <dimen name="brand_text_ms">1.44dp</dimen>     <!-- 2.16px（官方 logo→字标间隔） -->
 
     <!-- Tab 行：61.33px；tab item 37.33px；字 21.33px -->
-    <dimen name="tab_row_h">40.89dp</dimen>
+    <dimen name="tab_row_h">40.67dp</dimen>        <!-- 61px：顶栏总高固定 112 = 51+61（GM-023） -->
     <dimen name="tab_item_h">24.89dp</dimen>
     <dimen name="tab_text">14.22sp</dimen>
     <dimen name="tab_pad_h">10.67dp</dimen>        <!-- 左右各 16px -->
@@ -99,7 +109,9 @@
     <!-- ===== fix-batch1：官方资源规格新增（px@1024x768 桶实测，dp=px÷1.5@240 画布） ===== -->
 
     <!-- 顶栏分隔线 viewDivider（0x7f0c03de，宽 dimen 0x7f0701b5=0.53px） -->
-    <dimen name="top_divider_w">0.35dp</dimen>     <!-- 0.53px -->
+    <dimen name="top_divider_w">0.72dp</dimen>     <!-- 1.08px（官方 1x9 bounds 换算） -->
+    <dimen name="top_divider_h">6dp</dimen>        <!-- 9px -->
+    <dimen name="top_divider_ms">6.49dp</dimen>    <!-- 9.73px（官方时钟→分隔线/logo 间隔） -->
 
     <!-- Tab「有更新」角标 follow_update_tex（0x7f0c012f；底 0x7f080457：圆角 0x7f07022c=10.67px，
          padding L/R 0x7f0704c5=4.27px、T/B 0x7f0701b5=0.53px） -->
