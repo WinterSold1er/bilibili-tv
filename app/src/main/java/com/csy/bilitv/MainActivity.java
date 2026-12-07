@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
@@ -20,6 +21,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.bumptech.glide.Glide;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +56,16 @@ public class MainActivity extends AppCompatActivity implements VideoGridAdapter.
 
     private VideoGridAdapter adapter;
     private int mode = MODE_RECOMMEND;
+
+    // 账号区（我的 Tab）
+    private static final int REQ_LOGIN = 0x1001;
+    private ImageView avatarView;
+    private TextView unameView;
+    private TextView vipStatusView;
+    private Button loginButton;
+    private Button logoutButton;
+    private RadioGroup qualityGroup;
+    private boolean navRefreshing;
     /** 本次加载完成后是否把焦点移到第一个卡片（Tab 获焦触发的加载不抢焦点）。 */
     private boolean focusOnLoadComplete = true;
 
@@ -79,6 +92,7 @@ public class MainActivity extends AppCompatActivity implements VideoGridAdapter.
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
+        AuthSession.init(this);
         setContentView(R.layout.activity_main);
         enterImmersive();
 
@@ -118,6 +132,7 @@ public class MainActivity extends AppCompatActivity implements VideoGridAdapter.
 
         bindTabs();
         bindSearch();
+        bindAccount();
         bindSettings();
         retryButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -193,6 +208,8 @@ public class MainActivity extends AppCompatActivity implements VideoGridAdapter.
         }
         if (isMine) {
             hideState();
+            refreshAccountUi();
+            refreshNavIfLogin();
             return;
         }
         List<Models.VideoCard> cached = currentList();
@@ -488,6 +505,117 @@ public class MainActivity extends AppCompatActivity implements VideoGridAdapter.
         loadCurrentPage(false);
     }
 
+    // ---------------------------------------------------------------- 账号（我的）
+
+    private void bindAccount() {
+        avatarView = findViewById(R.id.iv_avatar);
+        unameView = findViewById(R.id.tv_uname);
+        vipStatusView = findViewById(R.id.tv_vip_status);
+        loginButton = findViewById(R.id.btn_login);
+        logoutButton = findViewById(R.id.btn_logout);
+
+        loginButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivityForResult(new Intent(MainActivity.this, LoginActivity.class), REQ_LOGIN);
+            }
+        });
+        logoutButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                AuthSession.clear();
+                clampQualityToVip();
+                refreshAccountUi();
+                applyQualityOptions();
+                // 焦点原在 btn_logout，其变 GONE 后系统会重新分配焦点，
+                // 可能跳焦到 Tab 栏触发意外切页 —— 显式锚回账号区按钮
+                loginButton.requestFocus();
+                Toast.makeText(MainActivity.this, "已退出登录", Toast.LENGTH_SHORT).show();
+            }
+        });
+        refreshAccountUi();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_LOGIN && resultCode == RESULT_OK) {
+            // 登录成功：刷新账号区 + 解锁大会员清晰度选项
+            refreshAccountUi();
+            applyQualityOptions();
+            refreshNavIfLogin();
+            // btn_login 变 GONE 后显式锚回账号区，避免焦点跳去 Tab 栏切页
+            if (logoutButton.getVisibility() == View.VISIBLE) {
+                logoutButton.requestFocus();
+            }
+        }
+    }
+
+    /** 按登录态渲染账号区：未登录=“未登录+登录按钮”；已登录=头像/昵称/大会员状态/退出。 */
+    private void refreshAccountUi() {
+        if (AuthSession.isLogin()) {
+            String uname = AuthSession.uname();
+            unameView.setText(TextUtils.isEmpty(uname) ? "已登录" : uname);
+            vipStatusView.setText(AuthSession.isVip()
+                    ? AuthSession.vipLabel() : "非大会员");
+            loginButton.setVisibility(View.GONE);
+            logoutButton.setVisibility(View.VISIBLE);
+            String face = AuthSession.face();
+            if (!TextUtils.isEmpty(face)) {
+                Glide.with(this).load(face).into(avatarView);
+            }
+        } else {
+            unameView.setText("未登录");
+            vipStatusView.setText("登录后可观看大会员清晰度");
+            loginButton.setVisibility(View.VISIBLE);
+            logoutButton.setVisibility(View.GONE);
+            avatarView.setImageDrawable(null);
+        }
+    }
+
+    /** 已登录时异步刷新 nav（大会员状态/到期时间可能有变化），成功后刷新 UI。 */
+    private void refreshNavIfLogin() {
+        if (!AuthSession.isLogin() || navRefreshing) {
+            return;
+        }
+        navRefreshing = true;
+        BiliClient.fetchNav(new BiliClient.Callback<Models.NavData>() {
+            @Override
+            public void onSuccess(Models.NavData data) {
+                navRefreshing = false;
+                if (data != null && data.isLogin) {
+                    AuthSession.saveNavInfo(data.uname, data.face, data.vipStatus,
+                            data.vipType, data.vipDueDate);
+                    if (mode == MODE_MINE) {
+                        refreshAccountUi();
+                        applyQualityOptions();
+                    }
+                } else {
+                    // nav 正常返回但 isLogin=false：SESSDATA 已过期，降级为未登录
+                    onSessionExpired();
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                navRefreshing = false;
+                // 部分接口以 code=-101 表示未登录：同样降级
+                if (reason != null && reason.contains("code=-101")) {
+                    onSessionExpired();
+                }
+            }
+        });
+    }
+
+    /** 登录态失效：清空凭据、清晰度钳回 720、刷新账号区。 */
+    private void onSessionExpired() {
+        AuthSession.clear();
+        clampQualityToVip();
+        refreshAccountUi();
+        applyQualityOptions();
+        Toast.makeText(MainActivity.this, "登录已过期，请重新登录", Toast.LENGTH_SHORT).show();
+    }
+
     // ---------------------------------------------------------------- 设置（我的）
 
     private void bindSettings() {
@@ -495,31 +623,93 @@ public class MainActivity extends AppCompatActivity implements VideoGridAdapter.
         versionText.setText("BiliTV " + BuildConfig.VERSION_NAME
                 + " (build " + BuildConfig.VERSION_CODE + ")");
 
-        RadioGroup qualityGroup = findViewById(R.id.rg_quality);
-        int current = Prefs.getQuality();
-        if (current == Prefs.QN_360) {
-            qualityGroup.check(R.id.rb_q360);
-        } else if (current == Prefs.QN_480) {
-            qualityGroup.check(R.id.rb_q480);
-        } else {
-            qualityGroup.check(R.id.rb_q720);
-        }
+        qualityGroup = findViewById(R.id.rg_quality);
         qualityGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(RadioGroup group, int checkedId) {
-                int qn;
-                if (checkedId == R.id.rb_q360) {
-                    qn = Prefs.QN_360;
-                } else if (checkedId == R.id.rb_q480) {
-                    qn = Prefs.QN_480;
-                } else {
-                    qn = Prefs.QN_720;
+                int qn = qnOfRadio(checkedId);
+                if (qn <= 0) {
+                    return;
+                }
+                // 防御：非大会员不允许选 1080P 及以上（选项本应隐藏）
+                if (qn >= Prefs.QN_VIP_MIN && !AuthSession.isVip()) {
+                    Toast.makeText(MainActivity.this,
+                            "1080P 及以上为大会员清晰度，请先登录大会员账号",
+                            Toast.LENGTH_SHORT).show();
+                    checkQualityRadio(Prefs.getQuality());
+                    return;
                 }
                 Prefs.setQuality(qn);
                 Toast.makeText(MainActivity.this,
                         "清晰度已切换为 " + Prefs.qualityLabel(qn), Toast.LENGTH_SHORT).show();
             }
         });
+        clampQualityToVip();
+        applyQualityOptions();
+    }
+
+    private static int qnOfRadio(int checkedId) {
+        if (checkedId == R.id.rb_q360) {
+            return Prefs.QN_360;
+        }
+        if (checkedId == R.id.rb_q480) {
+            return Prefs.QN_480;
+        }
+        if (checkedId == R.id.rb_q720) {
+            return Prefs.QN_720;
+        }
+        if (checkedId == R.id.rb_q1080) {
+            return Prefs.QN_1080;
+        }
+        if (checkedId == R.id.rb_q1080p) {
+            return Prefs.QN_1080P;
+        }
+        if (checkedId == R.id.rb_q4k) {
+            return Prefs.QN_4K;
+        }
+        return -1;
+    }
+
+    private void checkQualityRadio(int qn) {
+        int id;
+        if (qn == Prefs.QN_360) {
+            id = R.id.rb_q360;
+        } else if (qn == Prefs.QN_480) {
+            id = R.id.rb_q480;
+        } else if (qn == Prefs.QN_1080) {
+            id = R.id.rb_q1080;
+        } else if (qn == Prefs.QN_1080P) {
+            id = R.id.rb_q1080p;
+        } else if (qn == Prefs.QN_4K) {
+            id = R.id.rb_q4k;
+        } else {
+            id = R.id.rb_q720;
+        }
+        qualityGroup.check(id);
+    }
+
+    /**
+     * 按登录态过滤清晰度选项：匿名只显示 360/480/720；
+     * 大会员追加 1080P/1080P+/4K。非大会员若残留高清晰度设置则钳回 720。
+     */
+    private void applyQualityOptions() {
+        if (qualityGroup == null) {
+            return;
+        }
+        boolean vip = AuthSession.isVip();
+        int vipVis = vip ? View.VISIBLE : View.GONE;
+        findViewById(R.id.rb_q1080).setVisibility(vipVis);
+        findViewById(R.id.rb_q1080p).setVisibility(vipVis);
+        findViewById(R.id.rb_q4k).setVisibility(vipVis);
+        clampQualityToVip();
+        checkQualityRadio(Prefs.getQuality());
+    }
+
+    /** 非大会员时把 1080P+ 的持久化设置钳回 720（避免播放页拿到越权清晰度）。 */
+    private void clampQualityToVip() {
+        if (!AuthSession.isVip() && Prefs.getQuality() >= Prefs.QN_VIP_MIN) {
+            Prefs.setQuality(Prefs.QN_720);
+        }
     }
 
     // ---------------------------------------------------------------- 状态层

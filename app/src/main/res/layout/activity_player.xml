@@ -98,5 +98,16 @@
             android:text="@string/retry"
             android:textSize="13sp"
             android:visibility="gone" />
+
+        <!-- 会员专享内容受限时的“去登录”入口 -->
+        <Button
+            android:id="@+id/btn_vip_login"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:focusable="true"
+            android:text="去登录"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

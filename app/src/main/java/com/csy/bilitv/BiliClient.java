@@ -30,6 +30,8 @@ public final class BiliClient {
     private static final String TAG = "BiliTV.Api";
 
     public static final String BASE = "https://api.bilibili.com";
+    /** passport 域名：二维码登录接口。 */
+    public static final String PASSPORT = "https://passport.bilibili.com";
 
     /** Chrome UA：CDN 播放必须携带，否则 403。 */
     public static final String UA =
@@ -72,8 +74,12 @@ public final class BiliClient {
     private static <T> void get(String url, Type envelopeType, String cookie,
                                 final Callback<T> cb) {
         Request.Builder builder = base(url);
-        if (cookie != null && !cookie.isEmpty()) {
-            builder.header("Cookie", cookie);
+        // 登录后所有 API 自动携带登录 Cookie（SESSDATA 等，含 buvid3）；
+        // 未登录时沿用调用方传入的 Cookie（如搜索的 buvid3）。
+        String authCookie = AuthSession.getCookieHeader();
+        String effective = authCookie != null ? authCookie : cookie;
+        if (effective != null && !effective.isEmpty()) {
+            builder.header("Cookie", effective);
         }
         Request request = builder.get().build();
         Log.d(TAG, "GET " + url);
@@ -199,5 +205,187 @@ public final class BiliClient {
                         + "&page=" + page,
                 new TypeToken<Models.Envelope<Models.SearchData>>() {
                 }.getType(), "buvid3=" + Prefs.buvid3(), cb);
+    }
+
+    // ---------------------------------------------------------------- 登录 / 大会员
+
+    /** nav：登录态 + 用户信息（uname/face/vipStatus/vipType/vipDueDate）。登录后自动带 Cookie。 */
+    public static void fetchNav(Callback<Models.NavData> cb) {
+        get(BASE + "/x/web-interface/nav",
+                new TypeToken<Models.Envelope<Models.NavData>>() {
+                }.getType(), null, cb);
+    }
+
+    /** 二维码登录：生成 qrcode_key + 扫码页 url（无需登录态）。 */
+    public static void qrcodeGenerate(Callback<Models.QrCode> cb) {
+        get(PASSPORT + "/x/passport-login/web/qrcode/generate",
+                new TypeToken<Models.Envelope<Models.QrCode>>() {
+                }.getType(), null, cb);
+    }
+
+    /**
+     * 二维码登录：轮询扫码状态。
+     * data.code：86101 未扫码 / 86090 已扫码待确认 / 86038 二维码已失效 / 0 登录成功。
+     * 成功时登录 Cookie 在响应的 Set-Cookie 头中，一并带回。
+     */
+    public static void qrcodePoll(final String qrcodeKey,
+                                  final Callback<Models.QrPollResult> cb) {
+        String url = PASSPORT + "/x/passport-login/web/qrcode/poll?qrcode_key=" + qrcodeKey;
+        Request request = base(url).get().build();
+        Log.d(TAG, "GET " + url);
+        HTTP.newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                try {
+                    Log.w(TAG, "qrcode poll failed: " + url, e);
+                    String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    postError(cb, "网络请求失败：" + detail);
+                } catch (RuntimeException re) {
+                    postError(cb, "轮询处理异常：" + safeMsg(re));
+                }
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try {
+                    ResponseBody body = response.body();
+                    String text = body == null ? "" : body.string();
+                    if (!response.isSuccessful()) {
+                        postError(cb, "HTTP " + response.code());
+                        return;
+                    }
+                    Models.Envelope<Models.QrPollData> env = GSON.fromJson(text,
+                            new TypeToken<Models.Envelope<Models.QrPollData>>() {
+                            }.getType());
+                    final Models.QrPollResult result = new Models.QrPollResult();
+                    result.setCookies = response.headers("Set-Cookie");
+                    if (env == null || env.data == null) {
+                        result.code = -1;
+                        result.message = "轮询响应解析失败";
+                    } else {
+                        result.code = env.data.code;
+                        result.message = env.data.message;
+                    }
+                    MAIN.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                cb.onSuccess(result);
+                            } catch (RuntimeException re) {
+                                Log.e(TAG, "qrcode poll callback crashed", re);
+                                postError(cb, "轮询数据处理异常：" + safeMsg(re));
+                            }
+                        }
+                    });
+                } catch (JsonSyntaxException e) {
+                    Log.w(TAG, "qrcode poll json parse failed: " + url, e);
+                    postError(cb, "轮询响应解析失败");
+                } catch (IOException e) {
+                    Log.w(TAG, "qrcode poll read body failed: " + url, e);
+                    postError(cb, "响应读取失败：" + e.getMessage());
+                } catch (RuntimeException re) {
+                    Log.e(TAG, "qrcode poll response handling crashed: " + url, re);
+                    postError(cb, "轮询响应处理异常：" + safeMsg(re));
+                } finally {
+                    response.close();
+                }
+            }
+        });
+    }
+
+    /**
+     * 播放地址（DASH）：qn 取 80/112/120，fnval=4048 + platform=pc。
+     * 登录大会员才有 1080P+/4K；匿名会被钳到 480P（勘察结论 4c）。
+     */
+    public static void fetchPlayUrlDash(String bvid, long cid, int qn,
+                                        Callback<Models.PlayurlData> cb) {
+        get(BASE + "/x/player/playurl?bvid=" + bvid + "&cid=" + cid + "&qn=" + qn
+                        + "&fnval=4048&fnver=0&platform=pc&high_quality=1"
+                        + (qn >= Prefs.QN_4K ? "&fourk=1" : ""),
+                new TypeToken<Models.Envelope<Models.PlayurlData>>() {
+                }.getType(), null, cb);
+    }
+
+    /**
+     * pgc（会员专享/番剧）播放地址：响应业务数据在 result 字段（非 data）。
+     * 匿名/非会员高清晰度会 is_preview=1（仅试看）或返回 -403/-404。
+     */
+    public static void fetchPgcPlayUrl(long epId, int qn,
+                                       final Callback<Models.PlayurlData> cb) {
+        String url = BASE + "/pgc/player/web/playurl?ep_id=" + epId + "&qn=" + qn
+                + "&fnval=4048&fnver=0&platform=pc&high_quality=1"
+                + (qn >= Prefs.QN_4K ? "&fourk=1" : "");
+        Request.Builder builder = base(url);
+        // pgc 会员专享判定依赖登录 Cookie：不带会被当匿名，只给试看流
+        String authCookie = AuthSession.getCookieHeader();
+        if (authCookie != null) {
+            builder.header("Cookie", authCookie);
+        }
+        Request request = builder.get().build();
+        Log.d(TAG, "GET " + url + " (cookie=" + (authCookie != null ? "yes" : "no") + ")");
+        HTTP.newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                try {
+                    Log.w(TAG, "pgc playurl failed: " + url, e);
+                    String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    postError(cb, "网络请求失败：" + detail);
+                } catch (RuntimeException re) {
+                    postError(cb, "请求处理异常：" + safeMsg(re));
+                }
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try {
+                    ResponseBody body = response.body();
+                    String text = body == null ? "" : body.string();
+                    if (!response.isSuccessful()) {
+                        postError(cb, "HTTP " + response.code());
+                        return;
+                    }
+                    Models.PgcEnvelope<Models.PlayurlData> env = GSON.fromJson(text,
+                            new TypeToken<Models.PgcEnvelope<Models.PlayurlData>>() {
+                            }.getType());
+                    if (env == null) {
+                        postError(cb, "响应解析为空");
+                        return;
+                    }
+                    if (env.code != 0) {
+                        // 带上 code 便于上层识别 -403/-404（会员专享限制）
+                        postError(cb, "code=" + env.code
+                                + (env.message == null || env.message.isEmpty() ? "" : " " + env.message));
+                        return;
+                    }
+                    if (env.result == null) {
+                        postError(cb, "pgc 数据为空");
+                        return;
+                    }
+                    final Models.PlayurlData data = env.result;
+                    MAIN.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                cb.onSuccess(data);
+                            } catch (RuntimeException re) {
+                                Log.e(TAG, "pgc playurl callback crashed", re);
+                                postError(cb, "数据处理异常：" + safeMsg(re));
+                            }
+                        }
+                    });
+                } catch (JsonSyntaxException e) {
+                    Log.w(TAG, "pgc playurl json parse failed: " + url, e);
+                    postError(cb, "响应解析失败");
+                } catch (IOException e) {
+                    Log.w(TAG, "pgc playurl read body failed: " + url, e);
+                    postError(cb, "响应读取失败：" + e.getMessage());
+                } catch (RuntimeException re) {
+                    Log.e(TAG, "pgc playurl response handling crashed: " + url, re);
+                    postError(cb, "响应处理异常：" + safeMsg(re));
+                } finally {
+                    response.close();
+                }
+            }
+        });
     }
 }

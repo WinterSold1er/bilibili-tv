@@ -1,0 +1,378 @@
+package com.csy.bilitv;
+
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.common.BitMatrix;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 登录页（横屏深色，D-pad 可操作）：
+ * 1. 扫码登录：passport 二维码接口生成 qrcode_key/url → ZXing 本地生成位图 →
+ *    每 2s 轮询（86101 未扫码 / 86090 已扫码 / 86038 过期 / 0 成功），
+ *    成功时从响应 Set-Cookie 头提取登录凭据；
+ * 2. Cookie 导入：多行输入框粘贴 Cookie → 解析保存 → nav 校验 isLogin；
+ *    也支持 adb 注入：am start -n com.csy.bilitv/.LoginActivity --es cookies "SESSDATA=...; ..."
+ * 登录成功后 nav 拉取用户信息（大会员状态）缓存，setResult(RESULT_OK) 返回。
+ */
+public class LoginActivity extends AppCompatActivity {
+
+    private static final String TAG = "BiliTV.Login";
+    /** adb 注入 Cookie 的 intent extra。 */
+    public static final String EXTRA_COOKIES = "cookies";
+
+    private static final long QR_POLL_INTERVAL_MS = 2000L;
+    private static final int QR_POLL_MAX_NET_ERRORS = 5;
+
+    private LinearLayout panelQr;
+    private LinearLayout panelCookie;
+    private ImageView qrImage;
+    private TextView qrStatus;
+    private Button qrRetry;
+    private EditText cookieEdit;
+    private TextView cookieStatus;
+    private Button cookieLoginBtn;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private String qrcodeKey;
+    private boolean qrPolling;
+    private int qrNetErrors;
+    private long qrGeneratedAt;
+    /** 二维码本地兜底过期时间：接口若未返回 86038，超过该时间也提示刷新。 */
+    private static final long QR_LOCAL_EXPIRE_MS = 5 * 60 * 1000L;
+
+    private final Runnable qrPollTask = new Runnable() {
+        @Override
+        public void run() {
+            pollQrcode();
+        }
+    };
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Prefs.init(this);
+        AuthSession.init(this);
+        setContentView(R.layout.activity_login);
+
+        panelQr = findViewById(R.id.panel_qr);
+        panelCookie = findViewById(R.id.panel_cookie);
+        qrImage = findViewById(R.id.iv_qrcode);
+        qrStatus = findViewById(R.id.tv_qr_status);
+        qrRetry = findViewById(R.id.btn_qr_retry);
+        cookieEdit = findViewById(R.id.et_cookie);
+        cookieStatus = findViewById(R.id.tv_cookie_status);
+        cookieLoginBtn = findViewById(R.id.btn_cookie_login);
+
+        Button modeQr = findViewById(R.id.btn_mode_qr);
+        Button modeCookie = findViewById(R.id.btn_mode_cookie);
+        modeQr.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showMode(true);
+            }
+        });
+        modeCookie.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showMode(false);
+            }
+        });
+        qrRetry.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startQrFlow();
+            }
+        });
+        cookieLoginBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                doCookieLogin(cookieEdit.getText().toString());
+            }
+        });
+
+        // adb 注入：--es cookies "SESSDATA=...; bili_jct=...; DedeUserID=..."
+        String injected = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_COOKIES);
+        if (!TextUtils.isEmpty(injected)) {
+            showMode(false);
+            cookieEdit.setText(injected.trim());
+            doCookieLogin(injected);
+        } else {
+            showMode(true);
+            startQrFlow();
+        }
+    }
+
+    private void showMode(boolean qr) {
+        panelQr.setVisibility(qr ? View.VISIBLE : View.GONE);
+        panelCookie.setVisibility(qr ? View.GONE : View.VISIBLE);
+        if (!qr) {
+            cookieLoginBtn.requestFocus();
+        }
+    }
+
+    // ---------------------------------------------------------------- 扫码登录
+
+    private void startQrFlow() {
+        qrRetry.setVisibility(View.GONE);
+        qrStatus.setText("正在生成二维码…");
+        qrPolling = false;
+        handler.removeCallbacks(qrPollTask);
+        BiliClient.qrcodeGenerate(new BiliClient.Callback<Models.QrCode>() {
+            @Override
+            public void onSuccess(Models.QrCode data) {
+                if (data == null || TextUtils.isEmpty(data.qrcode_key)
+                        || TextUtils.isEmpty(data.url)) {
+                    qrStatus.setText("二维码生成失败，请点击刷新重试");
+                    qrRetry.setVisibility(View.VISIBLE);
+                    return;
+                }
+                qrcodeKey = data.qrcode_key;
+                qrGeneratedAt = System.currentTimeMillis();
+                qrNetErrors = 0;
+                Bitmap bmp = makeQrBitmap(data.url, 640);
+                if (bmp == null) {
+                    qrStatus.setText("二维码渲染失败，请点击刷新重试");
+                    qrRetry.setVisibility(View.VISIBLE);
+                    return;
+                }
+                qrImage.setImageBitmap(bmp);
+                qrStatus.setText("请使用哔哩哔哩 App 扫码");
+                qrRetry.setVisibility(View.VISIBLE); // 允许随时手动刷新
+                qrPolling = true;
+                handler.postDelayed(qrPollTask, QR_POLL_INTERVAL_MS);
+            }
+
+            @Override
+            public void onError(String reason) {
+                Log.w(TAG, "qrcode generate failed: " + reason);
+                qrStatus.setText("二维码生成失败：" + reason);
+                qrRetry.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    private void pollQrcode() {
+        if (!qrPolling || TextUtils.isEmpty(qrcodeKey)) {
+            return;
+        }
+        if (System.currentTimeMillis() - qrGeneratedAt > QR_LOCAL_EXPIRE_MS) {
+            qrPolling = false;
+            qrStatus.setText("二维码已过期，请点击刷新重试");
+            qrRetry.setVisibility(View.VISIBLE);
+            return;
+        }
+        BiliClient.qrcodePoll(qrcodeKey, new BiliClient.Callback<Models.QrPollResult>() {
+            @Override
+            public void onSuccess(Models.QrPollResult result) {
+                qrNetErrors = 0;
+                if (!qrPolling) {
+                    return;
+                }
+                switch (result.code) {
+                    case 0: // 登录成功：凭据在 Set-Cookie 头
+                        qrPolling = false;
+                        handleQrLoginSuccess(result.setCookies);
+                        break;
+                    case 86101:
+                        qrStatus.setText("请使用哔哩哔哩 App 扫码");
+                        scheduleNextPoll();
+                        break;
+                    case 86090:
+                        qrStatus.setText("已扫码，请在手机上确认登录");
+                        scheduleNextPoll();
+                        break;
+                    case 86038:
+                        qrPolling = false;
+                        qrStatus.setText("二维码已过期，请点击刷新重试");
+                        qrRetry.setVisibility(View.VISIBLE);
+                        break;
+                    default:
+                        qrStatus.setText("扫码状态异常（" + result.code + " "
+                                + safe(result.message) + "），请点击刷新重试");
+                        qrRetry.setVisibility(View.VISIBLE);
+                        break;
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 网络抖动不立即判死，连续多次失败才提示刷新
+                qrNetErrors++;
+                Log.w(TAG, "qrcode poll error (" + qrNetErrors + "): " + reason);
+                if (qrNetErrors >= QR_POLL_MAX_NET_ERRORS) {
+                    qrPolling = false;
+                    qrStatus.setText("网络异常，轮询失败：" + reason + "，请点击刷新重试");
+                    qrRetry.setVisibility(View.VISIBLE);
+                } else {
+                    scheduleNextPoll();
+                }
+            }
+        });
+    }
+
+    private void scheduleNextPoll() {
+        handler.removeCallbacks(qrPollTask);
+        handler.postDelayed(qrPollTask, QR_POLL_INTERVAL_MS);
+    }
+
+    /** 扫码成功：从 Set-Cookie 头提取凭据 → 保存 → nav 校验。 */
+    private void handleQrLoginSuccess(List<String> setCookies) {
+        String cookie = cookiesFromSetCookieHeaders(setCookies);
+        Log.i(TAG, "qrcode login success, cookies parsed: " + (cookie == null ? "EMPTY" : cookie.length() + " chars"));
+        if (cookie == null) {
+            qrStatus.setText("登录成功但未获取到 Cookie，请刷新重试");
+            qrRetry.setVisibility(View.VISIBLE);
+            return;
+        }
+        qrStatus.setText("登录成功，正在校验账号…");
+        verifyAndFinish(cookie, "扫码登录");
+    }
+
+    /** Set-Cookie 头列表 → "k=v; k=v" Cookie 串（只取 name=value 部分）。 */
+    @Nullable
+    private static String cookiesFromSetCookieHeaders(@Nullable List<String> headers) {
+        if (headers == null || headers.isEmpty()) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        boolean hasSessdata = false;
+        for (String h : headers) {
+            if (TextUtils.isEmpty(h)) {
+                continue;
+            }
+            int semi = h.indexOf(';');
+            String pair = (semi >= 0 ? h.substring(0, semi) : h).trim();
+            int eq = pair.indexOf('=');
+            if (eq <= 0) {
+                continue;
+            }
+            String key = pair.substring(0, eq).trim();
+            if ("SESSDATA".equals(key)) {
+                hasSessdata = true;
+            }
+            if (sb.length() > 0) {
+                sb.append("; ");
+            }
+            sb.append(pair);
+        }
+        return hasSessdata ? sb.toString() : null;
+    }
+
+    // ---------------------------------------------------------------- Cookie 导入
+
+    private void doCookieLogin(String raw) {
+        cookieLoginBtn.setEnabled(false);
+        cookieStatus.setText("正在校验 Cookie…");
+        if (!AuthSession.saveCookieString(raw)) {
+            cookieLoginBtn.setEnabled(true);
+            cookieStatus.setText("Cookie 无效：需包含 SESSDATA、bili_jct、DedeUserID");
+            Toast.makeText(this, "Cookie 无效或缺少关键凭据", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        verifyAndFinish(raw, "Cookie 导入");
+    }
+
+    // ---------------------------------------------------------------- 公共：nav 校验 + 收尾
+
+    /** 用已保存的 Cookie 调 nav：isLogin=true 才缓存用户信息并返回成功。 */
+    private void verifyAndFinish(String rawCookie, String from) {
+        BiliClient.fetchNav(new BiliClient.Callback<Models.NavData>() {
+            @Override
+            public void onSuccess(Models.NavData data) {
+                if (data == null || !data.isLogin) {
+                    onVerifyFailed("Cookie 无效或已过期，请重新获取");
+                    return;
+                }
+                AuthSession.saveNavInfo(data.uname, data.face, data.vipStatus,
+                        data.vipType, data.vipDueDate);
+                Log.i(TAG, from + " success: uname=" + data.uname
+                        + " vipStatus=" + data.vipStatus + " vipType=" + data.vipType);
+                Toast.makeText(LoginActivity.this,
+                        "登录成功：" + safe(data.uname), Toast.LENGTH_SHORT).show();
+                setResult(RESULT_OK, new Intent());
+                finish();
+            }
+
+            @Override
+            public void onError(String reason) {
+                Log.w(TAG, from + " nav verify failed: " + reason);
+                onVerifyFailed("登录校验失败：" + reason);
+            }
+        });
+    }
+
+    private void onVerifyFailed(String message) {
+        // 校验失败说明 Cookie 无效/过期：清掉刚保存的凭据，避免留下半登录态
+        AuthSession.clear();
+        cookieLoginBtn.setEnabled(true);
+        cookieStatus.setText(message);
+        qrStatus.setText(message);
+        qrRetry.setVisibility(View.VISIBLE);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    // ---------------------------------------------------------------- 工具
+
+    private static String safe(String s) {
+        return s == null ? "" : s;
+    }
+
+    /** ZXing 本地生成二维码位图（黑底白块反转：白底黑码更适合扫码）。 */
+    @Nullable
+    private static Bitmap makeQrBitmap(String content, int sizePx) {
+        try {
+            Map<com.google.zxing.EncodeHintType, Object> hints =
+                    new EnumMap<>(com.google.zxing.EncodeHintType.class);
+            hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+            hints.put(EncodeHintType.MARGIN, 1);
+            BitMatrix matrix = new QRCodeWriter().encode(
+                    content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints);
+            int w = matrix.getWidth();
+            int h = matrix.getHeight();
+            int[] pixels = new int[w * h];
+            for (int y = 0; y < h; y++) {
+                int offset = y * w;
+                for (int x = 0; x < w; x++) {
+                    pixels[offset + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
+                }
+            }
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            bmp.setPixels(pixels, 0, w, 0, 0, w, h);
+            return bmp;
+        } catch (WriterException e) {
+            Log.w(TAG, "qr bitmap failed", e);
+            return null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        qrPolling = false;
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+}

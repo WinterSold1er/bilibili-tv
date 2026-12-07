@@ -27,6 +27,9 @@
     <string name="q360">360P</string>
     <string name="q480">480P</string>
     <string name="q720">720P</string>
+    <string name="q1080">1080P</string>
+    <string name="q1080p">1080P+</string>
+    <string name="q4k">4K</string>
     <string name="about">关于</string>
     <string name="about_text">BiliTV 是自研的 Android TV 哔哩哔哩第三方客户端。数据来自 bilibili 公开接口，仅供学习交流，与哔哩哔哩官方无关。</string>
 

@@ -26,16 +26,24 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
 
-import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
- * 播放页：view 接口拿 cid → playurl 拿 durl[0].url → ExoPlayer 播放。
- * - HttpDataSource 注入 UA/Referer（CDN 无 UA 会 403）；
- * - 控件极简：标题、进度时间（1s 刷新）、加载 spinner、错误码 + 原因 + 重试；
+ * 播放页：view 接口拿 cid → playurl 取流 → ExoPlayer 播放。
+ * - 清晰度路由：≤720P 走 durl（fnval=1，MP4 混流）；大会员 1080P/1080P+/4K
+ *   走 DASH（fnval=4048，音视频分离，MergingMediaSource 合并）；
+ *   DASH 失败自动回退 durl 720P 并提示；非大会员选高清晰度钳回 720P 并提示；
+ * - 会员专享（pgc ep_id）：/pgc/player/web/playurl；-403/-404 或 is_preview=1
+ *   显示“该内容需要大会员”并可跳登录页；
+ * - HttpDataSource 注入 UA/Referer（CDN 无 UA 会 403），登录后附 Cookie；
+ * - 控件极简：标题、实际清晰度、进度时间（1s 刷新）、加载 spinner、错误 + 重试；
  * - D-pad：OK 播放/暂停，左右 ±10s，BACK 返回并释放；
  * - 音频焦点：前台持有 GAIN 焦点，失去焦点暂停、获得时恢复（仅当之前是播放态）；
  *   进入后台（HOME/锁屏）暂停播放并释放焦点，回前台不自动续播；
@@ -45,6 +53,10 @@ public class PlayerActivity extends AppCompatActivity {
 
     public static final String EXTRA_BVID = "bvid";
     public static final String EXTRA_TITLE = "title";
+    /** 会员专享内容（番剧/课程等）：传 ep_id 走 pgc 播放接口。 */
+    public static final String EXTRA_EP_ID = "ep_id";
+    /** “去登录”跳 LoginActivity 的请求码（与 MainActivity 的 0x1001 区分）。 */
+    private static final int REQ_LOGIN = 0x1002;
 
     private static final String TAG = "BiliTV.Player";
     private static final long SEEK_STEP_MS = 10_000L;
@@ -59,6 +71,7 @@ public class PlayerActivity extends AppCompatActivity {
     private ProgressBar playerProgress;
     private TextView stateText;
     private Button retryButton;
+    private Button vipLoginButton;
 
     // 音频焦点：前台持有 GAIN 焦点；失去焦点暂停，重新获得时恢复（仅当失去前处于播放态）
     @Nullable
@@ -77,6 +90,10 @@ public class PlayerActivity extends AppCompatActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String bvid;
+    /** >0 表示会员专享内容（pgc），走 /pgc/player/web/playurl。 */
+    private long epId;
+    /** 本次请求的目标清晰度（用于 DASH 选流与回退提示）。 */
+    private int requestedQn;
     private boolean fetching;
 
     // CDN 停滞检测：主地址长时间无进度/持续缓冲时切备用地址
@@ -104,6 +121,7 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
+        AuthSession.init(this);
         setContentView(R.layout.activity_player);
         enterImmersive();
 
@@ -115,15 +133,18 @@ public class PlayerActivity extends AppCompatActivity {
         playerProgress = findViewById(R.id.player_progress);
         stateText = findViewById(R.id.tv_player_state);
         retryButton = findViewById(R.id.btn_player_retry);
+        vipLoginButton = findViewById(R.id.btn_vip_login);
 
         playerView.setUseController(false);
 
-        bvid = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_BVID);
-        String title = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_TITLE);
+        Intent intent = getIntent();
+        bvid = intent == null ? null : intent.getStringExtra(EXTRA_BVID);
+        epId = intent == null ? 0L : intent.getLongExtra(EXTRA_EP_ID, 0L);
+        String title = intent == null ? null : intent.getStringExtra(EXTRA_TITLE);
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
         }
-        qualityView.setText(Prefs.qualityLabel(Prefs.getQuality()));
+        qualityView.setText(Prefs.qualityLabel(effectiveQuality()));
 
         retryButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -131,9 +152,16 @@ public class PlayerActivity extends AppCompatActivity {
                 startPlaybackFlow();
             }
         });
+        vipLoginButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivityForResult(
+                        new Intent(PlayerActivity.this, LoginActivity.class), REQ_LOGIN);
+            }
+        });
 
-        if (TextUtils.isEmpty(bvid)) {
-            showError("缺少 bvid 参数");
+        if (TextUtils.isEmpty(bvid) && epId <= 0) {
+            showError("缺少 bvid/ep_id 参数");
             return;
         }
         buildPlayer();
@@ -143,10 +171,16 @@ public class PlayerActivity extends AppCompatActivity {
     // ---------------------------------------------------------------- 播放器
 
     private void buildPlayer() {
+        // CDN 流地址必须带 UA/Referer；登录后附 Cookie（部分会员流校验）
+        Map<String, String> props = new HashMap<>();
+        props.put("Referer", BiliClient.REFERER);
+        String cookie = AuthSession.getCookieHeader();
+        if (cookie != null) {
+            props.put("Cookie", cookie);
+        }
         dataSourceFactory = new DefaultHttpDataSource.Factory()
                 .setUserAgent(BiliClient.UA)
-                .setDefaultRequestProperties(
-                        Collections.singletonMap("Referer", BiliClient.REFERER))
+                .setDefaultRequestProperties(props)
                 .setConnectTimeoutMs(10_000)
                 .setReadTimeoutMs(15_000);
 
@@ -188,9 +222,19 @@ public class PlayerActivity extends AppCompatActivity {
         handler.post(progressTick);
     }
 
-    /** view → cid → playurl → durl[0].url → prepare。 */
+    /**
+     * 播放入口：普通视频 bvid → view → cid → 清晰度路由；
+     * 会员专享 ep_id → pgc 播放接口。
+     */
     private void startPlaybackFlow() {
-        if (fetching || TextUtils.isEmpty(bvid)) {
+        if (fetching) {
+            return;
+        }
+        if (epId > 0) {
+            startPgcFlow();
+            return;
+        }
+        if (TextUtils.isEmpty(bvid)) {
             return;
         }
         stallRetries = 0;
@@ -213,29 +257,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (!TextUtils.isEmpty(data.title)) {
                     titleView.setText(data.title);
                 }
-                BiliClient.fetchPlayUrl(bvid, cid, Prefs.getQuality(),
-                        new BiliClient.Callback<Models.PlayurlData>() {
-                            @Override
-                            public void onSuccess(Models.PlayurlData playData) {
-                                fetching = false;
-                                String url = firstPlayableUrl(playData);
-                                if (url == null) {
-                                    showError("未获取到播放地址（durl 为空，可能需要登录）");
-                                    return;
-                                }
-                                hideState();
-                                if (player == null) {
-                                    buildPlayer();
-                                }
-                                prepareSource(url, backupUrlOf(playData, url));
-                            }
-
-                            @Override
-                            public void onError(String reason) {
-                                fetching = false;
-                                showError("获取播放地址失败：" + reason);
-                            }
-                        });
+                requestPlaybackUrl(cid);
             }
 
             @Override
@@ -244,6 +266,321 @@ public class PlayerActivity extends AppCompatActivity {
                 showError("获取视频信息失败：" + reason);
             }
         });
+    }
+
+    /** 会员专享内容（pgc）播放流程。 */
+    private void startPgcFlow() {
+        if (epId <= 0) {
+            return;
+        }
+        stallRetries = 0;
+        fetching = true;
+        showLoading(getString(R.string.player_loading));
+        requestPgcPlaybackUrl();
+    }
+
+    /**
+     * 普通视频清晰度路由：
+     * ≥1080P 且大会员 → DASH（fnval=4048）合并音视频；否则 durl。
+     * DASH 失败回退 durl 720P 并提示。
+     */
+    private void requestPlaybackUrl(long cid) {
+        int qn = effectiveQuality();
+        requestedQn = qn;
+        if (qn >= Prefs.QN_VIP_MIN) {
+            BiliClient.fetchPlayUrlDash(bvid, cid, qn, new BiliClient.Callback<Models.PlayurlData>() {
+                @Override
+                public void onSuccess(Models.PlayurlData playData) {
+                    fetching = false;
+                    if (playData != null && pickDashVideo(playData.dash) != null
+                            && pickDashAudio(playData.dash) != null) {
+                        prepareDash(playData);
+                    } else {
+                        fallbackToDurl(cid, "该清晰度未返回 DASH 流");
+                    }
+                }
+
+                @Override
+                public void onError(String reason) {
+                    fetching = false;
+                    if (isVipRequiredReason(reason)) {
+                        showVipRequired("该内容需要大会员，请登录大会员账号后观看");
+                        return;
+                    }
+                    fallbackToDurl(cid, reason);
+                }
+            });
+        } else {
+            BiliClient.fetchPlayUrl(bvid, cid, qn, durlCallback(cid, false));
+        }
+    }
+
+    /** durl 路径回调（≤720P 或 DASH 回退）。 */
+    private BiliClient.Callback<Models.PlayurlData> durlCallback(final long cid,
+                                                                 final boolean isFallback) {
+        return new BiliClient.Callback<Models.PlayurlData>() {
+            @Override
+            public void onSuccess(Models.PlayurlData playData) {
+                fetching = false;
+                String url = firstPlayableUrl(playData);
+                if (url == null) {
+                    showError(isFallback
+                            ? "未获取到播放地址（回退 durl 仍为空）"
+                            : "未获取到播放地址（durl 为空，可能需要登录）");
+                    return;
+                }
+                hideState();
+                if (player == null) {
+                    buildPlayer();
+                }
+                int actual = playData.quality > 0 ? playData.quality : requestedQn;
+                qualityView.setText(Prefs.qualityLabel(actual));
+                prepareSource(url, backupUrlOf(playData, url));
+            }
+
+            @Override
+            public void onError(String reason) {
+                fetching = false;
+                if (isVipRequiredReason(reason)) {
+                    showVipRequired("该内容需要大会员，请登录大会员账号后观看");
+                    return;
+                }
+                showError("获取播放地址失败：" + reason);
+            }
+        };
+    }
+
+    /** pgc 播放地址请求（会员专享）：DASH 优先，无 DASH 用 durl；试看/受限提示跳登录。 */
+    private void requestPgcPlaybackUrl() {
+        int qn = effectiveQuality();
+        requestedQn = qn;
+        BiliClient.fetchPgcPlayUrl(epId, qn, new BiliClient.Callback<Models.PlayurlData>() {
+            @Override
+            public void onSuccess(Models.PlayurlData data) {
+                fetching = false;
+                if (data.is_preview == 1) {
+                    showVipRequired("该内容为大会员专享，当前仅可试看。请登录大会员账号后观看");
+                    return;
+                }
+                if (data.dash != null && pickDashVideo(data.dash) != null
+                        && pickDashAudio(data.dash) != null) {
+                    prepareDash(data);
+                    return;
+                }
+                String url = firstPlayableUrl(data);
+                if (url == null) {
+                    // DASH/durl 均为空：降清晰度再试一次（720 以下 pgc 给 mp4 durl）
+                    if (qn > Prefs.QN_720) {
+                        Toast.makeText(PlayerActivity.this,
+                                "高清晰度流不可用，已回退 720P", Toast.LENGTH_SHORT).show();
+                        requestedQn = Prefs.QN_720;
+                        BiliClient.fetchPgcPlayUrl(epId, Prefs.QN_720,
+                                pgcDurlCallback());
+                    } else {
+                        showError("未获取到播放地址（pgc 返回为空）");
+                    }
+                    return;
+                }
+                hideState();
+                if (player == null) {
+                    buildPlayer();
+                }
+                int actual = data.quality > 0 ? data.quality : requestedQn;
+                qualityView.setText(Prefs.qualityLabel(actual));
+                prepareSource(url, backupUrlOf(data, url));
+            }
+
+            @Override
+            public void onError(String reason) {
+                fetching = false;
+                if (isVipRequiredReason(reason)) {
+                    showVipRequired("该内容需要大会员，请登录大会员账号后观看");
+                    return;
+                }
+                showError("获取播放地址失败：" + reason);
+            }
+        });
+    }
+
+    /** pgc 降清晰度回退时的 durl 回调。 */
+    private BiliClient.Callback<Models.PlayurlData> pgcDurlCallback() {
+        return new BiliClient.Callback<Models.PlayurlData>() {
+            @Override
+            public void onSuccess(Models.PlayurlData data) {
+                fetching = false;
+                String url = firstPlayableUrl(data);
+                if (url == null) {
+                    showError("未获取到播放地址（pgc 回退后仍为空）");
+                    return;
+                }
+                if (data.is_preview == 1) {
+                    showVipRequired("该内容为大会员专享，当前仅可试看。请登录大会员账号后观看");
+                    return;
+                }
+                hideState();
+                if (player == null) {
+                    buildPlayer();
+                }
+                int actual = data.quality > 0 ? data.quality : requestedQn;
+                qualityView.setText(Prefs.qualityLabel(actual));
+                prepareSource(url, backupUrlOf(data, url));
+            }
+
+            @Override
+            public void onError(String reason) {
+                fetching = false;
+                if (isVipRequiredReason(reason)) {
+                    showVipRequired("该内容需要大会员，请登录大会员账号后观看");
+                    return;
+                }
+                showError("获取播放地址失败：" + reason);
+            }
+        };
+    }
+
+    /** DASH 失败回退 durl 720P（普通视频）。 */
+    private void fallbackToDurl(long cid, String why) {
+        android.util.Log.w(TAG, "DASH fallback to durl: " + why);
+        Toast.makeText(this, "高清晰度加载失败（" + why + "），已回退 720P",
+                Toast.LENGTH_SHORT).show();
+        requestedQn = Prefs.QN_720;
+        BiliClient.fetchPlayUrl(bvid, cid, Prefs.QN_720, durlCallback(cid, true));
+    }
+
+    /**
+     * 实际生效清晰度：非大会员把 1080P+ 钳回 720 并提示
+     * （设置页选项已隐藏，此处防御持久化残留/旧值）。
+     */
+    private int effectiveQuality() {
+        int qn = Prefs.getQuality();
+        if (qn >= Prefs.QN_VIP_MIN && !AuthSession.isVip()) {
+            Toast.makeText(this, "1080P 及以上为大会员清晰度，已按 720P 播放",
+                    Toast.LENGTH_SHORT).show();
+            return Prefs.QN_720;
+        }
+        return qn;
+    }
+
+    /** playurl 错误原因是否指向会员/登录限制（-403/-404）。 */
+    private static boolean isVipRequiredReason(String reason) {
+        return reason != null && (reason.contains("code=-403") || reason.contains("code=-404"));
+    }
+
+    /** 会员受限提示：显示“该内容需要大会员”+ 去登录按钮。 */
+    private void showVipRequired(String message) {
+        android.util.Log.w(TAG, "vip required: " + message);
+        centerState.setVisibility(View.VISIBLE);
+        playerProgress.setVisibility(View.GONE);
+        stateText.setVisibility(View.VISIBLE);
+        stateText.setText(message);
+        retryButton.setVisibility(View.GONE);
+        vipLoginButton.setVisibility(View.VISIBLE);
+        vipLoginButton.requestFocus();
+        // singleTop 复用时底栏可能残留上一视频的进度，重置避免误导
+        progressView.setText("--:-- / --:--");
+        if (player != null) {
+            player.pause();
+        }
+    }
+
+    // ---------------------------------------------------------------- DASH 选流
+
+    /**
+     * DASH 合并播放：视频轨 + 音频轨 → MergingMediaSource。
+     * 选流规则：视频取不高于请求清晰度的最高档，同档优先 avc1（codecId=7，
+     * TV 硬解兼容最好，hvc1/av01 部分设备不支持）；音频取码率最高。
+     */
+    private void prepareDash(Models.PlayurlData data) {
+        if (player == null || dataSourceFactory == null || data == null) {
+            return;
+        }
+        Models.DashVideo v = pickDashVideo(data.dash);
+        Models.DashAudio a = pickDashAudio(data.dash);
+        if (v == null || a == null) {
+            // 理论上调用前已检查，双保险：回退 durl
+            if (epId <= 0 && currentCid > 0) {
+                fallbackToDurl(currentCid, "DASH 选流失败");
+            } else {
+                showError("DASH 流解析失败");
+            }
+            return;
+        }
+        stallTicks = 0;
+        bufferingTicks = 0;
+        lastPosition = -1;
+        currentUrl = v.base_url;
+        fallbackUrl = null; // DASH 无备用切换，停滞时走重新拉取
+        android.util.Log.i(TAG, "prepare DASH requestedQn=" + requestedQn
+                + " actual=" + data.quality + " video(id=" + v.id + ",codecid=" + v.codecid
+                + ",codecs=" + v.codecs + ") audio(id=" + a.id + ",codecs=" + a.codecs + ")");
+        ProgressiveMediaSource videoSource =
+                new ProgressiveMediaSource.Factory(dataSourceFactory)
+                        .createMediaSource(MediaItem.fromUri(v.base_url));
+        ProgressiveMediaSource audioSource =
+                new ProgressiveMediaSource.Factory(dataSourceFactory)
+                        .createMediaSource(MediaItem.fromUri(a.base_url));
+        player.setMediaSource(new MergingMediaSource(videoSource, audioSource));
+        player.prepare();
+        player.setPlayWhenReady(true);
+        int actual = data.quality > 0 ? data.quality : requestedQn;
+        qualityView.setText(Prefs.qualityLabel(actual));
+        hideState();
+    }
+
+    /** 选视频轨：不高于请求清晰度的最高档；同档优先 avc1，再比码率。 */
+    @Nullable
+    private Models.DashVideo pickDashVideo(@Nullable Models.Dash dash) {
+        if (dash == null || dash.video == null || dash.video.isEmpty()) {
+            return null;
+        }
+        Models.DashVideo best = null;
+        for (Models.DashVideo v : dash.video) {
+            if (v == null || TextUtils.isEmpty(v.base_url)) {
+                continue;
+            }
+            if (v.id > requestedQn) {
+                continue; // 不超请求清晰度
+            }
+            if (best == null || betterVideo(v, best)) {
+                best = v;
+            }
+        }
+        return best;
+    }
+
+    private static boolean betterVideo(Models.DashVideo a, Models.DashVideo b) {
+        if (a.id != b.id) {
+            return a.id > b.id;
+        }
+        // 同清晰度优先 H.264/avc1：TV/低端设备硬解兼容最好（hvc1/av01 部分不支持）
+        boolean aAvc = isAvc1(a);
+        boolean bAvc = isAvc1(b);
+        if (aAvc != bAvc) {
+            return aAvc;
+        }
+        return a.bandwidth >= b.bandwidth;
+    }
+
+    private static boolean isAvc1(Models.DashVideo v) {
+        return (v.codecs != null && v.codecs.startsWith("avc1")) || v.codecid == 7;
+    }
+
+    /** 选音频轨：码率最高者（30280 > 30232 > 30216）。 */
+    @Nullable
+    private static Models.DashAudio pickDashAudio(@Nullable Models.Dash dash) {
+        if (dash == null || dash.audio == null || dash.audio.isEmpty()) {
+            return null;
+        }
+        Models.DashAudio best = null;
+        for (Models.DashAudio a : dash.audio) {
+            if (a == null || TextUtils.isEmpty(a.base_url)) {
+                continue;
+            }
+            if (best == null || a.bandwidth > best.bandwidth) {
+                best = a;
+            }
+        }
+        return best;
     }
 
     @Nullable
@@ -305,6 +642,7 @@ public class PlayerActivity extends AppCompatActivity {
         playerProgress.setVisibility(View.VISIBLE);
         stateText.setVisibility(View.GONE);
         retryButton.setVisibility(View.GONE);
+        vipLoginButton.setVisibility(View.GONE);
         if (player != null) {
             player.pause();
         }
@@ -318,6 +656,7 @@ public class PlayerActivity extends AppCompatActivity {
         stateText.setText(getString(R.string.player_error, message));
         retryButton.setVisibility(View.VISIBLE);
         retryButton.requestFocus();
+        vipLoginButton.setVisibility(View.GONE);
         if (player != null) {
             player.pause();
         }
@@ -393,28 +732,20 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     /** 停滞恢复：重新拉取 playurl（新请求可能调度到健康的 CDN 边缘）。 */
+    /** 停滞自愈重拉：按当前模式（pgc / 普通视频）走同一清晰度路由。 */
     private void refetchPlayUrl() {
+        if (fetching) {
+            return;
+        }
+        if (epId > 0) {
+            requestPgcPlaybackUrl();
+            return;
+        }
         if (TextUtils.isEmpty(bvid) || currentCid <= 0) {
             showError("获取播放地址失败：缺少视频信息");
             return;
         }
-        BiliClient.fetchPlayUrl(bvid, currentCid, Prefs.getQuality(),
-                new BiliClient.Callback<Models.PlayurlData>() {
-                    @Override
-                    public void onSuccess(Models.PlayurlData data) {
-                        String url = firstPlayableUrl(data);
-                        if (url == null) {
-                            showError("获取播放地址失败：durl 为空");
-                            return;
-                        }
-                        prepareSource(url, backupUrlOf(data, url));
-                    }
-
-                    @Override
-                    public void onError(String reason) {
-                        showError("获取播放地址失败：" + reason);
-                    }
-                });
+        requestPlaybackUrl(currentCid);
     }
 
     static String formatMs(long ms) {
@@ -479,19 +810,42 @@ public class PlayerActivity extends AppCompatActivity {
 
     @Override
     protected void onNewIntent(Intent intent) {
-        // singleTop 复用：换 bvid 重新走播放流程
+        // singleTop 复用：换 bvid/ep_id 重新走播放流程
         super.onNewIntent(intent);
         setIntent(intent);
         String newBvid = intent == null ? null : intent.getStringExtra(EXTRA_BVID);
-        if (TextUtils.isEmpty(newBvid) || newBvid.equals(bvid)) {
+        long newEpId = intent == null ? 0L : intent.getLongExtra(EXTRA_EP_ID, 0L);
+        boolean bvidChanged = !TextUtils.isEmpty(newBvid) && !newBvid.equals(bvid);
+        boolean epChanged = newEpId > 0 && newEpId != epId;
+        if (!bvidChanged && !epChanged) {
             return;
         }
-        bvid = newBvid;
+        bvid = bvidChanged ? newBvid : null;
+        epId = newEpId;
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
         }
         fetching = false;
+        startPlaybackFlow();
+    }
+
+    /** “去登录”登录成功返回：重建播放器（数据源带上 Cookie）并续播。 */
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_LOGIN || resultCode != RESULT_OK) {
+            return;
+        }
+        android.util.Log.i(TAG, "login ok via vip prompt: rebuilding player with cookie");
+        if (player != null) {
+            if (playerView != null) {
+                playerView.setPlayer(null);
+            }
+            player.release();
+            player = null;
+        }
+        buildPlayer();
         startPlaybackFlow();
     }
 

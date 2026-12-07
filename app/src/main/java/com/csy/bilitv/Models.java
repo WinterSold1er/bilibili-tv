@@ -74,10 +74,87 @@ public final class Models {
         public List<String> backup_url;
     }
 
-    /** playurl 接口 data：匿名走 platform=html5 + fnval=1，取 durl[0].url（720P MP4 混流）。 */
+    /** playurl 接口 data：匿名 fnval=1 走 durl（≤720P MP4 混流）；会员 fnval=4048 走 dash。 */
     public static class PlayurlData {
         public List<Durl> durl;
         public int quality;
+        public List<Integer> accept_quality;
+        public Dash dash;
+        /** pgc（会员专享）接口专用：1=仅试看。 */
+        public int is_preview;
+    }
+
+    // ---------------------------------------------------------------- DASH（fnval=4048）
+
+    /**
+     * DASH 视频/音频轨。注意：playurl 实际响应字段为 snake_case
+     * （base_url/backup_url/codecid/codecs），backup_url 是数组；
+     * 同响应里还有 camelCase 重复键（baseUrl 等），取值用 snake_case 即可。
+     */
+    public static class DashVideo {
+        public int id;          // 对应 qn：16/32/64/80/112/116/120
+        public int codecid;     // 7=avc1(H.264) 12/13=HEVC 16=AV1
+        public String codecs;   // 如 "avc1.640033" / "hvc1.*" / "av01.*"
+        public String base_url;
+        public List<String> backup_url;
+        public long bandwidth;
+    }
+
+    public static class DashAudio {
+        public int id;          // 30216(~66k)/30232(~103k)/30280(~169k)
+        public int codecid;
+        public String codecs;   // 如 "mp4a.40.2"(AAC)
+        public String base_url;
+        public List<String> backup_url;
+        public long bandwidth;
+    }
+
+    public static class Dash {
+        public List<DashVideo> video;
+        public List<DashAudio> audio;
+    }
+
+    // ---------------------------------------------------------------- 登录 / nav
+
+    /** nav 接口 data：isLogin/uname/face/vipStatus/vipType/vipDueDate(毫秒)。 */
+    public static class NavData {
+        public boolean isLogin;
+        public long mid;
+        public String uname;
+        public String face;
+        public int vipStatus;
+        public int vipType;
+        public long vipDueDate;
+    }
+
+    /** 二维码生成 data：url（扫码页）+ qrcode_key。 */
+    public static class QrCode {
+        public String url;
+        public String qrcode_key;
+    }
+
+    /** 二维码轮询 data：code 86101未扫码/86090已扫码待确认/86038已失效/0成功。 */
+    public static class QrPollData {
+        public int code;
+        public String message;
+        public String url;
+        public String refresh_token;
+    }
+
+    /** 二维码轮询结果（含成功时的 Set-Cookie 头，登录凭据在其中）。 */
+    public static class QrPollResult {
+        public int code;
+        public String message;
+        public java.util.List<String> setCookies;
+    }
+
+    // ---------------------------------------------------------------- pgc（会员专享）
+
+    /** pgc/player/web/playurl 响应信封：业务数据在 result 字段（非 data）。 */
+    public static class PgcEnvelope<T> {
+        public int code;
+        public String message;
+        public T result;
     }
 
     /** search/type 单条结果：title 含 &lt;em class="keyword"&gt; 标签，展示前需去标签。 */

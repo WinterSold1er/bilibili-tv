@@ -15,6 +15,13 @@ public final class Prefs {
     public static final int QN_360 = 16;
     public static final int QN_480 = 32;
     public static final int QN_720 = 64;
+    /** 大会员清晰度：1080P / 1080P+（高码率）/ 4K。 */
+    public static final int QN_1080 = 80;
+    public static final int QN_1080P = 112;
+    public static final int QN_4K = 120;
+
+    /** 大会员专享的最低 qn：低于此值匿名即可播放。 */
+    public static final int QN_VIP_MIN = QN_1080;
 
     private static final String FILE = "bilitv_prefs";
 
@@ -51,6 +58,15 @@ public final class Prefs {
         }
         if (qn == QN_480) {
             return "480P";
+        }
+        if (qn == QN_1080) {
+            return "1080P";
+        }
+        if (qn == QN_1080P) {
+            return "1080P+";
+        }
+        if (qn == QN_4K) {
+            return "4K";
         }
         return "720P";
     }

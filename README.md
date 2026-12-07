@@ -13,7 +13,21 @@ AndroidX + Media3(ExoPlayer)，面向遥控器（D-pad）操作，支持在 redr
   分页加载，D-pad 方向键导航。
 - **播放**：view 接口取 cid → playurl 取 durl → ExoPlayer 播放 MP4；
   OK 播放/暂停，左右键 ±10s，播放结束按 OK 从头再播。
-- **清晰度**：360P / 480P / 720P（qn=16/32/64），设置持久化。
+- **清晰度**：360P / 480P / 720P（qn=16/32/64）全用户可用；
+  **大会员专属** 1080P（qn=80）/ 1080P+（qn=112）/ 4K（qn=120，`fourk=1`），
+  登录且 `vipStatus=1` 后解锁选项。高清晰度走 **DASH**（`fnval=4048`）：
+  视频轨+音频轨 `MergingMediaSource` 合并播放，同档优先 avc1（H.264，
+  TV 硬解兼容最好）；DASH 失败自动回退 720P durl 并提示。播放页实时显示
+  实际返回清晰度（如"1080P+"）。
+- **登录与账号**：「我的」Tab 账号区——未登录显示"未登录+登录按钮"；登录后
+  显示头像（Glide）/昵称/大会员状态（"年度大会员 至 yyyy-MM-dd"）/退出登录。
+  两种登录方式：**扫码登录**（passport qrcode generate/poll，ZXing 渲染二维码，
+  2s 轮询，成功后从 Set-Cookie 头提取凭据）与 **Cookie 导入**（粘贴已登录
+  设备的 Cookie 串，nav 接口校验）。凭据持久化于 SharedPreferences，所有
+  API/图片/播放请求自动携带 Cookie。
+- **会员专享内容**：番剧/课程等（`ep_id`）走 pgc 播放接口；未登录或非大会员
+  返回试看（`is_preview=1`）或 -403/-404 时，显示"该内容需要大会员"+
+  "去登录"按钮，登录成功返回后自动重建播放器续播。
 - **停滞自愈**：每秒检测播放头推进；连续 12s 停滞或 BUFFERING 超 15s 时，
   优先切 durl 备用地址，无备用则重新拉取 playurl 换 CDN 边缘节点（最多 2 次），
   仍失败则提示错误并支持重试。
@@ -38,10 +52,12 @@ bilibili-tv/
     └── src/main/
         ├── AndroidManifest.xml   # TV banner + LEANBACK_LAUNCHER 入口
         ├── java/com/csy/bilitv/
-        │   ├── MainActivity.java       # 主页：Tab + 网格 + 搜索 + 设置
-        │   ├── PlayerActivity.java     # 播放页：ExoPlayer + 音频焦点 + 停滞自愈
-        │   ├── BiliClient.java         # B 站公开 API 客户端（OkHttp + Gson）
-        │   ├── Models.java             # API 响应模型（Envelope/View/Playurl/...）
+        │   ├── MainActivity.java       # 主页：Tab + 网格 + 搜索 + 设置 + 账号区
+        │   ├── LoginActivity.java      # 登录页：扫码（ZXing 二维码）+ Cookie 导入
+        │   ├── AuthSession.java        # 登录态：Cookie 解析/持久化/nav 信息/会员标签
+        │   ├── PlayerActivity.java     # 播放页：ExoPlayer + DASH 合并 + 停滞自愈 + 会员拦截
+        │   ├── BiliClient.java         # B 站 API 客户端（OkHttp + Gson，自动带 Cookie）
+        │   ├── Models.java             # API 响应模型（Envelope/View/Playurl/Dash/Nav/...）
         │   ├── Prefs.java              # SharedPreferences：清晰度、buvid3
         │   ├── VideoGridAdapter.java   # RecyclerView 网格适配器
         │   ├── RatioImageView.java     # 固定比例封面视图
@@ -97,14 +113,41 @@ D-pad 模拟：`adb shell input keyevent KEYCODE_DPAD_UP/DOWN/LEFT/RIGHT`、
 | `/x/web-interface/popular` | 热门 | `pn` 从 1 起分页 |
 | `/x/web-interface/search/type` | 搜索 | 需 `buvid3` Cookie，否则 412 |
 | `/x/web-interface/view` | 视频详情 | `cid` 取 `data.cid`，缺失取 `data.pages[0].cid` |
-| `/x/player/playurl` | 播放地址 | `platform=html5&fnval=1`，匿名仅 durl（MP4 混流） |
+| `/x/player/playurl` | 播放地址 | ≤720P：`platform=html5&fnval=1`（durl MP4 混流）；≥1080P 需大会员：`platform=pc&fnval=4048`（DASH，4K 加 `fourk=1`） |
+| `/x/web-interface/nav` | 登录态/会员信息 | 带 Cookie；`isLogin/uname/face/vipStatus/vipType/vipDueDate` |
+| `passport.bilibili.com/.../qrcode/generate` | 二维码生成 | 返回 `url`（二维码内容）+ `qrcode_key` |
+| `passport.bilibili.com/.../qrcode/poll` | 扫码轮询（2s） | `code`：86101 未扫 / 86090 已扫待确认 / 86038 过期 / 0 成功（凭据在 **Set-Cookie 响应头**） |
+| `/pgc/player/web/playurl` | 会员专享（番剧/课程，`ep_id`） | 响应体为 `{code,message,result}`（**result 非 data**）；非会员 `is_preview=1` 仅试看 |
 
 请求约定：
 
 - **UA 必填**：播放 CDN 地址无 Chrome UA 会 403，所有请求统一携带桌面 Chrome UA；
 - **Referer**：统一携带 `https://www.bilibili.com/`，ExoPlayer 的
   HttpDataSource 同样注入 UA/Referer；
+- **Cookie**：登录后（SESSDATA/bili_jct/DedeUserID/buvid3/sid）所有请求自动
+  携带；pgc 会员判定、1080P+ 鉴权均依赖它，缺失会被当匿名只给试看/720P；
 - 响应统一为 `{code, message, data}` Envelope，`code!=0` 视为失败并提示中文原因。
+
+## 登录与大会员
+
+「我的」Tab → 登录，或从播放页会员提示的"去登录"进入登录页：
+
+1. **扫码登录**（默认）：页面展示二维码（ZXing 本地生成），用哔哩哔哩手机
+   App 扫码确认即可；2s 轮询，过期自动提示刷新。
+2. **Cookie 导入**：切到"COOKIE 导入"面板，粘贴已登录设备的 Cookie 串
+   （需含 `SESSDATA` 与 `DedeUserID`），点登录经 nav 接口校验后生效。
+
+测试用 adb 注入 Cookie（免扫码，`LoginActivity` 为 exported）：
+
+```bash
+adb -s <device> shell am start -n com.csy.bilitv/.LoginActivity --es cookies "<cookie串>"
+```
+
+会员专享内容（番剧/课程）测试：
+
+```bash
+adb -s <device> shell am start -n com.csy.bilitv/.PlayerActivity --el ep_id <ep_id>
+```
 
 ## 已验证环境
 
@@ -117,8 +160,8 @@ D-pad 模拟：`adb shell input keyevent KEYCODE_DPAD_UP/DOWN/LEFT/RIGHT`、
 ## 已知限制
 
 - **匿名链路仅 720P**：未登录时 playurl 只返回 durl（MP4 混流，最高 720P），
-  无 1080P/4K、无 DASH 多编码；
-- **无登录态**：不支持扫码登录，因此无收藏、历史同步、大会员内容；
+  1080P+/4K/DASH 与大会员内容需登录且账号为有效大会员；
+- **扫码登录需手机扫码**：无手机时可用 Cookie 导入方式登录（见上）；
 - **无弹幕**：仅播放视频流本身；
 - **部分视频软解卡顿**：redroid 无硬件解码，个别高码率/特殊编码视频在容器内
   播放头推进缓慢（已有停滞自愈缓解，真机硬解不受影响）；
@@ -126,7 +169,7 @@ D-pad 模拟：`adb shell input keyevent KEYCODE_DPAD_UP/DOWN/LEFT/RIGHT`、
 
 ## Roadmap
 
-- [ ] 扫码登录（接入 QR 登录接口，解锁 1080P+ / DASH / 收藏历史）
+- [x] 扫码登录 + Cookie 导入（解锁 1080P+ / 4K / DASH / 大会员内容）
 - [ ] 弹幕获取与渲染（ASS/XML 弹幕，可开关）
 - [ ] 播放页选集/分 P 切换（多 `pages` 视频）
 - [ ] 收藏与历史同步（登录态下）
