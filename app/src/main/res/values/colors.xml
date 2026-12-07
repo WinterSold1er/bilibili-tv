@@ -17,7 +17,7 @@
     <color name="white_text_70">#B3EEEEEE</color>       <!-- hero 分类/标签/描述文字 -->
     <color name="grey_white">#FFEEEEEE</color>          <!-- hero 标题兜底 -->
     <color name="white_15">#26FFFFFF</color>            <!-- 气泡默认药丸底 -->
-    <color name="white_30">#4DFFFFFF</color>            <!-- 备案号文字 -->
+    <color name="white_30">#4DFFFFFF</color>            <!-- 顶栏项目标语文字 -->
     <color name="grey_50">#7FEEEEEE</color>             <!-- 时钟/分隔线/品牌区文字 -->
     <color name="pink">#FF6186</color>                  <!-- 主品牌粉（角标等） -->
     <color name="cover_placeholder">#313131</color>     <!-- 封面占位 -->

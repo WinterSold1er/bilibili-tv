@@ -5,38 +5,34 @@
 AndroidX + Media3(ExoPlayer)，面向遥控器（D-pad）操作，支持在 redroid 容器
 与真机上运行。
 
-## 功能列表
+## 功能列表（v1.0.0）
 
-- **四个频道 Tab**：推荐（首页信息流）/ 热门 / 搜索 / 我的（缓存与设置），
-  Tab 获焦即切换，各 Tab 数据独立缓存，切回不重复请求。
-- **视频浏览**：4 列网格卡片（封面 + 标题 + UP 主 + 时长），Glide 加载，
-  分页加载，D-pad 方向键导航。
-- **播放**：view 接口取 cid → playurl 取 durl → ExoPlayer 播放 MP4；
-  OK 播放/暂停，左右键 ±10s，播放结束按 OK 从头再播。
-- **清晰度**：360P / 480P / 720P（qn=16/32/64）全用户可用；
-  **大会员专属** 1080P（qn=80）/ 1080P+（qn=112）/ 4K（qn=120，`fourk=1`），
-  登录且 `vipStatus=1` 后解锁选项。高清晰度走 **DASH**（`fnval=4048`）：
-  视频轨+音频轨 `MergingMediaSource` 合并播放，同档优先 avc1（H.264，
-  TV 硬解兼容最好）；DASH 失败自动回退 720P durl 并提示。播放页实时显示
-  实际返回清晰度（如"1080P+"）。
-- **登录与账号**：「我的」Tab 账号区——未登录显示"未登录+登录按钮"；登录后
-  显示头像（Glide）/昵称/大会员状态（"年度大会员 至 yyyy-MM-dd"）/退出登录。
-  两种登录方式：**扫码登录**（passport qrcode generate/poll，ZXing 渲染二维码，
-  2s 轮询，成功后从 Set-Cookie 头提取凭据）与 **Cookie 导入**（粘贴已登录
-  设备的 Cookie 串，nav 接口校验）。凭据持久化于 SharedPreferences，所有
-  API/图片/播放请求自动携带 Cookie。
-- **会员专享内容**：番剧/课程等（`ep_id`）走 pgc 播放接口；未登录或非大会员
-  返回试看（`is_preview=1`）或 -403/-404 时，显示"该内容需要大会员"+
-  "去登录"按钮，登录成功返回后自动重建播放器续播。
-- **停滞自愈**：每秒检测播放头推进；连续 12s 停滞或 BUFFERING 超 15s 时，
-  优先切 durl 备用地址，无备用则重新拉取 playurl 换 CDN 边缘节点（最多 2 次），
-  仍失败则提示错误并支持重试。
-- **音频焦点与后台行为**：前台持有 `AUDIOFOCUS_GAIN` 焦点；被其他应用抢占时
-  自动暂停、焦点归还后恢复（仅当失去前处于播放态）；按 HOME/锁屏进后台即暂停
-  并释放焦点，回前台不自动续播；退出页面释放播放器与焦点。
-- **错误兜底**：网络失败、HTTP 非 2xx、code!=0、解析异常、回调内未捕获的
-  RuntimeException 一律转为中文错误提示，不崩溃。
-- **搜索风控**：搜索接口自动携带持久化的 `buvid3` Cookie，规避 412 风控。
+UI 为官方电视客户端（云视听小电视/iBiliTV）1:1 复刻，品牌资源已全部替换为
+自研「BiliTV」资产（无官方商标/备案号残留）。
+
+- **12 个本地 Tab**：首页 / 推荐 / 影视 / 动画 / 番剧 / 国创 / 电影 / 纪录片 /
+  电视剧 / 直播 / 搜索 / 我的；双层顶栏（气泡行 + tab 行），焦点即选中切页，
+  各页数据独立缓存。
+- **首页马赛克**：用户卡（登录态/未登录）+ 大卡 + 小卡 + 会员影视榜排行行；
+  顶栏右侧时间 + 品牌 logo + 「BiliTV · 开源学习项目」标语。
+- **视频播放**：view → cid → playurl → ExoPlayer；360P–720P 全用户可用，
+  大会员 1080P/1080P+/4K（DASH 合并音视频轨，失败自动回退）；停滞自愈
+  （12s 停滞/15s 缓冲自动换 CDN 或重取 playurl）。
+- **弹幕**：视频弹幕 XML 分段拉取（seg.so）+ 自研 DanmakuView 轨道渲染，
+  短按 MENU 开关弹幕；重叠检测自动丢弃冲突弹幕。
+- **评论**：主评论分页（/x/v2/reply）+ 楼中楼（/x/v2/reply/reply）；
+  评论请求与收藏/历史共用风控闸门（同接口 ≥2s 串行、风控码停用 120s），
+  分页链式预取自动排队延迟，不丢请求。
+- **直播**：直播间列表 → room/player 接口 → 直播流播放；直播间实时弹幕
+  WebSocket（danmaku 协议，退出房间即断连，无流量泄漏）。
+- **收藏与历史**：收藏夹列表/内容（分页）、观看历史（cursor 分页），
+  首页气泡入口 + 「我的」Tab 遥控 TV 页面；全部走风控闸门。
+- **登录与大会员**：扫码登录（ZXing 二维码 + 2s 轮询）与 Cookie 导入；
+  凭据持久化，所有 API/图片/播放请求自动携带；大会员状态与专属清晰度解锁。
+- **遥控验收**：D-pad 全链路焦点导航（tab 行/气泡行/内容区/播放页菜单），
+  1280x720 横屏真机回归通过；`logcat -b crash` 无 FATAL。
+- **风控纪律**：B 站接口请求 ≥2s 串行闸门；搜索携带 buvid3；412/-352/-509/
+  -101/-403 识别与接口级停用。
 
 ## 目录结构
 
@@ -83,6 +79,27 @@ source ~/tools/android-env.sh
 gradle assembleDebug
 # 产物：app/build/outputs/apk/debug/app-debug.apk
 ```
+
+### Release 构建与签名（v1.0.0 起）
+
+```bash
+# 1) 生成 release keystore（本机保存，切勿入库；PKCS12 要求 key 密码 = store 密码）
+keytool -genkeypair -keystore ~/tools/bilitv-release.keystore -alias bilitv \
+  -keyalg RSA -keysize 2048 -validity 10000 -storepass '<store-pass>' -dname 'CN=BiliTV, ...'
+
+# 2) 凭据写入 ~/.gradle/gradle.properties（仓库外文件，不进 git）：
+#    BILITV_STORE_FILE / BILITV_STORE_PASSWORD / BILITV_KEY_ALIAS / BILITV_KEY_PASSWORD
+#    （app/build.gradle signingConfigs.release 从属性/环境变量读取）
+
+# 3) 构建（versionName 1.0.0 / versionCode 10000）
+gradle assembleRelease
+# 产物：app/build/outputs/apk/release/app-release.apk
+
+# 4) 验证签名
+apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+```
+
+注意：release 与 debug 签名不同，真机上需先卸载旧 debug 包再安装 release 包。
 
 ## 安装到 redroid 容器
 
@@ -162,7 +179,8 @@ adb -s <device> shell am start -n com.csy.bilitv/.PlayerActivity --el ep_id <ep_
 - **匿名链路仅 720P**：未登录时 playurl 只返回 durl（MP4 混流，最高 720P），
   1080P+/4K/DASH 与大会员内容需登录且账号为有效大会员；
 - **扫码登录需手机扫码**：无手机时可用 Cookie 导入方式登录（见上）；
-- **无弹幕**：仅播放视频流本身；
+- **评论/收藏/历史请求受 2s 闸门约束**：首次加载或链式分页可能有秒级排队
+  延迟（风控纪律，属预期行为）；
 - **部分视频软解卡顿**：redroid 无硬件解码，个别高码率/特殊编码视频在容器内
   播放头推进缓慢（已有停滞自愈缓解，真机硬解不受影响）；
 - 搜索接口依赖 `buvid3` 风控 Cookie，极端情况下仍可能触发 412。
@@ -170,11 +188,11 @@ adb -s <device> shell am start -n com.csy.bilitv/.PlayerActivity --el ep_id <ep_
 ## Roadmap
 
 - [x] 扫码登录 + Cookie 导入（解锁 1080P+ / 4K / DASH / 大会员内容）
-- [ ] 弹幕获取与渲染（ASS/XML 弹幕，可开关）
+- [x] 弹幕获取与渲染（XML 分段弹幕 + 自研轨道渲染，MENU 开关）
 - [ ] 播放页选集/分 P 切换（多 `pages` 视频）
-- [ ] 收藏与历史同步（登录态下）
+- [x] 收藏与历史同步（登录态下，首页气泡 + 我的页）
 - [ ] 首页卡片长按快捷菜单（稍后再看等）
-- [ ] 真机 Android TV 遥控器焦点动效打磨与 10-foot UI 适配
+- [x] 真机遥控器验收（1280x720 横屏，D-pad 全链路，v1.0.0）
 
 ## 免责说明
 

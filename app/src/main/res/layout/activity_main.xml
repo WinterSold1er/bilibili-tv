@@ -73,7 +73,7 @@
                         android:layout_marginStart="5.33dp"
                         android:adjustViewBounds="true"
                         android:contentDescription="@string/app_name"
-                        android:src="@drawable/yst_logo" />
+                        android:src="@drawable/bilitv_logo" />
 
                     <ImageView
                         android:id="@+id/iv_brand"
@@ -82,7 +82,7 @@
                         android:layout_marginStart="1.33dp"
                         android:adjustViewBounds="true"
                         android:contentDescription="@string/app_subtitle"
-                        android:src="@drawable/yst_text_brand" />
+                        android:src="@drawable/bilitv_brand_text" />
                 </LinearLayout>
 
                 <TextView

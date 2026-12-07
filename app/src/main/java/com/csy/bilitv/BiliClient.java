@@ -749,18 +749,21 @@ public final class BiliClient {
         }
         final int pn = Math.max(1, page);
         String url = BASE + "/x/v2/reply?type=1&oid=" + aid + "&sort=2&pn=" + pn + "&ps=20";
-        getWithRetry(url, new TypeToken<Models.Envelope<Models.CommentData>>() {
-        }.getType(), null, REFERER, new Callback<Models.CommentData>() {
-            @Override
-            public void onSuccess(Models.CommentData data) {
-                deliverSuccess(cb, toCommentPage(data, pn));
-            }
+        // 接入与收藏/历史同一风控闸门：同接口串行且间隔 ≥2s（链式分页排队延迟发出、不丢弃）；
+        // 命中风控/权限错误码该接口停用 120s；失败重试由 UI 重试按钮承担（与 gatedGet 语义一致）。
+        gatedGet("reply", url,
+                new TypeToken<Models.Envelope<Models.CommentData>>() {
+                }.getType(), new Callback<Models.CommentData>() {
+                    @Override
+                    public void onSuccess(Models.CommentData data) {
+                        deliverSuccess(cb, toCommentPage(data, pn));
+                    }
 
-            @Override
-            public void onError(String reason) {
-                deliverError(cb, reason);
-            }
-        });
+                    @Override
+                    public void onError(String reason) {
+                        deliverError(cb, reason);
+                    }
+                });
     }
 
     /**
@@ -775,18 +778,20 @@ public final class BiliClient {
         final int pn = Math.max(1, page);
         String url = BASE + "/x/v2/reply/reply?type=1&oid=" + aid + "&root=" + rootRpid
                 + "&pn=" + pn + "&ps=10";
-        getWithRetry(url, new TypeToken<Models.Envelope<Models.CommentData>>() {
-        }.getType(), null, REFERER, new Callback<Models.CommentData>() {
-            @Override
-            public void onSuccess(Models.CommentData data) {
-                deliverSuccess(cb, toCommentPage(data, pn));
-            }
+        // 同主评论：接入风控闸门（≥2s 串行），键与主评论分开避免楼中楼挤占主评论节奏。
+        gatedGet("reply/reply", url,
+                new TypeToken<Models.Envelope<Models.CommentData>>() {
+                }.getType(), new Callback<Models.CommentData>() {
+                    @Override
+                    public void onSuccess(Models.CommentData data) {
+                        deliverSuccess(cb, toCommentPage(data, pn));
+                    }
 
-            @Override
-            public void onError(String reason) {
-                deliverError(cb, reason);
-            }
-        });
+                    @Override
+                    public void onError(String reason) {
+                        deliverError(cb, reason);
+                    }
+                });
     }
 
     /** CommentData → CommentPage：hasMore = num*size < count（匿名翻页失效时首页即 hasMore=false 的假象，登录态为准）。 */
@@ -928,7 +933,7 @@ public final class BiliClient {
     }
 
     /**
-     * 风控安全 GET（收藏/历史专用）：
+     * 风控安全 GET（收藏/历史/评论分页专用）：
      * - 同一接口串行且间隔 ≥2s：不足时经主线程 Handler 延迟发出（排队不丢弃）；
      * - 命中 412/-352/-509/-101/-403：该接口停用 120s 并记录日志，期间请求直接报错不发出；
      * - 不自动重试（“单接口最多试 2 次”由 UI 重试按钮承担第二次）；

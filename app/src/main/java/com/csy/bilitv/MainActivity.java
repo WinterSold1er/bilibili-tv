@@ -37,7 +37,7 @@ import java.util.Locale;
 /**
  * BiliTV 主页（iBiliTV 1:1 复刻，SPEC.md）：
  * - 双层顶栏：气泡行 51px（搜索/账号/直播快捷气泡）+ tab 行 61.33px（12 个本地 tab）；
- *   右侧时间 HH:mm + 分隔线 + 品牌 logo + 备案号（switcherTopRight 复刻）。
+ *   右侧时间 HH:mm + 分隔线 + 品牌 logo + 项目标语（switcherTopRight 复刻）。
  * - 内容区按 tab 切页：首页=马赛克（用户卡+大卡+小卡+会员影视榜排行行），
  *   推荐/影视=rcmd/popular，动画/番剧/国创/电影/纪录片/电视剧=PGC 分区，
  *   直播=房间列表，搜索/我的=TV 风格保留原功能。

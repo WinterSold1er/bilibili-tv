@@ -10,8 +10,22 @@ android {
         applicationId "com.csy.bilitv"
         minSdk 21
         targetSdk 34
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 10000
+        versionName "1.0.0"
+    }
+
+    // release 签名：凭据从 ~/.gradle/gradle.properties（或环境变量）读取，绝不入库。
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('BILITV_STORE_FILE')
+                    ?: (project.hasProperty('BILITV_STORE_FILE') ? project.property('BILITV_STORE_FILE') : ''))
+            storePassword System.getenv('BILITV_STORE_PASSWORD')
+                    ?: (project.hasProperty('BILITV_STORE_PASSWORD') ? project.property('BILITV_STORE_PASSWORD') : '')
+            keyAlias System.getenv('BILITV_KEY_ALIAS')
+                    ?: (project.hasProperty('BILITV_KEY_ALIAS') ? project.property('BILITV_KEY_ALIAS') : 'bilitv')
+            keyPassword System.getenv('BILITV_KEY_PASSWORD')
+                    ?: (project.hasProperty('BILITV_KEY_PASSWORD') ? project.property('BILITV_KEY_PASSWORD') : '')
+        }
     }
 
     buildFeatures {
@@ -25,6 +39,7 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
         }
     }
 

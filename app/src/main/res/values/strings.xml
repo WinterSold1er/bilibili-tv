@@ -43,7 +43,7 @@
     <string name="incomplete_video">视频信息不完整，无法播放</string>
 
     <!-- 顶栏品牌区 -->
-    <string name="publish_no">视听备 [2023] B1292</string>
+    <string name="publish_no">BiliTV · 开源学习项目</string>
 
     <string name="search_hint">输入关键词，按回车搜索</string>
     <string name="search_prompt">输入关键词，按回车搜索</string>
@@ -83,7 +83,7 @@
     <string name="home_logout_action">退出登录</string>
     <string name="home_vip_active">大会员</string>
     <string name="home_vip_inactive">尚未开通</string>
-    <string name="home_guest">小电视用户</string>
+    <string name="home_guest">BiliTV 用户</string>
 
     <!-- 直播卡 -->
     <string name="live_online_fmt">在线 %1$s</string>
