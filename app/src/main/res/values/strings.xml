@@ -189,6 +189,10 @@
     <string name="jx_hist_subtitle">点击查看全部观看历史</string>  <!-- 官方 recommend_header_history_subtitle_login -->
     <string name="jx_hist_login_hint">登录账号同步历史记录</string> <!-- 官方 history_login_text -->
     <string name="jx_hist_progress_fmt">看至%1$d%%</string>       <!-- 官方 tvItemSubtitle「看至15%」 -->
+    <!-- jxpage-p1 精选页 R-01 sections：分区标题（官方 tv_module_title 系；数据映射见 JxPage） -->
+    <string name="jx_section_popular">为你推荐</string>
+    <string name="jx_section_rcmd">大家都在看</string>
+    <string name="jx_retry_hint">加载失败，按OK键重试</string>
 
     <!-- ==================== pgcstruct-p1：分区页结构 ==================== -->
     <!-- PGC 分区页入口行（官方 label 服务端 IndexLabel 下发，dump 实证「推荐/热播」） -->
