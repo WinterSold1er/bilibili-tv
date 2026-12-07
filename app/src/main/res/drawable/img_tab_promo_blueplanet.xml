@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-tabstart：位2 推广位图片 tab「蓝色星球3」本地默认 banner（96x37 官方实测
+     槽位；服务端 CategoryMeta.imageDefault 未接入时的默认图，GM-014/016/复审⑤）。
+     深蓝海洋底 + 星球/高光/环 + 星点。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="37dp"
+    android:viewportWidth="96"
+    android:viewportHeight="37">
+    <path
+        android:fillColor="#0A2E6E"
+        android:pathData="M8,0 L88,0 Q96,0 96,8 L96,29 Q96,37 88,37 L8,37 Q0,37 0,29 L0,8 Q0,0 8,0 Z" />
+    <path
+        android:fillColor="#2F86D7"
+        android:pathData="M64,18.5 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+    <path
+        android:fillColor="#7FC4F4"
+        android:pathData="M60,14 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:pathData="M47,23 Q64,31 81,14"
+        android:strokeColor="#9BD1F5"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14,12 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 M22,24 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M32,9 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0" />
+    <path
+        android:fillColor="#CFE8FA"
+        android:pathData="M10,14 L38,14 L38,17 L10,17 Z M10,21 L30,21 L30,24 L10,24 Z" />
+</vector>

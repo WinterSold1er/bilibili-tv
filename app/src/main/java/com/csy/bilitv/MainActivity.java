@@ -62,7 +62,7 @@ public class MainActivity extends ScaledActivityBase {
     // 直播/搜索/我的不再是 tab（官方无）：搜索/账号/历史收藏/在追/营销位 → 气泡行
     // （官方 rvTopBubbles），搜索/我的变为内容区覆盖页（气泡 CENTER 进入，BACK 返回）。
     // homeTabs 在 onCreate 加载（字段初始化期 Activity 尚未 attach，不可取 resources）。
-    private final List<HomeTabs.Tab> homeTabs = new ArrayList<>();
+    private final List<CategoryMeta> homeTabs = new ArrayList<>();
 
     private static final int REQ_LOGIN = 0x1001;
 
@@ -174,7 +174,9 @@ public class MainActivity extends ScaledActivityBase {
 
         buildBubbles();
         buildTabs();
-        selectTab(0);
+        // fix-tabstart GM 复审⑦：冷启动停「推荐」tab（官方 off_01_cold_start/off_now
+        // red_line@383,104 在推荐 375-417 区间；首页 tab 仍存在但非默认）。
+        selectTab(HomeTabs.defaultSelectedIndex(homeTabs));
 
         // fix-focus P1：初始焦点健壮化——官方冷启动即有首卡焦点。旧 tryInitialFocus
         // 一次性请求失败后无重试；且 5557（redroid/Android 13）冷启动处于触摸模式，
@@ -225,23 +227,19 @@ public class MainActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- 顶栏：气泡
 
     private void buildBubbles() {
-        // fix-home P0：官方气泡行 = 搜索/账号/历史收藏/在追 + 营销位（rvTopBubbles
-        // [0,0][975,51]，服务端 TopBarData 下发；GM-016/017/018）。药丸 4 项：16x16
+        // fix-tabstart P1：官方气泡行 = 推荐位/历史收藏/账号 + 营销位（rvTopBubbles
+        // [0,0][1184,51]，服务端 TopBarData 下发；GM-016/017/018/复审⑥）。药丸 3 项：16x16
         // bivLeftIcon + 文字 selector（焦点白药丸#eeeeee+字#212121/默认#26ffffff+字
         // #66eeeeee）；营销位：bivLogo 21x21 + 文字 #4dffffff 无药丸。
         // LEFT/RIGHT 遍历由 onKeyDown 按 bubbleViews 索引处理，CENTER 触发跳转。
-        addBubble(getString(R.string.bubble_search), new Runnable() {
+        // fix-tabstart GM 复审⑥：官方气泡行 = 服务端 TopBarData 4 项（off_now 5555
+        // 官方 iBiliTV 实测：推荐位「中国唱将2026」bivLeftIcon 16x16+文字 / 历史/收藏 /
+        // 账号 / 营销位「年卡限时加赠」bivLogo 21x21），非静态 5 项（搜索/账号/历史收藏/
+        // 在追/营销）。推荐位为动态推荐入口（官方落地页未接 → CENTER 到推荐 tab）。
+        addBubble(getString(R.string.bubble_reco_default), new Runnable() {
             @Override
             public void run() {
-                // P0⑧：官方搜索页（GM-036/037）——自定义键盘 + 结果区，独立 Activity。
-                // 原页内搜索 overlay（showSearchOverlay）保留为死代码，避免与账号页改动冲突。
-                startActivity(new Intent(MainActivity.this, SearchActivity.class));
-            }
-        });
-        addBubble(getString(R.string.bubble_account), new Runnable() {
-            @Override
-            public void run() {
-                showMineOverlay();
+                selectTab(HomeTabs.defaultSelectedIndex(homeTabs));
             }
         });
         addBubble(getString(R.string.bubble_history_fav), new Runnable() {
@@ -251,13 +249,10 @@ public class MainActivity extends ScaledActivityBase {
                 startActivity(new Intent(MainActivity.this, HistoryActivity.class));
             }
         });
-        addBubble(getString(R.string.tab_follow), new Runnable() {
+        addBubble(getString(R.string.bubble_account), new Runnable() {
             @Override
             public void run() {
-                int followTab = tabIndexByPage(HomeTabs.PAGE_FOLLOW);
-                if (followTab >= 0) {
-                    selectTab(followTab);
-                }
+                showMineOverlay();
             }
         });
         addMarketingBubble();
@@ -327,7 +322,7 @@ public class MainActivity extends ScaledActivityBase {
         // 96px（位2）不可聚焦、点击进入对应页（setupImageTab）。
         for (int i = 0; i < homeTabs.size(); i++) {
             final int index = i;
-            final HomeTabs.Tab tabDef = homeTabs.get(i);
+            final CategoryMeta tabDef = homeTabs.get(i);
             View tab = inflater.inflate(R.layout.item_tab, tabRow, false);
             if (tabDef.isImage()) {
                 setupImageTab(tab, tabDef, index);
@@ -336,7 +331,7 @@ public class MainActivity extends ScaledActivityBase {
                 continue;
             }
             TextView title = tab.findViewById(R.id.tab_title);
-            title.setText(tabDef.title);
+            title.setText(tabDef.name);
             tab.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -413,7 +408,7 @@ public class MainActivity extends ScaledActivityBase {
      *  接管（推广位代码覆盖 img_tab_w_promo）；
      *  不可聚焦（官方焦点搜索跳过：从首页图片 tab 按 RIGHT 直接到「在追」）；
      *  点击进入对应页（targetTab；服务端 banner 链接未接 → 占位页）。 */
-    private void setupImageTab(View view, HomeTabs.Tab tabDef, int index) {
+    private void setupImageTab(View view, CategoryMeta tabDef, int index) {
         View title = view.findViewById(R.id.tab_title);
         if (title != null) {
             title.setVisibility(View.GONE);
@@ -445,6 +440,19 @@ public class MainActivity extends ScaledActivityBase {
         ViewStub vsImageTitle = view.findViewById(R.id.vs_image_title_view);
         if (vsImageTitle != null) {
             View inflatedTitle = vsImageTitle.inflate();
+            // fix-tabstart GM 复审⑤：图片 tab 显示 banner 图（CategoryMeta.imageRes
+            // 本地默认；服务端 image/imageFocused URL 语义字段保留未接）+ 不可聚焦；
+            // content-desc = tab 名称（dump 身份键，官方 iv_title 语义）。
+            if (inflatedTitle instanceof ImageView) {
+                ImageView iv = (ImageView) inflatedTitle;
+                if (tabDef.imageRes != 0) {
+                    iv.setImageResource(tabDef.imageRes);
+                    iv.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                }
+                if (tabDef.name != null) {
+                    iv.setContentDescription(tabDef.name);
+                }
+            }
             if (inflatedTitle != null && tabDef.page == HomeTabs.PAGE_PROMO) {
                 ViewGroup.LayoutParams lp = inflatedTitle.getLayoutParams();
                 if (lp != null) {
@@ -475,6 +483,10 @@ public class MainActivity extends ScaledActivityBase {
                 continue;
             }
             boolean selected = i == selectedTab;
+            // fix-tabstart：官方 dump 选中 tab 节点 selected=true（off_01/off_now
+            // 推荐 tab）；同步 View selected 态供无障碍树/dump 断言（selector 无
+            // state_selected 项，视觉不变）。
+            tab.setSelected(selected);
             boolean focused = tab.hasFocus();
             boolean imageTab = i < homeTabs.size() && homeTabs.get(i).isImage();
             if (focused) {
