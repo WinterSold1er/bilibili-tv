@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P0⑧ 搜索键盘按键 selector：默认白 8% 圆角；焦点白 20% 底 + 白描边（与 bg_card_focus 描边几何一致 2.67px=1.78dp）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="2.67dp" /><!-- 4px/1.5 -->
+            <solid android:color="@color/key_focused_bg" />
+            <stroke android:width="1.78dp" android:color="#EEEEEE" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="2.67dp" />
+            <solid android:color="@color/key_focused_bg" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="2.67dp" />
+            <solid android:color="@color/key_default_bg" />
+        </shape>
+    </item>
+</selector>

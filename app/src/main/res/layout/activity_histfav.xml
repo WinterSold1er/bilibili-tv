@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P0⑧ 历史/收藏两级导航页（HistoryActivity/FavActivity 共用，GM-034/035）。
+     官方 off_histfav.xml（1184x720 窗口）→ 复刻画布 1280x720@240，官方 px 值直接用作画布 px（dp=px/1.5）：
+     页标题 tv_page_title 113x39 @61,44；左 rail1 [0,0][196,720] 历史记录/我的收藏 76x29 @97,102/155；
+     左 rail2 [196,0][392,720] 全部/连载/影视/视频/课堂 38x29 @331,102..314（步进 53）；
+     内容区 vp_right_page [392,81][1184,720]；未登录浮层三段 @957,369 / @972,415 / @1030,457。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/histfav_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/root_black">
+
+    <!-- 页标题：官方 tv_page_title "历史/收藏" 113x39 @61,44 → 75.33x26dp @40.67,29.33dp -->
+    <TextView
+        android:id="@id/tv_page_title"
+        android:layout_width="75.33dp"
+        android:layout_height="26dp"
+        android:layout_marginLeft="40.67dp"
+        android:layout_marginTop="29.33dp"
+        android:gravity="center"
+        android:text="@string/histfav_page_title"
+        android:textColor="@color/histfav_tab_active"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <!-- 左 rail1：历史记录/我的收藏（官方 rv_left_tab [0,0][196,720]，tab 76x29 @97,102/155） -->
+    <LinearLayout
+        android:id="@id/rv_left_tab"
+        android:layout_width="130.67dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="64.67dp"
+        android:paddingTop="68dp">
+
+        <TextView
+            android:id="@id/tv_tab_name"
+            android:layout_width="50.67dp"
+            android:layout_height="19.33dp"
+            android:background="@drawable/bg_histfav_tab"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/histfav_tab_history"
+            android:textColor="@color/histfav_tab_text"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:id="@id/tv_tab_name"
+            android:layout_width="50.67dp"
+            android:layout_height="19.33dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_histfav_tab"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/histfav_tab_fav"
+            android:textColor="@color/histfav_tab_text"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+
+    <!-- 左 rail2：子 tab 全部/连载/影视/视频/课堂（官方 rv_left_tab [196,0][392,720]，tab 38x29 @331,102..314 步进 53） -->
+    <LinearLayout
+        android:id="@id/rv_left_tab"
+        android:layout_width="130.67dp"
+        android:layout_height="match_parent"
+        android:layout_marginLeft="130.67dp"
+        android:orientation="vertical"
+        android:paddingLeft="90dp"
+        android:paddingTop="68dp">
+
+        <TextView
+            android:id="@id/tv_tab_name"
+            android:layout_width="25.33dp"
+            android:layout_height="19.33dp"
+            android:background="@drawable/bg_histfav_tab"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/histfav_sub_all"
+            android:textColor="@color/histfav_tab_text"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:id="@id/tv_tab_name"
+            android:layout_width="25.33dp"
+            android:layout_height="19.33dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_histfav_tab"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/histfav_sub_serial"
+            android:textColor="@color/histfav_tab_text"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:id="@id/tv_tab_name"
+            android:layout_width="25.33dp"
+            android:layout_height="19.33dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_histfav_tab"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/histfav_sub_movie"
+            android:textColor="@color/histfav_tab_text"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:id="@id/tv_tab_name"
+            android:layout_width="25.33dp"
+            android:layout_height="19.33dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_histfav_tab"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/histfav_sub_video"
+            android:textColor="@color/histfav_tab_text"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:id="@id/tv_tab_name"
+            android:layout_width="25.33dp"
+            android:layout_height="19.33dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_histfav_tab"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/histfav_sub_class"
+            android:textColor="@color/histfav_tab_text"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+
+    <!-- 内容区：官方 vp_right_page [392,81][1184,720] → @261.33,54dp 528x426dp -->
+    <FrameLayout
+        android:id="@id/vp_right_page"
+        android:layout_width="528dp"
+        android:layout_height="426dp"
+        android:layout_marginLeft="261.33dp"
+        android:layout_marginTop="54dp">
+
+        <!-- 历史卡横向列表（官方 rv_cards [392,81][1184,335] = 792x254px → 528x169.33dp，卡 pitch 229.5px） -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@id/rv_cards"
+            android:layout_width="match_parent"
+            android:layout_height="169.33dp"
+            android:clipToPadding="false"
+            android:paddingLeft="24dp"
+            android:paddingTop="7.33dp"
+            android:scrollbars="none" />
+
+        <!-- 收藏内容容器（夹列表→夹内网格，运行时挂载） -->
+        <FrameLayout
+            android:id="@+id/fav_content_host"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- GM-032 同层极简状态文案（空/错误；居中于内容区，禁大块占位） -->
+        <TextView
+            android:id="@+id/histfav_state_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:textColor="@color/grey_50"
+            android:textSize="9.95sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- 未登录右侧浮层（GM-035 官方三段式）：
+         面板 iv_history_fav_login_bg [434,335][1184,539] → @289.33,223.33dp 500x136dp
+         标题 227x37 @957,369 → @638,246dp 151.33x24.67dp
+         副标题 212x21 @972,415 → @648,276.67dp 141.33x14dp
+         立即登录 154x48 @1030,457 → @686.67,304.67dp 102.67x32dp -->
+    <FrameLayout
+        android:id="@+id/login_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@id/iv_history_fav_login_bg"
+            android:layout_width="500dp"
+            android:layout_height="136dp"
+            android:layout_marginLeft="289.33dp"
+            android:layout_marginTop="223.33dp"
+            android:background="@drawable/bg_histfav_overlay"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <TextView
+            android:id="@id/tv_history_fav_title"
+            android:layout_width="151.33dp"
+            android:layout_height="24.67dp"
+            android:layout_marginLeft="638dp"
+            android:layout_marginTop="246dp"
+            android:gravity="center"
+            android:text="@string/histfav_login_title"
+            android:textColor="@color/histfav_tab_active"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@id/tv_history_fav_sub_title"
+            android:layout_width="141.33dp"
+            android:layout_height="14dp"
+            android:layout_marginLeft="648dp"
+            android:layout_marginTop="276.67dp"
+            android:gravity="center"
+            android:text="@string/histfav_login_sub"
+            android:textColor="@color/grey_50"
+            android:textSize="7sp" />
+
+        <TextView
+            android:id="@id/tv_history_fav_login_now"
+            android:layout_width="102.67dp"
+            android:layout_height="32dp"
+            android:layout_marginLeft="686.67dp"
+            android:layout_marginTop="304.67dp"
+            android:background="@drawable/bg_pink_pill"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/histfav_login_now"
+            android:textColor="@color/text_primary"
+            android:textSize="13.33sp" />
+    </FrameLayout>
+</FrameLayout>

@@ -23,4 +23,12 @@
     <color name="cover_placeholder">#313131</color>     <!-- 封面占位 -->
     <color name="focus_ink">#212121</color>             <!-- 焦点 tab/气泡文字（代码字面量） -->
     <color name="region_tab_default_bg">#26EEEEEE</color><!-- 分区管理 tab 默认底（官方 grey_15/white_text_15 #26eeeeee，0x7f08061b default 项） -->
+
+    <!-- P0⑧ 官方复刻：历史/收藏两级导航 + 搜索键盘 -->
+    <color name="histfav_tab_default">#66EEEEEE</color>   <!-- rail/子 tab 默认文字（官方 white_text_40 同系） -->
+    <color name="histfav_tab_active">#FFFFFFFF</color>    <!-- rail/子 tab 选中/焦点文字 -->
+    <color name="key_default_bg">#14FFFFFF</color>        <!-- 键盘键默认底（白 8%） -->
+    <color name="key_focused_bg">#33FFFFFF</color>        <!-- 键盘键焦点底（白 20%） -->
+    <color name="overlay_panel_bg">#1AFFFFFF</color>      <!-- 未登录浮层面板底（白 10%） -->
+    <color name="search_underline">#4DFFFFFF</color>      <!-- 搜索框下划线（白 30%） -->
 </resources>
