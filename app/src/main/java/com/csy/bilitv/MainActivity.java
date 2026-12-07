@@ -716,11 +716,17 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** 马赛克绑定：items[0]=大卡，[1..2]=右列小卡，[3..6]=第二行小卡。 */
+    /** 马赛克绑定：items[0]=大卡，[1..2]=右列小卡，[3..6]=第二行小卡。
+     *  rcmd 流可能混入无 bvid 的特殊卡（广告/OGV/直播位），过滤后只保留可播视频卡，
+     *  避免大卡等槽位绑定到不可播条目（点击无响应）。 */
     private void bindHomeMosaic(@Nullable List<Models.VideoCard> items) {
         homeCards.clear();
         if (items != null) {
-            homeCards.addAll(items);
+            for (Models.VideoCard c : items) {
+                if (c != null && !TextUtils.isEmpty(c.bvid)) {
+                    homeCards.add(c);
+                }
+            }
         }
         for (int i = 0; i < 7; i++) {
             View card = i == 0 ? homeBigCard : homeSmallCards[i - 1];
