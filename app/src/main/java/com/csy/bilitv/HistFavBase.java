@@ -97,6 +97,8 @@ public abstract class HistFavBase extends ScaledActivityBase {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 直接启动（不经 MainActivity）时 Prefs 未初始化 → 数据加载路径抛 IllegalStateException（MainActivity:145 同款）
+        Prefs.init(this);
         setContentViewScaled(R.layout.activity_histfav);
 
         bindRails();

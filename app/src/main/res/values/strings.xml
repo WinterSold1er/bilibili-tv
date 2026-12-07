@@ -162,6 +162,20 @@
     <string name="search_input_hint">输入关键字或关键字首字母</string>
     <string name="search_top_clear">清空</string>
     <string name="search_top_backspace">退格</string>
+    <!-- 复审⑧ 搜索页右半结构（官方 off_search.xml 文案） -->
+    <string name="search_system_tab">系统搜索</string>
+    <string name="search_phone_tab">手机搜索</string>
+    <string name="search_guess_title">猜你想搜</string>
+    <string name="search_hot_title">热门搜索</string>
+    <string name="search_tab_overall">综合</string>
+    <string name="search_tab_video">视频</string>
+    <string name="search_sort_default">默认排序</string>
+    <string name="search_sort_new">新发布</string>
+    <string name="search_sort_play">播放多</string>
+    <string name="search_suggest_hint">输入关键字后展示推荐词</string>
+    <string name="search_hot_loading">获取热搜中…</string>
+    <string name="search_hot_empty">暂无热搜数据</string>
+    <string name="search_phone_hint">手机搜索暂未开放，请使用系统搜索输入</string>
     <!-- GM-032 官方极简状态层（#loading 5x26 竖条指示；空/错误沿用同层） -->
     <string name="search_state_empty">暂无内容</string>
     <string name="search_state_error">加载失败，按确定重试</string>

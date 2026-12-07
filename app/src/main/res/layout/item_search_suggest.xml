@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 复审⑧ 猜你想搜/热门搜索词条行（官方 off_search.xml hot_words_view 行：
+     行高 42px=28dp，tv_tab_text @列内 48px=32dp，字约 12px=8sp）。 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/suggest_text"
+    android:layout_width="match_parent"
+    android:layout_height="28dp"
+    android:layout_marginLeft="32dp"
+    android:layout_marginRight="10.67dp"
+    android:background="@drawable/bg_search_row_focus"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:gravity="center_vertical"
+    android:paddingLeft="10.67dp"
+    android:paddingRight="5.33dp"
+    android:singleLine="true"
+    android:ellipsize="end"
+    android:textColor="@color/search_tab_text"
+    android:textSize="8sp" />
