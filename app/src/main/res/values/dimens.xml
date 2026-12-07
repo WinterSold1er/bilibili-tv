@@ -30,7 +30,8 @@
     <dimen name="tab_sep_margin">7.11dp</dimen>    <!-- marginStart 10.67px -->
     <dimen name="tab_underline_w">17.78dp</dimen>  <!-- red_line 26.67px -->
     <dimen name="tab_underline_h">2.85dp</dimen>   <!-- 4.27px -->
-    <dimen name="tab_scroll_pad_l">21.33dp</dimen> <!-- MagicIndicator paddingLeft 32px -->
+    <!-- fix-home：官方 tab 行 RecyclerView x=37px 起（off_h3 实测 [37,70][1153,107]） -->
+    <dimen name="tab_scroll_pad_l">24.67dp</dimen> <!-- 37px -->
     <dimen name="tab_scroll_pad_r">17.07dp</dimen> <!-- paddingRight 25.6px -->
 
     <!-- 内容区起点 y=111px -->
@@ -136,4 +137,30 @@
 
     <!-- 气泡左图标 bivLeftIcon（0x7f0c03d9）：16x16px、marginEnd 0x7f0701b6=5.33px -->
     <dimen name="bubble_icon_margin_end">3.56dp</dimen><!-- 5.33px -->
+
+    <!-- fix-home P0：营销位气泡（rvTopBubbles 第 5 项）：bivLogo 21x21px + tvMarketingText，
+         无药丸背景；官方文字 #4dffffff(white_30) -->
+    <dimen name="marketing_logo">14dp</dimen>       <!-- bivLogo 21px -->
+    <dimen name="marketing_text_margin">3.33dp</dimen><!-- 5px（logo 右缘 422 → 文字 427） -->
+
+    <!-- fix-home P0：官方单列行卡（gl_item 346x91，rv_list x=27 单列垂直滚动；
+         封面 145x81 offset(5,5)；iv_marker 54x21 封面右上；文本列 x=193 w191 h81；
+         tv_title x=206 w165（1 行 h22 / 2 行 h45，行高 22.5）；tv_source w165 h18；
+         行 pitch 96 = 91+5；焦点副标「按ok键，全屏播放」+ lv_play 11x11 -->
+    <dimen name="row_card_w">230.67dp</dimen>      <!-- 346px -->
+    <dimen name="row_card_h">60.67dp</dimen>       <!-- 91px -->
+    <dimen name="row_gap">3.33dp</dimen>           <!-- 行距 5px（pitch 96） -->
+    <dimen name="row_cover_w">96.67dp</dimen>      <!-- 145px -->
+    <dimen name="row_cover_h">54dp</dimen>         <!-- 81px -->
+    <dimen name="row_inset">3.33dp</dimen>         <!-- 封面 offset 5px -->
+    <dimen name="row_marker_w">36dp</dimen>        <!-- iv_marker 54px -->
+    <dimen name="row_marker_h">14dp</dimen>        <!-- iv_marker 21px -->
+    <dimen name="row_text_w">127.33dp</dimen>      <!-- 文本列 191px -->
+    <dimen name="row_title_w">110dp</dimen>        <!-- tv_title 165px -->
+    <dimen name="row_title_text">10.67sp</dimen>   <!-- 标题 16px（2 行行高 22.5px） -->
+    <dimen name="row_source_text">9.95sp</dimen>   <!-- 副标 14.93px -->
+    <dimen name="row_text_margin_start">8.67dp</dimen><!-- 13px（x206-193） -->
+    <dimen name="row_source_margin_top">2.67dp</dimen><!-- 4px（title 底 → source 顶） -->
+    <dimen name="row_play_icon">7.33dp</dimen>     <!-- lv_play 11px -->
+    <dimen name="feed_indent">18dp</dimen>         <!-- rv_list x=27px -->
 </resources>

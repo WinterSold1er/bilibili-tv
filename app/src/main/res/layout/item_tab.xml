@@ -64,11 +64,15 @@
             android:visibility="gone" />
     </FrameLayout>
 
+    <!-- fix-home：官方 tab 实测连续无间隙（在追 115..189 → 图片 189..285 → 精选 285..359，
+         off_h3 bounds；blank_view 5.33x37 在运行时不渲染 → 默认 gone，保留结构证据）。
+         高度取官方 blank_view 全高 37.33px。 -->
     <View
         android:id="@+id/tab_sep"
         android:layout_width="@dimen/tab_sep_w"
-        android:layout_height="1dp"
-        android:layout_marginStart="@dimen/tab_sep_margin" />
+        android:layout_height="@dimen/tab_item_h"
+        android:layout_marginStart="@dimen/tab_sep_margin"
+        android:visibility="gone" />
 
     <!-- 官方 0x7f0c012f 的 4 个 ViewStub（默认 gone，不占位；inflate 后接管 ViewStub 尺寸）。
          vsImageTitleView 宽度直接取官方宽参数 138.67px（官方经混淆 attr 0x7f040246 下发，

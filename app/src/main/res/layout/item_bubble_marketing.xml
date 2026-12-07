@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-home P0：营销位气泡（rvTopBubbles 第 5 项）：官方 bivLogo 21x21 +
+     tvMarketingText（#4dffffff），无药丸背景（off_h3 实测 logo 401..422、
+     文字 427..）。遥控可达：LEFT/RIGHT 纳入 bubbleViews 遍历，CENTER 触发。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bubble_marketing"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/bubble_h"
+    android:background="@null"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+        android:id="@+id/biv_logo"
+        android:layout_width="@dimen/marketing_logo"
+        android:layout_height="@dimen/marketing_logo"
+        android:contentDescription="@string/marketing_text"
+        android:scaleType="fitCenter"
+        android:src="@drawable/bilitv_logo" />
+
+    <TextView
+        android:id="@+id/tv_marketing"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/marketing_text_margin"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/marketing_text"
+        android:textColor="@color/marketing_text_color"
+        android:textSize="@dimen/bubble_text" />
+</LinearLayout>

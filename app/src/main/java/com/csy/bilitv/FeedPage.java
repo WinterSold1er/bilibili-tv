@@ -13,6 +13,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -65,6 +66,15 @@ public class FeedPage<T> extends FrameLayout {
 
     public FeedPage(Context context, Loader<T> loader, AdapterFactory<T> adapterFactory,
                     ItemCallback<T> activateCallback) {
+        this(context, loader, adapterFactory, activateCallback, false);
+    }
+
+    /**
+     * fix-home P0：rowCardMode=true 时切换为官方单列行卡模式（推荐 tab：rv_list
+     * x=27 单列 346x91 垂直滚动），false 保持 6 列网格（影视/分类等现有数据源）。
+     */
+    public FeedPage(Context context, Loader<T> loader, AdapterFactory<T> adapterFactory,
+                    ItemCallback<T> activateCallback, boolean rowCardMode) {
         super(context);
         this.loader = loader;
         setLayoutParams(new LayoutParams(
@@ -72,21 +82,29 @@ public class FeedPage<T> extends FrameLayout {
 
         grid = new RecyclerView(context);
         grid.setId(View.generateViewId());
-        grid.setLayoutManager(new GridLayoutManager(context, 6));
-        int pad = dp(context, 28.8f);   // 网格起始 x=43.2px（SPEC §2.2）
-        // 官方 main_initial：6 列封面 170.67x96（16:9）、列 pitch 190px（卡组 180.27 + 间隙 ~9）。
-        // GridLayoutManager 列距 = (内容宽)/6，故左 padding 固定 43.2、右 padding 按屏宽反推，
-        // 使 6 列 pitch 恰为 190px；窄屏放不下时退回对称 padding。
-        int pitch = dp(context, 126.67f);   // 190px
-        // 网格在 ScaledLayout 设计画布（1280px）内，右 padding 按画布宽反推，
-        // 不能用物理屏宽（电视 1920px 会导致 6 列 pitch 远超设计 190px）。
-        int right = UiScale.DESIGN_W_PX - pad - pitch * 6;
-        if (right < pad) {
-            right = pad;
+        if (rowCardMode) {
+            // 官方单列行卡：左缩进 27px（rv_list x=27），单列垂直滚动，行卡 346x91。
+            grid.setLayoutManager(new LinearLayoutManager(context));
+            int indent = dp(context, 18f);   // 27px
+            grid.setPadding(indent, 0, indent, dp(context, 16f));
+            grid.setClipToPadding(false);
+        } else {
+            grid.setLayoutManager(new GridLayoutManager(context, 6));
+            int pad = dp(context, 28.8f);   // 网格起始 x=43.2px（SPEC §2.2）
+            // 官方 main_initial：6 列封面 170.67x96（16:9）、列 pitch 190px（卡组 180.27 + 间隙 ~9）。
+            // GridLayoutManager 列距 = (内容宽)/6，故左 padding 固定 43.2、右 padding 按屏宽反推，
+            // 使 6 列 pitch 恰为 190px；窄屏放不下时退回对称 padding。
+            int pitch = dp(context, 126.67f);   // 190px
+            // 网格在 ScaledLayout 设计画布（1280px）内，右 padding 按画布宽反推，
+            // 不能用物理屏宽（电视 1920px 会导致 6 列 pitch 远超设计 190px）。
+            int right = UiScale.DESIGN_W_PX - pad - pitch * 6;
+            if (right < pad) {
+                right = pad;
+            }
+            int bottom = dp(context, 16f);
+            grid.setPadding(pad, 0, right, bottom);
+            grid.setClipToPadding(false);
         }
-        int bottom = dp(context, 16f);
-        grid.setPadding(pad, 0, right, bottom);
-        grid.setClipToPadding(false);
         addView(grid, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
