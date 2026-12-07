@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- jxpage-p1 精选页分区空态行（官方「可用现有接口，不可用时按官方空态」约定）。
+     无内容 → 「暂无内容」（复用 R.string.empty）；加载失败 → 「加载失败，按OK键重试」
+     （CENTER 重试该分区拉取）。焦点 = 全站 bg_card_focus。左边距对齐分区标题 x=43。 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jx_section_empty_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/jx_section_row_gap"
+    android:layout_marginBottom="@dimen/jx_section_row_gap"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:paddingTop="4.67dp"
+    android:paddingBottom="4.67dp"
+    android:paddingLeft="@dimen/jx_section_pad_l"
+    android:paddingRight="@dimen/jx_section_pad_l"
+    android:textColor="@color/white_text_40"
+    android:textSize="@dimen/jx_section_empty_text_size" />

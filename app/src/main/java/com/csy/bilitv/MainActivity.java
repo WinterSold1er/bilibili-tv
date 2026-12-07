@@ -1066,25 +1066,33 @@ public class MainActivity extends ScaledActivityBase {
             // 右侧 = popular feed（与替换前占位同源）。详见 ChannelPage javadoc。
             feed = new ChannelPage(this, card -> playVideo(card));
         } else if (pageKind == HomeTabs.PAGE_JX) {
-            // 精选 P0 占位：popular 网格（官方 sections = P1 GM-027），数据源保留。
-            feed = new FeedPage<Models.VideoCard>(this,
-                    (page, cb) -> HomeFetchGate.run(() -> BiliClient.fetchPopular(page,
-                            new BiliClient.Callback<Models.PopularData>() {
-                                @Override
-                                public void onSuccess(Models.PopularData data) {
-                                    List<Models.VideoCard> items = data == null
-                                            ? null : data.list;
-                                    boolean hasNext = items != null && items.size() >= 20;
-                                    cb.onResult(items, hasNext);
-                                }
+            // jxpage-p1 R-01：精选页 = 官方 sections 纵向（双图行 llTwoPicture + 历史记录块 +
+            // 分区行卡），popular 6 列网格废弃。数据映射（现有接口，HomeFetchGate ≥2s 串行风控）：
+            // popular p1（前 2 条=双图行，其余=「为你推荐」行卡；触底加载 p2，分页 ≤2）
+            // + rcmd（「大家都在看」）；失败/空 → 官方空态（可点重试）。详见 JxPage javadoc。
+            JxPage jx = new JxPage(this, new JxPage.Callbacks() {
+                @Override
+                public void onPlayCard(Models.VideoCard card) {
+                    playVideo(card);
+                }
 
-                                @Override
-                                public void onError(String reason) {
-                                    cb.onError(reason);
-                                }
-                            })),
-                    cb -> new VideoGridAdapter(card -> playVideo(card)),
-                    card -> playVideo(card));
+                @Override
+                public void onOpenHistory() {
+                    startActivity(new Intent(MainActivity.this, HistoryActivity.class));
+                }
+
+                @Override
+                public void onNeedLogin() {
+                    doLogin();
+                }
+
+                @Override
+                public void onPlayHistory(Models.HistoryItem item) {
+                    playHistoryItem(item);
+                }
+            });
+            jxHistBlock = jx.getHistoryBlock();
+            feed = jx;
         } else if (pageKind == HomeTabs.PAGE_PGC) {
             // pgcstruct-p1：PGC 分区页 = 入口行（推荐/热播，焦点即选中切 sort）+
             // 单列行卡（346x91）+ 右侧详情区（预览位+信息栏，焦点联动）。
@@ -1113,34 +1121,8 @@ public class MainActivity extends ScaledActivityBase {
                     card -> playVideo(card));
         }
         feedPages[index] = (PageController) feed;
-        // GM-025：精选页顶部追加历史记录块（官方 off_12_jx.xml y396-539 行；
-        // 官方位于双图 banner 之后，自研无 banner → 块置顶，下方保留原 popular 网格）。
-        if (pageKind == HomeTabs.PAGE_JX) {
-            jxHistBlock = new JxHistoryBlock(this, new JxHistoryBlock.Callbacks() {
-                @Override
-                public void onOpenHistory() {
-                    startActivity(new Intent(MainActivity.this, HistoryActivity.class));
-                }
-
-                @Override
-                public void onNeedLogin() {
-                    doLogin();
-                }
-
-                @Override
-                public void onPlayHistory(Models.HistoryItem item) {
-                    playHistoryItem(item);
-                }
-            });
-            LinearLayout root = new LinearLayout(this);
-            root.setOrientation(LinearLayout.VERTICAL);
-            root.addView(jxHistBlock, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    getResources().getDimensionPixelSize(R.dimen.jx_hist_block_h)));
-            root.addView(feed, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            return root;
-        }
+        // jxpage-p1：精选页历史块由 JxPage 内部持有（sections 纵向：双图行 → 历史块 → 分区行卡），
+        // selectTab 仍经 jxHistBlock 引用每次选中刷新（5min TTL + HomeFetchGate 风控）。
         return feed;
     }
 

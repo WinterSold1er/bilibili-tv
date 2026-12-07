@@ -60,7 +60,7 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <!-- 时钟：官方 29x18 @996,19（1184 画布）→ 31.35x18 @1076.76；
+                    <!-- 时钟：官方 29x18 @996,19，dump px=画布 px ×1.0（calib-p1，bc11c52 重校）；
                          DIN-Medium bold 11.73px(7.82sp)，灰 #7FEEEEEE(grey_50) -->
                     <TextView
                         android:id="@+id/tv_time"

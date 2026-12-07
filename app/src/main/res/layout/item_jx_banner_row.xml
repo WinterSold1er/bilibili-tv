@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- jxpage-p1 精选页双图行（官方 off_12_jx.xml llTwoPicture [43,120][980,386] 937x266 复刻）。
+     双图卡 458x260（iv_cover x46..504 / x519..977，卡间距 15）；叠层 view_title 渐变 53px
+     （y330..383，左右各内缩 2px）+ tv_cover_title（x58，字宽推定 13px）；
+     cmv_tag 角标 76x21（x426..502，y130..151，卡右上）；tvCardVideoDurationLeft 33x16
+     （x937..970，y353..369，卡2 右下）。画布换算（calib-p1）：dump px=画布 px ×1.0，dp=dump÷1.5。
+     焦点 = 全站 bg_card_focus 白描边 + 封面 1.05（同 HomeRowAdapter 约定）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jx_banner_root"
+    android:layout_width="@dimen/jx_banner_row_w"
+    android:layout_height="@dimen/jx_banner_row_h"
+    android:layout_marginStart="@dimen/jx_banner_pad_l"
+    android:layout_marginTop="@dimen/jx_banner_row_top"
+    android:orientation="horizontal">
+
+    <!-- 图卡 1（官方 iv_cover x46..504；相对行内缩 3px） -->
+    <FrameLayout
+        android:id="@+id/jx_banner_card1"
+        android:layout_width="@dimen/jx_banner_card_w"
+        android:layout_height="@dimen/jx_banner_card_h"
+        android:layout_marginStart="@dimen/jx_banner_card_inset"
+        android:layout_marginTop="@dimen/jx_banner_card_inset"
+        android:background="@drawable/bg_card_focus"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:id="@+id/jx_banner_cover1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/ph_cover"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:id="@+id/jx_banner_scrim1"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/jx_banner_scrim_h"
+            android:layout_gravity="bottom"
+            android:layout_marginLeft="@dimen/jx_banner_inset_s"
+            android:layout_marginRight="@dimen/jx_banner_inset_s"
+            android:background="@drawable/bg_card_gradient" />
+
+        <TextView
+            android:id="@+id/jx_banner_title1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginLeft="@dimen/jx_banner_title_inset_l"
+            android:layout_marginRight="@dimen/jx_banner_title_inset_r"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/jx_banner_title_text"
+            android:visibility="gone" />
+
+        <!-- cmv_tag 角标（卡右上；VideoCard 无角标字段 → 有数据才显示，结构保留） -->
+        <TextView
+            android:id="@+id/jx_banner_tag1"
+            android:layout_width="@dimen/jx_banner_tag_w"
+            android:layout_height="@dimen/jx_banner_tag_h"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="@dimen/jx_banner_tag_top"
+            android:layout_marginEnd="@dimen/jx_banner_tag_end"
+            android:background="@drawable/bg_duration"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/jx_banner_tag_text"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/jx_banner_dur1"
+            android:layout_width="@dimen/jx_banner_dur_w"
+            android:layout_height="@dimen/jx_banner_dur_h"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="@dimen/jx_banner_dur_end"
+            android:layout_marginBottom="@dimen/jx_banner_dur_bottom"
+            android:background="@drawable/bg_duration"
+            android:ellipsize="end"
+            android:fontFamily="@font/din_medium"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/jx_banner_meta_text"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- 图卡 2（官方 iv_cover x519..977；与卡1 间距 15px） -->
+    <FrameLayout
+        android:id="@+id/jx_banner_card2"
+        android:layout_width="@dimen/jx_banner_card_w"
+        android:layout_height="@dimen/jx_banner_card_h"
+        android:layout_marginStart="@dimen/jx_banner_gap"
+        android:layout_marginTop="@dimen/jx_banner_card_inset"
+        android:background="@drawable/bg_card_focus"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:id="@+id/jx_banner_cover2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/ph_cover"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:id="@+id/jx_banner_scrim2"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/jx_banner_scrim_h"
+            android:layout_gravity="bottom"
+            android:layout_marginLeft="@dimen/jx_banner_inset_s"
+            android:layout_marginRight="@dimen/jx_banner_inset_s"
+            android:background="@drawable/bg_card_gradient" />
+
+        <TextView
+            android:id="@+id/jx_banner_title2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginLeft="@dimen/jx_banner_title_inset_l"
+            android:layout_marginRight="@dimen/jx_banner_title_inset_r"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/jx_banner_title_text"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/jx_banner_tag2"
+            android:layout_width="@dimen/jx_banner_tag_w"
+            android:layout_height="@dimen/jx_banner_tag_h"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="@dimen/jx_banner_tag_top"
+            android:layout_marginEnd="@dimen/jx_banner_tag_end"
+            android:background="@drawable/bg_duration"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/jx_banner_tag_text"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/jx_banner_dur2"
+            android:layout_width="@dimen/jx_banner_dur_w"
+            android:layout_height="@dimen/jx_banner_dur_h"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="@dimen/jx_banner_dur_end"
+            android:layout_marginBottom="@dimen/jx_banner_dur_bottom"
+            android:background="@drawable/bg_duration"
+            android:ellipsize="end"
+            android:fontFamily="@font/din_medium"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/jx_banner_meta_text"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>
