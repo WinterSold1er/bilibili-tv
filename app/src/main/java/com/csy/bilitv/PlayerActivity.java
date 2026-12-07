@@ -138,6 +138,17 @@ public class PlayerActivity extends AppCompatActivity {
     private Button menuQualityButton;
     private TextView hintView;
     private TextView liveBadge;
+
+    // ---------------------------------------------------------------- 直播实时弹幕（WS）
+
+    /** 直播弹幕列表覆盖层（右下角，最近 N 条）。 */
+    private LiveDanmakuOverlay liveDanmakuOverlay;
+    /** 直播弹幕 WS 客户端（一次会话一个实例；close 后不复用）。 */
+    private LiveDanmakuClient liveDanmakuClient;
+    /** 直播弹幕是否应处于运行态（切房间/退出时清除；onPause 关闭连接但保留标记）。 */
+    private boolean liveDanmakuWanted;
+    /** 本次会话是否已提示过弹幕错误（避免重连期间刷屏）。 */
+    private boolean liveDanmakuErrorShown;
     private View topBar;
     private View bottomBar;
 
@@ -271,6 +282,7 @@ public class PlayerActivity extends AppCompatActivity {
         menuQualityButton = findViewById(R.id.btn_menu_quality);
         hintView = findViewById(R.id.tv_player_hint);
         liveBadge = findViewById(R.id.tv_live_badge);
+        liveDanmakuOverlay = findViewById(R.id.live_danmaku_overlay);
         topBar = findViewById(R.id.top_bar);
         bottomBar = findViewById(R.id.bottom_bar);
         // 评论面板宽度 = 屏宽一半（px，与 density 无关；1280x720 → 640px）
@@ -311,6 +323,11 @@ public class PlayerActivity extends AppCompatActivity {
         }
         isLive = TYPE_LIVE.equals(type) || liveRoomId > 0;
         roomId = liveRoomId;
+        // 直播弹幕列表：直播模式默认开启（开关由 MENU 短按/控制条控制）
+        if (liveDanmakuOverlay != null) {
+            liveDanmakuOverlay.setVisibility(isLive && danmakuEnabled
+                    ? View.VISIBLE : View.GONE);
+        }
         long aidExtra = longExtra(intent, EXTRA_AID);
         if (aidExtra > 0) {
             resolvedAid = aidExtra;
@@ -1184,6 +1201,12 @@ public class PlayerActivity extends AppCompatActivity {
         if (liveBadge != null) {
             liveBadge.setVisibility(isLive ? View.VISIBLE : View.GONE);
         }
+        // 切房间/切内容：关闭旧直播弹幕 WS（间隔纪律由 client 内部保证），清理列表
+        stopLiveDanmaku();
+        if (liveDanmakuOverlay != null) {
+            liveDanmakuOverlay.setVisibility(isLive && danmakuEnabled
+                    ? View.VISIBLE : View.GONE);
+        }
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
@@ -1218,6 +1241,10 @@ public class PlayerActivity extends AppCompatActivity {
         if (danmakuView != null) {
             danmakuView.setPaused(false);
         }
+        // 直播弹幕：回前台恢复连接（onPause 已关闭；token 有缓存不会重复打接口）
+        if (isLive && liveDanmakuWanted && danmakuEnabled) {
+            startLiveDanmaku();
+        }
         requestAudioFocus();
     }
 
@@ -1227,6 +1254,8 @@ public class PlayerActivity extends AppCompatActivity {
         if (danmakuView != null) {
             danmakuView.setPaused(true);
         }
+        // 直播弹幕 WS：退到后台即断开（不重连，省电/防风控）；回前台由 onResume 恢复
+        closeLiveDanmakuConnection();
         pauseForLifecycle("onPause");
         abandonAudioFocus();
         super.onPause();
@@ -1244,6 +1273,12 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         abandonAudioFocus();
+        // 直播弹幕：退出页面关闭 WS + 取消心跳 + 打印请求统计（风控记录）
+        if (liveDanmakuClient != null) {
+            android.util.Log.i(TAG, "live danmaku final stats: "
+                    + liveDanmakuClient.statsLine());
+        }
+        stopLiveDanmaku();
         if (danmakuView != null) {
             danmakuView.shutdown();
         }
@@ -1601,16 +1636,102 @@ public class PlayerActivity extends AppCompatActivity {
         if (danmakuView != null) {
             danmakuView.setEnabled(danmakuEnabled);
         }
+        // 直播模式：开关实时弹幕列表（VOD 滚动弹幕与直播列表互斥使用）
+        if (isLive && liveDanmakuOverlay != null) {
+            liveDanmakuOverlay.setVisibility(danmakuEnabled ? View.VISIBLE : View.GONE);
+            if (!danmakuEnabled) {
+                liveDanmakuOverlay.clear();
+            } else if (liveDanmakuWanted) {
+                startLiveDanmaku(); // 关闭期间可能已断连，重新拉起
+            }
+        }
         showHint(getString(danmakuEnabled ? R.string.player_hint_danmaku_on
                 : R.string.player_hint_danmaku_off));
         updateMenuDanmakuLabel();
-        android.util.Log.i(TAG, "danmaku toggled: " + (danmakuEnabled ? "on" : "off"));
+        android.util.Log.i(TAG, "danmaku toggled: " + (danmakuEnabled ? "on" : "off")
+                + (isLive ? " (live)" : ""));
     }
 
     private void updateMenuDanmakuLabel() {
         if (menuDanmakuButton != null) {
             menuDanmakuButton.setText(danmakuEnabled
                     ? R.string.player_menu_danmaku_on : R.string.player_menu_danmaku_off);
+        }
+    }
+
+    // ---------------------------------------------------------------- 直播实时弹幕（WS）
+
+    /**
+     * 拉起直播弹幕：WBI → getDanmuInfo → WS（client 内部处理鉴权/心跳/重连/风控）。
+     * 仅直播模式调用；已在连接中则幂等跳过。与 VOD 弹幕互斥：直播不加载 seg.so。
+     */
+    private void startLiveDanmaku() {
+        if (!isLive || roomId <= 0) {
+            return;
+        }
+        if (liveDanmakuClient != null && liveDanmakuClient.isActive()) {
+            return; // 已在连接/已连接
+        }
+        liveDanmakuWanted = true;
+        liveDanmakuErrorShown = false;
+        if (liveDanmakuOverlay != null && danmakuEnabled) {
+            liveDanmakuOverlay.setVisibility(View.VISIBLE);
+        }
+        LiveDanmakuClient client = new LiveDanmakuClient(new LiveDanmakuClient.Callback() {
+            @Override
+            public void onConnected() {
+                liveDanmakuErrorShown = false;
+                android.util.Log.i(TAG, "live danmaku connected room=" + roomId);
+            }
+
+            @Override
+            public void onDanmaku(String text, String user, int color, long tsMs) {
+                if (liveDanmakuOverlay != null) {
+                    liveDanmakuOverlay.addDanmaku(text, user, color);
+                }
+            }
+
+            @Override
+            public void onError(String message, boolean willRetry) {
+                android.util.Log.w(TAG, "live danmaku error: " + message
+                        + " willRetry=" + willRetry);
+                if (liveDanmakuErrorShown) {
+                    return; // 重连期间只提示一次，避免刷屏
+                }
+                liveDanmakuErrorShown = true;
+                if (danmakuEnabled) {
+                    showHint(getString(R.string.player_live_danmaku_error, message));
+                }
+            }
+
+            @Override
+            public void onClosed() {
+                android.util.Log.i(TAG, "live danmaku closed room=" + roomId);
+            }
+        });
+        liveDanmakuClient = client;
+        client.start(roomId);
+    }
+
+    /** 仅关闭 WS 连接（onPause 路径）：保留 wanted 标记，onResume 可恢复。 */
+    private void closeLiveDanmakuConnection() {
+        if (liveDanmakuClient != null) {
+            android.util.Log.i(TAG, "close live danmaku (background): "
+                    + liveDanmakuClient.statsLine());
+            liveDanmakuClient.close();
+            liveDanmakuClient = null;
+        }
+    }
+
+    /** 停止直播弹幕（切房间/退出/转 VOD）：关 WS + 清列表 + 清标记。 */
+    private void stopLiveDanmaku() {
+        if (liveDanmakuClient != null) {
+            liveDanmakuClient.close();
+            liveDanmakuClient = null;
+        }
+        liveDanmakuWanted = false;
+        if (liveDanmakuOverlay != null) {
+            liveDanmakuOverlay.clear();
         }
     }
 
@@ -1835,6 +1956,8 @@ public class PlayerActivity extends AppCompatActivity {
                         }
                         hideState();
                         liveFlvAttempted = "flv".equals(info.format);
+                        // 直播流地址就绪：拉起实时弹幕 WS（与 VOD seg.so 弹幕互斥，直播不加载）
+                        startLiveDanmaku();
                         android.util.Log.i(TAG, "live stream: format=" + info.format
                                 + ", qn=" + info.qn + ", codec=" + info.codec);
                         if (BuildConfig.DEBUG && getIntent() != null

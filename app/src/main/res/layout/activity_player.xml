@@ -19,6 +19,17 @@
         android:layout_height="match_parent"
         android:focusable="false" />
 
+    <!-- 直播实时弹幕列表（WS）：右下区域，仅直播模式且弹幕开启时可见；不抢焦点 -->
+    <com.csy.bilitv.LiveDanmakuOverlay
+        android:id="@+id/live_danmaku_overlay"
+        android:layout_width="400dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="120dp"
+        android:focusable="false"
+        android:visibility="gone" />
+
     <!-- 顶部：标题 + 清晰度 -->
     <LinearLayout
         android:id="@+id/top_bar"
