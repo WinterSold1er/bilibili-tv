@@ -5,6 +5,19 @@
 AndroidX + Media3(ExoPlayer)，面向遥控器（D-pad）操作，支持在 redroid 容器
 与真机上运行。
 
+## 版本变更
+
+### 1.0.1（versionCode 10001）
+
+- **弹幕重做**：直播飞行弹幕（直播间弹幕实时飞越画面）。
+- **VOD 增强**：VOD 多轨飞行弹幕（按时间轴对齐的滚动弹幕）。
+- **弹幕设置面板**：遥控 MENU 打开，6 项设置（开关/字号/透明度/速度/显示区域/顶部遮挡等）。
+- **弹幕颜色判定修复**：白/彩色弹幕判定修复。
+
+### 1.0.0（versionCode 10000）
+
+- 首个 release：品牌全面替换为 BiliTV + release 签名配置。
+
 ## 功能列表（v1.0.0）
 
 UI 为官方电视客户端（云视听小电视/iBiliTV）1:1 复刻，品牌资源已全部替换为
@@ -91,7 +104,7 @@ keytool -genkeypair -keystore ~/tools/bilitv-release.keystore -alias bilitv \
 #    BILITV_STORE_FILE / BILITV_STORE_PASSWORD / BILITV_KEY_ALIAS / BILITV_KEY_PASSWORD
 #    （app/build.gradle signingConfigs.release 从属性/环境变量读取）
 
-# 3) 构建（versionName 1.0.0 / versionCode 10000）
+# 3) 构建（versionName 1.0.1 / versionCode 10001）
 gradle assembleRelease
 # 产物：app/build/outputs/apk/release/app-release.apk
 
