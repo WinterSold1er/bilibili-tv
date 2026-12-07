@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GM-025 精选页历史记录块容器：横向 RecyclerView（官方 recycler_view 行，
+     y396-539 高 143px；卡顶对齐行顶，官方 bounds 卡 y396=行顶）。
+     clipToPadding=false + 左 padding 43px（官方首卡 x43）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jx_hist_block_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/jx_hist_rv"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingLeft="@dimen/jx_hist_row_pad_l"
+        android:paddingRight="@dimen/jx_hist_row_pad_l"
+        android:scrollbars="none" />
+</FrameLayout>
