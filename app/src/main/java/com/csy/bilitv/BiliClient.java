@@ -23,9 +23,10 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /**
- * B 站公开 API 客户端（匿名链路，勘察结论见 api-recon/API.md）。
+ * B 站公开 API 客户端（勘察结论见 api-recon/API.md）。
  * - 所有请求异步执行（OkHttp enqueue），回调保证切回主线程；
  * - UA 必填（CDN 播放地址无 UA 会 403），Referer 建议带；
+ * - 登录后 JSON 与字节流（seg.so/list.so）请求统一携带登录 Cookie；
  * - code!=0 / HTTP 非 2xx / 解析失败一律走 onError，携带中文原因；
  * - 回调内未捕获的 RuntimeException 兜底转 onError，不让异常击穿线程导致崩溃。
  */
@@ -483,7 +484,14 @@ public final class BiliClient {
 
     private static void fetchBytes(final String url, String referer, final Callback<byte[]> cb,
                                   final int retriesLeft) {
-        Request request = base(url, referer).get().build();
+        Request.Builder builder = base(url, referer);
+        // 登录态附 Cookie（与 get() 一致）：seg.so/list.so 匿名只返回热评子集，
+        // 带登录 Cookie 才返回全量弹幕。
+        String cookie = AuthSession.getCookieHeader();
+        if (cookie != null && !cookie.isEmpty()) {
+            builder.header("Cookie", cookie);
+        }
+        Request request = builder.get().build();
         Log.d(TAG, "GET " + url);
         HTTP.newCall(request).enqueue(new okhttp3.Callback() {
             @Override
@@ -502,6 +510,13 @@ public final class BiliClient {
                 try {
                     if (!response.isSuccessful()) {
                         final int code = response.code();
+                        if (code == 304) {
+                            // 304 = 该段无弹幕（seg.so 对越界/空段返回 304）：
+                            // 视为空成功，不重试、不报错。
+                            Log.i(TAG, "byte request 304 (empty): " + url);
+                            postSuccess(cb, new byte[0]);
+                            return;
+                        }
                         Log.w(TAG, "byte request http " + code + ": " + url);
                         if (retriesLeft > 0) {
                             fetchBytes(url, referer, cb, retriesLeft - 1);
@@ -532,41 +547,59 @@ public final class BiliClient {
 
     // ---------------------------------------------------------------- 弹幕（seg.so / list.so）
 
+    /** 渐进回调：每成功一段 seg.so 后在主线程回调该段弹幕（已按时间升序，可能为空）。 */
+    public interface DanmakuBatchListener {
+        void onBatch(List<DanmakuItem> batch);
+    }
+
+    private static final Comparator<DanmakuItem> PROGRESS_CMP = new Comparator<DanmakuItem>() {
+        @Override
+        public int compare(DanmakuItem a, DanmakuItem b) {
+            return Long.compare(a.progressMs, b.progressMs);
+        }
+    };
+
     /**
-     * 加载视频弹幕（seg.so protobuf，TV 端推荐）：每段覆盖 6 分钟，最多取前
-     * maxSegments 段（3 段≈18 分钟），合并后按 progress（出现时间）升序。
-     * 单段失败（含内部重试 1 次）跳过该段继续；全部段失败才报错。
-     * 匿名完全可用，无需 Cookie/WBI。
+     * 加载视频弹幕（seg.so protobuf），无渐进回调；段数由调用方按视频时长给出。
+     */
+    public static void loadDanmaku(long aid, long cid, int maxSegments,
+                                   final Callback<List<DanmakuItem>> cb) {
+        loadDanmaku(aid, cid, maxSegments, null, cb);
+    }
+
+    /**
+     * 加载视频弹幕（seg.so protobuf，TV 端推荐）：每段覆盖 6 分钟，按视频时长
+     * 计算出的 maxSegments 段请求；合并后按 progress（出现时间）升序。
+     * - 每成功一段通过 onBatch 渐进回调（主线程），调用方可先显示首段；
+     * - 单段失败（含内部重试 1 次）跳过该段继续，并记录失败段数；
+     * - 304（该段无弹幕）视为空成功，不重试；
+     * - 存在失败段时全部完成后降级一次 list.so 合并（按 id/内容去重）；
+     * - 全部段失败才报错（调用方可再降级）。
+     * 请求统一携带登录 Cookie（fetchBytes），登录态返回全量弹幕。
      *
      * @param aid         视频 aid（pid 参数）
      * @param cid         视频 cid（oid 参数）
-     * @param maxSegments 最多加载的段数（≤0 按 1 处理）
+     * @param maxSegments 需要加载的段数（≤0 按 1 处理）
+     * @param onBatch     渐进回调（可为 null）
      */
     public static void loadDanmaku(long aid, long cid, int maxSegments,
+                                   final DanmakuBatchListener onBatch,
                                    final Callback<List<DanmakuItem>> cb) {
         if (cb == null) {
             return;
         }
         final int segments = Math.max(1, maxSegments);
         fetchDanmakuSegment(aid, cid, 1, segments, new ArrayList<DanmakuItem>(),
-                new int[]{0}, cb);
+                new int[]{0, 0}, onBatch, cb);
     }
 
+    /** stats：[0]=成功段数（含 304 空段），[1]=失败段数。 */
     private static void fetchDanmakuSegment(long aid, long cid, int index, int total,
                                             final List<DanmakuItem> acc, final int[] stats,
+                                            final DanmakuBatchListener onBatch,
                                             final Callback<List<DanmakuItem>> cb) {
         if (index > total) {
-            if (stats[0] == 0) {
-                postError(cb, "弹幕加载失败");
-                return;
-            }
-            Collections.sort(acc, new Comparator<DanmakuItem>() {
-                @Override
-                public int compare(DanmakuItem a, DanmakuItem b) {
-                    return Long.compare(a.progressMs, b.progressMs);
-                }
-            });
-            postSuccess(cb, acc);
+            finishDanmaku(cid, acc, stats, cb);
             return;
         }
         String url = BASE + "/x/v2/dm/web/seg.so?type=1&oid=" + cid + "&pid=" + aid
@@ -575,21 +608,102 @@ public final class BiliClient {
             @Override
             public void onSuccess(byte[] data) {
                 stats[0]++;
+                List<DanmakuItem> batch = new ArrayList<>();
                 try {
-                    acc.addAll(DanmakuParser.parseSegSo(data));
+                    batch.addAll(DanmakuParser.parseSegSo(data));
                 } catch (RuntimeException re) {
                     // 解析器内部已做截断保护，此处仅兜底：坏段跳过不影响其它段
                     Log.w(TAG, "danmaku segment " + index + " parse skipped", re);
                 }
-                fetchDanmakuSegment(aid, cid, index + 1, total, acc, stats, cb);
+                if (!batch.isEmpty()) {
+                    Collections.sort(batch, PROGRESS_CMP);
+                    acc.addAll(batch);
+                    if (onBatch != null) {
+                        final List<DanmakuItem> copy = batch;
+                        MAIN.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                onBatch.onBatch(copy);
+                            }
+                        });
+                    }
+                }
+                fetchDanmakuSegment(aid, cid, index + 1, total, acc, stats, onBatch, cb);
             }
 
             @Override
             public void onError(String reason) {
+                stats[1]++;
                 Log.w(TAG, "danmaku segment " + index + " failed: " + reason);
-                fetchDanmakuSegment(aid, cid, index + 1, total, acc, stats, cb);
+                fetchDanmakuSegment(aid, cid, index + 1, total, acc, stats, onBatch, cb);
             }
         });
+    }
+
+    /** 全部段请求完成：无成功段→报错；有失败段→降级 list.so 合并；否则直接返回。 */
+    private static void finishDanmaku(long cid, final List<DanmakuItem> acc,
+                                      final int[] stats, final Callback<List<DanmakuItem>> cb) {
+        if (stats[0] == 0) {
+            postError(cb, "弹幕加载失败");
+            return;
+        }
+        if (stats[1] == 0) {
+            Collections.sort(acc, PROGRESS_CMP);
+            Log.i(TAG, "danmaku seg done: segments=" + stats[0] + ", items=" + acc.size());
+            postSuccess(cb, acc);
+            return;
+        }
+        Log.w(TAG, "danmaku partial: ok=" + stats[0] + ", failed=" + stats[1]
+                + ", falling back to list.so merge");
+        loadDanmakuLegacy(cid, new Callback<List<DanmakuItem>>() {
+            @Override
+            public void onSuccess(List<DanmakuItem> legacy) {
+                mergeDanmaku(acc, legacy, cb);
+            }
+
+            @Override
+            public void onError(String reason) {
+                Log.w(TAG, "danmaku legacy merge failed: " + reason + "; keep seg partial");
+                if (acc.isEmpty()) {
+                    postError(cb, "弹幕加载失败");
+                } else {
+                    Collections.sort(acc, PROGRESS_CMP);
+                    postSuccess(cb, acc);
+                }
+            }
+        });
+    }
+
+    /** seg 已取部分 + list.so 降级结果合并：按 id（无 id 按时间+文本）去重后升序。 */
+    private static void mergeDanmaku(List<DanmakuItem> segAcc, List<DanmakuItem> legacy,
+                                     Callback<List<DanmakuItem>> cb) {
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        for (DanmakuItem it : segAcc) {
+            seen.add(dedupeKey(it));
+        }
+        List<DanmakuItem> merged = new ArrayList<>(segAcc);
+        int dup = 0;
+        if (legacy != null) {
+            for (DanmakuItem it : legacy) {
+                if (it == null) {
+                    continue;
+                }
+                if (seen.add(dedupeKey(it))) {
+                    merged.add(it);
+                } else {
+                    dup++;
+                }
+            }
+        }
+        Collections.sort(merged, PROGRESS_CMP);
+        Log.i(TAG, "danmaku merge: seg=" + segAcc.size()
+                + (legacy == null ? 0 : legacy.size()) + ", dup=" + dup
+                + ", merged=" + merged.size());
+        postSuccess(cb, merged);
+    }
+
+    private static String dedupeKey(DanmakuItem it) {
+        return it.id > 0 ? "id" + it.id : "tx" + it.progressMs + "|" + it.text;
     }
 
     /**

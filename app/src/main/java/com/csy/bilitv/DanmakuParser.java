@@ -1,5 +1,7 @@
 package com.csy.bilitv;
 
+import android.util.Log;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -20,6 +22,8 @@ import java.util.zip.Inflater;
  *   文本直接在 <d> 标签内（无 <p> 子标签）。解压失败时回退尝试 zlib 包装格式。
  */
 public final class DanmakuParser {
+
+    private static final String TAG = "BiliTV.DanmakuParse";
 
     private DanmakuParser() {
     }
@@ -42,6 +46,8 @@ public final class DanmakuParser {
             return out;
         }
         int[] pos = {0};
+        int badElems = 0;
+        String truncReason = null;
         try {
             while (pos[0] < data.length) {
                 long key = readVarint(data, pos);
@@ -51,16 +57,21 @@ public final class DanmakuParser {
                     // repeated DanmakuElem（长度前缀）
                     long len = readVarint(data, pos);
                     if (len < 0 || len > Integer.MAX_VALUE - pos[0]) {
+                        truncReason = "elem len invalid @" + pos[0];
                         break; // 截断/损坏：停止而不是越界
                     }
                     int start = pos[0];
                     int end = start + (int) len;
                     if (end > data.length) {
+                        truncReason = "elem body truncated @" + pos[0] + " need " + len
+                                + " have " + (data.length - pos[0]);
                         break;
                     }
                     DanmakuItem item = parseElem(data, start, end);
                     if (item != null) {
                         out.add(item);
+                    } else {
+                        badElems++; // 坏元素：跳过并计数（不静默）
                     }
                     pos[0] = end;
                 } else {
@@ -68,7 +79,13 @@ public final class DanmakuParser {
                 }
             }
         } catch (RuntimeException e) {
-            // 结构损坏：保留已解析出的部分（截断保护），不向调用方抛异常
+            // 结构损坏：保留已解析出的部分（截断保护），记录原因不静默
+            truncReason = "structure corrupt @" + pos[0] + ": "
+                    + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+        }
+        if (badElems > 0 || truncReason != null) {
+            Log.w(TAG, "parseSegSo: items=" + out.size() + ", badElems=" + badElems
+                    + (truncReason == null ? "" : ", " + truncReason));
         }
         return out;
     }

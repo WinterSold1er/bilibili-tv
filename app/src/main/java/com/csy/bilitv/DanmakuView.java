@@ -82,6 +82,10 @@ public class DanmakuView extends View {
     private final ActiveDanmaku[] pool = new ActiveDanmaku[MAX_ACTIVE];
     private int activeCount;            // pool[0..activeCount) 有效（紧凑数组，释放时交换收尾）
     private final long[] laneFreeClock = new long[MAX_SCROLL_LANES];
+    /** 统计：发射被丢弃次数（泳道全忙/同屏满员/未完成布局），对应「超限丢弃」策略。 */
+    private int droppedSpawns;
+    /** 节流：上次重叠统计日志的 uptime（ms）。 */
+    private long lastOverlapLogUptimeMs;
     private final long[] topLaneFree = new long[FIXED_LANES];
     private final long[] bottomLaneFree = new long[FIXED_LANES];
 
@@ -126,6 +130,40 @@ public class DanmakuView extends View {
         resetLanes();
         invalidate();
         Log.i(TAG, "setItems: " + items.size());
+    }
+
+    /**
+     * 追加一批弹幕（seg.so 渐进加载）：不清屏、不重置泳道/时钟，
+     * 在屏弹幕继续行驶，新批次从当前时间轴起按需发射。
+     * 批次按段序（progress 升序）到达；乱序批次兜底重排。
+     */
+    public void appendItems(List<DanmakuItem> batch) {
+        if (batch == null || batch.isEmpty()) {
+            return;
+        }
+        long prevLast = items.isEmpty()
+                ? Long.MIN_VALUE : items.get(items.size() - 1).progressMs;
+        int added = 0;
+        for (DanmakuItem it : batch) {
+            if (it != null && it.text != null && !it.text.isEmpty()) {
+                items.add(it);
+                added++;
+            }
+        }
+        if (added == 0) {
+            return;
+        }
+        if (batch.get(0).progressMs < prevLast) {
+            // 乱序批次：重排兜底（cursor 不回退，已处理项不会重发）
+            java.util.Collections.sort(items, new Comparator<DanmakuItem>() {
+                @Override
+                public int compare(DanmakuItem a, DanmakuItem b) {
+                    return Long.compare(a.progressMs, b.progressMs);
+                }
+            });
+        }
+        Log.i(TAG, "appendItems: +" + added + ", total=" + items.size());
+        scheduleFrame();
     }
 
     /** 弹幕开关。关闭时清屏并停发；重新打开从当前时间轴继续（过期弹幕不补发）。 */
@@ -253,10 +291,13 @@ public class DanmakuView extends View {
                 continue; // 过期弹幕（缓冲跳变）不补发
             }
             if (activeCount >= MAX_ACTIVE) {
-                continue; // 同屏满员：丢弃，保持流畅
+                droppedSpawns++; // 同屏满员：丢弃，保持流畅
+                continue;
             }
             if (spawn(it)) {
                 changed = true;
+            } else {
+                droppedSpawns++; // 泳道全忙等：丢弃（不延后重发，防同刻追尾）
             }
         }
         return changed;
@@ -297,7 +338,9 @@ public class DanmakuView extends View {
             if (lane < 0) {
                 return false; // 固定泳道全忙：丢弃
             }
-            lanes[lane] = clockMs + (long) (FIXED_DURATION_MS * 0.6);
+            // 固定弹幕占满整个展示时长（+间隙）才释放泳道；
+            // 提前释放会让同轨下一条与其重叠。
+            lanes[lane] = clockMs + FIXED_DURATION_MS + LANE_GAP_MS;
             float band = size * 1.35f;
             y = it.mode == 5
                     ? band * lane + size
@@ -315,9 +358,10 @@ public class DanmakuView extends View {
             if (lane < 0) {
                 return false; // 无空泳道：丢弃
             }
-            // 泳道占用时长 = 弹幕自身宽度驶离时间 + 最小间隙，避免同轨追尾
-            float speedPerMs = (w + tw) / (float) SCROLL_DURATION_MS;
-            long occupy = Math.max(LANE_GAP_MS, (long) ((tw + 60f) / Math.max(1f, speedPerMs)));
+            // 轨道独占：滚动弹幕驶屏时长恒为 SCROLL_DURATION_MS（与文本宽度无关），
+            // 上一条完全驶离前本条不得进入同轨——否则更快（更宽）的本条会追尾重叠。
+            // 占轨 = 完整驶屏时长 + 最小间隙；同刻多余弹幕走「超限丢弃」策略。
+            long occupy = SCROLL_DURATION_MS + LANE_GAP_MS;
             laneFreeClock[lane] = clockMs + occupy;
             y = lane * (size * 1.4f) + size;
         }
@@ -446,6 +490,48 @@ public class DanmakuView extends View {
             canvas.drawText(a.item.text, x, a.y, strokePaint);
             canvas.drawText(a.item.text, x, a.y, textPaint);
         }
+        // 重叠统计（验证「同刻每条滚动弹幕独占轨道」）：每 5s 节流输出一次。
+        long nowUptime = android.os.SystemClock.uptimeMillis();
+        if (nowUptime - lastOverlapLogUptimeMs >= 5_000L) {
+            lastOverlapLogUptimeMs = nowUptime;
+            Log.i(TAG, "overlap-check: active=" + activeCount
+                    + ", sameLaneOverlapPairs=" + countSameLaneOverlapPairs(w)
+                    + ", droppedSpawns=" + droppedSpawns);
+        }
+    }
+
+    /**
+     * 统计在屏滚动弹幕中「同泳道且 x 区间相交」的对数。
+     * 正常应为 0：同刻弹幕各自占轨，超限者已在 spawn 阶段丢弃。
+     */
+    private int countSameLaneOverlapPairs(int w) {
+        int pairs = 0;
+        for (int i = 0; i < activeCount; i++) {
+            ActiveDanmaku a = pool[i];
+            if (a.item == null || a.fixed) {
+                continue;
+            }
+            long age = clockMs - a.spawnClock;
+            if (age < 0 || age >= a.durationMs) {
+                continue;
+            }
+            float xa = w - (age / (float) a.durationMs) * (w + a.textWidth);
+            if (xa + a.textWidth < 0 || xa > w) {
+                continue; // 已驶出屏幕
+            }
+            for (int j = i + 1; j < activeCount; j++) {
+                ActiveDanmaku b = pool[j];
+                if (b.item == null || b.fixed || Math.abs(b.y - a.y) > 0.5f) {
+                    continue; // 不同泳道（y 由泳道号唯一决定）
+                }
+                long ageB = clockMs - b.spawnClock;
+                float xb = w - (ageB / (float) b.durationMs) * (w + b.textWidth);
+                if (xa + a.textWidth > xb && xb + b.textWidth > xa) {
+                    pairs++; // 同轨 x 区间相交 = 重叠
+                }
+            }
+        }
+        return pairs;
     }
 
     @Override

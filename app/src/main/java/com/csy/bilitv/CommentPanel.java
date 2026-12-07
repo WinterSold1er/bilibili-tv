@@ -73,6 +73,10 @@ public class CommentPanel extends FrameLayout {
     private boolean loading;
     /** 打开/关闭代数：丢弃过期异步回调。 */
     private int generation;
+    /** 分页请求令牌：每次新加载链递增；过期令牌回调丢弃（防旧页覆盖/重复追加新页）。 */
+    private int pageToken;
+    /** 已加载主评论 rpid 去重集合（防跨页/重试重复追加）。 */
+    private final HashSet<Long> addedRids = new HashSet<>();
 
     public CommentPanel(Context context) {
         this(context, null);
@@ -137,11 +141,13 @@ public class CommentPanel extends FrameLayout {
     /** 打开面板并加载第 1 页。aid 必须 >0（由 PlayerActivity ensureAid 保证）。 */
     public void open(long videoAid) {
         generation++;
+        pageToken++; // 使旧加载链的全部回调失效
         aid = videoAid;
         open = true;
         loading = false;
         rows.clear();
         expandedRoots.clear();
+        addedRids.clear();
         rows.add(statusRow(getContext().getString(R.string.player_comments_loading),
                 false, -1, 0));
         adapter.notifyDataSetChanged();
@@ -177,7 +183,12 @@ public class CommentPanel extends FrameLayout {
     // ---------------------------------------------------------------- 主评论加载
 
     private void loadPage(final int page, final int gen) {
+        if (loading) {
+            Log.w(TAG, "loadPage " + page + " skipped: a load is already in flight");
+            return; // 加载中闸门：快速滚动/重复触发不产生并行加载链
+        }
         loading = true;
+        final int token = ++pageToken; // 页请求令牌：旧链回调按令牌丢弃
         if (page > 1) {
             rows.add(statusRow(getContext().getString(R.string.player_comments_loading),
                     false, -1, 0));
@@ -189,8 +200,8 @@ public class CommentPanel extends FrameLayout {
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (gen != generation) {
-                            return; // 面板已关闭/重开
+                        if (gen != generation || token != pageToken) {
+                            return; // 面板已关闭/重开，或已有新加载链：旧页回调丢弃
                         }
                         loading = false;
                         boolean empty = p == null || p.items == null || p.items.isEmpty();
@@ -205,8 +216,13 @@ public class CommentPanel extends FrameLayout {
                             return;
                         }
                         int added = 0;
+                        int dup = 0;
                         for (CommentItem ci : p.items) {
                             if (ci != null && ci.messageText() != null) {
+                                if (ci.rpid > 0 && !addedRids.add(ci.rpid)) {
+                                    dup++; // 跨页/重试重复：去重跳过
+                                    continue;
+                                }
                                 rows.add(commentRow(ci));
                                 added++;
                             }
@@ -217,7 +233,8 @@ public class CommentPanel extends FrameLayout {
                             loadPage(page + 1, gen);
                         } else {
                             Log.i(TAG, "comments loaded: page=" + page + ", added=" + added
-                                    + ", rows=" + rows.size() + ", total=" + p.total);
+                                    + ", dup=" + dup + ", rows=" + rows.size()
+                                    + ", total=" + p.total);
                             focusFirstRow();
                         }
                     }
@@ -229,8 +246,8 @@ public class CommentPanel extends FrameLayout {
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (gen != generation) {
-                            return;
+                        if (gen != generation || token != pageToken) {
+                            return; // 过期回调：已有新加载链或面板已关闭/重开
                         }
                         loading = false;
                         String msg = getContext().getString(
@@ -256,6 +273,7 @@ public class CommentPanel extends FrameLayout {
         if (page == 1) {
             rows.clear();
             expandedRoots.clear();
+            addedRids.clear();
         }
         removeTrailingStatus();
         rows.add(statusRow(getContext().getString(R.string.player_comments_loading),
@@ -348,6 +366,11 @@ public class CommentPanel extends FrameLayout {
 
     /** 拉取完成：移除占位行，插入子评论行（ownerRpid=root，收起时整体移除）。 */
     private void insertReplies(Row placeholder, List<CommentItem> acc, long root) {
+        if (!expandedRoots.contains(root)) {
+            // 加载期间用户已收起该楼中楼：丢弃在途回调，避免孤儿子评论追加
+            Log.i(TAG, "replies dropped: root=" + root + " collapsed while loading");
+            return;
+        }
         int at = rows.indexOf(placeholder);
         if (at >= 0) {
             rows.remove(at);
@@ -355,17 +378,23 @@ public class CommentPanel extends FrameLayout {
         } else {
             at = rows.size();
         }
+        HashSet<Long> seen = new HashSet<>();
+        int inserted = 0;
         for (CommentItem ci : acc) {
             if (ci == null || ci.messageText() == null) {
                 continue;
+            }
+            if (ci.rpid > 0 && !seen.add(ci.rpid)) {
+                continue; // 分页重复：去重
             }
             Row r = replyRow(ci);
             r.ownerRpid = root;
             rows.add(at, r);
             at++;
+            inserted++;
         }
         adapter.notifyDataSetChanged();
-        Log.i(TAG, "replies inserted: root=" + root + ", count=" + acc.size());
+        Log.i(TAG, "replies inserted: root=" + root + ", count=" + inserted);
     }
 
     private void removeRowsForOwner(long rpid) {

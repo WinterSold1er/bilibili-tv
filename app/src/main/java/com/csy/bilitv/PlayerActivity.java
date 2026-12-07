@@ -26,7 +26,9 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
+import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
 
@@ -83,8 +85,10 @@ public class PlayerActivity extends AppCompatActivity {
     private static final long MENU_LONG_PRESS_MS = 500L;
     /** 顶/底叠层无操作淡出延迟（ms）。 */
     private static final long OVERLAY_HIDE_DELAY_MS = 3_000L;
-    /** 弹幕加载段数：seg.so 每段 6 分钟，20 段覆盖前 2 小时。 */
+    /** 弹幕加载段数上限：seg.so 每段 6 分钟，20 段覆盖前 2 小时（安全上限）。 */
     private static final int DANMAKU_MAX_SEGMENTS = 20;
+    /** seg.so 单段覆盖时长（秒）：段数按视频时长计算，避免越界段请求。 */
+    private static final long DANMAKU_SEG_SEC = 360L;
 
     /**
      * long extra 读取：优先 getLongExtra；`am start --ei` 只支持 int32，
@@ -158,7 +162,14 @@ public class PlayerActivity extends AppCompatActivity {
     private long roomId;
     /** FLV 已尝试过播放（media3 无 FLV 提取器，失败后自动降级 HLS）。 */
     private boolean liveFlvAttempted;
+    /** FLV 备用 CDN 已尝试（主 CDN 失败先换备用 CDN，再失败才降级 HLS）。 */
+    private boolean liveFlvBackupTried;
     private boolean liveHlsAttempted;
+
+    /** 视频时长（秒，view 接口）：决定弹幕 seg.so 段数，避免越界请求。 */
+    private long videoDurationSec;
+    /** 渐进加载已收到的弹幕段合计（仅统计/日志）。 */
+    private final List<DanmakuItem> danmakuAccum = new ArrayList<>();
 
     // aid 解析（ViewData 无 aid 字段；弹幕/评论需要 aid，intent 未传时经 view 接口解析）
     private boolean aidResolving;
@@ -364,6 +375,15 @@ public class PlayerActivity extends AppCompatActivity {
                         + (error.getMessage() == null ? "" : "：" + error.getMessage());
                 android.util.Log.w(TAG, "player error: " + detail, error);
                 if (isLive && liveFlvAttempted && !liveHlsAttempted) {
+                    if (!liveFlvBackupTried && fallbackUrl != null) {
+                        // FLV 主 CDN 失败：先换备用 CDN（多 CDN fallback），仍失败才降级 HLS
+                        liveFlvBackupTried = true;
+                        android.util.Log.i(TAG, "live FLV primary CDN failed, "
+                                + "trying backup CDN");
+                        showLoading(getString(R.string.player_live_addr_loading));
+                        prepareSource(fallbackUrl, null);
+                        return;
+                    }
                     // media3 无 FLV 提取器：FLV 播放失败自动降级 HLS（getRoomPlayInfo protocol=1）
                     liveHlsAttempted = true;
                     android.util.Log.i(TAG, "live FLV playback failed, falling back to HLS");
@@ -439,6 +459,9 @@ public class PlayerActivity extends AppCompatActivity {
                     return;
                 }
                 currentCid = cid;
+                videoDurationSec = data.duration > 0 ? data.duration
+                        : (data.pages != null && !data.pages.isEmpty()
+                                ? data.pages.get(0).duration : 0);
                 if (!TextUtils.isEmpty(data.title)) {
                     titleView.setText(data.title);
                 }
@@ -803,7 +826,7 @@ public class PlayerActivity extends AppCompatActivity {
         return null;
     }
 
-    /** 装载媒体源并起播；记录主/备地址供停滞切换。 */
+    /** 装载媒体源并起播；记录主/备地址供停滞切换。HLS（.m3u8）走 HlsMediaSource。 */
     private void prepareSource(String url, @Nullable String backupUrl) {
         if (player == null || dataSourceFactory == null) {
             return;
@@ -813,12 +836,29 @@ public class PlayerActivity extends AppCompatActivity {
         stallTicks = 0;
         bufferingTicks = 0;
         lastPosition = -1;
-        android.util.Log.i(TAG, "prepare url=" + url
+        boolean hls = isHlsUrl(url);
+        android.util.Log.i(TAG, "prepare url=" + (hls ? "(HLS) " : "") + url
                 + (backupUrl == null ? "" : " (backup available)"));
-        player.setMediaSource(new ProgressiveMediaSource.Factory(dataSourceFactory)
-                .createMediaSource(MediaItem.fromUri(url)));
+        MediaSource source;
+        if (hls) {
+            source = new HlsMediaSource.Factory(dataSourceFactory)
+                    .createMediaSource(MediaItem.fromUri(url));
+        } else {
+            source = new ProgressiveMediaSource.Factory(dataSourceFactory)
+                    .createMediaSource(MediaItem.fromUri(url));
+        }
+        player.setMediaSource(source);
         player.prepare();
         player.setPlayWhenReady(true);
+    }
+
+    /** 直播 HLS 地址判定：B 站直播 HLS 流均为 .m3u8（可带查询参数）。 */
+    private static boolean isHlsUrl(@Nullable String url) {
+        if (url == null) {
+            return false;
+        }
+        String lower = url.toLowerCase(Locale.ROOT);
+        return lower.contains(".m3u8");
     }
 
     // ---------------------------------------------------------------- 状态展示
@@ -1130,7 +1170,10 @@ public class PlayerActivity extends AppCompatActivity {
         aidWaiters.clear();
         aidResolving = false;
         liveFlvAttempted = false;
+        liveFlvBackupTried = false;
         liveHlsAttempted = false;
+        videoDurationSec = 0;
+        danmakuAccum.clear();
         fetching = false;
         if (commentPanel != null && commentPanel.isOpen()) {
             commentPanel.close();
@@ -1363,13 +1406,37 @@ public class PlayerActivity extends AppCompatActivity {
         });
     }
 
-    /** seg.so 加载前 N 段；失败/空列表降级 list.so（loadDanmakuLegacy）。 */
+    /**
+     * seg.so 加载：段数按视频时长计算（ceil(duration/360s)，上限 DANMAKU_MAX_SEGMENTS），
+     * 只请求有效段；首段完成即渐进显示；部分段失败由 BiliClient 内部降级 list.so 合并；
+     * 全部失败/空结果再降级 list.so。
+     */
     private void loadDanmakuSegments(final long aid, final long cid) {
         if (aid <= 0) {
             showHint(getString(R.string.player_danmaku_load_failed));
             return;
         }
-        BiliClient.loadDanmaku(aid, cid, DANMAKU_MAX_SEGMENTS,
+        int segments = DANMAKU_MAX_SEGMENTS;
+        if (videoDurationSec > 0) {
+            long need = (videoDurationSec + DANMAKU_SEG_SEC - 1) / DANMAKU_SEG_SEC;
+            segments = (int) Math.max(1L, Math.min((long) DANMAKU_MAX_SEGMENTS, need));
+        }
+        danmakuAccum.clear();
+        android.util.Log.i(TAG, "danmaku load: duration=" + videoDurationSec
+                + "s, segments=" + segments);
+        BiliClient.loadDanmaku(aid, cid, segments,
+                new BiliClient.DanmakuBatchListener() {
+                    @Override
+                    public void onBatch(final List<DanmakuItem> batch) {
+                        // BiliClient 保证主线程回调
+                        danmakuAccum.addAll(batch);
+                        if (danmakuView != null) {
+                            danmakuView.appendItems(batch);
+                        }
+                        android.util.Log.i(TAG, "danmaku partial: +" + batch.size()
+                                + ", total=" + danmakuAccum.size());
+                    }
+                },
                 new BiliClient.Callback<List<DanmakuItem>>() {
             @Override
             public void onSuccess(final List<DanmakuItem> list) {
@@ -1770,6 +1837,16 @@ public class PlayerActivity extends AppCompatActivity {
                         liveFlvAttempted = "flv".equals(info.format);
                         android.util.Log.i(TAG, "live stream: format=" + info.format
                                 + ", qn=" + info.qn + ", codec=" + info.codec);
+                        if (BuildConfig.DEBUG && getIntent() != null
+                                && getIntent().getBooleanExtra("debug_skip_flv", false)) {
+                            // 调试参数（仅 debug 构建生效）：跳过 FLV 主路径，
+                            // 直接执行 HLS 回退链路，验证回退真实可播。
+                            android.util.Log.i(TAG, "debug_skip_flv: "
+                                    + "skipping FLV primary, exercising HLS fallback");
+                            liveFlvAttempted = true;
+                            fetchLiveHlsUrl();
+                            return;
+                        }
                         prepareSource(info.url, info.backupUrl);
                     }
                 });
@@ -1815,6 +1892,9 @@ public class PlayerActivity extends AppCompatActivity {
                         err = "HTTP " + resp.code();
                     } else {
                         url = parseHlsUrl(new JSONObject(resp.body().string()));
+                        if (url == null) {
+                            err = "响应中未找到 HLS 地址（playurl 解析为空）";
+                        }
                     }
                 } catch (Exception e) {
                     err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -1893,14 +1973,18 @@ public class PlayerActivity extends AppCompatActivity {
         if (targetCodec == null) {
             return null;
         }
-        org.json.JSONArray urlInfos = playurl.optJSONArray("url_info");
+        // url_info 挂在 codec 对象上（host + extra 拼出完整带签名 CDN 地址）
+        org.json.JSONArray urlInfos = targetCodec.optJSONArray("url_info");
         String host = null;
         String extra = "";
-        if (urlInfos != null && urlInfos.length() > 0) {
-            JSONObject ui = urlInfos.optJSONObject(0);
-            if (ui != null) {
-                host = ui.optString("host");
-                extra = ui.optString("extra");
+        if (urlInfos != null) {
+            for (int i = 0; i < urlInfos.length(); i++) {
+                JSONObject ui = urlInfos.optJSONObject(i);
+                if (ui != null && !TextUtils.isEmpty(ui.optString("host"))) {
+                    host = ui.optString("host");
+                    extra = ui.optString("extra");
+                    break;
+                }
             }
         }
         if (TextUtils.isEmpty(host)) {

@@ -64,6 +64,7 @@ public final class Models {
         public String pic;
         public Owner owner;
         public long cid;
+        public long duration; // 秒（整片；分段视频也可用 pages[0].duration 兜底）
         public List<Page> pages;
     }
 
