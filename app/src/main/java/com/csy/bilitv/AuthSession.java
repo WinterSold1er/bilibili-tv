@@ -4,9 +4,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
+import androidx.annotation.Nullable;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -56,7 +59,7 @@ public final class AuthSession {
      */
     public static Map<String, String> parseCookieString(String raw) {
         Map<String, String> out = new LinkedHashMap<>();
-        if (TextUtils.isEmpty(raw)) {
+        if (isEmpty(raw)) {
             return out;
         }
         // 统一换行后按 ; 或换行切分，逐段取第一个 = 前后为 key/value
@@ -77,6 +80,47 @@ public final class AuthSession {
             }
         }
         return out;
+    }
+
+    /**
+     * Set-Cookie 响应头列表 → "k=v; k=v" Cookie 串：每个头只取 name=value 部分，
+     * 丢弃 Path/Domain/Expires 等属性。扫码登录成功时 B 站通过 Set-Cookie 头
+     * 下发 SESSDATA/bili_jct/DedeUserID（及 buvid3/sid 等）。
+     * 纯函数，不触碰 Android API，便于单元测试。
+     *
+     * @return 含 SESSDATA 时返回 Cookie 串；列表为空/不含 SESSDATA 返回 null
+     */
+    @Nullable
+    public static String cookieFromSetCookieHeaders(@Nullable List<String> headers) {
+        if (headers == null || headers.isEmpty()) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        boolean hasSessdata = false;
+        for (String h : headers) {
+            if (isEmpty(h)) {
+                continue;
+            }
+            int semi = h.indexOf(';');
+            String pair = (semi >= 0 ? h.substring(0, semi) : h).trim();
+            int eq = pair.indexOf('=');
+            if (eq <= 0) {
+                continue; // 无 = 的段（畸形头）丢弃
+            }
+            String key = pair.substring(0, eq).trim();
+            if ("SESSDATA".equals(key)) {
+                hasSessdata = true;
+            }
+            if (sb.length() > 0) {
+                sb.append("; ");
+            }
+            sb.append(pair);
+        }
+        return hasSessdata ? sb.toString() : null;
+    }
+
+    private static boolean isEmpty(String s) {
+        return s == null || s.isEmpty();
     }
 
     /**

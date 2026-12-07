@@ -55,11 +55,13 @@
         android:gravity="center"
         android:orientation="horizontal">
 
+        <!-- 白底+8dp padding：与位图内 4 模块静区共同构成白色 quiet zone，保证手机扫码识别。
+             300dp 经 ScaledLayout 缩放后位图区域 ≥360px，满足电视端扫码尺寸下限 -->
         <ImageView
             android:id="@+id/iv_qrcode"
-            android:layout_width="220dp"
-            android:layout_height="220dp"
-            android:background="@color/card_bg"
+            android:layout_width="300dp"
+            android:layout_height="300dp"
+            android:background="@android:color/white"
             android:contentDescription="登录二维码"
             android:padding="8dp" />
 
