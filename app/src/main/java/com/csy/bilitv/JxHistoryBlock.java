@@ -181,12 +181,14 @@ public class JxHistoryBlock extends FrameLayout {
                     ? R.layout.item_jx_hist_entry : R.layout.item_jx_hist_card;
             View v = LayoutInflater.from(parent.getContext())
                     .inflate(layout, parent, false);
-            // 官方卡间距：pitch 237px = 卡 227.2px + 9.8px（off_12_jx 卡1/卡2 x280/517）
+            // 官方卡间距（off_12_jx dump ×1.0 画布）：入口 llRoot x43..270，卡1 x285
+            // （入口→卡1 间距 15px）；卡 218x123，pitch 237 = 218+19（卡→卡间距 19px）。
             RecyclerView.LayoutParams lp = (RecyclerView.LayoutParams) v.getLayoutParams();
             if (lp != null) {
                 //noinspection deprecation（LTR TV 布局，rightMargin 等价 marginEnd）
-                lp.rightMargin = parent.getResources()
-                        .getDimensionPixelSize(R.dimen.jx_hist_card_gap);
+                lp.rightMargin = parent.getResources().getDimensionPixelSize(
+                        viewType == TYPE_ENTRY ? R.dimen.jx_hist_entry_gap
+                                : R.dimen.jx_hist_card_gap);
                 v.setLayoutParams(lp);
             }
             return viewType == TYPE_ENTRY ? new EntryHolder(v) : new CardHolder(v);

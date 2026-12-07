@@ -7,7 +7,7 @@
      扩展（任务书要求）：标题右侧「看至N%」进度文案（官方 tvItemSubtitle 同款式 6.4sp）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/jx_hist_card_root"
-    android:layout_width="@dimen/jx_hist_entry_w"
+    android:layout_width="@dimen/jx_hist_card_w"
     android:layout_height="@dimen/jx_hist_card_h"
     android:layout_gravity="top"
     android:background="@drawable/bg_card_focus"

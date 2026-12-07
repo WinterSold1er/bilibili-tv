@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- jxpage-p1 精选页分区单列行卡（官方 gl_item 346x91 系复刻，结构同 item_home_row.xml，
-     尺寸按精选页画布换算 ×0.8649 重标定：346x91→199.50x52.47dp，pitch 96=91+5）。
+     尺寸按 calib-p1 口径 dump×1.0：346x91→230.67x60.67dp，pitch 96=91+5）。
      内部：封面 145x81 @offset(5,5)、iv_marker 54x21 封面右上（时长角标）、
      文本列 191（tv_title 165 宽 16px maxLines=2、tv_source 14.93px、lv_play 11px 焦点显示）。
      焦点 = bg_card_focus 白描边 + 封面 1.05 + 副标替换「按ok键，全屏播放」（全站约定）。 -->

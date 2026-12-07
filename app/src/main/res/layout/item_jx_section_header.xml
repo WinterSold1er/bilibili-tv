@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- jxpage-p1 精选页分区标题（官方 off_12_jx.xml tv_module_title [43,677][124,706] 81x29
-     「即将上线」复刻；llTitleContainer [0,677][1184,706]）。画布换算 ×0.8649，dp=画布÷1.5。
+     「即将上线」复刻；llTitleContainer [0,677][1184,706]）。画布换算（calib-p1）：dump px=画布 px ×1.0，dp=dump÷1.5。
      上间距 25px（官方 index 行底 y652→标题 y677）；下内边距 = 标题→内容 13px − 行卡自带
      marginTop 5px（行卡间距 pitch 96=91+5）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"

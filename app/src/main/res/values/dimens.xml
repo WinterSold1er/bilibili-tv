@@ -14,8 +14,8 @@
     <dimen name="bubble_indent">32dp</dimen>       <!-- 首个气泡左缩进 48px -->
 
     <!-- 右上时间+品牌区：160x32px，marginEnd 48px -->
-    <!-- 顶栏右上区：官方 switcherTopRight 160x32 @976,19（1184 画布）→
-         ×1280/1184 换算 = 172.97x32 @1055.13,19，右距 51.89px（fix-topbar） -->
+    <!-- 顶栏右上区：官方 switcherTopRight 160x32 @976,19，右锚 marginEnd 48px
+         （calib-p1：dump px = 画布 px ×1.0，bc11c52 已重校，此处仅留口径） -->
     <dimen name="top_right_w">106.67dp</dimen>     <!-- 160px（1024 画布=官方 1184 实测） -->
     <dimen name="top_right_h">21.33dp</dimen>      <!-- 32px -->
     <dimen name="top_right_margin_end">32dp</dimen><!-- 48px（官方右距） -->
@@ -219,80 +219,82 @@
     <dimen name="acct_slot_gap">6.53dp</dimen>     <!-- 9.8px 小卡间距（pitch 237px − 227.2px） -->
 
     <!-- ==================== jxpage-p1：精选页 R-01 sections（官方 off_12_jx.xml，dump 1184x720） ====================
-         换算（任务书口径）：官方 1184 dump px → 画布 = ×(1024/1184)=×0.8649；dp/sp = 画布 px ÷1.5
-         （= dump px × 0.5766）。历史块原 GM-025 按「dump px=画布 px 1:1」换算（×2/3），
-         为与精选页其余 sections 同尺度对齐（官方 llTwoPicture/llRoot/tv_module_title 同 x=43），
-         jx_hist_* 统一重标定为 ×0.8649（= 原值 × 0.8649）。 -->
-    <dimen name="jx_hist_block_h">82.45dp</dimen>       <!-- 143px 行高（y396..539）×0.5766 -->
-    <dimen name="jx_hist_row_pad_l">24.79dp</dimen>     <!-- 43px 首卡左边距（llRoot x43）×0.5766 -->
-    <dimen name="jx_hist_card_gap">5.65dp</dimen>       <!-- 9.8px 卡间距（pitch 237px − 227.2px）×0.5766 -->
-    <dimen name="jx_hist_entry_w">131.00dp</dimen>      <!-- 227.2px llRoot 宽（0x7f070327）×0.5766 -->
-    <dimen name="jx_hist_entry_h">76.26dp</dimen>       <!-- 132.27px llRoot 高（0x7f070261）×0.5766 -->
-    <dimen name="jx_hist_card_h">76.68dp</dimen>        <!-- 133px 历史视频卡高（bounds [280,396][507,529]）×0.5766 -->
-    <dimen name="jx_hist_item_row_h">23.37dp</dimen>    <!-- 40.53px includeItemOne 行高（0x7f0c03b1）×0.5766 -->
-    <dimen name="jx_hist_icon">12.30dp</dimen>          <!-- 21.33px iv_icon（0x7f07030a）×0.5766 -->
-    <dimen name="jx_hist_title_text">11.07sp</dimen>    <!-- 19.2px tv_title「历史记录」（0x7f070237 系）×0.5766 -->
-    <dimen name="jx_hist_sub_text">7.38sp</dimen>       <!-- 12.8px tv_subtitle/tvItemTitle/tvItemSubtitle ×0.5766 -->
-    <dimen name="jx_hist_card_title_text">8.61sp</dimen><!-- 14.93px 卡内 tv_title（0x7f070284）×0.5766 -->
-    <dimen name="jx_hist_meta_text">5.54sp</dimen>      <!-- 9.6px 时长角标/「看至N%」（0x7f07020a 系）×0.5766 -->
-    <dimen name="jx_hist_scrim_h">30.75dp</dimen>       <!-- 53.33px view_title 渐变高（0x7f0701b7）×0.5766 -->
-    <dimen name="jx_hist_row_top_gap">5.77dp</dimen>    <!-- 10px 双图行底(y386)→历史行顶(y396) 间距 ×0.5766 -->
+         换算（calib-p1 统一口径）：官方 dump px == 官方 1024 桶 px == 画布 px（×1.0）；
+         dp/sp = dump px ÷1.5（本测试机 density 240）。1920 屏物理 = dump ×1.875，1280 屏 = ×1.25。
+         历史视频卡按 off_12 dump 218x123（iv_cover [285,401][503,524]，pitch 237=218+19）；
+         入口 llRoot 227.2x132.27（dump [43,396][270,528]）；入口→卡1 间距 15px。 -->
+    <dimen name="jx_hist_block_h">95.33dp</dimen><!-- 143px 行高（off_12 recycler [0,396][1184,539]） -->
+    <dimen name="jx_hist_row_pad_l">28.67dp</dimen><!-- 43px 首卡左边距（llRoot x43） -->
+    <dimen name="jx_hist_card_gap">12.67dp</dimen><!-- 19px 卡间距（pitch 237 = 218+19） -->
+    <dimen name="jx_hist_entry_w">151.47dp</dimen><!-- 227.2px 入口 llRoot 宽（dump [43,396][270,528]） -->
+    <dimen name="jx_hist_entry_h">88.18dp</dimen><!-- 132.27px 入口 llRoot 高 -->
+    <dimen name="jx_hist_entry_gap">10dp</dimen><!-- 15px 入口→卡1 间距（270→285） -->
+    <dimen name="jx_hist_card_w">145.33dp</dimen><!-- 218px 历史视频卡宽（off_12 iv_cover [285,401][503,524]） -->
+    <dimen name="jx_hist_card_h">82dp</dimen><!-- 123px 历史视频卡高（off_12 iv_cover 218x123） -->
+    <dimen name="jx_hist_item_row_h">27.02dp</dimen><!-- 40.53px includeItemOne 行高（41px） -->
+    <dimen name="jx_hist_icon">14.22dp</dimen><!-- 21.33px iv_icon（21x21 @64,460） -->
+    <dimen name="jx_hist_title_text">12.8sp</dimen><!-- 19.2px tvItemTitle 字 -->
+    <dimen name="jx_hist_sub_text">8.53sp</dimen><!-- 12.8px tvItemSubtitle 字 -->
+    <dimen name="jx_hist_card_title_text">9.95sp</dimen><!-- 14.93px 卡标题字（tv_title h22） -->
+    <dimen name="jx_hist_meta_text">6.4sp</dimen><!-- 9.6px 卡副标字（duration h16） -->
+    <dimen name="jx_hist_scrim_h">35.56dp</dimen><!-- 53.33px 标题叠层高（view_title h53） -->
+    <dimen name="jx_hist_row_top_gap">6.67dp</dimen><!-- 10px 双图行底→历史顶（y386→396） -->
 
     <!-- 精选页双图行（官方 llTwoPicture [43,120][980,386] 937x266；双图卡 458x260，
          卡间距 15（x504→519），标题叠层 view_title 53px + cl_title_bg1 + tv_cover_title，
          cmv_tag 角标 76x21，tvCardVideoDurationLeft 33x16 时长角标。
          行容器 = 官方行 bounds 1:1（x43 起 937 宽；内容区 y = 官方 y − 112 顶栏）；
          卡相对行内缩 3px（官方卡 x46 vs 行 x43）。 -->
-    <dimen name="jx_banner_row_w">540.27dp</dimen>      <!-- 937px llTwoPicture 宽（x43..980）×0.5766 -->
-    <dimen name="jx_banner_row_top">4.61dp</dimen>      <!-- 8px 行上间距（官方 y120 − 顶栏 112）×0.5766 -->
-    <dimen name="jx_banner_row_h">153.37dp</dimen>      <!-- 266px 行高（y120..386）×0.5766 -->
-    <dimen name="jx_banner_pad_l">24.79dp</dimen>       <!-- 43px 行左缘（x43，行容器 marginStart）×0.5766 -->
-    <dimen name="jx_banner_card_inset">1.73dp</dimen>   <!-- 3px 卡相对行内缩（卡 x46/y123 vs 行 x43/y120）×0.5766 -->
-    <dimen name="jx_banner_card_w">264.07dp</dimen>     <!-- 458px 图卡宽（iv_cover x46..504）×0.5766 -->
-    <dimen name="jx_banner_card_h">149.91dp</dimen>     <!-- 260px 图卡高（y123..383）×0.5766 -->
-    <dimen name="jx_banner_gap">8.65dp</dimen>          <!-- 15px 卡间距（x504→519）×0.5766 -->
-    <dimen name="jx_banner_inset_s">1.15dp</dimen>      <!-- 2px 叠层左右内缩（view_title x48 vs 卡 x46）×0.5766 -->
-    <dimen name="jx_banner_scrim_h">30.56dp</dimen>     <!-- 53px view_title 渐变高（y330..383）×0.5766 -->
-    <dimen name="jx_banner_title_text">7.5sp</dimen>    <!-- 13px tv_cover_title 字宽推定（89px/7字）×0.5766 -->
-    <dimen name="jx_banner_title_inset_l">6.92dp</dimen><!-- 12px 标题左内缩（x58 vs 卡 x46）×0.5766 -->
-    <dimen name="jx_banner_title_inset_r">17.30dp</dimen><!-- 30px 标题右内缩（避时长角标）×0.5766 -->
-    <dimen name="jx_banner_tag_w">43.82dp</dimen>       <!-- 76px cmv_tag 宽（x426..502）×0.5766 -->
-    <dimen name="jx_banner_tag_h">12.11dp</dimen>       <!-- 21px cmv_tag 高（y130..151）×0.5766 -->
-    <dimen name="jx_banner_tag_top">4.04dp</dimen>      <!-- 7px 角标上内缩（y130 vs 卡 y123）×0.5766 -->
-    <dimen name="jx_banner_tag_end">1.15dp</dimen>      <!-- 2px 角标右内缩（x502 vs 卡缘 x504）×0.5766 -->
-    <dimen name="jx_banner_tag_text">6.9sp</dimen>      <!-- 12px 角标文字推定 ×0.5766 -->
-    <dimen name="jx_banner_dur_w">19.03dp</dimen>       <!-- 33px tvCardVideoDurationLeft 宽（x937..970）×0.5766 -->
-    <dimen name="jx_banner_dur_h">9.23dp</dimen>        <!-- 16px 时长角标高（y353..369）×0.5766 -->
-    <dimen name="jx_banner_dur_end">4.04dp</dimen>      <!-- 7px 时长角标右内缩（x970 vs 卡缘 x977）×0.5766 -->
-    <dimen name="jx_banner_dur_bottom">8.07dp</dimen>   <!-- 14px 时长角标下内缩（y369 vs 卡底 y383）×0.5766 -->
-    <dimen name="jx_banner_meta_text">5.8sp</dimen>     <!-- 10px 时长角标文字推定 ×0.5766 -->
+    <dimen name="jx_banner_row_w">624.67dp</dimen><!-- 937px 双图行宽 llTwoPicture [43,120][980,386] -->
+    <dimen name="jx_banner_row_top">5.33dp</dimen><!-- 8px 行顶距（tab 行底 112→y120） -->
+    <dimen name="jx_banner_row_h">177.33dp</dimen><!-- 266px 双图行高（y120..386） -->
+    <dimen name="jx_banner_pad_l">28.67dp</dimen><!-- 43px 行左距（llTwoPicture x43） -->
+    <dimen name="jx_banner_card_inset">2dp</dimen><!-- 3px 卡内缩（x46 vs 行 x43） -->
+    <dimen name="jx_banner_card_w">305.33dp</dimen><!-- 458px 图卡宽（x46..504） -->
+    <dimen name="jx_banner_card_h">173.33dp</dimen><!-- 260px 图卡高（y123..383） -->
+    <dimen name="jx_banner_gap">10dp</dimen><!-- 15px 卡间距（x504→519） -->
+    <dimen name="jx_banner_inset_s">1.33dp</dimen><!-- 2px 小内缩 -->
+    <dimen name="jx_banner_scrim_h">35.33dp</dimen><!-- 53px 标题叠层高（view_title y330..383） -->
+    <dimen name="jx_banner_title_text">8.67sp</dimen><!-- 13px 标题字（tv_cover_title h22 推定） -->
+    <dimen name="jx_banner_title_inset_l">8dp</dimen><!-- 12px 标题左内缩（x58 vs 卡 x46） -->
+    <dimen name="jx_banner_title_inset_r">20dp</dimen><!-- 30px 标题右内缩（避时长角标） -->
+    <dimen name="jx_banner_tag_w">50.67dp</dimen><!-- 76px cmv_tag 宽（x426..502） -->
+    <dimen name="jx_banner_tag_h">14dp</dimen><!-- 21px cmv_tag 高（y130..151） -->
+    <dimen name="jx_banner_tag_top">4.67dp</dimen><!-- 7px 角标上内缩（y130 vs 卡 y123） -->
+    <dimen name="jx_banner_tag_end">1.33dp</dimen><!-- 2px 角标右内缩（x502 vs 卡缘 x504） -->
+    <dimen name="jx_banner_tag_text">8sp</dimen><!-- 12px 角标字 -->
+    <dimen name="jx_banner_dur_w">22dp</dimen><!-- 33px tvCardVideoDurationLeft 宽（x937..970） -->
+    <dimen name="jx_banner_dur_h">10.67dp</dimen><!-- 16px 时长角标高（y353..369） -->
+    <dimen name="jx_banner_dur_end">4.67dp</dimen><!-- 7px 时长角标右内缩（x970 vs 卡缘 x977） -->
+    <dimen name="jx_banner_dur_bottom">9.33dp</dimen><!-- 14px 时长角标下内缩（y369 vs 卡底 y383） -->
+    <dimen name="jx_banner_meta_text">6.67sp</dimen><!-- 10px 副标字 -->
 
     <!-- 精选页分区 sections（官方分区标题 tv_module_title [43,677][124,706] 81x29「即将上线」+
          单列行卡 346x91（pitch 96=91+5，rv_list x=27；行卡内部同官方 gl_item：封面 145x81
          @offset(5,5)、文本列 191、tv_title 165 宽 16px、tv_source 14.93px、lv_play 11px）。 -->
-    <dimen name="jx_section_title_h">16.72dp</dimen>    <!-- 29px 分区标题高（y677..706）×0.5766 -->
-    <dimen name="jx_section_title_text">11.5sp</dimen>  <!-- 20px tv_module_title 字高推定 ×0.5766 -->
-    <dimen name="jx_section_pad_l">24.79dp</dimen>      <!-- 43px 标题左边距（x43）×0.5766 -->
-    <dimen name="jx_section_header_mt">14.41dp</dimen>  <!-- 25px 标题上间距（index 行底 y652→标题 y677）×0.5766 -->
-    <dimen name="jx_section_header_mb">7.50dp</dimen>   <!-- 13px 标题下间距（y706→内容 y719）×0.5766 -->
-    <dimen name="jx_section_header_pad_b">4.62dp</dimen><!-- 标题→首行卡实际下内边距 = mb 7.50 − 行距 2.88（行卡自带 marginTop） -->
-    <dimen name="jx_section_row_w">199.50dp</dimen>     <!-- 346px 行卡宽（gl_item）×0.5766 -->
-    <dimen name="jx_section_row_h">52.47dp</dimen>      <!-- 91px 行卡高 ×0.5766 -->
-    <dimen name="jx_section_row_pad_l">15.58dp</dimen>  <!-- 27px rv_list 行卡左缘（官方行卡 x27，与标题 x43 不同缘，官方自身如此）×0.5766 -->
-    <dimen name="jx_section_row_gap">2.88dp</dimen>     <!-- 5px 行距（pitch 96）×0.5766 -->
-    <dimen name="jx_section_inset">2.88dp</dimen>       <!-- 5px 封面 offset（行内边距）×0.5766 -->
-    <dimen name="jx_section_cover_w">83.60dp</dimen>    <!-- 145px 封面宽 ×0.5766 -->
-    <dimen name="jx_section_cover_h">46.70dp</dimen>    <!-- 81px 封面高 ×0.5766 -->
-    <dimen name="jx_section_text_w">110.13dp</dimen>    <!-- 191px 文本列宽 ×0.5766 -->
-    <dimen name="jx_section_title_w">95.14dp</dimen>    <!-- 165px tv_title 宽 ×0.5766 -->
-    <dimen name="jx_section_title_margin_start">7.50dp</dimen><!-- 13px 标题文本列内缩（x206-193）×0.5766 -->
-    <dimen name="jx_section_title_text_size">9.2sp</dimen><!-- 16px 行卡标题 ×0.5766 -->
-    <dimen name="jx_section_source_text_size">8.6sp</dimen><!-- 14.93px 行卡副标 ×0.5766 -->
-    <dimen name="jx_section_source_margin_top">2.31dp</dimen><!-- 4px title→source 间距 ×0.5766 -->
-    <dimen name="jx_section_play_icon">6.34dp</dimen>   <!-- 11px lv_play 焦点图标 ×0.5766 -->
-    <dimen name="jx_section_marker_w">31.14dp</dimen>   <!-- 54px 时长角标宽 ×0.5766 -->
-    <dimen name="jx_section_marker_h">12.11dp</dimen>   <!-- 21px 时长角标高 ×0.5766 -->
-    <dimen name="jx_section_empty_text_size">7.5sp</dimen><!-- 13px 空态文字推定 ×0.5766 -->
+    <dimen name="jx_section_title_h">19.33dp</dimen><!-- 29px 分区标题高（x43 w81 h29） -->
+    <dimen name="jx_section_title_text">13.33sp</dimen><!-- 20px 分区标题字 -->
+    <dimen name="jx_section_pad_l">28.67dp</dimen><!-- 43px 分区标题左距 -->
+    <dimen name="jx_section_header_mt">16.67dp</dimen><!-- 25px 标题上间距（y652→677） -->
+    <dimen name="jx_section_header_mb">8.67dp</dimen><!-- 13px 标题下间距 -->
+    <dimen name="jx_section_header_pad_b">5.33dp</dimen><!-- 8px 标题容器下内缩 -->
+    <dimen name="jx_section_row_w">230.67dp</dimen><!-- 346px 行卡宽（官方行卡 346x91） -->
+    <dimen name="jx_section_row_h">60.67dp</dimen><!-- 91px 行卡高 -->
+    <dimen name="jx_section_row_pad_l">18dp</dimen><!-- 27px rv_list 行卡左缘（官方行卡 x27） -->
+    <dimen name="jx_section_row_gap">3.33dp</dimen><!-- 5px 行卡间距（pitch 96=91+5） -->
+    <dimen name="jx_section_inset">3.33dp</dimen><!-- 5px 内缩 -->
+    <dimen name="jx_section_cover_w">96.67dp</dimen><!-- 145px 行卡封面宽 -->
+    <dimen name="jx_section_cover_h">54dp</dimen><!-- 81px 行卡封面高 -->
+    <dimen name="jx_section_text_w">127.33dp</dimen><!-- 191px 文本列宽 -->
+    <dimen name="jx_section_title_w">110dp</dimen><!-- 165px 标题宽 -->
+    <dimen name="jx_section_title_margin_start">8.67dp</dimen><!-- 13px 标题左移 -->
+    <dimen name="jx_section_title_text_size">10.67sp</dimen><!-- 16px 行卡标题字 -->
+    <dimen name="jx_section_source_text_size">9.95sp</dimen><!-- 14.93px 行卡副标字 -->
+    <dimen name="jx_section_source_margin_top">2.67dp</dimen><!-- 4px title→source 间距 -->
+    <dimen name="jx_section_play_icon">7.33dp</dimen><!-- 11px lv_play 焦点图标 -->
+    <dimen name="jx_section_marker_w">36dp</dimen><!-- 54px 时长角标宽 -->
+    <dimen name="jx_section_marker_h">14dp</dimen><!-- 21px 时长角标高 -->
+    <dimen name="jx_section_empty_text_size">8.67sp</dimen><!-- 13px 空态文字 -->
 
     <!-- ==================== pgcstruct-p1：分区页结构（官方 1024x768 桶 px÷1.5） ====================
          证据：off_tab_fanju/off_cov1（PGC 分区页）、off_tab_zz（在追）、off_tab_pd（频道）。

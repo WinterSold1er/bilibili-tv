@@ -28,8 +28,8 @@ import java.util.List;
  *   <li>分区 sections：分区标题 tv_module_title 81x29（x=43）+ 单列行卡 346x91（pitch 96=91+5）。</li>
  * </ul>
  *
- * <p>画布换算（任务书口径）：官方 1184 dump px → 画布 ×(1024/1184)=×0.8649；
- * dp/sp = 画布 px ÷1.5（= dump × 0.5766）。详见 dimens.xml jx_banner_* 、jx_section_* 、jx_hist_* 。</p>
+ * <p>画布换算（calib-p1 统一口径）：官方 dump px == 官方 1024 桶 px == 画布 px（×1.0）；
+ * dp/sp = dump px ÷1.5。详见 dimens.xml jx_banner_* 、jx_section_* 、jx_hist_* 。</p>
  *
  * <p>数据映射（现有接口；官方 banner/分区内容无公开拉取 API，任务允许「可用现有接口，
  * 不可用时按官方空态」）：popular p1 → 双图行（前 2 条）+「为你推荐」行卡（其余），
