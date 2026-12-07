@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：在追页入口卡/推荐卡 card_bg（官方 view_bg 199x199 / card_bg 199x105，
+     dump 无颜色证据）→ replica 卡片语言：白 10% 底 + cover_radius 圆角。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#1AFFFFFF" />
+    <corners android:radius="@dimen/cover_radius" />
+</shape>

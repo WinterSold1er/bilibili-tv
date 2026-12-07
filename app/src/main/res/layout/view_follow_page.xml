@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：在追页骨架（官方 FollowFragment 结构复刻）。
+     官方 bounds（off_tab_zz 实测，页面内 y = 官方 y − 112）：
+       左竖 tab rv_left (0,320,128,532) → 页面 y 208..420，宽 128（item 见 item_follow_tab）
+       右侧内容 fl_right_content/rv_right (98,110,1151,720) → x 98 起，可滚动网格
+         入口卡 209x209 @(119,121)/(377,121)；分区标题 1017x29 @(123,368)；
+         推荐卡 209x227 @(119,408)/(377,408)/(635,408)，pitch 258
+     replica：tab 列叠加于左侧（官方 rv_left 与内容区独立 focus group，
+     焦点即选中切内容）；右侧 GridLayoutManager 列数按画布宽自适应（1024 → 3 列）。
+     追番/追剧/预约：无可用 follow API → 官方空态（state_view「暂无…」）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/follow_page_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 左竖 tab 列（先挂载：进入页面首个焦点 = 追更 tab，与官方入口焦点习惯一致；
+         叠加层绘制在网格下方，网格背景透明不影响 tab 焦点描边可见） -->
+    <LinearLayout
+        android:id="@+id/follow_tab_col"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/follow_tab_margin_top"
+        android:orientation="vertical" />
+
+    <!-- 右侧内容网格（padding = 官方 rv_right 内首卡偏移 21x9px） -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/follow_grid"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/follow_content_margin_start"
+        android:clipToPadding="false"
+        android:paddingStart="@dimen/follow_grid_pad_start"
+        android:paddingTop="@dimen/follow_grid_pad_top" />
+
+    <!-- 空态（追番/追剧/预约 tab） -->
+    <include
+        layout="@layout/view_page_state"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/follow_content_margin_start"
+        android:visibility="gone" />
+</FrameLayout>

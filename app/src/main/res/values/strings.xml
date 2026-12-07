@@ -173,4 +173,39 @@
     <string name="jx_hist_subtitle">点击查看全部观看历史</string>  <!-- 官方 recommend_header_history_subtitle_login -->
     <string name="jx_hist_login_hint">登录账号同步历史记录</string> <!-- 官方 history_login_text -->
     <string name="jx_hist_progress_fmt">看至%1$d%%</string>       <!-- 官方 tvItemSubtitle「看至15%」 -->
+
+    <!-- ==================== pgcstruct-p1：分区页结构 ==================== -->
+    <!-- PGC 分区页入口行（官方 label 服务端 IndexLabel 下发，dump 实证「推荐/热播」） -->
+    <string name="pgc_entry_recommend">推荐</string>
+    <string name="pgc_entry_popular">热播</string>
+    <!-- 右侧详情 -->
+    <string name="pgc_detail_score_fmt">%1$s分</string>            <!-- 官方 tvScore「9.6分」 -->
+    <string name="pgc_detail_type_fmt">%1$s | %2$s</string>        <!-- 官方 tvPgcType「已完结 | 全10集」 -->
+    <string name="pgc_detail_status_finish">已完结</string>
+    <string name="pgc_detail_status_ongoing">连载中</string>
+    <!-- 在追页左竖 tab（官方 rv_left 四项） -->
+    <string name="follow_tab_update">追更</string>
+    <string name="follow_tab_anime">追番</string>
+    <string name="follow_tab_drama">追剧</string>
+    <string name="follow_tab_reserve">预约</string>
+    <string name="follow_my_watch">我的常看</string>
+    <string name="follow_my_watch_sub">点击浏览常看的视频更新</string>  <!-- 官方 dump 同文案 -->
+    <string name="follow_login_title">登录查看更多更新</string>          <!-- 官方 dump 同文案 -->
+    <string name="follow_login_button">点击登录</string>                <!-- 官方 my_login_button 同文案 -->
+    <string name="follow_section_update">你可能想添加的更新提醒</string> <!-- 官方 dump 同文案 -->
+    <string name="follow_empty_anime">暂无追番内容</string>   <!-- 追番/追剧/预约无可用 API → 官方空态 -->
+    <string name="follow_empty_drama">暂无追剧内容</string>
+    <string name="follow_empty_reserve">暂无预约提醒</string>
+    <!-- 频道页 chips（官方 dump 实证频道名；服务端 CategoryManager 配置，无可用拉取 API） -->
+    <string name="channel_chip_comedy">搞笑</string>
+    <string name="channel_chip_game">游戏</string>
+    <string name="channel_chip_clip">影视集锦</string>
+    <string name="channel_chip_tech">科技数码</string>
+    <string name="channel_chip_music">音乐</string>
+    <string name="channel_chip_star">明星娱乐</string>
+    <string name="channel_chip_farm">三农</string>
+    <string name="channel_chip_podcast">播客</string>
+    <string name="channel_chip_sport">体育运动</string>
+    <string name="channel_chip_knowledge">知识</string>
+    <string name="channel_chip_beauty">美妆穿搭</string>
 </resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pgcstruct-p1：官方 focus_text_color_white_black 复刻（PGC 入口行 tab_title）：
+     焦点 = 黑字（白 pill 上），默认 = 白字。off_cov1 dump：推荐聚焦态 F-。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/focus_ink" android:state_focused="true" />
+    <item android:color="@color/focus_ink" android:state_pressed="true" />
+    <item android:color="@color/white" />
+</selector>

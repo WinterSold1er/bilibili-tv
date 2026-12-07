@@ -24,7 +24,7 @@ import java.util.List;
  * 数据加载完全由 {@link Loader} 注入（rcmd/popular/PGC/直播/搜索各自实现），
  * 本页只负责状态机与焦点容器，不含任何业务分支。
  */
-public class FeedPage<T> extends FrameLayout {
+public class FeedPage<T> extends FrameLayout implements PageController {
 
     /** 适配器回调：卡片被 CENTER/点击激活。 */
     public interface ItemCallback<T> {
