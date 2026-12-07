@@ -44,7 +44,7 @@ import java.util.Locale;
  * - 焦点导航：tab 行 LEFT/RIGHT 即选中切页；DOWN 进内容；UP（内容顶部）回 tab；
  *   焦点进内容后 tab 行隐藏（iBiliTV title_container 消失行为复刻），UP/BACK 恢复。
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends ScaledActivityBase {
 
     private static final String TAG = "BiliTV.Main";
 
@@ -145,7 +145,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
         AuthSession.init(this);
-        setContentView(R.layout.activity_main);
+        setContentViewScaled(R.layout.activity_main);
 
         contentRoot = findViewById(R.id.content_root);
         tabScroll = findViewById(R.id.tab_scroll);
@@ -1278,10 +1278,12 @@ public class MainActivity extends AppCompatActivity {
 
     // ---------------------------------------------------------------- 沉浸式
 
-    private static int dp(float value) {
+    // 用 Activity resources（densityDpi 已固定 240 设计基准）做 dp→px，
+    // 不能用 Resources.getSystem()（电视真实 density 会与设计基准不一致）。
+    private int dp(float value) {
         return Math.round(android.util.TypedValue.applyDimension(
                 android.util.TypedValue.COMPLEX_UNIT_DIP, value,
-                android.content.res.Resources.getSystem().getDisplayMetrics()));
+                getResources().getDisplayMetrics()));
     }
 
     @Override

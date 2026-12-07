@@ -28,7 +28,7 @@ import java.util.List;
  * - 第一页静态缓存 5 分钟（重复进入不重复请求）；分页互斥由 FeedPage 保证；
  * - BACK/返回按钮退出。
  */
-public class HistoryActivity extends AppCompatActivity {
+public class HistoryActivity extends ScaledActivityBase {
 
     private static final String TAG = "BiliTV.History";
     /** 与 MainActivity(0x1001)/PlayerActivity(0x1002)/FavActivity(0x1003) 区分。 */
@@ -63,7 +63,7 @@ public class HistoryActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_history);
+        setContentViewScaled(R.layout.activity_history);
 
         feedHost = findViewById(R.id.history_feed_host);
         stateRoot = findViewById(R.id.state_action_root);

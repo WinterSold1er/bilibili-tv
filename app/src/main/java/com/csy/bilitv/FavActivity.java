@@ -30,7 +30,7 @@ import java.util.List;
  * - 收藏夹列表静态缓存 5 分钟（重复进入不重复请求，遵守 ≥2s 风控约束）；
  * - 分页互斥由 FeedPage 内部 loading 标志保证。
  */
-public class FavActivity extends AppCompatActivity {
+public class FavActivity extends ScaledActivityBase {
 
     private static final String TAG = "BiliTV.Fav";
     /** 与 MainActivity(0x1001)/PlayerActivity(0x1002) 区分的请求码。 */
@@ -68,7 +68,7 @@ public class FavActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_fav);
+        setContentViewScaled(R.layout.activity_fav);
 
         body = findViewById(R.id.fav_body);
         folderList = findViewById(R.id.fav_folder_list);

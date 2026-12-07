@@ -38,7 +38,7 @@ import java.util.Map;
  *    也支持 adb 注入：am start -n com.csy.bilitv/.LoginActivity --es cookies "SESSDATA=...; ..."
  * 登录成功后 nav 拉取用户信息（大会员状态）缓存，setResult(RESULT_OK) 返回。
  */
-public class LoginActivity extends AppCompatActivity {
+public class LoginActivity extends ScaledActivityBase {
 
     private static final String TAG = "BiliTV.Login";
     /** adb 注入 Cookie 的 intent extra。 */
@@ -76,7 +76,7 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
         AuthSession.init(this);
-        setContentView(R.layout.activity_login);
+        setContentViewScaled(R.layout.activity_login);
 
         panelQr = findViewById(R.id.panel_qr);
         panelCookie = findViewById(R.id.panel_cookie);

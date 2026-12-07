@@ -78,7 +78,9 @@ public class FeedPage<T> extends FrameLayout {
         // GridLayoutManager 列距 = (内容宽)/6，故左 padding 固定 43.2、右 padding 按屏宽反推，
         // 使 6 列 pitch 恰为 190px；窄屏放不下时退回对称 padding。
         int pitch = dp(context, 126.67f);   // 190px
-        int right = context.getResources().getDisplayMetrics().widthPixels - pad - pitch * 6;
+        // 网格在 ScaledLayout 设计画布（1280px）内，右 padding 按画布宽反推，
+        // 不能用物理屏宽（电视 1920px 会导致 6 列 pitch 远超设计 190px）。
+        int right = UiScale.DESIGN_W_PX - pad - pitch * 6;
         if (right < pad) {
             right = pad;
         }

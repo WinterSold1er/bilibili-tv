@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 播放页：全屏播放器 + 极简控件（标题/进度/加载/错误重试） -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root_player"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/black"
     android:keepScreenOn="true">
 
+    <!-- surface_type=texture_view：SurfaceView 是独立硬件图层、不跟随 View 变换，
+         在 ScaledLayout 缩放/电视上会错位黑屏；TextureView 作为普通 View 渲染，随画布缩放。 -->
     <androidx.media3.ui.PlayerView
         android:id="@+id/player_view"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        app:surface_type="texture_view" />
 
     <!-- 弹幕覆盖层（DanmakuView 自绘，不拦截焦点/按键） -->
     <com.csy.bilitv.DanmakuView

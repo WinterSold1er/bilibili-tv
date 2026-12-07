@@ -61,7 +61,7 @@ import okhttp3.Response;
  *   进入后台（HOME/锁屏）暂停播放并释放焦点，回前台不自动续播；
  * - onDestroy 释放 ExoPlayer 与音频焦点，避免泄漏/后台出声/重复释放。
  */
-public class PlayerActivity extends AppCompatActivity {
+public class PlayerActivity extends ScaledActivityBase {
 
     public static final String EXTRA_BVID = "bvid";
     public static final String EXTRA_TITLE = "title";
@@ -269,7 +269,7 @@ public class PlayerActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
         AuthSession.init(this);
-        setContentView(R.layout.activity_player);
+        setContentViewScaled(R.layout.activity_player);
         enterImmersive();
 
         playerView = findViewById(R.id.player_view);
@@ -294,10 +294,10 @@ public class PlayerActivity extends AppCompatActivity {
         liveDanmakuOverlay = findViewById(R.id.live_danmaku_overlay);
         topBar = findViewById(R.id.top_bar);
         bottomBar = findViewById(R.id.bottom_bar);
-        // 评论面板宽度 = 屏宽一半（px，与 density 无关；1280x720 → 640px）
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        if (screenWidth > 0 && commentPanel != null && commentPanel.getLayoutParams() != null) {
-            commentPanel.getLayoutParams().width = screenWidth / 2;
+        // 评论面板宽度 = 设计画布宽一半（面板在 ScaledLayout 画布内，
+        // 必须按画布 1280px 计算而非物理屏宽，否则电视上会超出画布）
+        if (commentPanel != null && commentPanel.getLayoutParams() != null) {
+            commentPanel.getLayoutParams().width = UiScale.DESIGN_W_PX / 2;
         }
         menuDanmakuButton.setOnClickListener(new View.OnClickListener() {
             @Override
