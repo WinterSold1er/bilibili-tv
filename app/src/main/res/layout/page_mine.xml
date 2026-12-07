@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 我的 Tab（TV 风格）：登录态卡 + 清晰度设置 + 关于。 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mine_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="32dp"
+        android:paddingRight="32dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="24dp">
+
+        <!-- 账号卡 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_home_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/iv_avatar"
+                android:layout_width="@dimen/mine_avatar"
+                android:layout_height="@dimen/mine_avatar"
+                android:background="@drawable/ph_cover"
+                android:contentDescription="@string/cover_desc"
+                android:scaleType="centerCrop" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_uname"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/account_not_login"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/tab_text" />
+
+                <TextView
+                    android:id="@+id/tv_vip_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2.67dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/account_vip_hint"
+                    android:textColor="@color/grey_50"
+                    android:textSize="@dimen/badge_text" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_login"
+                android:layout_width="96dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_pink_pill"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:stateListAnimator="@null"
+                android:text="@string/home_login_action"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="@dimen/card_title" />
+
+            <Button
+                android:id="@+id/btn_logout"
+                android:layout_width="96dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_pink_pill"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:stateListAnimator="@null"
+                android:text="@string/home_logout_action"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="@dimen/card_title"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 清晰度设置 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/setting_quality"
+            android:textColor="@color/white"
+            android:textSize="@dimen/section_title" />
+
+        <RadioGroup
+            android:id="@+id/rg_quality"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rb_q360"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:text="@string/q360"
+                android:textColor="@color/white_70"
+                android:textSize="@dimen/card_title" />
+
+            <RadioButton
+                android:id="@+id/rb_q480"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:text="@string/q480"
+                android:textColor="@color/white_70"
+                android:textSize="@dimen/card_title" />
+
+            <RadioButton
+                android:id="@+id/rb_q720"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:text="@string/q720"
+                android:textColor="@color/white_70"
+                android:textSize="@dimen/card_title" />
+
+            <RadioButton
+                android:id="@+id/rb_q1080"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:text="@string/q1080"
+                android:textColor="@color/white_70"
+                android:textSize="@dimen/card_title" />
+
+            <RadioButton
+                android:id="@+id/rb_q1080p"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:text="@string/q1080p"
+                android:textColor="@color/white_70"
+                android:textSize="@dimen/card_title" />
+
+            <RadioButton
+                android:id="@+id/rb_q4k"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/q4k"
+                android:textColor="@color/white_70"
+                android:textSize="@dimen/card_title" />
+        </RadioGroup>
+
+        <!-- 版本 + 关于 -->
+        <TextView
+            android:id="@+id/tv_version"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:textColor="@color/grey_50"
+            android:textSize="@dimen/badge_text" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/about_text"
+            android:textColor="@color/grey_50"
+            android:textSize="@dimen/badge_text" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV item_main_title（0x7f0c012f）复刻：
+     高 37.33px(24.89dp)；文字 21.33px(14.22sp) 默认 white_70；
+     blank_view 分隔条 5.33px(3.56dp) + marginStart 10.67px(7.11dp)；
+     red_line 选中下划线 26.67x4.27px(17.78x2.85dp) 粉渐变。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tab_item"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/tab_item_h"
+    android:background="@null"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent">
+
+        <TextView
+            android:id="@+id/tab_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/tab_pad_h"
+            android:paddingRight="@dimen/tab_pad_h"
+            android:textColor="@color/white_70"
+            android:textSize="@dimen/tab_text" />
+
+        <View
+            android:id="@+id/tab_underline"
+            android:layout_width="@dimen/tab_underline_w"
+            android:layout_height="@dimen/tab_underline_h"
+            android:layout_gravity="bottom|center_horizontal"
+            android:background="@drawable/bg_red_line"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <View
+        android:id="@+id/tab_sep"
+        android:layout_width="@dimen/tab_sep_w"
+        android:layout_height="1dp"
+        android:layout_marginStart="@dimen/tab_sep_margin" />
+</LinearLayout>

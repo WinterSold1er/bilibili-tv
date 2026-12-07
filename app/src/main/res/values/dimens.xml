@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 像素规格 → dp。SPEC 画布为 1280x720（iBiliTV 实测窗口 1184x720，
+     density 320 时 dp=px÷2；本测试机 density 240，dp=px÷1.5，
+     保证 1280px 画布上原始像素 bounds 与 iBiliTV 一致）。 -->
+<resources>
+    <!-- 顶部栏：气泡行 51px + tab 行 61.33px = 112px -->
+    <dimen name="bubble_row_h">34dp</dimen>        <!-- 51px -->
+    <dimen name="bubble_h">21.33dp</dimen>         <!-- 32px -->
+    <dimen name="bubble_radius">10.67dp</dimen>    <!-- 16px 药丸圆角 -->
+    <dimen name="bubble_text">9.95sp</dimen>       <!-- 14.93px -->
+    <dimen name="bubble_icon">10.67dp</dimen>      <!-- 16px -->
+    <dimen name="bubble_pad_h">7.11dp</dimen>      <!-- 10.67px 内容左右 padding -->
+    <dimen name="bubble_gap">7.33dp</dimen>        <!-- 实测气泡间距约 11px -->
+    <dimen name="bubble_indent">32dp</dimen>       <!-- 首个气泡左缩进 48px -->
+
+    <!-- 右上时间+品牌区：160x32px，marginEnd 48px -->
+    <dimen name="top_right_w">106.67dp</dimen>     <!-- 160px -->
+    <dimen name="top_right_margin_end">32dp</dimen><!-- 48px -->
+    <dimen name="clock_text">7.82sp</dimen>        <!-- 11.73px bold -->
+    <dimen name="publish_text">4.98sp</dimen>      <!-- 7.47px -->
+    <dimen name="brand_logo_h">10.67dp</dimen>     <!-- 16px -->
+    <dimen name="brand_text_h">6.75dp</dimen>      <!-- 10.13px -->
+
+    <!-- Tab 行：61.33px；tab item 37.33px；字 21.33px -->
+    <dimen name="tab_row_h">40.89dp</dimen>
+    <dimen name="tab_item_h">24.89dp</dimen>
+    <dimen name="tab_text">14.22sp</dimen>
+    <dimen name="tab_pad_h">10.67dp</dimen>        <!-- 左右各 16px -->
+    <dimen name="tab_sep_w">3.56dp</dimen>         <!-- blank_view 5.33px -->
+    <dimen name="tab_sep_margin">7.11dp</dimen>    <!-- marginStart 10.67px -->
+    <dimen name="tab_underline_w">17.78dp</dimen>  <!-- red_line 26.67px -->
+    <dimen name="tab_underline_h">2.85dp</dimen>   <!-- 4.27px -->
+    <dimen name="tab_scroll_pad_l">21.33dp</dimen> <!-- MagicIndicator paddingLeft 32px -->
+    <dimen name="tab_scroll_pad_r">17.07dp</dimen> <!-- paddingRight 25.6px -->
+
+    <!-- 内容区起点 y=111px -->
+    <dimen name="content_top">74.67dp</dimen>
+
+    <!-- 内容卡片（推荐卡通用）：组宽 181px = 封面 170.67x96 + padding 4.8，间距 9px -->
+    <dimen name="card_pad">3.2dp</dimen>           <!-- 4.8px -->
+    <dimen name="cover_h">64dp</dimen>             <!-- 96px -->
+    <dimen name="cover_radius">2.85dp</dimen>      <!-- 4.27px -->
+    <dimen name="card_gradient_h">35.56dp</dimen>  <!-- 底部渐变 53.33px -->
+    <dimen name="card_title">9.95sp</dimen>        <!-- 14.93px -->
+    <dimen name="card_title_margin_start">7.11dp</dimen><!-- 10.67px -->
+    <dimen name="card_title_margin_bottom">5.69dp</dimen><!-- 8.53px -->
+    <dimen name="card_gap">6dp</dimen>             <!-- 卡间距 9px -->
+
+    <!-- 焦点样式：白描边 2.67px + 圆角 6.4px -->
+    <dimen name="focus_stroke">1.78dp</dimen>
+    <dimen name="focus_radius">4.27dp</dimen>
+
+    <!-- 网格：paddingStart/End 43.2px，6 列 -->
+    <dimen name="grid_pad_h">28.8dp</dimen>
+
+    <!-- 首页马赛克：vip 卡 218x265 / 大卡 464x274 / 小卡 227x132 / 角标 37x21 -->
+    <dimen name="home_margin">28.8dp</dimen>       <!-- 43px 内容左缩进 -->
+    <dimen name="home_login_w">145.33dp</dimen>    <!-- 218px -->
+    <dimen name="home_login_h">176.67dp</dimen>    <!-- 265px -->
+    <dimen name="home_big_w">309.33dp</dimen>      <!-- 464px -->
+    <dimen name="home_big_h">182.67dp</dimen>      <!-- 274px -->
+    <dimen name="home_small_w">151.33dp</dimen>    <!-- 227px -->
+    <dimen name="home_small_h">88dp</dimen>        <!-- 132px -->
+    <dimen name="home_marker_w">24.67dp</dimen>    <!-- 37px 角标 -->
+    <dimen name="home_marker_h">14dp</dimen>       <!-- 21px -->
+    <dimen name="home_gap_a">9.33dp</dimen>        <!-- 14px：vip→大卡 -->
+    <dimen name="home_gap_b">6.67dp</dimen>        <!-- 10px：大卡→小卡/行间距 -->
+    <dimen name="section_title">12.67sp</dimen>    <!-- 区块标题 ~19px -->
+
+    <!-- 角标（有更新/大会员）：37x21px，圆角 10.67px -->
+    <dimen name="badge_h">14dp</dimen>
+    <dimen name="badge_radius">2.85dp</dimen>
+    <dimen name="badge_text">7.47sp</dimen>
+
+    <!-- 我的/搜索 TV 风格控件 -->
+    <dimen name="mine_avatar">40dp</dimen>
+    <dimen name="pill_radius">10.67dp</dimen>
+</resources>

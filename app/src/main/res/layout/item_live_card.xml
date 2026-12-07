@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播房间卡：封面（推荐卡规格 + 标题覆盖）+ 下方 UP主/在线人数。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="@dimen/card_pad">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/cover_frame"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/cover_h"
+            android:background="@drawable/ph_cover">
+
+            <ImageView
+                android:id="@+id/iv_cover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/cover_desc"
+                android:scaleType="fitXY" />
+
+            <View
+                android:id="@+id/cover_gradient"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/card_gradient_h"
+                android:layout_gravity="bottom"
+                android:background="@drawable/bg_card_gradient" />
+
+            <TextView
+                android:id="@+id/tv_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_marginBottom="@dimen/card_title_margin_bottom"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingLeft="@dimen/card_title_margin_start"
+                android:paddingRight="7.11dp"
+                android:textColor="@color/white"
+                android:textSize="@dimen/card_title" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_uname"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/grey_50"
+                android:textSize="@dimen/badge_text" />
+
+            <TextView
+                android:id="@+id/tv_online"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:maxLines="1"
+                android:textColor="@color/pink"
+                android:textSize="@dimen/badge_text" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

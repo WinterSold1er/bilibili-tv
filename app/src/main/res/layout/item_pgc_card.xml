@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PGC（番剧/电影/纪录片/国创/电视剧）卡片：
+     封面同推荐卡规格 + 左上"更新至X话"角标（pink 底，iBiliTV follow_update_tex 复刻）
+     + 底部标题覆盖。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="@dimen/card_pad">
+
+    <FrameLayout
+        android:id="@+id/cover_frame"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/cover_h"
+        android:background="@drawable/ph_cover">
+
+        <ImageView
+            android:id="@+id/iv_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="fitXY" />
+
+        <TextView
+            android:id="@+id/tv_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/badge_h"
+            android:layout_gravity="top|start"
+            android:layout_margin="4dp"
+            android:background="@drawable/bg_badge_pink"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingLeft="3.56dp"
+            android:paddingRight="3.56dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/badge_text"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/cover_gradient"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/card_gradient_h"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_card_gradient" />
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="@dimen/card_title_margin_bottom"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/card_title_margin_start"
+            android:paddingRight="7.11dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/card_title" />
+    </FrameLayout>
+</FrameLayout>

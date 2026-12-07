@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 气泡 item（0x7f0c03d9）复刻：高 32px(21.33dp)，焦点白药丸/默认 15% 白药丸，
+     文字 14.93px(9.95sp) 色 selector（焦点 #212121 / 默认 #66eeeeee）。
+     原版左侧 16px 图标为服务端下发素材，本地复刻省略（见 REPORT）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bubble"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/bubble_h"
+    android:background="@drawable/bg_bubble"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="@dimen/bubble_pad_h"
+    android:paddingRight="@dimen/bubble_pad_h">
+
+    <TextView
+        android:id="@+id/bubble_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textColor="@color/bubble_text_color"
+        android:textSize="@dimen/bubble_text" />
+</LinearLayout>

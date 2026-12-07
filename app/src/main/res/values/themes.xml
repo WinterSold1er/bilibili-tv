@@ -2,11 +2,12 @@
 <resources>
     <!-- 深色无 ActionBar 主题，TV 横屏全屏显示 -->
     <style name="Theme.BiliTV" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/bg_dark</item>
-        <item name="android:statusBarColor">@color/bg_dark</item>
-        <item name="android:navigationBarColor">@color/bg_dark</item>
+        <!-- iBiliTV 复刻：根背景/系统栏统一纯黑（SPEC §4 black #ff000000） -->
+        <item name="android:windowBackground">@color/root_black</item>
+        <item name="android:statusBarColor">@color/root_black</item>
+        <item name="android:navigationBarColor">@color/root_black</item>
         <item name="colorPrimary">@color/bili_pink</item>
-        <item name="colorPrimaryDark">@color/bg_dark</item>
+        <item name="colorPrimaryDark">@color/root_black</item>
         <item name="colorAccent">@color/bili_pink</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
     </style>

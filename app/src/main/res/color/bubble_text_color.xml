@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV focus_text_color_black_text_white40 复刻：
+     焦点/选中 = #212121，默认 = white_text_40 #66eeeeee。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/focus_ink" android:state_focused="true" />
+    <item android:color="@color/focus_ink" android:state_selected="true" />
+    <item android:color="@color/focus_ink" android:state_pressed="true" />
+    <item android:color="@color/white_text_40" />
+</selector>
