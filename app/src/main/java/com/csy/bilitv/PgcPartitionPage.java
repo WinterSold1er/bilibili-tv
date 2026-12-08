@@ -489,6 +489,9 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
         stateProgress.setVisibility(View.VISIBLE);
         stateText.setText(R.string.loading);
         retryButton.setVisibility(View.GONE);
+        // p3b-p1 G3-09：官方加载态=纯黑底+粉圆弧 spinner（official/tab1.png）；
+        // 灰底卡（pgc_detail_cover ph_cover #313131）加载期隐藏，避免灰卡观感。
+        detailCover.setVisibility(View.GONE);
     }
 
     private void showState(String text, boolean withRetry) {
@@ -496,6 +499,7 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
         stateProgress.setVisibility(View.GONE);
         stateText.setText(text);
         retryButton.setVisibility(withRetry ? View.VISIBLE : View.GONE);
+        detailCover.setVisibility(View.GONE);
         if (withRetry) {
             retryButton.requestFocus();
         }
@@ -507,6 +511,8 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
 
     private void hideState() {
         stateView.setVisibility(View.GONE);
+        // G3-09：数据到达后恢复详情封面位（Glide 加载封面，占位为官方封面容器）
+        detailCover.setVisibility(View.VISIBLE);
     }
 
     // ==================== PageController ====================

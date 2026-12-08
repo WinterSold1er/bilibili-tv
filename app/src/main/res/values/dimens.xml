@@ -143,7 +143,17 @@
     <!-- 分区管理 tab（0x7f0c03c8）：前置分隔条 0x7f0701b5=0.53px x 0x7f070284=14.93px、
          marginStart/End 0x7f07029b=16px；容器 bg 0x7f08061b、padding 0x7f070378=2.67px、
          minWidth 0x7f07022f=107.73px、minHeight 0x7f0703e8=32px、marginEnd 0x7f070242=11.73px；
-         图标 16px；文字 0x7f070284=14.93px、marginStart 0x7f0701b6=5.33px -->      <!-- 0.53px -->      <!-- 14.93px --><!-- 16px -->        <!-- 2.67px -->     <!-- 107.73px -->     <!-- 32px --><!-- 11.73px -->      <!-- 16px -->       <!-- 14.93px --><!-- 5.33px -->
+         图标 16px；文字 0x7f070284=14.93px、marginStart 0x7f0701b6=5.33px -->
+    <dimen name="region_div_w">0.35dp</dimen>      <!-- 0.53px -->
+    <dimen name="region_div_h">9.96dp</dimen>      <!-- 14.93px -->
+    <dimen name="region_div_margin">10.67dp</dimen><!-- 16px -->
+    <dimen name="region_pad">1.78dp</dimen>        <!-- 2.67px -->
+    <dimen name="region_min_w">71.82dp</dimen>     <!-- 107.73px -->
+    <dimen name="region_min_h">21.33dp</dimen>     <!-- 32px -->
+    <dimen name="region_margin_end">7.82dp</dimen><!-- 11.73px -->
+    <dimen name="region_icon">10.67dp</dimen>      <!-- 16px -->
+    <dimen name="region_text">9.95sp</dimen>       <!-- 14.93px -->
+    <dimen name="region_text_margin">3.56dp</dimen><!-- 5.33px -->
 
     <!-- 气泡左图标 bivLeftIcon（0x7f0c03d9）：16x16px、marginEnd 0x7f0701b6=5.33px -->
     <dimen name="bubble_icon_margin_end">3.56dp</dimen><!-- 5.33px -->

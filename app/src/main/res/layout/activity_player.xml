@@ -572,6 +572,12 @@
                     android:duplicateParentState="true"
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
+                    <ImageView
+                        android:layout_width="6.13dp"
+                        android:layout_height="6.13dp"
+                        android:layout_marginBottom="0.53dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_player_tab_episodes" />
 
                     <TextView
                         android:id="@+id/tv_tab_episodes"
@@ -582,14 +588,6 @@
                         android:duplicateParentState="true"
                         android:textSize="9.95sp"
                         android:textStyle="bold" />
-
-                    <View
-                        android:id="@+id/v_tab_episodes_underline"
-                        android:layout_width="17.78dp"
-                        android:layout_height="2.85dp"
-                        android:layout_marginTop="1.33dp"
-                        android:background="@drawable/player_episode_underline"
-                        android:visibility="invisible" />
                 </LinearLayout>
             </FrameLayout>
 
@@ -607,6 +605,12 @@
                     android:duplicateParentState="true"
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
+                    <ImageView
+                        android:layout_width="8.67dp"
+                        android:layout_height="7.2dp"
+                        android:layout_marginBottom="0.53dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_player_tab_series" />
 
                     <TextView
                         android:id="@+id/tv_tab_series"
@@ -617,14 +621,6 @@
                         android:textColor="@color/player_tab_text"
                         android:textSize="9.95sp"
                         android:textStyle="bold" />
-
-                    <View
-                        android:id="@+id/v_tab_series_underline"
-                        android:layout_width="17.78dp"
-                        android:layout_height="2.85dp"
-                        android:layout_marginTop="1.33dp"
-                        android:background="@drawable/player_episode_underline"
-                        android:visibility="invisible" />
                 </LinearLayout>
             </FrameLayout>
 
@@ -642,6 +638,12 @@
                     android:gravity="center_horizontal"
                     android:duplicateParentState="true"
                     android:orientation="vertical">
+                    <ImageView
+                        android:layout_width="8.13dp"
+                        android:layout_height="7.8dp"
+                        android:layout_marginBottom="0.53dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_player_tab_extras" />
 
                     <TextView
                         android:id="@+id/tv_tab_extras"
@@ -652,14 +654,6 @@
                         android:textColor="@color/player_tab_text"
                         android:textSize="9.95sp"
                         android:textStyle="bold" />
-
-                    <View
-                        android:id="@+id/v_tab_extras_underline"
-                        android:layout_width="17.78dp"
-                        android:layout_height="2.85dp"
-                        android:layout_marginTop="1.33dp"
-                        android:background="@drawable/player_episode_underline"
-                        android:visibility="invisible" />
                 </LinearLayout>
             </FrameLayout>
         </LinearLayout>

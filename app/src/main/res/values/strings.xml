@@ -98,7 +98,9 @@
     <!-- fix-batch1：tab 角标/分区管理（官方 layout 0x7f0c012f 字面量「有更新」；
          分区管理=官方 string setting_custom_tab） -->
     <string name="tab_has_update">有更新</string>
+    <string name="region_manage">分区管理</string>
     <string name="image_tab_desc">图片标签</string>
+    <string name="region_manage_pending">分区管理页面待接入（官方 setting_custom_tab 入口）</string>
 
     <!-- fix-home P0：服务端样式 tab 行（官方 CategoryMeta 下发，接口不可用时保持官方
          实测顺序）。12 个文字 tab 文案可用 home_tab_titles 数组按序覆盖；图片 tab

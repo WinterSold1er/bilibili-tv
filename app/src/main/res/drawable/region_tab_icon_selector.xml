@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 分区管理 tab 图标（官方 0x7f08061a selector(bitmap) 复刻，
+     spec.json drawables.key.region_tab_icon）：src=region_tab_icon.webp(30x30)；
+     focused → tint #FF000000(black)；default 无 tint。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <bitmap
+            android:src="@drawable/region_tab_icon"
+            android:tint="@color/black" />
+    </item>
+    <item>
+        <bitmap android:src="@drawable/region_tab_icon" />
+    </item>
+</selector>
