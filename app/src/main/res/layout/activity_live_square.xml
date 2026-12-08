@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 直播广场页（LiveSquareActivity，G5-02 修复）：顶栏（返回 + 标题「直播广场」）
-     + 直播房间网格（FeedPage 运行时挂载，6 列卡：封面/标题/UP/在线数）。
-     官方对照：LiveSquareActivity topLayer —— pageTitleTv「直播广场」(bold)
-     + mCardListRv 卡片列表（res/layout/APKTOOL_RENAMED_0x7f0c00ea.xml，官方解码）。
-     数据：BiliClient.fetchLiveRooms（匿名 area/getRoomList，按在线人气排序）；
-     卡片 CENTER → PlayerActivity live_room_id（现有直播播放分支）。
-     空态/失败态由 FeedPage 内建 state 覆盖层处理（重试按钮可聚焦）。 -->
+<!-- 直播广场页（LiveSquareActivity，G5-02 修复 + fix-live-follow-hist L-2/L-3）。
+     官方对照（解码 layout 0x7f0c00ea.xml / LiveSquareFragment smali 引用）：
+       mGroupRv 分区组列表（宽 225.6px=0x7f070324 → 150.4dp）
+       + llCardList（marginLeft 22.4px → 14.93dp，内挂 mCardListRv 卡片网格）
+       + pageTitleTv「直播广场」（grey_40 bold 25.6px=0x7f070362 → 17sp）。
+     L-3：移除原人造「返回」文字按钮（官方无此元素；遥控器 BACK 退出）。
+     L-2：左侧分区组 rail（LiveAreaClient 真实分区 API + LiveGroupAdapter），
+     切换分组 → LiveSquareActivity 以对应 parent_area_id 重载右侧 FeedPage。
+     卡片 CENTER → PlayerActivity live_room_id；空态/失败态由 FeedPage 内建
+     state 覆盖层处理（重试按钮可聚焦）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -16,43 +19,49 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <LinearLayout
+        <!-- L-3：顶栏仅官方 pageTitleTv「直播广场」——grey_40（#99FFFFFF 风格）
+             bold 17sp（官方 25.6px ÷1.5）；无返回键（BACK 退出由 Activity 默认处理）。 -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="16dp"
-            android:paddingTop="6dp">
-
-            <TextView
-                android:id="@+id/btn_live_back"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_card_focus"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingLeft="10.67dp"
-                android:paddingTop="4dp"
-                android:paddingRight="10.67dp"
-                android:paddingBottom="4dp"
-                android:text="@string/back"
-                android:textColor="@color/white"
-                android:textSize="11.66sp" />
+            android:layout_height="40dp">
 
             <TextView
                 android:id="@+id/live_square_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="12dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginLeft="16dp"
                 android:text="@string/live_square_title"
-                android:textColor="@color/white"
-                android:textSize="13.33sp"
+                android:textColor="#99FFFFFF"
+                android:textSize="17sp"
                 android:textStyle="bold" />
-        </LinearLayout>
+        </FrameLayout>
 
-        <FrameLayout
-            android:id="@+id/live_square_body"
+        <!-- L-2：左侧分区组 rail（150.4dp = 官方 mGroupRv 225.6px ÷1.5）
+             + 右侧卡片网格宿主（官方 llCardList marginLeft 22.4px ÷1.5 = 14.93dp）。
+             FeedPage 运行时挂载到 live_square_body。 -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/live_group_rv"
+                android:layout_width="150.4dp"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingLeft="10.67dp"
+                android:paddingTop="6dp"
+                android:paddingRight="10.67dp"
+                android:scrollbars="none" />
+
+            <FrameLayout
+                android:id="@+id/live_square_body"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginLeft="14.93dp" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

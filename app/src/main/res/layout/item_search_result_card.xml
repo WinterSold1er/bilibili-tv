@@ -1,25 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- G-11 搜索结果卡（官方 off_search.xml result_container 复刻）：
-     官方结果区 [592,1184] 两列 cover 227x132（iv_cover 满宽无 padding，
-     如 [635,121][862,253]/[909,121][1136,253]）。画布 1024 右缘截断 → 结果区 432px，
-     2×227+官方间距不可行 → 两列满宽 216px（144dp，最接近设计 227，Δ4.8%），
-     右缘贴边/右边距 0；cover 高 126px（84dp）按官方比例 216×132/227。
-     满宽封面（无侧 padding）与官方一致；焦点白描边覆盖封面边缘 = 官方焦点语义。
-     标题覆盖层/渐变与 item_video_card 同构（replica 统一卡片范式）。 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- S-4 搜索结果卡（fix-search-ui 1:1 官方 off_search.xml result_container 结构）：
+     官方卡 = cover（iv_cover 满宽，如 [635,121][862,253] 227x132px）+ 封面右下角时长角标
+     tv_duration（[821,227][852,243] 31x16px，距右/下缘各 10px）+ 封面下方三段信息：
+     tv_title（2 行 [640,257][858,302]）、tv_subtitle（播放数 [640,307]）、
+     tv_info（发布/更新日期 [640,328]）。
+     画布 1024 右缘截断 → 结果区 432px 两列满宽 216px（search_card_w 144dp，沿用既有口径）；
+     cover 高按官方 132px=88dp。标题不再叠层封面内（官方为封面下独立文本区）。
+     焦点白描边 bg_card_focus 覆盖整卡 = 官方焦点语义；绑定见 VideoGridAdapter searchStyle。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card_root"
     android:layout_width="@dimen/search_card_w"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_card_focus"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    android:orientation="vertical">
 
+    <!-- 封面：官方 227x132 比例 → 216px 满宽 × 88dp（132px）高 -->
     <FrameLayout
         android:id="@+id/cover_frame"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/search_cover_h"
-        android:duplicateParentState="true"
-        android:background="@drawable/ph_cover_bg">
+        android:layout_height="88dp"
+        android:background="@drawable/ph_cover_bg"
+        android:duplicateParentState="true">
 
         <ImageView
             android:id="@+id/iv_cover"
@@ -28,24 +31,63 @@
             android:contentDescription="@string/cover_desc"
             android:scaleType="centerCrop" />
 
-        <View
-            android:id="@+id/cover_gradient"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/card_gradient_h"
-            android:layout_gravity="bottom"
-            android:background="@drawable/bg_card_gradient" />
-
+        <!-- 时长角标：官方 tv_duration 封面右下角（距右/下缘 10px=6.67dp；此处 4dp 与
+             item_video 角标范式一致，文字 wrap_content） -->
         <TextView
-            android:id="@+id/tv_title"
-            android:layout_width="match_parent"
+            android:id="@+id/tv_duration"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|start"
-            android:layout_marginBottom="@dimen/card_title_margin_bottom"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingLeft="@dimen/card_title_margin_start"
-            android:paddingRight="7.11dp"
-            android:textColor="@color/white"
-            android:textSize="@dimen/card_title" />
+            android:layout_gravity="bottom|end"
+            android:layout_margin="4dp"
+            android:background="@drawable/bg_duration"
+            android:paddingLeft="3dp"
+            android:paddingTop="1dp"
+            android:paddingRight="3dp"
+            android:paddingBottom="1dp"
+            android:textColor="@color/text_primary"
+            android:textSize="7sp"
+            android:visibility="gone" />
     </FrameLayout>
-</FrameLayout>
+
+    <!-- 标题：官方 tv_title 封面下 2 行（[640,257][858,302]）；字级沿用 card_title 9.95sp
+         （官方 2 行 45px 高 ≈ 15px 字级口径） -->
+    <TextView
+        android:id="@+id/tv_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="3.33dp"
+        android:layout_marginTop="2.67dp"
+        android:layout_marginRight="3.33dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:minLines="2"
+        android:textColor="@color/white"
+        android:textSize="@dimen/card_title" />
+
+    <!-- 副标：官方 tv_subtitle 播放数（[640,307]） -->
+    <TextView
+        android:id="@+id/tv_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="3.33dp"
+        android:layout_marginTop="3.33dp"
+        android:layout_marginRight="3.33dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/grey_50"
+        android:textSize="8sp" />
+
+    <!-- 信息行：官方 tv_info 发布/更新日期（[640,328]） -->
+    <TextView
+        android:id="@+id/tv_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="3.33dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginRight="3.33dp"
+        android:layout_marginBottom="5.33dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/grey_50"
+        android:textSize="8sp" />
+</LinearLayout>

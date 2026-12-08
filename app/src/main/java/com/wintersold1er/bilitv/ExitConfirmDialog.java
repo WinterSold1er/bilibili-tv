@@ -52,24 +52,32 @@ public final class ExitConfirmDialog extends Dialog {
             // 窗口必须全屏：根节点 MatchParent + 中心 pivot 缩放才不会裁切放大后的面板
             lp.width = WindowManager.LayoutParams.MATCH_PARENT;
             lp.height = WindowManager.LayoutParams.MATCH_PARENT;
+            // P3-4：显式窗口居中（与根节点 layout_gravity=center 双保险，
+            // 避免个别 ROM 上浮动窗口默认 gravity 造成水平偏移）
+            lp.gravity = android.view.Gravity.CENTER;
             lp.dimAmount = 0.6f;
             win.setAttributes(lp);
             win.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
         View root = findViewById(R.id.exit_dialog_root);
-        if (root != null) {
-            // 窗口已全屏：post 到布局完成后按根节点真实尺寸算 scale（与 ScaledLayout 同公式），
-            // pivot 显式设中心；不用 DisplayMetrics（config context 的 widthPixels 不可靠）。
+        View panel = findViewById(R.id.exit_dialog_panel);
+        if (root != null && panel != null) {
+            // P3-4 水平居中修复：旧实现对全屏 root 做 pivot=中心 的缩放，实测在部分
+            // 1280 屏上弹窗偏右（x=503..905，中心 704≠640）。改为对面板自身缩放、
+            // pivot=面板自身中心：面板由 layout_gravity=center 居中，绕自身中心缩放
+            // 不移动视觉中心 → 任何窗口/画布尺寸下都严格水平居中。
             root.post(() -> {
                 int w = root.getWidth();
                 int h = root.getHeight();
                 if (w > 0 && h > 0) {
                     float scale = Math.min(w / (float) UiScale.DESIGN_W_PX,
                             h / (float) UiScale.DESIGN_H_PX);
-                    root.setPivotX(w / 2f);
-                    root.setPivotY(h / 2f);
-                    root.setScaleX(scale);
-                    root.setScaleY(scale);
+                    if (scale > 0) {
+                        panel.setPivotX(panel.getWidth() / 2f);
+                        panel.setPivotY(panel.getHeight() / 2f);
+                        panel.setScaleX(scale);
+                        panel.setScaleY(scale);
+                    }
                 }
             });
         }

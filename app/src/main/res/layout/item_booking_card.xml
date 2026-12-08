@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-live-follow-hist B-1：预约卡片（官方 BookingActivity 横卡 0x7f0c0150 复刻）：
+     封面 145x81.6px → 96.67x54.4dp + 标题 + tv_state/tv_update_time 副标题 +
+     每卡「预约/已预约」按钮 92.8x32px → 61.87x21.33dp（官方 focusable+clickable）。
+     「已预约」徽章（官方网格卡变体 0x7f0c02f8 tv_card_status 34x15px →
+     22.67x10dp，pink 底）叠加封面左上角标识已约状态。
+     X-1/B-3：卡片根与按钮均 focusable+focusableInTouchMode+clickable——
+     触摸模式点击可落焦可切换（D-pad 焦点语义一致）。
+     预约态视觉：未约 = pink 药丸「预约」；已约 = 深底药丸「已预约」+ 徽章。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/booking_card_root"
+    android:layout_width="260dp"
+    android:layout_height="wrap_content"
+    android:layout_marginRight="10.67dp"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="horizontal"
+    android:padding="@dimen/card_pad">
+
+    <!-- 封面 96.67x54.4dp（官方 145x81.6px ÷1.5） -->
+    <FrameLayout
+        android:id="@+id/booking_cover_frame"
+        android:layout_width="96.67dp"
+        android:layout_height="54.4dp"
+        android:background="@color/cover_placeholder">
+
+        <ImageView
+            android:id="@+id/iv_booking_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <!-- 「已预约」徽章（官方 tv_card_status 34x15px → 22.67x10dp 量级；
+             文字 3 字 5.33sp 适配，pink 底 bg_badge_pink；未约时 GONE） -->
+        <TextView
+            android:id="@+id/tv_booking_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="2dp"
+            android:background="@drawable/bg_badge_pink"
+            android:paddingLeft="2.85dp"
+            android:paddingTop="0.35dp"
+            android:paddingRight="2.85dp"
+            android:paddingBottom="0.35dp"
+            android:text="@string/booking_btn_reserved"
+            android:textColor="@color/white"
+            android:textSize="5.33sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- 文字列：标题 + 状态/更新时间 + 预约按钮 -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginLeft="6.67dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_booking_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/follow_rec_title_text" />
+
+        <TextView
+            android:id="@+id/tv_booking_sub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/grey_50"
+            android:textSize="@dimen/follow_rec_sub_text" />
+
+        <!-- 预约按钮（官方 92.8x32px → 61.87x21.33dp；focusable+clickable） -->
+        <TextView
+            android:id="@+id/btn_booking_action"
+            android:layout_width="61.87dp"
+            android:layout_height="21.33dp"
+            android:layout_marginTop="3.33dp"
+            android:background="@drawable/bg_pink_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/booking_btn_reserve"
+            android:textColor="@color/white"
+            android:textSize="@dimen/follow_rec_sub_text" />
+    </LinearLayout>
+</LinearLayout>

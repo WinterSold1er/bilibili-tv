@@ -98,6 +98,11 @@ public class MainActivity extends ScaledActivityBase {
     private View overlayPage;
     private View searchPageView;
     private View minePageView;
+    /** P3-5/G3-10：最近一次打开「我的」覆盖页的顶栏气泡（个人中心气泡）——
+     *  BACK 关闭覆盖页后焦点恢复到该气泡（宿主缺失/隐藏时回退 overlaySourceBubble）。 */
+    private View mineBubbleView;
+    /** P3-5：触发覆盖页的气泡视图（关闭后焦点恢复回退链）。 */
+    private View overlaySourceBubble;
     private boolean searchOverlayStarted;
     /** fix-home：restoreTabFocus 期间抑制「焦点即选中」（选中 tab 为图片 tab 不可聚焦时）。 */
     private boolean suppressFocusSelect;
@@ -299,12 +304,13 @@ public class MainActivity extends ScaledActivityBase {
                 startActivity(new Intent(MainActivity.this, HistoryActivity.class));
             }
         });
-        addBubble(getString(R.string.bubble_account), new Runnable() {
+        // P3-5/G3-10：账号气泡 = 「我的」覆盖页入口气泡；记录视图供 BACK 关闭后焦点恢复。
+        mineBubbleView = addBubble(getString(R.string.bubble_account), new Runnable() {
             @Override
             public void run() {
                 showMineOverlay();
             }
-        });
+        }, true);
         addMarketingBubble();
     }
 
@@ -319,9 +325,16 @@ public class MainActivity extends ScaledActivityBase {
         lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
         bubbleList.addView(bubble, lp);
         bubbleViews.add(bubble);
+        // audit7 FAIL-1：气泡行统一关闭系统默认焦点高亮——营销位根背景原 @null 无圆角
+        // 轮廓，Android 12+ 系统高亮按矩形轮廓绘制 = 灰色方角背板（04_tab_focus3 实测）。
+        // 焦点指示改应用自绘圆角胶囊 bg_bubble_marketing（默认透明=官方无药丸实证）。
+        disableSystemFocusHighlight(bubble);
+        bubble.setBackgroundResource(R.drawable.bg_bubble_marketing);
         bubble.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                // P3-5：营销位 = 账号区/VIP 权益覆盖页入口；记录触发气泡供 BACK 焦点恢复
+                overlaySourceBubble = bubble;
                 showMineOverlay();
                 tabScroll.post(MainActivity.this::syncTabRowVisibility);
             }
@@ -338,7 +351,13 @@ public class MainActivity extends ScaledActivityBase {
         return -1;
     }
 
-    private void addBubble(String text, final Runnable action) {
+    private View addBubble(String text, final Runnable action) {
+        return addBubble(text, action, false);
+    }
+
+    /** 静态气泡构建；opensMine=true 标记该气泡打开「我的」覆盖页（记录触发视图供焦点恢复）。
+     *  返回气泡视图（调用方记录账号气泡 mineBubbleView）。 */
+    private View addBubble(String text, final Runnable action, final boolean opensMine) {
         View bubble = LayoutInflater.from(this)
                 .inflate(R.layout.item_bubble, bubbleList, false);
         TextView bubbleText = bubble.findViewById(R.id.bubble_text);
@@ -351,9 +370,14 @@ public class MainActivity extends ScaledActivityBase {
         lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
         bubbleList.addView(bubble, lp);
         bubbleViews.add(bubble);
+        // audit7 FAIL-1：气泡行统一关闭系统默认焦点高亮（焦点态由 bg_bubble 药丸自绘）。
+        disableSystemFocusHighlight(bubble);
         bubble.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (opensMine) {
+                    overlaySourceBubble = v;
+                }
                 action.run();
                 // 搜索气泡会 requestFocus 到内容区输入框：焦点离开 tab/气泡区后
                 // 无焦点监听触发，需手动同步 tab 行显隐
@@ -361,6 +385,7 @@ public class MainActivity extends ScaledActivityBase {
             }
         });
         // 气泡仅焦点高亮，CENTER/点击才触发跳转（避免 UP 到气泡行即误跳转）
+        return bubble;
     }
 
     // ---------------------------------------------------------------- R-05：服务端数据刷新
@@ -507,6 +532,10 @@ public class MainActivity extends ScaledActivityBase {
         }
         bubbleList.removeAllViews();
         bubbleViews.clear();
+        // P3-5/G3-10：气泡行整体重建 → 旧入口气泡视图失效，清空引用防 BACK 焦点
+        // 恢复指向已脱离视图树的节点（重建后由 addBubble/addServerBubble 重记录）
+        mineBubbleView = null;
+        overlaySourceBubble = null;
         buildServerBubbles(data);
     }
 
@@ -629,6 +658,10 @@ public class MainActivity extends ScaledActivityBase {
         root.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                // P3-5/G3-10：个人中心气泡（103）= 覆盖页入口气泡 → 记录触发视图
+                if (item.type == 103) {
+                    overlaySourceBubble = root;
+                }
                 onServerBubbleClick(item);
             }
         });
@@ -638,6 +671,12 @@ public class MainActivity extends ScaledActivityBase {
         lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
         bubbleList.addView(root, lp);
         bubbleViews.add(root);
+        // audit7 FAIL-1：气泡行统一关闭系统默认焦点高亮（焦点态由 bg_bubble 药丸自绘）。
+        disableSystemFocusHighlight(root);
+        // P3-5/G3-10：个人中心气泡（103）记录为覆盖页入口气泡（BACK 焦点恢复目标）
+        if (item.type == 103) {
+            mineBubbleView = root;
+        }
         // 气泡仅焦点高亮，CENTER/点击才触发跳转（同静态气泡语义）
     }
 
@@ -683,7 +722,15 @@ public class MainActivity extends ScaledActivityBase {
         bubble.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openUriOrToast(item.uri);
+                // P3-5：营销位点击恒路由到 VIP 权益覆盖页链路——
+                // 有 uri 走 openUriOrToast（yst:// → 覆盖页；其余 VIEW/Toast），
+                // 无 uri（服务端缺字段）直接落覆盖页，不再死端 Toast 后焦点悬空。
+                overlaySourceBubble = bubble;
+                if (item.uri == null || item.uri.trim().isEmpty()) {
+                    showMineOverlay();
+                } else {
+                    openUriOrToast(item.uri);
+                }
                 tabScroll.post(new Runnable() {
                     @Override
                     public void run() {
@@ -698,6 +745,9 @@ public class MainActivity extends ScaledActivityBase {
         lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
         bubbleList.addView(bubble, lp);
         bubbleViews.add(bubble);
+        // audit7 FAIL-1：营销位服务端气泡同静态营销位——关闭系统高亮 + 圆角胶囊背板。
+        disableSystemFocusHighlight(bubble);
+        bubble.setBackgroundResource(R.drawable.bg_bubble_marketing);
     }
 
     /**
@@ -758,6 +808,8 @@ public class MainActivity extends ScaledActivityBase {
         lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
         bubbleList.addView(root, lp);
         bubbleViews.add(root);
+        // audit7 FAIL-1：气泡行统一关闭系统默认焦点高亮（焦点态由 bg_bubble 药丸自绘）。
+        disableSystemFocusHighlight(root);
     }
 
     // ---------------------------------------------------------------- 顶栏：Tab 行
@@ -779,6 +831,11 @@ public class MainActivity extends ScaledActivityBase {
             }
             TextView title = tab.findViewById(R.id.tab_title);
             title.setText(tabDef.name);
+            // P3-1（replica-audit6 G3-xx）：统一文字 tab 焦点框——应用自绘焦点描边
+            // （bg_tab_focus_frame，state_focused 白圆角描边，见 item_tab.xml），并关闭
+            // 系统默认焦点高亮（Android 12+）：旧「程序化 requestFocus 无框 / D-pad
+            // 焦点搜索有系统框」混用态导致「推荐」与「国创」焦点框不一致。
+            disableSystemFocusHighlight(tab);
             tab.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -827,6 +884,9 @@ public class MainActivity extends ScaledActivityBase {
         // （HomeCategorySettingsFragment 复刻 RegionManageActivity），替换原「待接入」Toast。
         // 分区管理非内容 tab：聚焦不切页（不触发 selectTab）。
         View regionTab = inflater.inflate(R.layout.item_region_tab, tabRow, false);
+        // P3-1：分区管理入口自带药丸焦点底（item_region_tab selector），同样关闭
+        // 系统默认焦点高亮，保证全 tab 行焦点指示口径一致（应用自绘）。
+        disableSystemFocusHighlight(regionTab);
         regionTab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -919,6 +979,15 @@ public class MainActivity extends ScaledActivityBase {
                 lp.width = Math.round(getResources().getDimension(widthRes));
                 inflatedTitle.setLayoutParams(lp);
             }
+        }
+    }
+
+    /** P3-1：关闭系统默认焦点高亮（Android 12+ View defaultFocusHighlight 白框），
+     *  焦点指示统一走应用自绘（item_tab 焦点描边 selector / 分区管理药丸）；
+     *  API<31 系统无该高亮，no-op。 */
+    private static void disableSystemFocusHighlight(View v) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            v.setDefaultFocusHighlightEnabled(false);
         }
     }
 
@@ -1195,14 +1264,30 @@ public class MainActivity extends ScaledActivityBase {
             if (isFocusOnSingleColumnCard()) {
                 return true;
             }
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_ENTER) {
+            // P3-5：气泡行 CENTER/ENTER 显式派发当前聚焦气泡自身的 click listener——
+            // 不依赖框架默认「按键→click」映射（焦点与 click 落点漂移时会出现
+            // 「营销位误入 HistFav」类错路由）；保证聚焦气泡执行自己的动作。
+            View focused = getCurrentFocus();
+            if (focused != null && isViewInContainer(focused, bubbleList)) {
+                focused.performClick();
+                return true;
+            }
         } else if (keyCode == KeyEvent.KEYCODE_BACK) {
             // fix-home：覆盖页（搜索/我的，气泡 CENTER 进入）→ BACK 返回当前 tab 内容页
             if (overlayPage != null) {
+                boolean wasMine = overlayPage == minePageView;
                 overlayPage = null;
                 View page = selectedTab >= 0 && selectedTab < pages.length
                         ? getOrCreatePage(selectedTab) : null;
                 swapContentPage(page);
-                // fix-focus P1：覆盖页移除后原焦点随之失效 → 焦点恢复到原 tab
+                // fix-focus P1：覆盖页移除后原焦点随之失效 → 焦点恢复。
+                // G3-10：「我的」覆盖页关闭 → 恢复焦点到顶栏个人中心入口气泡
+                // （宿主缺失/隐藏回退触发气泡，再回退 tab 行），不留悬空 NONE。
+                if (wasMine && restoreMineBubbleFocus()) {
+                    return true;
+                }
                 // （要求：切页/返回时焦点恢复到原 tab），避免返回后焦点悬空 NONE。
                 restoreTabFocus();
                 return true;
@@ -1259,6 +1344,18 @@ public class MainActivity extends ScaledActivityBase {
     private boolean isFocusInTabRow() {
         View focused = getCurrentFocus();
         return focused != null && isViewInContainer(focused, tabScroll);
+    }
+
+    /** G3-10：覆盖页关闭后焦点恢复到顶栏入口气泡（个人中心 → 触发气泡 → 失败返回
+     *  false 由调用方回退 tab 行）。气泡行重建/隐藏时引用失效 → isShown 兜底跳过。 */
+    private boolean restoreMineBubbleFocus() {
+        View[] chain = {mineBubbleView, overlaySourceBubble};
+        for (View v : chain) {
+            if (v != null && v.isShown() && v.isFocusable() && requestFocusForPlace(v)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 当前焦点是否位于气泡行。 */
@@ -2006,9 +2103,25 @@ public class MainActivity extends ScaledActivityBase {
         refreshMine();
         // fix-auth G3-10：账号页初始焦点——旧实现打开覆盖页后无任何焦点放置，
         // dump 无 focused 节点（遥控「无焦点」观感），首个 DOWN 直接落最底部榜单卡。
-        // ensureInitialFocus 幂等收敛到覆盖页顶部首个可聚焦件（VIP 卡登录/开通按钮，
-        // 即官方顶部用户卡位），DOWN 按卡序遍历，不落底、不跳空。
+        // 气泡 CENTER 进入时旧焦点（气泡行）仍「有效」，ensureInitialFocus 幂等
+        // 守卫会 no-op → 焦点滞留气泡行。先显式收敛到覆盖页顶部主按钮
+        // （登录/开通超级大会员 = 官方顶部用户卡位），失败再交 ensureInitialFocus
+        // 有界重试兜底。DOWN 按卡序遍历，不落底、不跳空。
+        convergeMineOverlayFocus();
         ensureInitialFocus("mine-overlay");
+    }
+
+    /** G3-10：「我的」覆盖页焦点收敛——顶部主按钮（登录/开通超级大会员）优先，
+     *  隐藏/不可聚焦时回退覆盖页首个可聚焦可见控件（findFirstFocusable 口径）；
+     *  两者皆败返回 false 由调用方 ensureInitialFocus 兜底。 */
+    private void convergeMineOverlayFocus() {
+        View top = mineLoginButton;
+        if (top == null || !top.isShown() || !top.isFocusable()) {
+            top = findFirstFocusable(minePageView);
+        }
+        if (top != null && requestFocusForPlace(top)) {
+            tabScroll.post(this::syncTabRowVisibility);
+        }
     }
 
     // ---------------------------------------------------------------- 搜索页

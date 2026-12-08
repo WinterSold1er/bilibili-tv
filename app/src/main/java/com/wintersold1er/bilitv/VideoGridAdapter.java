@@ -8,24 +8,37 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 视频卡片适配器（iBiliTV 推荐卡 0x7f0c02e4 复刻）：
  * 封面 fitXY + 底部渐变 + 标题覆盖；焦点 = 白描边（bg_card_focus）
  * + 封面瞬时放大 1.05（无动画，VideoVH$b 复刻）。
+ *
+ * <p>S-4（fix-search-ui）searchStyle=true 时改用 item_search_result_card（官方
+ * off_search.xml 结果卡 1:1 结构）：cover + 右下时长角标 tv_duration + 封面下
+ * tv_title（2 行）/ tv_subtitle（播放数）/ tv_info（发布/更新日期）。发布日期不在
+ * Models.SearchResult 映射内（写范围禁改 Models/BiliClient），由 SearchActivity
+ * 原始解析后经 {@link #setSearchInfo} 按 bvid 注入；首页卡（item_video_card）
+ * 无这些控件，绑定分支以 searchStyle 守卫，不受影响。
  */
 public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
 
     private final FeedPage.ItemCallback<Models.VideoCard> callback;
 
-    /** G-11：搜索结果卡样式（216px 满宽/cover 126px/右缘贴边）；false = 首页卡（181px）。 */
+    /** G-11：搜索结果卡样式（216px 满宽/cover 88dp/右缘贴边）；false = 首页卡（181px）。 */
     private final boolean searchStyle;
+
+    /** S-4 tv_info 数据源：bvid（或 PGC 榜单 "cid:"+seasonId）→ 已格式化日期文案。 */
+    private final HashMap<String, String> searchInfoByBvid = new HashMap<>();
 
     public VideoGridAdapter(FeedPage.ItemCallback<Models.VideoCard> callback) {
         this(callback, false);
@@ -36,11 +49,32 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
         this.searchStyle = searchStyle;
     }
 
+    /** S-4：注入搜索卡 tv_info 文案（发布日期等；key 与绑定侧一致：bvid 或 "cid:"+seasonId）。 */
+    public void setSearchInfo(String key, @Nullable String infoText) {
+        if (TextUtils.isEmpty(key)) {
+            return;
+        }
+        if (infoText == null) {
+            searchInfoByBvid.remove(key);
+        } else {
+            searchInfoByBvid.put(key, infoText);
+        }
+    }
+
+    /** S-4：清空 tv_info 注入（每次整页替换结果前调用，防跨页残留）。 */
+    public void clearSearchInfo() {
+        searchInfoByBvid.clear();
+    }
+
     static class Holder extends RecyclerView.ViewHolder {
         final View root;
         final View coverFrame;
         final ImageView cover;
         final TextView title;
+        /** S-4 搜索卡专用（首页卡 item_video_card 无这些 id → null，绑定处判空）。 */
+        final TextView duration;
+        final TextView subtitle;
+        final TextView info;
 
         Holder(@NonNull View v) {
             super(v);
@@ -48,6 +82,9 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
             coverFrame = v.findViewById(R.id.cover_frame);
             cover = v.findViewById(R.id.iv_cover);
             title = v.findViewById(R.id.tv_title);
+            duration = v.findViewById(R.id.tv_duration);
+            subtitle = v.findViewById(R.id.tv_subtitle);
+            info = v.findViewById(R.id.tv_info);
         }
     }
 
@@ -69,6 +106,11 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
         Holder h = (Holder) holder;
         final View itemView = h.root;
         h.title.setText(card.title == null ? "" : card.title);
+
+        // S-4 搜索卡官方结构：时长角标 + 播放数副标 + 发布日期信息行（首页卡控件为 null，跳过）。
+        if (searchStyle) {
+            bindSearchMeta(h, card, itemView);
+        }
 
         // 封面归一：协议相对 URL（//i0.hdslb.com/...）补 https:；http:// 升 https://
         // （app 禁 cleartext；不归一则 Glide 当本地文件路径 ENOENT）。
@@ -93,6 +135,47 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
                 }
             }
         });
+    }
+
+    /** S-4：搜索卡封面下三段信息绑定（官方 tv_duration/tv_subtitle/tv_info）。 */
+    private void bindSearchMeta(Holder h, Models.VideoCard card, View itemView) {
+        // 时长角标：官方 tv_duration 封面右下角；无时长（直播/坏数据）隐藏角标。
+        if (h.duration != null) {
+            if (card.duration > 0) {
+                h.duration.setVisibility(View.VISIBLE);
+                h.duration.setText(HomeRowAdapter.formatDuration(card.duration));
+            } else {
+                h.duration.setVisibility(View.GONE);
+            }
+        }
+        // 副标 = 播放数（官方 tv_subtitle；字级口径同 HomeRowAdapter：≥1万 → x.x万）。
+        if (h.subtitle != null) {
+            h.subtitle.setText(formatViews(card.stat == null ? 0 : card.stat.view, itemView));
+        }
+        // 信息行 = 发布/更新日期（官方 tv_info；SearchActivity 原始解析注入，缺数据留空行）。
+        if (h.info != null) {
+            String key = TextUtils.isEmpty(card.bvid) ? "cid:" + card.cid : card.bvid;
+            String info = searchInfoByBvid.get(key);
+            h.info.setText(info == null ? "" : info);
+        }
+    }
+
+    /** 播放数文案：≥1万 → x.x万（复用 row_wan_suffix/row_view_fmt 既有口径）；0 → 空串。 */
+    private static String formatViews(long view, View itemView) {
+        if (view <= 0) {
+            return "";
+        }
+        String num;
+        if (view >= 10_000) {
+            double wan = view / 10_000.0;
+            num = (wan >= 100
+                    ? String.valueOf((long) wan)
+                    : String.format(Locale.CHINA, "%.1f", wan))
+                    + itemView.getContext().getString(R.string.row_wan_suffix);
+        } else {
+            num = String.valueOf(view);
+        }
+        return itemView.getContext().getString(R.string.row_view_fmt, num);
     }
 
     /** iBiliTV VideoVH$b：获得焦点封面瞬时 1.05、失去焦点瞬时 1.0，无 animator。 */

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P2-8 评论头像占位：灰色圆（Glide 圆形裁剪加载前的兜底底色；
+     加载失败时同样呈圆形灰底，不露方图）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#40FFFFFF" />
+</shape>

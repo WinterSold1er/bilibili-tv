@@ -4,9 +4,11 @@
      左列 search_left_column [0,0][352,720]：模式 tabs 系统搜索/手机搜索 128x37 @48/176,48（指示条 27x4 @99/226.5,81）；
      搜索框容器 [48,101][304,144]（放大镜 15x15 @61,115 + search_text 217x26 @87,109 + 下划线 [48,143][304,144]）；
      清空/退格 search_top_btn 85x32 @48/219,165（top_ic 15x15 + top_text 30x22）；键盘 keyboard_view：
-     6x6 键 text_view 34x34，x=51/94/136/179/221/264（步进 42.5）y=221..436（步进 43）。
+     6x6 键 text_view 34x34，x=51/94/136/179/221/264（步进 42.5）y=221..436（步进 43）；
+     S-3 系统键盘 bottom_text 256x43 @48,494（键盘下方功能键，search_syskb_btn）。
      中列 猜你想搜/热门搜索 [352,0][592,720]（hot_words_view 行高 42，tv_tab_text @列内 48）；
-     右列 结果区 [592,0][1024,720]（官方 [592,1184] 以画布右缘截断）：综合/视频 tabs 74x40 @624/698,22；
+     右列 结果区 [592,0][1024,720]（官方 [592,1184] 以画布右缘截断）：S-1 综合/视频 tabs
+      title_tv 42x32px=28x21.33dp、间隙 32px、tab_layout 全宽 560px=373.33dp @624/714,26；
      过滤行 [635,81][1184,110]（label 视频 38x29 @640 + 排序 chips 默认排序 78x25 @688 / 新发布 64x25 @766 /
      播放多 64x25 @830，指示条 19x3 @717,106）；结果网格 2 列（官方 227 卡 → 既有 180.27 卡宽口径）。
      GM-032 加载态 #loading 5x26 @589,397（官方居中竖条）。 -->
@@ -184,6 +186,24 @@
                 android:textColor="@color/histfav_tab_text"
                 android:textSize="10sp" />
         </FrameLayout>
+
+        <!-- S-3 系统键盘功能键（fix-search-ui 1:1 官方 off_search.xml bottom_text）：
+             [48,494][304,537] 256x43px → @32,329.33dp 170.67x28.67dp，位于 6x6 键盘
+             （键区止于 y=470）下方；D-pad DOWN 自键盘末行经几何寻焦可达。
+             点击 → 聚焦搜索输入框并唤起系统软键盘（SearchActivity.showSystemKeyboard）。 -->
+        <TextView
+            android:id="@+id/search_syskb_btn"
+            android:layout_width="170.67dp"
+            android:layout_height="28.67dp"
+            android:layout_marginLeft="32dp"
+            android:layout_marginTop="329.33dp"
+            android:background="@drawable/bg_key"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/search_syskb"
+            android:textColor="@color/histfav_tab_text"
+            android:textSize="10sp" />
     </FrameLayout>
 
     <!-- 复审⑧ 中列：猜你想搜/热门搜索（官方 fragment_container_suggest [352,0][592,720] →
@@ -198,7 +218,8 @@
 
     <!-- 复审⑧ 右列：结果区（官方 fragment_container_result [592,0][1184,720] →
          @394.67dp 至画布右缘 1024，432px 宽）：
-         tabs 综合/视频（官方 tab_layout [624,17][772,62] chips 74x40 @624/698,22 → 列内 @21.33/70.67,14.67dp）；
+         S-1 tabs 综合/视频（官方 tab_layout [624,17][1184,62] 全宽 560px；title_tv 42x32 @640/714,26 →
+         列内 tab_layout @21.33,11.33dp 373.33x30dp、tabs @32/85.33,17.33dp 28x21.33dp）；
          过滤行（官方 [635,81][1184,110]：label 视频 38x29 @640 → 列内 @32,54dp；
          排序 chips 默认排序 78x25 @688 / 新发布 64x25 @766 / 播放多 64x25 @830 → 列内 @64/116/158.67,54dp，
          指示条 19x3 @717,106 → 列内 @83.33,70.67dp，代码随选中移动）；
@@ -209,36 +230,44 @@
         android:layout_height="match_parent"
         android:layout_marginLeft="394.67dp">
 
-        <!-- 综合/视频 tabs（默认选中=视频，与官方 off_search.xml dump 状态一致） -->
+        <!-- S-1 综合/视频 tabs（fix-search-ui 1:1 官方 off_search.xml）：
+             tab_layout [624,17][1184,62] 全宽 560px=373.33dp（列内起点 624-592=32px=21.33dp、
+             顶 17px=11.33dp、高 45px=30dp）；title_tv 每个 42x32px=28x21.33dp、
+             首个 @640（容器内 16px=10.67dp）、相邻间隙 32px=21.33dp、顶偏 9px=6dp。
+             默认选中=视频，与官方 dump 状态一致；两 tab 均 focusable + focusableInTouchMode。 -->
         <LinearLayout
             android:id="@+id/search_tab_layout"
-            android:layout_width="98.67dp"
-            android:layout_height="26.67dp"
+            android:layout_width="373.33dp"
+            android:layout_height="30dp"
             android:layout_marginLeft="21.33dp"
-            android:layout_marginTop="14.67dp"
+            android:layout_marginTop="11.33dp"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/search_tab_overall"
-                android:layout_width="49.33dp"
-                android:layout_height="26.67dp"
+                android:layout_width="28dp"
+                android:layout_height="21.33dp"
+                android:layout_marginLeft="10.67dp"
+                android:layout_marginTop="6dp"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
                 android:gravity="center"
                 android:text="@string/search_tab_overall"
                 android:textColor="@color/search_tab_text"
-                android:textSize="13.33sp" />
+                android:textSize="10sp" />
 
             <TextView
                 android:id="@+id/search_tab_video"
-                android:layout_width="49.33dp"
-                android:layout_height="26.67dp"
+                android:layout_width="28dp"
+                android:layout_height="21.33dp"
+                android:layout_marginLeft="21.33dp"
+                android:layout_marginTop="6dp"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
                 android:gravity="center"
                 android:text="@string/search_tab_video"
                 android:textColor="@color/search_tab_text"
-                android:textSize="13.33sp" />
+                android:textSize="10sp" />
         </LinearLayout>
 
         <!-- 过滤行：当前 tab 名 + 排序 chips（官方默认排序/新发布/播放多 → web order=totalrank/pubdate/click） -->

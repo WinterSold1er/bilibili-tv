@@ -36,6 +36,9 @@ import java.util.Map;
  *    成功时从响应 Set-Cookie 头提取登录凭据；
  * 2. Cookie 导入：多行输入框粘贴 Cookie → 解析保存 → nav 校验 isLogin；
  *    也支持 adb 注入：am start -n com.wintersold1er.bilitv/.LoginActivity --es cookies "SESSDATA=...; ..."
+ * 3. 验证码登录（SmsAuthClient，App 端实证协议）：区号+手机号 → 发送验证码
+ *    （60s 倒计时防轰炸）→ 输入验证码 → 登录（必须回传 captcha_key）→
+ *    解析 cookie_info 凭据 → 持久化 → nav 校验，成功后与扫码/Cookie 登录同路收尾。
  * 登录成功后 nav 拉取用户信息（大会员状态）缓存，setResult(RESULT_OK) 返回。
  */
 public class LoginActivity extends ScaledActivityBase {
@@ -44,17 +47,55 @@ public class LoginActivity extends ScaledActivityBase {
     /** adb 注入 Cookie 的 intent extra。 */
     public static final String EXTRA_COOKIES = "cookies";
 
+    /** 登录模式：扫码 / Cookie 导入 / 短信验证码。 */
+    private static final int MODE_QR = 0;
+    private static final int MODE_COOKIE = 1;
+    private static final int MODE_SMS = 2;
+
+    /** 发送验证码成功后的重发倒计时（秒）。 */
+    private static final int SMS_RESEND_COUNTDOWN_S = 60;
+
     private static final long QR_POLL_INTERVAL_MS = 2000L;
     private static final int QR_POLL_MAX_NET_ERRORS = 5;
 
     private LinearLayout panelQr;
     private LinearLayout panelCookie;
+    private LinearLayout panelSms;
     private ImageView qrImage;
     private TextView qrStatus;
     private Button qrRetry;
     private EditText cookieEdit;
     private TextView cookieStatus;
     private Button cookieLoginBtn;
+    /** 验证码登录面板控件。 */
+    private EditText smsCidEdit;
+    private EditText smsPhoneEdit;
+    private Button smsSendBtn;
+    private EditText smsCodeEdit;
+    private Button smsLoginBtn;
+    private TextView smsStatus;
+    /** 发送接口返回的 captcha_key：登录必须回传（缺失 → -400）。 */
+    private String smsCaptchaKey;
+    /** 发送中防重复点击；倒计时期间按钮禁用。 */
+    private boolean smsSending;
+    private int smsCountdown;
+    private final Runnable smsCountdownTask = new Runnable() {
+        @Override
+        public void run() {
+            smsCountdown--;
+            if (smsCountdown <= 0) {
+                smsSendBtn.setEnabled(true);
+                smsSendBtn.setText(R.string.login_sms_send);
+                return;
+            }
+            smsSendBtn.setText(smsCountdown + "s 后重发");
+            handler.postDelayed(this, 1000L);
+        }
+    };
+    /** P2-A：QR 模式初始焦点宿主（模式切换按钮，恒可见）；activity_login.xml
+     *  非本任务写范围 → 触摸模式聚焦标志运行时补（ensureTouchFocusable）。 */
+    private Button modeQrButton;
+    private Button modeSmsButton;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String qrcodeKey;
@@ -85,12 +126,19 @@ public class LoginActivity extends ScaledActivityBase {
 
         panelQr = findViewById(R.id.panel_qr);
         panelCookie = findViewById(R.id.panel_cookie);
+        panelSms = findViewById(R.id.panel_sms);
         qrImage = findViewById(R.id.iv_qrcode);
         qrStatus = findViewById(R.id.tv_qr_status);
         qrRetry = findViewById(R.id.btn_qr_retry);
         cookieEdit = findViewById(R.id.et_cookie);
         cookieStatus = findViewById(R.id.tv_cookie_status);
         cookieLoginBtn = findViewById(R.id.btn_cookie_login);
+        smsCidEdit = findViewById(R.id.et_sms_cid);
+        smsPhoneEdit = findViewById(R.id.et_sms_phone);
+        smsSendBtn = findViewById(R.id.btn_sms_send);
+        smsCodeEdit = findViewById(R.id.et_sms_code);
+        smsLoginBtn = findViewById(R.id.btn_sms_login);
+        smsStatus = findViewById(R.id.tv_sms_status);
 
         // fix-auth G3-02：二维码按可用高度约束——300dp（画布 450px）超出 panel_qr
         // 可用高度，1080p 下白框越过屏幕底部被裁切（位图下缘丢失）。首次有效布局后
@@ -110,18 +158,26 @@ public class LoginActivity extends ScaledActivityBase {
                     }
                 });
 
-        Button modeQr = findViewById(R.id.btn_mode_qr);
+        modeQrButton = findViewById(R.id.btn_mode_qr);
+        Button modeQr = modeQrButton;
         Button modeCookie = findViewById(R.id.btn_mode_cookie);
+        modeSmsButton = findViewById(R.id.btn_mode_sms);
         modeQr.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showMode(true);
+                showMode(MODE_QR);
             }
         });
         modeCookie.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showMode(false);
+                showMode(MODE_COOKIE);
+            }
+        });
+        modeSmsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showMode(MODE_SMS);
             }
         });
         qrRetry.setOnClickListener(new View.OnClickListener() {
@@ -137,24 +193,83 @@ public class LoginActivity extends ScaledActivityBase {
                 doCookieLogin(cookieEdit.getText().toString());
             }
         });
+        smsSendBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                doSendSmsCode();
+            }
+        });
+        smsLoginBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                doSmsLogin();
+            }
+        });
 
         // adb 注入：--es cookies "SESSDATA=...; bili_jct=...; DedeUserID=..."
         String injected = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_COOKIES);
         if (!TextUtils.isEmpty(injected)) {
-            showMode(false);
+            showMode(MODE_COOKIE);
             cookieEdit.setText(injected.trim());
             doCookieLogin(injected);
         } else {
-            showMode(true);
+            showMode(MODE_QR);
             startQrFlow();
         }
     }
 
-    private void showMode(boolean qr) {
-        panelQr.setVisibility(qr ? View.VISIBLE : View.GONE);
-        panelCookie.setVisibility(qr ? View.GONE : View.VISIBLE);
-        if (!qr) {
+    /** 三模式切换：面板显隐 + 初始焦点落位（遥控/触摸均可聚焦）。 */
+    private void showMode(int mode) {
+        panelQr.setVisibility(mode == MODE_QR ? View.VISIBLE : View.GONE);
+        panelCookie.setVisibility(mode == MODE_COOKIE ? View.VISIBLE : View.GONE);
+        panelSms.setVisibility(mode == MODE_SMS ? View.VISIBLE : View.GONE);
+        if (mode == MODE_COOKIE) {
+            ensureTouchFocusable(cookieLoginBtn);
             cookieLoginBtn.requestFocus();
+        } else if (mode == MODE_SMS) {
+            ensureTouchFocusable(smsPhoneEdit);
+            if (!smsPhoneEdit.requestFocus()) {
+                smsPhoneEdit.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        smsPhoneEdit.requestFocus();
+                    }
+                });
+            }
+        } else {
+            // P2-A（replica-audit6 G3-xx）：QR 模式旧实现无初始焦点——遥控进入登录页
+            // focused NONE、首按方向键悬空。qrRetry 生成完成前 GONE 不可作初始焦点，
+            // 落恒可见的模式切换按钮（QR 模式主交互钮）；onCreate 阶段未布局 →
+            // requestFocus 失败时 post 到首布局后重试。
+            ensureTouchFocusable(modeQrButton);
+            ensureTouchFocusable(qrRetry);
+            if (!modeQrButton.requestFocus()) {
+                modeQrButton.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        modeQrButton.requestFocus();
+                    }
+                });
+            }
+        }
+    }
+
+    /** P2-A：TV 遥控初始焦点兜底——触摸模式容器内 focusable 但未设
+     *  focusableInTouchMode 的视图 requestFocus 恒 false（MainActivity
+     *  requestFocusForPlace 同根因，5557 实证）；布局文件非本任务写范围，
+     *  聚焦标志运行时补。TV 应用无触摸焦点交互场景，无副作用。 */
+    private static void ensureTouchFocusable(View v) {
+        v.setFocusable(true);
+        v.setFocusableInTouchMode(true);
+    }
+
+    /** P2-A：刷新按钮显隐统一入口——置 VISIBLE 后若焦点悬空（初始焦点请求
+     *  失败/焦点丢失）落焦到刷新按钮，避免遥控首按悬空。 */
+    private void showQrRetry() {
+        qrRetry.setVisibility(View.VISIBLE);
+        if (getCurrentFocus() == null) {
+            ensureTouchFocusable(qrRetry);
+            qrRetry.requestFocus();
         }
     }
 
@@ -171,7 +286,7 @@ public class LoginActivity extends ScaledActivityBase {
                 if (data == null || TextUtils.isEmpty(data.qrcode_key)
                         || TextUtils.isEmpty(data.url)) {
                     qrStatus.setText("二维码生成失败，请点击刷新重试");
-                    qrRetry.setVisibility(View.VISIBLE);
+                    showQrRetry();
                     return;
                 }
                 qrcodeKey = data.qrcode_key;
@@ -180,12 +295,12 @@ public class LoginActivity extends ScaledActivityBase {
                 Bitmap bmp = makeQrBitmap(data.url, 640);
                 if (bmp == null) {
                     qrStatus.setText("二维码渲染失败，请点击刷新重试");
-                    qrRetry.setVisibility(View.VISIBLE);
+                    showQrRetry();
                     return;
                 }
                 qrImage.setImageBitmap(bmp);
                 qrStatus.setText("请使用哔哩哔哩 App 扫码");
-                qrRetry.setVisibility(View.VISIBLE); // 允许随时手动刷新
+                showQrRetry(); // 允许随时手动刷新
                 qrPolling = true;
                 handler.postDelayed(qrPollTask, QR_POLL_INTERVAL_MS);
             }
@@ -194,7 +309,7 @@ public class LoginActivity extends ScaledActivityBase {
             public void onError(String reason) {
                 Log.w(TAG, "qrcode generate failed: " + reason);
                 qrStatus.setText("二维码生成失败：" + reason);
-                qrRetry.setVisibility(View.VISIBLE);
+                showQrRetry();
             }
         });
     }
@@ -237,7 +352,7 @@ public class LoginActivity extends ScaledActivityBase {
                     default:
                         qrStatus.setText("扫码状态异常（" + result.code + " "
                                 + safe(result.message) + "），请点击刷新重试");
-                        qrRetry.setVisibility(View.VISIBLE);
+                        showQrRetry();
                         break;
                 }
             }
@@ -250,7 +365,7 @@ public class LoginActivity extends ScaledActivityBase {
                 if (qrNetErrors >= QR_POLL_MAX_NET_ERRORS) {
                     qrPolling = false;
                     qrStatus.setText("网络异常，轮询失败：" + reason + "，请点击刷新重试");
-                    qrRetry.setVisibility(View.VISIBLE);
+                    showQrRetry();
                 } else {
                     scheduleNextPoll();
                 }
@@ -272,7 +387,7 @@ public class LoginActivity extends ScaledActivityBase {
             startQrFlow();
         } else {
             qrStatus.setText(reason + "，请点击刷新重试");
-            qrRetry.setVisibility(View.VISIBLE);
+            showQrRetry();
         }
     }
 
@@ -283,14 +398,14 @@ public class LoginActivity extends ScaledActivityBase {
                 + (cookie == null ? "EMPTY" : cookie.length() + " chars"));
         if (cookie == null) {
             qrStatus.setText("登录成功但未获取到 Cookie，请刷新重试");
-            qrRetry.setVisibility(View.VISIBLE);
+            showQrRetry();
             return;
         }
         // 必须先持久化凭据：nav 校验走 AuthSession.getCookieHeader()，
         // 不保存会导致 isLogin=false、永远提示“Cookie 无效或已过期”。
         if (!AuthSession.saveCookieString(cookie)) {
             qrStatus.setText("登录凭据保存失败，请刷新重试");
-            qrRetry.setVisibility(View.VISIBLE);
+            showQrRetry();
             return;
         }
         qrStatus.setText("登录成功，正在校验账号…");
@@ -309,6 +424,99 @@ public class LoginActivity extends ScaledActivityBase {
             return;
         }
         verifyAndFinish(raw, "Cookie 导入");
+    }
+
+    // ---------------------------------------------------------------- 验证码登录
+
+    /**
+     * 发送验证码：防重复点击（发送中禁用按钮）；成功后保存 captcha_key
+     * 并启动 60s 重发倒计时。手机号/验证码等敏感值只进请求，不进日志。
+     */
+    private void doSendSmsCode() {
+        if (smsSending) {
+            return;
+        }
+        String cid = smsCidEdit.getText().toString().trim();
+        String tel = smsPhoneEdit.getText().toString().trim();
+        if (cid.isEmpty()) {
+            cid = "86";
+        }
+        if (tel.isEmpty()) {
+            smsStatus.setText("请输入手机号");
+            smsPhoneEdit.requestFocus();
+            return;
+        }
+        smsSending = true;
+        smsSendBtn.setEnabled(false);
+        smsStatus.setText("正在发送验证码…");
+        SmsAuthClient.sendSmsCode(cid, tel, new BiliClient.Callback<String>() {
+            @Override
+            public void onSuccess(String captchaKey) {
+                smsSending = false;
+                smsCaptchaKey = captchaKey;
+                smsStatus.setText("验证码已发送至手机，5 分钟内有效");
+                startSmsCountdown();
+            }
+
+            @Override
+            public void onError(String reason) {
+                smsSending = false;
+                smsSendBtn.setEnabled(true);
+                smsSendBtn.setText(R.string.login_sms_send);
+                smsStatus.setText(reason);
+                Log.w(TAG, "send sms code failed: " + reason);
+            }
+        });
+    }
+
+    /** 60s 重发倒计时：期间按钮禁用并显示剩余秒数，归零后恢复。 */
+    private void startSmsCountdown() {
+        smsCountdown = SMS_RESEND_COUNTDOWN_S;
+        smsSendBtn.setEnabled(false);
+        smsSendBtn.setText(smsCountdown + "s 后重发");
+        handler.removeCallbacks(smsCountdownTask);
+        handler.postDelayed(smsCountdownTask, 1000L);
+    }
+
+    /**
+     * 验证码登录：必须已持有发送接口返回的 captcha_key（缺失 → 引导重新发送）；
+     * 成功后持久化凭据并走与扫码/Cookie 登录完全一致的 nav 校验收尾。
+     */
+    private void doSmsLogin() {
+        String cid = smsCidEdit.getText().toString().trim();
+        String tel = smsPhoneEdit.getText().toString().trim();
+        String code = smsCodeEdit.getText().toString().trim();
+        if (TextUtils.isEmpty(smsCaptchaKey)) {
+            smsStatus.setText("请先获取验证码");
+            return;
+        }
+        if (cid.isEmpty() || tel.isEmpty() || code.isEmpty()) {
+            smsStatus.setText("请输入完整手机号与验证码");
+            return;
+        }
+        smsLoginBtn.setEnabled(false);
+        smsStatus.setText("正在登录…");
+        SmsAuthClient.loginWithSms(cid, tel, code, smsCaptchaKey,
+                new BiliClient.Callback<String>() {
+                    @Override
+                    public void onSuccess(String cookie) {
+                        // 必须先持久化凭据：nav 校验走 AuthSession.getCookieHeader()
+                        if (!AuthSession.saveCookieString(cookie)) {
+                            smsLoginBtn.setEnabled(true);
+                            smsStatus.setText("登录凭据保存失败，请重试");
+                            return;
+                        }
+                        smsStatus.setText("登录成功，正在校验账号…");
+                        verifyAndFinish(cookie, "验证码登录");
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        smsLoginBtn.setEnabled(true);
+                        smsStatus.setText(reason);
+                        Log.w(TAG, "sms login failed: " + reason);
+                    }
+                });
     }
 
     // ---------------------------------------------------------------- 公共：nav 校验 + 收尾
@@ -344,9 +552,11 @@ public class LoginActivity extends ScaledActivityBase {
         // 校验失败说明 Cookie 无效/过期：清掉刚保存的凭据，避免留下半登录态
         AuthSession.clear();
         cookieLoginBtn.setEnabled(true);
+        smsLoginBtn.setEnabled(true);
         cookieStatus.setText(message);
         qrStatus.setText(message);
-        qrRetry.setVisibility(View.VISIBLE);
+        smsStatus.setText(message);
+        showQrRetry();
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 

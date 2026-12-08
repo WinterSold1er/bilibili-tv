@@ -64,6 +64,13 @@ public class FeedPage<T> extends FrameLayout implements PageController {
     private boolean done;
     private String emptyText;
 
+    /**
+     * fix-live-follow-hist：数据代际。start()/reload() 递增；异步回调携带发出时
+     * 的代际，回灌时代际不一致即丢弃——直播广场切换分区（reload）时在途旧分区
+     * 回调不得串入新分区列表。首页现有 start() 单飞流不受影响（无并发 reload）。
+     */
+    private int fetchGen;
+
     public FeedPage(Context context, Loader<T> loader, AdapterFactory<T> adapterFactory,
                     ItemCallback<T> activateCallback) {
         this(context, loader, adapterFactory, activateCallback, false);
@@ -116,6 +123,9 @@ public class FeedPage<T> extends FrameLayout implements PageController {
         stateProgress = findViewById(R.id.state_progress);
         stateText = findViewById(R.id.state_text);
         retryButton = findViewById(R.id.retry_button);
+        // X-1：触摸模式窗口（5559 实测 isInTouchMode=true）中 requestFocus 对
+        // 仅 focusable 的视图静默失败 → 重试按钮统一补 focusableInTouchMode。
+        retryButton.setFocusableInTouchMode(true);
         retryButton.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -133,11 +143,23 @@ public class FeedPage<T> extends FrameLayout implements PageController {
 
     /** 重置并加载第 1 页。 */
     public void start() {
+        fetchGen++;
+        // 显式重载语义：在途旧请求的回调已被代际守卫丢弃，loading 复位保证
+        // 新第 1 页请求立即发出（原 loading 门控会让 start-while-loading 空转）。
+        loading = false;
         items.clear();
         page = 1;
         done = false;
         adapter.setItems(items);
         fetch(1);
+    }
+
+    /**
+     * fix-live-follow-hist：显式重载（直播广场切换分区调用）。与 {@link #start()}
+     * 同语义——代际守卫丢弃在途旧分区回调，立即按新数据源拉第 1 页。
+     */
+    public void reload() {
+        start();
     }
 
     private void fetch(int p) {
@@ -146,12 +168,16 @@ public class FeedPage<T> extends FrameLayout implements PageController {
         }
         loading = true;
         page = p;
+        final int gen = fetchGen;
         if (items.isEmpty()) {
             showLoading();
         }
         loader.fetch(p, new PageCallback<T>() {
             @Override
             public void onResult(List<T> result, boolean hasNext) {
+                if (gen != fetchGen) {
+                    return; // 过期回调（start/reload 后到达）：丢弃，防串页
+                }
                 loading = false;
                 done = !hasNext;
                 if (result != null) {
@@ -168,6 +194,9 @@ public class FeedPage<T> extends FrameLayout implements PageController {
 
             @Override
             public void onError(String reason) {
+                if (gen != fetchGen) {
+                    return; // 过期回调：丢弃
+                }
                 loading = false;
                 String msg = reason == null ? "未知错误" : reason;
                 if (items.isEmpty()) {
@@ -207,8 +236,22 @@ public class FeedPage<T> extends FrameLayout implements PageController {
         return true;
     }
 
+    /**
+     * 焦点落到第一张卡（L-1/X-1 修复）。
+     *
+     * <p>触摸模式窗口（5559 实测 isInTouchMode=true）中 {@code requestFocus()}
+     * 对仅 focusable 的视图静默失败 → 官方 topLayer 变体即
+     * focusable+focusableInTouchMode 双开。此处三层兜底：
+     * ① item 视图补 focusableInTouchMode（LiveSquareAdapter 的卡片 XML 已带，
+     *  程序补设覆盖动态构建场景）；② requestFocus 失败退 requestFocusFromTouch；
+     * ③ 布局未完成（findViewByPosition==null）时 200ms×10 重试。</p>
+     */
     public void focusFirstItem() {
         grid.scrollToPosition(0);
+        focusFirstItemRetry(0);
+    }
+
+    private void focusFirstItemRetry(final int attempt) {
         grid.post(new Runnable() {
             @Override
             public void run() {
@@ -217,8 +260,21 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                 }
                 RecyclerView.LayoutManager lm = grid.getLayoutManager();
                 View first = lm == null ? null : lm.findViewByPosition(0);
-                if (first != null) {
-                    first.requestFocus();
+                if (first == null) {
+                    // 布局未完成：延迟重试（上限 10 次 × 200ms）。
+                    if (attempt < 10) {
+                        grid.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                focusFirstItemRetry(attempt + 1);
+                            }
+                        }, 200);
+                    }
+                    return;
+                }
+                first.setFocusableInTouchMode(true);
+                if (!first.requestFocus()) {
+                    first.requestFocusFromTouch();
                 }
             }
         });
@@ -237,7 +293,10 @@ public class FeedPage<T> extends FrameLayout implements PageController {
         stateText.setText(text);
         retryButton.setVisibility(withRetry ? View.VISIBLE : View.GONE);
         if (withRetry) {
-            retryButton.requestFocus();
+            // X-1：触摸模式窗口 requestFocus 静默失败 → requestFocusFromTouch 兜底。
+            if (!retryButton.requestFocus()) {
+                retryButton.requestFocusFromTouch();
+            }
         }
     }
 

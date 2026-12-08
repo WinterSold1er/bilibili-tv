@@ -1,6 +1,7 @@
 package com.wintersold1er.bilitv;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,9 +10,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * pgcstruct-p1：在追页（左竖 tab + 右侧内容）。
@@ -31,7 +34,20 @@ import java.util.List;
  * <p>数据映射（官方更新提醒无公开拉取 API，任务允许「可用现有接口，不可用时按官方空态」）：
  * 我的常看 → HistoryActivity（现有历史）；登录卡 → LoginActivity（现有登录链路）；
  * 推荐卡 → 番剧索引接口（现有 {@code fetchPgcSeasonList}，等价「更新提醒」语义）；
- * 追番/追剧/预约 → 无 API → 官方空态（state_view「暂无…」）。</p>
+ * 追番/追剧 → 无 API → 官方空态（state_view「暂无…」）。</p>
+ *
+ * <p>B-1（fix-live-follow-hist）：预约 tab 由静态文案面板升级为官方 BookingActivity
+ * 卡片列表——「全部预约」拉取 B 站公开更新时间表（{@link BookingClient}
+ * /pgc/web/timeline?types=1,4，番剧+国创即将更新/待播条目），「我的预约」展示
+ * 本地持久化已约项（{@link BookingStore}，登录时 anon→user 合并同步）；每卡
+ * 「预约/已预约」按钮 + 徽章，遥控器聚焦与触摸点击均可切换预约态。</p>
+ *
+ * <p>B-2/X-1：左竖 tab 同时挂 OnFocusChangeListener（D-pad 焦点即选中）与
+ * OnClickListener（触摸模式点击 requestFocus + 切换），修复 tap 不切换。</p>
+ *
+ * <p>缺陷 #4（audit7 FAIL-4）：预约 tab 默认 chip 改为「全部预约」——打开即
+ * 请求 /pgc/web/timeline?types=1,4 展示真实卡片；「登录同步预约内容」降级为
+ * 空态文案，仅当「我的预约」列表真正为空且未登录时显示；有卡片时提示行隐藏。</p>
  *
  * <p>画布差异：内容区官方 1053 宽 → replica 926（1184→1024 压缩），
  * 按官方 pitch 258 自适应列数：1024 画布 → 3 列（官方 4 列）；卡片尺寸 1:1。</p>
@@ -60,11 +76,17 @@ public class FollowPage extends FrameLayout implements PageController {
     private View stateProgress;
     private TextView stateText;
     private View retryButton;
-    // G5-03 预约 tab 面板（官方 BookingActivity 文案）
+    // G5-03 预约 tab 面板（官方 BookingActivity 文案）+ B-1 预约卡片列表
     private View bookingRoot;
     private TextView bookingBody;
     private TextView bookingTabMy;
     private TextView bookingTabAll;
+    private RecyclerView bookingRv;
+    private BookingAdapter bookingAdapter;
+    // 缺陷 #4 修复：默认「全部预约」chip——打开预约 tab 即拉公开时间表展示真实
+    // 卡片；「我的预约」仅本地列表，空态提示只在列表真正为空时显示。
+    private boolean bookingMyTab = false;
+    private boolean bookingLoading;
 
     private int selectedTab = 0;
 
@@ -85,21 +107,41 @@ public class FollowPage extends FrameLayout implements PageController {
         stateProgress = findViewById(R.id.state_progress);
         stateText = findViewById(R.id.state_text);
         retryButton = findViewById(R.id.retry_button);
+        // X-1：view_page_state 重试按钮补 focusableInTouchMode（触摸模式落焦）。
+        retryButton.setFocusableInTouchMode(true);
         bookingRoot = findViewById(R.id.follow_booking_root);
         bookingBody = findViewById(R.id.booking_body);
         bookingTabMy = findViewById(R.id.booking_tab_my);
         bookingTabAll = findViewById(R.id.booking_tab_all);
-        selectBookingTab(true);
+        bookingRv = findViewById(R.id.booking_rv);
+        // B-1：预约卡片横滑列表（官方 0x7f0c0150 横卡；卡片/按钮可聚焦可点击）。
+        bookingRv.setLayoutManager(new LinearLayoutManager(
+                context, LinearLayoutManager.HORIZONTAL, false));
+        bookingAdapter = new BookingAdapter(new BookingAdapter.OnBookingToggle() {
+            @Override
+            public void onToggle(BookingClient.BookingItem item, int position) {
+                handleBookingToggle(item, position);
+            }
+        });
+        bookingRv.setAdapter(bookingAdapter);
+        selectBookingTab(false); // 默认 chip = 全部预约（打开预约 tab 即拉时间表）
         bookingTabMy.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
+                // B-3/X-1：触摸模式点击显式落焦（原实现 tap 后焦点变 NONE）+ 切换列表。
+                v.requestFocus();
                 selectBookingTab(true);
+                bookingMyTab = true;
+                loadBookings();
             }
         });
         bookingTabAll.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
+                v.requestFocus();
                 selectBookingTab(false);
+                bookingMyTab = false;
+                loadBookings();
             }
         });
 
@@ -144,6 +186,17 @@ public class FollowPage extends FrameLayout implements PageController {
                     }
                 }
             });
+            // B-2/X-1：触摸模式窗口点击不获焦 → 显式 requestFocus + 切换内容。
+            // 与焦点路径同收敛到 selectTab，D-pad 语义不变。
+            tab.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (!v.hasFocus()) {
+                        v.requestFocus();
+                    }
+                    selectTab(index);
+                }
+            });
             tab.setSelected(i == 0);
             tabCol.addView(tab);
         }
@@ -159,13 +212,15 @@ public class FollowPage extends FrameLayout implements PageController {
             stateView.setVisibility(View.GONE);
             bookingRoot.setVisibility(View.GONE);
         } else if (index == 3) {
-            // G5-03：预约 tab → 官方预约管理面板（预约管理 + 我的预约/全部预约
-            // + 未登录「登录同步预约内容」）；预约无公开 API，登录态列表为空。
+            // B-1：预约 tab → 官方预约管理面板（预约管理 + 我的预约/全部预约 chip
+            // + 状态行 + 预约卡片列表）。全部预约 = 公开时间表 API；我的预约 =
+            // 本地 BookingStore（登录时 anon→user 合并同步）。
             grid.setVisibility(View.GONE);
             stateView.setVisibility(View.GONE);
             bookingRoot.setVisibility(View.VISIBLE);
-            bookingBody.setText(AuthSession.isLogin()
-                    ? "" : context.getString(R.string.booking_login_sync));
+            // 缺陷 #4 修复：不在这里预置「登录同步预约内容」——该文案降级为
+            // 空态提示，由 loadBookings/renderMyTab 按列表真实状态决定显隐。
+            loadBookings();
         } else {
             grid.setVisibility(View.GONE);
             bookingRoot.setVisibility(View.GONE);
@@ -181,6 +236,109 @@ public class FollowPage extends FrameLayout implements PageController {
         if (bookingTabAll != null) {
             bookingTabAll.setSelected(!my);
         }
+    }
+
+    // ==================== B-1 预约卡片列表 ====================
+
+    /**
+     * 按当前 chip 加载预约列表。
+     * 我的预约 = {@link BookingStore#list}（本地持久化；登录时 anon→user 同步）；
+     * 全部预约 = {@link BookingClient#fetchUpcoming}（公开时间表，匿名可用），
+     * 拉回后按本地已约集合标记 booked。请求期间 chip 被切走则改渲染我的预约，
+     * 不回灌过期列表。
+     *
+     * <p>缺陷 #4 修复：默认 chip 为「全部预约」——打开预约 tab 立即请求真实
+     * /pgc/web/timeline 并展示卡片；「登录同步预约内容」不再是常驻提示，仅作
+     * 空态文案，仅当列表真正为空且处于「我的预约」且未登录时显示。</p>
+     */
+    private void loadBookings() {
+        if (bookingMyTab) {
+            renderMyTab();
+            return;
+        }
+        if (bookingLoading) {
+            return; // 全部预约请求在途：避免重复拉取
+        }
+        // 拉取期间不预置任何提示行（含「登录同步预约内容」），卡片到位后统一判定。
+        setBookingBody("");
+        bookingRv.setVisibility(View.GONE);
+        bookingLoading = true;
+        BookingClient.fetchUpcoming(new BiliClient.Callback<List<BookingClient.BookingItem>>() {
+            @Override
+            public void onSuccess(List<BookingClient.BookingItem> list) {
+                bookingLoading = false;
+                if (bookingMyTab) {
+                    renderMyTab(); // chip 已切换：改渲染我的预约，丢弃过期回灌
+                    return;
+                }
+                List<BookingClient.BookingItem> items =
+                        list == null ? new java.util.ArrayList<BookingClient.BookingItem>() : list;
+                Set<Long> booked = BookingStore.bookedIds(context);
+                for (BookingClient.BookingItem it : items) {
+                    it.booked = booked.contains(it.epId);
+                }
+                bookingAdapter.setItems(items);
+                bookingRv.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+                // 有卡片时隐藏全部提示（含「登录同步预约内容」）；仅真正为空时显示空态。
+                setBookingBody(items.isEmpty()
+                        ? context.getString(R.string.booking_empty_all) : "");
+            }
+
+            @Override
+            public void onError(String reason) {
+                bookingLoading = false;
+                if (bookingMyTab) {
+                    renderMyTab(); // chip 已切换：同样改渲染我的预约
+                    return;
+                }
+                setBookingBody(context.getString(R.string.load_failed, reason));
+            }
+        });
+    }
+
+    /**
+     * 我的预约渲染：本地 {@link BookingStore#list}（不发网络请求）。
+     * 空态提示仅在列表真正为空时显示：未登录 = 「登录同步预约内容」，
+     * 已登录 = 「暂无预约内容」；有卡片时提示行隐藏。
+     */
+    private void renderMyTab() {
+        List<BookingClient.BookingItem> mine = BookingStore.list(context);
+        bookingAdapter.setItems(mine);
+        bookingRv.setVisibility(mine.isEmpty() ? View.GONE : View.VISIBLE);
+        if (mine.isEmpty()) {
+            setBookingBody(context.getString(AuthSession.isLogin()
+                    ? R.string.booking_empty_my : R.string.booking_login_sync));
+        } else {
+            setBookingBody("");
+        }
+    }
+
+    /** 卡片/按钮激活 → BookingStore 切换预约态；我的预约 tab 重拉保持列表一致。 */
+    private void handleBookingToggle(BookingClient.BookingItem item, int position) {
+        if (item == null || item.epId <= 0) {
+            return;
+        }
+        boolean nowBooked = !item.booked;
+        if (nowBooked) {
+            BookingStore.add(context, item);
+        } else {
+            BookingStore.remove(context, item.epId);
+        }
+        item.booked = nowBooked;
+        if (bookingMyTab) {
+            loadBookings();
+        } else {
+            bookingAdapter.notifyItemChanged(position);
+        }
+    }
+
+    /** 状态行显隐控制（空文案 = GONE，避免占位空行）。 */
+    private void setBookingBody(String text) {
+        if (bookingBody == null) {
+            return;
+        }
+        bookingBody.setText(text == null ? "" : text);
+        bookingBody.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
     }
 
     // ==================== 右侧内容网格 ====================
@@ -276,7 +434,10 @@ public class FollowPage extends FrameLayout implements PageController {
         stateText.setText(text);
         retryButton.setVisibility(withRetry ? View.VISIBLE : View.GONE);
         if (withRetry) {
-            retryButton.requestFocus();
+            // X-1：触摸模式窗口 requestFocus 静默失败 → requestFocusFromTouch 兜底。
+            if (!retryButton.requestFocus()) {
+                retryButton.requestFocusFromTouch();
+            }
         }
     }
 

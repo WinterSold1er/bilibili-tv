@@ -5,6 +5,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -61,6 +62,19 @@ public class RegionManageActivity extends ScaledActivityBase
         // 调整态移动/置顶后焦点跟随：关动画避免 move 动画与焦点请求竞态
         rv.setItemAnimator(null);
         rv.setAdapter(adapter);
+        // P2-B：行回收复用（move/toggle/pin 全量 rebind）后新行无视觉状态 →
+        // 子视图 attach 时补 apply（与焦点/模式变化三触发点覆盖全部可见行）
+        rv.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(@NonNull View view) {
+                applyRowVisuals();
+            }
+
+            @Override
+            public void onChildViewDetachedFromWindow(@NonNull View view) {
+                // 脱离窗口无需处理（重 attach 时重新 apply）
+            }
+        });
 
         tvMode = findViewById(R.id.tv_region_mode);
         btnRestore = findViewById(R.id.btn_region_restore);
@@ -110,6 +124,42 @@ public class RegionManageActivity extends ScaledActivityBase
         } else {
             tvMode.setText(R.string.region_mode_normal);
             tvMode.setTextColor(getResources().getColor(R.color.grey_50));
+        }
+        // P2-B：模式切换同步行视觉（调整态徽标/边框高亮、停用灰化标签）
+        applyRowVisuals();
+    }
+
+    /** P2-B（replica-audit6 G3-xx）：分区行视觉状态统一 apply——
+     *  调整态：聚焦行显示操作徽标（↑↓ 移动 / → 置顶）+ 粉描边+白填充高亮，
+     *  非聚焦行白 12% 细描边（bg_region_row_adjust）；正常态恢复 bg_search_row_focus。
+     *  停用行：整体灰化（alpha 0.45）+「已停用」标签；启用行正常态。
+     *  适配器（RegionManageAdapter）非本任务写范围 → 由 Activity 遍历 RecyclerView
+     *  可见子视图 apply；触发点 = 模式变化 / 焦点变化 / 子视图 attach（回收复用）。 */
+    private void applyRowVisuals() {
+        if (rv == null || adapter == null) {
+            return;
+        }
+        Set<String> disabled = adapter.disabledNames();
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            View row = rv.getChildAt(i);
+            if (row == null) {
+                continue;
+            }
+            TextView name = row.findViewById(R.id.tv_region_name);
+            TextView badge = row.findViewById(R.id.tv_region_adjust_badge);
+            TextView tag = row.findViewById(R.id.tv_region_disabled_tag);
+            boolean off = name != null && disabled.contains(name.getText().toString());
+            row.setAlpha(off ? 0.45f : 1.0f);
+            if (tag != null) {
+                tag.setVisibility(off ? View.VISIBLE : View.GONE);
+            }
+            if (badge != null) {
+                badge.setVisibility(adjustMode && row.hasFocus()
+                        ? View.VISIBLE : View.GONE);
+            }
+            row.setBackgroundResource(adjustMode
+                    ? R.drawable.bg_region_row_adjust
+                    : R.drawable.bg_search_row_focus);
         }
     }
 
@@ -185,11 +235,15 @@ public class RegionManageActivity extends ScaledActivityBase
     @Override
     public void onRowFocused(int position) {
         // 行焦点位置：调整态按键派发依据（rv.hasFocus() 双保险）
+        // P2-B：焦点落行 → 同步行视觉（调整态徽标/边框高亮跟随聚焦行）
+        applyRowVisuals();
     }
 
     @Override
     public void onRowLostFocus() {
         // 焦点移向底部按钮等：调整态按键不再作用于行（rv.hasFocus() 拦截）
+        // P2-B：焦点离行 → 同步行视觉（徽标收起）
+        applyRowVisuals();
     }
 
     // ---------------------------------------------------------------- 遥控按键

@@ -9,6 +9,7 @@
     android:focusable="false">
 
     <LinearLayout
+        android:id="@+id/exit_dialog_panel"
         android:layout_width="313dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"

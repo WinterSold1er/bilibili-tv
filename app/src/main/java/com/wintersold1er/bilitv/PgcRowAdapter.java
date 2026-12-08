@@ -1,6 +1,5 @@
 package com.wintersold1er.bilitv;
 
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,9 +8,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 /**
  * pgcstruct-p1：PGC 分区页单列行卡适配器（官方 gl_item 346x91 复刻）。
@@ -87,12 +83,15 @@ public class PgcRowAdapter extends FeedAdapter<Season> {
         h.title.setText(season.title);
         h.subtitle.setText(season.subTitle == null ? "" : season.subTitle);
 
-        String url = season.cover == null ? "" : season.cover.replace("http://", "https://");
+        // P3-2（fix-home-login-region）：统一封面加载入口——URL 归一化（//→https:、
+        // http→https、空→null）+ 缺封面回退首话封面 + 失败 1.2s 自动重试一次，
+        // 瞬态网络/CDN 抖动不再永久留占位灰底（占位底=容器自身 ph_cover_bg）。
+        String url = PgcAdapter.normalizeCoverUrl(season.cover);
+        if (url == null && season.first_ep != null) {
+            url = PgcAdapter.normalizeCoverUrl(season.first_ep.cover);
+        }
         int radius = h.itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(h.itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(h.cover);
+        PgcAdapter.loadCover(h.itemView, h.cover, url, radius);
 
         // 焦点态：封面瞬时 1.05（官方无 animator）+ lv_play 显示 + 详情区联动
         h.root.setOnFocusChangeListener(new View.OnFocusChangeListener() {

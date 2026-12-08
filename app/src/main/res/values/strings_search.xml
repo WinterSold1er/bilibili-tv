@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-search-ui 搜索页新增字符串（写范围仅允许新增 strings_search.xml；strings.xml 禁改）。
+     S-3 系统键盘功能键 / S-2+S-5 中列三分区「查看全部·收起」与榜单入口 / S-4 榜单播放提示。 -->
+<resources>
+    <!-- S-3：键盘底部「系统键盘」功能键（官方 off_search.xml bottom_text [48,494][304,537]） -->
+    <string name="search_syskb">系统键盘</string>
+
+    <!-- S-2/S-5：中列分区「查看全部 / 收起」切换行 -->
+    <string name="search_view_all">查看全部</string>
+    <string name="search_view_collapse">收起</string>
+
+    <!-- S-5：榜单分区头 + 6 个榜单入口（官方中列第三分区） -->
+    <string name="search_rank_title">榜单</string>
+    <string name="search_rank_overall">总榜</string>
+    <string name="search_rank_anime">番剧榜</string>
+    <string name="search_rank_guochuang">国创榜</string>
+    <string name="search_rank_movie">电影榜</string>
+    <string name="search_rank_tv">电视剧榜</string>
+    <string name="search_rank_doc">纪录片榜</string>
+
+    <!-- S-4 榜单卡播放：节目详情无可用剧集时的状态层文案 -->
+    <string name="search_rank_no_ep">该节目暂无可播放剧集</string>
+</resources>

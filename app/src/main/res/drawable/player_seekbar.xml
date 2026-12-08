@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P2-4 播放器进度条（官方 B 站粉样式）：
+     底槽 #33FFFFFF 半透白 + 二级缓冲进度 #66FFFFFF + 主进度 #FB7299（B 站粉）。
+     根因修复：ProgressBar 通过 LayerDrawable.setLevel(0..10000) 驱动进度层，
+     但 LayerDrawable 只会把 level 传播给子 Drawable——普通 <shape> 不消费 level，
+     会被按 100% 宽度画满整条（5559 实测整条全粉 bug）。progress / secondaryProgress
+     必须用 <clip>（ClipDrawable 按 level 水平裁剪）包裹 <shape>；background
+     恒显全宽、无需裁剪。track 通过 top/bottom inset 收窄为细条（view 高度含滑块空间）。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 底槽（未播部分）：半透白细条，恒显全宽 -->
+    <item android:id="@android:id/background"
+          android:top="8.67dp"
+          android:bottom="8.67dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#33FFFFFF" />
+            <corners android:radius="1.33dp" />
+        </shape>
+    </item>
+    <!-- 二级进度（已缓冲）：ClipDrawable 按 level 水平裁剪的更亮半透白细条 -->
+    <item android:id="@android:id/secondaryProgress"
+          android:top="8.67dp"
+          android:bottom="8.67dp">
+        <clip android:clipOrientation="horizontal"
+              android:gravity="left">
+            <shape android:shape="rectangle">
+                <solid android:color="#66FFFFFF" />
+                <corners android:radius="1.33dp" />
+            </shape>
+        </clip>
+    </item>
+    <!-- 主进度（已播）：ClipDrawable 按 level 水平裁剪的 B 站粉细条 -->
+    <item android:id="@android:id/progress"
+          android:top="8.67dp"
+          android:bottom="8.67dp">
+        <clip android:clipOrientation="horizontal"
+              android:gravity="left">
+            <shape android:shape="rectangle">
+                <solid android:color="#FB7299" />
+                <corners android:radius="1.33dp" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

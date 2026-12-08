@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P2-B：调整态操作徽标底（↑↓ 移动 / → 置顶）：白 15% 填充圆角小药丸。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#26FFFFFF" />
+    <corners android:radius="2.67dp" />
+</shape>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-watermark-overlap（replica-audit8：播放页右上角粉色水印胶囊内字形重叠）：
+     根因（对照 AOSP LayerDrawable 源码核实语义）：
+       · layer-list 画布 = max(素材固有尺寸 + left/right 内缩)（内缩是「加」回画布的）；
+       · item 未显式指定 width/height 时 gravity 缺省为 FILL——素材被拉伸填满
+         「画布减内缩」的盒子，且盒子尺寸不可能小于素材固有尺寸。
+     旧 bilitv_logo_lockup 内缩（logo right=48.66、text left=14）按 61.33x10.67
+     画布设计，实际画布 = max(111+48.66, 409+14) x max(90, 57+4) = 423x90：
+       - logo 盒 = [0..374.34]x[0..90]，粉色圆角「B」被横向拉伸 3.37 倍成宽胶囊；
+       - 字标盒 = [14..423]x[2..88]，纵向拉伸 1.51 倍且直接叠画在 logo 盒上；
+     两盒重叠区 14..374 → 胶囊内白色字形互相重叠（复测 08-quality-hint-zoom.png）。
+
+     本 drawable 让两盒都恰为素材固有尺寸、互不重叠（官方品牌行 19+2+71 x 16
+     的比例口径；素材 111x90 与 409x57 为 drawable-nodpi，px≈dp）：
+       画布 = max(111+0+413, 409+113+2) x max(90+0+0, 57+16.5+16.5) = 524x90
+       - logo 盒 = [0..111]x[0..90]，1:1 无拉伸，居左；
+       - 字标盒 = [113..522]x[16.5..73.5]，1:1 无拉伸，与官方 2px 间隔一致、
+         在 90 高画布内垂直居中。
+     iv_top_logo（84x26.67dp, fitCenter）按 min(84/524, 26.67/90)=0.1603 缩放，
+     绘出 84x14.43dp 并垂直居中，与官方 logo_img_for_absolute 126x40 内品牌行
+     居中的观感一致。仅用 left/top/right/bottom 内缩，API 21（minSdk）可用。
+     仅播放页使用；首页 activity_main 的 bilitv_logo_lockup 归首页任务写范围。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="0dp"
+        android:drawable="@drawable/bilitv_logo"
+        android:left="0dp"
+        android:right="413dp"
+        android:top="0dp" />
+    <item
+        android:bottom="16.5dp"
+        android:drawable="@drawable/bilitv_brand_text"
+        android:left="113dp"
+        android:right="2dp"
+        android:top="16.5dp" />
+</layer-list>

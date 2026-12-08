@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-live-follow-hist：直播广场分区 rail / 在追预约卡片 新增文案。
+     独立文件承载，避免与并行成员修改 strings.xml 冲突（写范围隔离）。
+     复用文案（back/live_square_title/booking_title/booking_tab_my/booking_tab_all/
+     booking_login_sync/load_failed/histfav_empty_history 等）仍引用 strings.xml。 -->
+<resources>
+    <!-- L-2：左侧分区组 rail 首项（官方 LiveSquare mGroupRv 首项「全部推荐」语义；
+         parent_area_id=0 对应 BiliClient.fetchLiveRooms(0,...) 全房间口径）。 -->
+    <string name="live_group_all">全部推荐</string>
+    <string name="live_rail_desc">直播分区</string>
+
+    <!-- L-5：直播卡角标（LIVE 角标文案；分区角标文字为接口 parent_name，无需字符串）。 -->
+    <string name="live_badge_live">LIVE</string>
+
+    <!-- B-1：预约卡片（官方 0x7f0c0150 每卡「预约」按钮 / 0x7f0c02f8「已预约」徽章）。 -->
+    <string name="booking_btn_reserve">预约</string>
+    <string name="booking_btn_reserved">已预约</string>
+    <string name="booking_sub_fmt">%1$s · %2$s</string>
+    <string name="booking_empty_all">暂无即将更新的预约内容</string>
+    <string name="booking_empty_my">暂无预约内容</string>
+    <!-- 副标题时间前缀：pub_ts 为今日时（官方 tv_state 语义映射）。 -->
+    <string name="booking_state_today">今日更新</string>
+</resources>

@@ -23,7 +23,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -220,6 +219,27 @@ public class PlayerActivity extends ScaledActivityBase {
     private TextView tvTabEpisodes;
     private TextView tvTabSeries;
     private TextView tvTabExtras;
+
+    // P1-3 清晰度/倍速选择面板（官方 PlayerMenuSecondView 二级面板形态：
+    // 菜单项 OK → 弹列表面板，选中指示 ✓ + 大会员角标；UP/DOWN/←→/OK/BACK 面板自路由）
+    private View optionPanelOverlay;
+    private LinearLayout optionPanelList;
+    private TextView tvOptionPanelTitle;
+    private boolean optionPanelOpen;
+    /** 面板是否从菜单打开（BACK 关面板时返回菜单，官方二级面板语义）。 */
+    private boolean optionPanelOpenedFromMenu;
+
+    // P2-10 屏幕中央暂停反馈图标（暂停期间常驻，恢复/错误态收起）
+    private View pauseCenterIcon;
+    // P2-11/P3-13 加载/错误态全屏黑底（官方 rec.png 观感）+ 加载文案
+    private View loadingScrim;
+    private TextView tvPlayerLoading;
+
+    // P2-6 VOD 在线人数拉取去重（cid 粒度；换内容/重开时重置）
+    private long vodOnlineFetchedCid = -1;
+    // P2-7 中央胶囊提示去重防抖（同文案 3s 内不重复弹）
+    private String lastCenterHintText;
+    private long lastCenterHintAt;
 
     private View episodePanel;
     private View episodeScroll;
@@ -441,6 +461,14 @@ public class PlayerActivity extends ScaledActivityBase {
         tvPreviewUp = findViewById(R.id.tv_preview_up);
         btnPreviewPlay = findViewById(R.id.btn_preview_play);
 
+        // P1-3 选项面板 / P2-10 中央暂停图标 / P2-11 加载黑底与文案
+        optionPanelOverlay = findViewById(R.id.option_panel_overlay);
+        optionPanelList = findViewById(R.id.option_panel_list);
+        tvOptionPanelTitle = findViewById(R.id.tv_option_panel_title);
+        pauseCenterIcon = findViewById(R.id.iv_pause_center);
+        loadingScrim = findViewById(R.id.loading_scrim);
+        tvPlayerLoading = findViewById(R.id.tv_player_loading);
+
         // 设置面板（官方右侧 268x43 行式）：程序化挂到根容器右上，默认隐藏
         FrameLayout root = findViewById(R.id.root_player);
         if (root != null) {
@@ -583,6 +611,8 @@ public class PlayerActivity extends ScaledActivityBase {
                     hideState();
                     showOverlay();
                     scheduleOverlayHide();
+                    // H-1（fix-live-follow-hist 整合）：真实起播/恢复播放即记录本地观看
+                    recordLocalHistory();
                 }
             }
 
@@ -600,6 +630,14 @@ public class PlayerActivity extends ScaledActivityBase {
                         + ", playWhenReady=" + player.getPlayWhenReady()
                         + ", buffered=" + player.getBufferedPosition()
                         + ", duration=" + player.getDuration());
+                // P2-11：起播/卡顿缓冲期间展示加载态（黑底 + spinner + 「加载中...」），
+                // 不暂停播放器（暂停会中断缓冲加载）；STATE_READY 且实际起播时隐藏。
+                // 预览页期间播放器未 prepare、不会触发 BUFFERING，仍加 previewShowing 防御。
+                if (playbackState == Player.STATE_BUFFERING && !previewShowing) {
+                    showLoadingOverlay(null);
+                } else if (playbackState == Player.STATE_READY && player.isPlaying()) {
+                    hideState();
+                }
             }
         });
         handler.post(progressTick);
@@ -750,6 +788,8 @@ public class PlayerActivity extends ScaledActivityBase {
                 qualityView.setText(Prefs.qualityLabel(actual));
                 String[] sel = applyLineSelection(url, backupUrlOf(playData, url));
                 prepareSource(sel[0], sel[1]);
+                // P2-6：起播后拉取 VOD 在线人数（顶栏「N人正在看」）
+                scheduleVodOnlineFetch();
             }
 
             @Override
@@ -791,8 +831,8 @@ public class PlayerActivity extends ScaledActivityBase {
                 if (url == null) {
                     // DASH/durl 均为空：降清晰度再试一次（720 以下 pgc 给 mp4 durl）
                     if (qn > Prefs.QN_720) {
-                        Toast.makeText(PlayerActivity.this,
-                                "高清晰度流不可用，已回退 720P", Toast.LENGTH_SHORT).show();
+                        // P2-7：深色胶囊提示替换系统白卡 Toast
+                        showCenterHint(getString(R.string.player_fix_quality_stream_fallback));
                         requestedQn = Prefs.QN_720;
                         BiliClient.fetchPgcPlayUrl(epId, Prefs.QN_720,
                                 pgcDurlCallback());
@@ -876,8 +916,8 @@ public class PlayerActivity extends ScaledActivityBase {
     /** DASH 失败回退 durl 720P（普通视频）。 */
     private void fallbackToDurl(long cid, String why) {
         android.util.Log.w(TAG, "DASH fallback to durl: " + why);
-        Toast.makeText(this, "高清晰度加载失败（" + why + "），已回退 720P",
-                Toast.LENGTH_SHORT).show();
+        // P2-7：深色胶囊提示替换系统白卡 Toast
+        showCenterHint(getString(R.string.player_fix_quality_dash_fallback, why));
         requestedQn = Prefs.QN_720;
         BiliClient.fetchPlayUrl(bvid, cid, Prefs.QN_720, durlCallback(cid, true));
     }
@@ -889,8 +929,9 @@ public class PlayerActivity extends ScaledActivityBase {
     private int effectiveQuality() {
         int qn = Prefs.getQuality();
         if (qn >= Prefs.QN_VIP_MIN && !AuthSession.isVip()) {
-            Toast.makeText(this, "1080P 及以上为大会员清晰度，已按 720P 播放",
-                    Toast.LENGTH_SHORT).show();
+            // P2-7：深色胶囊提示替换系统白卡 Toast；effectiveQuality 在每次
+            // requestPlaybackUrl 调用，去重防抖避免重启播放时重复弹（见 showCenterHint）
+            showCenterHint(getString(R.string.player_fix_quality_vip_clamped));
             return Prefs.QN_720;
         }
         return qn;
@@ -906,8 +947,15 @@ public class PlayerActivity extends ScaledActivityBase {
         android.util.Log.w(TAG, "vip required: " + message);
         // GM-043：中心受限态与底部试看叠层不同时显示（避免双重提示）
         hideVipPreviewOverlay();
+        // P2-11：受限态与加载/错误态同用全屏黑底
+        if (loadingScrim != null) {
+            loadingScrim.setVisibility(View.VISIBLE);
+        }
         centerState.setVisibility(View.VISIBLE);
         playerProgress.setVisibility(View.GONE);
+        if (tvPlayerLoading != null) {
+            tvPlayerLoading.setVisibility(View.GONE);
+        }
         stateText.setVisibility(View.VISIBLE);
         stateText.setText(message);
         retryButton.setVisibility(View.GONE);
@@ -988,6 +1036,8 @@ public class PlayerActivity extends ScaledActivityBase {
         int actual = data.quality > 0 ? data.quality : requestedQn;
         qualityView.setText(Prefs.qualityLabel(actual));
         hideState();
+        // P2-6：DASH 路径起播后同样拉取 VOD 在线人数
+        scheduleVodOnlineFetch();
     }
 
     /** 选视频轨：不高于请求清晰度的最高档；同档优先 avc1，再比码率。 */
@@ -1126,22 +1176,48 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- 状态展示
 
     private void showLoading(String text) {
-        centerState.setVisibility(View.VISIBLE);
-        playerProgress.setVisibility(View.VISIBLE);
-        stateText.setVisibility(View.GONE);
-        retryButton.setVisibility(View.GONE);
-        vipLoginButton.setVisibility(View.GONE);
+        // P2-11：官方 rec.png 加载样式——全屏黑底（loading_scrim）+ 粉色 spinner
+        // + 下方「加载中...」文案；不再使用 center_state 小矩形背板（P3-13）。
+        showLoadingOverlay(text);
         if (player != null) {
             player.pause();
         }
+    }
+
+    /**
+     * P2-11：展示加载态叠层（全屏黑底 + 粉色 spinner + 「加载中...」文案）但不暂停播放器。
+     * 供播放中 STATE_BUFFERING 使用：pause() 会中断 ExoPlayer 加载、缓冲结束后无法自动恢复，
+     * 故缓冲态只叠层不暂停；隐藏由 STATE_READY(isPlaying) / onIsPlayingChanged(true) 触发。
+     */
+    private void showLoadingOverlay(String text) {
+        if (loadingScrim != null) {
+            loadingScrim.setVisibility(View.VISIBLE);
+        }
+        centerState.setVisibility(View.VISIBLE);
+        playerProgress.setVisibility(View.VISIBLE);
+        if (tvPlayerLoading != null) {
+            tvPlayerLoading.setText(text != null && !text.isEmpty()
+                    ? text : getString(R.string.player_fix_loading_text));
+            tvPlayerLoading.setVisibility(View.VISIBLE);
+        }
+        stateText.setVisibility(View.GONE);
+        retryButton.setVisibility(View.GONE);
+        vipLoginButton.setVisibility(View.GONE);
     }
 
     private void showError(String message) {
         android.util.Log.w(TAG, "player error: " + message);
         // GM-043：错误态下试看叠层无意义，收起
         hideVipPreviewOverlay();
+        // P2-11：错误态同样用全屏黑底（官方错误页黑底观感）
+        if (loadingScrim != null) {
+            loadingScrim.setVisibility(View.VISIBLE);
+        }
         centerState.setVisibility(View.VISIBLE);
         playerProgress.setVisibility(View.GONE);
+        if (tvPlayerLoading != null) {
+            tvPlayerLoading.setVisibility(View.GONE);
+        }
         stateText.setVisibility(View.VISIBLE);
         stateText.setText(getString(R.string.player_error, message));
         retryButton.setVisibility(View.VISIBLE);
@@ -1154,6 +1230,12 @@ public class PlayerActivity extends ScaledActivityBase {
 
     private void hideState() {
         centerState.setVisibility(View.GONE);
+        if (loadingScrim != null) {
+            loadingScrim.setVisibility(View.GONE);
+        }
+        if (tvPlayerLoading != null) {
+            tvPlayerLoading.setVisibility(View.GONE);
+        }
     }
 
     private void updateProgress() {
@@ -1184,6 +1266,13 @@ public class PlayerActivity extends ScaledActivityBase {
             // 进度条 + 播/暂状态 icon（官方 iv_play_state 19x17）
             if (seekBar != null) {
                 seekBar.setProgress(hasDur ? (int) (pos * 1000 / dur) : 0);
+                // P2-4：二级进度=已缓冲位置（B 站粉进度条缓冲段 #66FFFFFF）；
+                // bufferedPosition 可能为 C.TIME_UNSET 或落后播放头，取 max 兜底
+                if (hasDur) {
+                    long buffered = player.getBufferedPosition();
+                    long sec = buffered > pos ? buffered : pos;
+                    seekBar.setSecondaryProgress((int) (sec * 1000 / dur));
+                }
             }
             updatePlayStateIcon();
             detectStall(pos);
@@ -1200,6 +1289,14 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         playStateButton.setImageResource(player != null && player.isPlaying()
                 ? R.drawable.ic_player_pause_small : R.drawable.ic_player_play_small);
+        // P2-10：中央大暂停图标——暂停期间常驻（官方暂停中央大图标反馈），
+        // 恢复播放/加载/错误/预览态收起。updateProgress 每秒同步 + togglePlayPause 即时触发。
+        if (pauseCenterIcon != null) {
+            boolean showPauseIcon = player != null && !player.isPlaying()
+                    && centerState != null && centerState.getVisibility() != View.VISIBLE
+                    && !previewShowing;
+            pauseCenterIcon.setVisibility(showPauseIcon ? View.VISIBLE : View.GONE);
+        }
     }
 
     /**
@@ -1289,8 +1386,73 @@ public class PlayerActivity extends ScaledActivityBase {
 
     // ---------------------------------------------------------------- 按键
 
+    /**
+     * P1-1：OK 键严格播/暂——菜单隐藏且无面板/预览/错误态时，OK 由 Activity 直接
+     * 路由 handleOkKey，不被残留焦点的不可见菜单按钮（btn_menu_next/danmaku 等）
+     * 消费。旧 bug 根因：叠层淡出/收菜单路径上焦点残留在隐藏控件，OK 被其点击监听
+     * 吞掉导致「按 OK 不播/暂」。dispatchKeyEvent 先于焦点分发，是最早且确定的拦截点。
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int keyCode = event.getKeyCode();
+        if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)
+                && isOkRoutedToActivity()) {
+            handleOkKey(event);
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    /** OK 是否应由 Activity 路由（播/暂）：无菜单/面板/预览/错误态且播放器就绪。 */
+    private boolean isOkRoutedToActivity() {
+        if (optionPanelOpen) {
+            return false; // 选项面板：焦点选项行消费 OK
+        }
+        if (menuVisible) {
+            return false; // 菜单打开：焦点条目消费 OK
+        }
+        if (previewShowing) {
+            return false; // 预览页：播放按钮消费 OK
+        }
+        if (settingsPanel != null && settingsPanel.isOpen()) {
+            return false; // 设置面板：面板自路由
+        }
+        if (commentPanel != null && commentPanel.isOpen()) {
+            return false; // 评论面板：列表焦点消费
+        }
+        if (centerState != null && centerState.getVisibility() == View.VISIBLE) {
+            return false; // 加载/错误/受限态：重试/登录按钮消费 OK
+        }
+        return player != null;
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // P1-3 选项面板打开：↑↓←→ 行循环、OK 由焦点行消费、BACK/MENU 关面板（返回菜单）。
+        if (optionPanelOpen) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    moveOptionFocus(-1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    moveOptionFocus(1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                    return super.onKeyDown(keyCode, event); // 焦点选项行消费（UP 触发点击）
+                case KeyEvent.KEYCODE_BACK:
+                    closeOptionPanel();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    closeOptionPanel();
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return true; // 面板打开时吞掉其它按键
+            }
+        }
         // 设置面板打开：按键全部路由给面板（↑↓ 选行 / ←→ 调整 / OK 确认 / BACK 逐层关 / MENU 关）。
         // 修复旧 bug「OK/DOWN/MENU 唤不出面板」：面板现在有显式入口（5 键菜单/图标行「设置」项 OK），
         // 且控制条隐藏时 DOWN 唤出控制条、MENU 长按唤出控制条。
@@ -1419,9 +1581,9 @@ public class PlayerActivity extends ScaledActivityBase {
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-            if (menuVisible || previewShowing
+            if (menuVisible || previewShowing || optionPanelOpen
                     || (settingsPanel != null && settingsPanel.isOpen())) {
-                // 菜单条目/预览按钮/面板：DOWN 已被路由，UP 交回系统
+                // 菜单条目/预览按钮/选项面板/设置面板：DOWN 已被路由，UP 交回系统
                 return super.onKeyUp(keyCode, event);
             }
             if (player != null) {
@@ -1606,6 +1768,11 @@ public class PlayerActivity extends ScaledActivityBase {
         videoDurationSec = 0;
         danmakuAccum.clear();
         fetching = false;
+        // P2-6：切内容重置在线人数态（旧内容行隐藏；新 cid 起播后重新拉取）
+        vodOnlineFetchedCid = -1;
+        if (tvPlayerOnline != null) {
+            tvPlayerOnline.setVisibility(View.GONE);
+        }
         if (commentPanel != null && commentPanel.isOpen()) {
             commentPanel.close();
         }
@@ -1677,6 +1844,8 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // 直播弹幕 WS：退到后台即断开（不重连，省电/防风控）；回前台由 onResume 恢复
         closeLiveDanmakuConnection();
+        // H-1：退后台前保存续播点（本地历史进度条/「看到第X集」数据源）
+        recordLocalHistory();
         pauseForLifecycle("onPause");
         abandonAudioFocus();
         super.onPause();
@@ -1706,6 +1875,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (commentPanel != null) {
             commentPanel.shutdown();
         }
+        // H-1：退出播放器前兜底保存续播点（onPause 已记录；此处覆盖异常退出路径。
+        // 必须在 player.release() 之前读取播放位置）
+        recordLocalHistory();
         if (player != null) {
             if (playerView != null) {
                 playerView.setPlayer(null);
@@ -1725,6 +1897,47 @@ public class PlayerActivity extends ScaledActivityBase {
             android.util.Log.i(TAG, reason + ": pausing playback (background)");
             player.pause();
         }
+    }
+
+    /**
+     * H-1（fix-live-follow-hist 整合）：本地观看历史记录（未登录时历史页由
+     * {@link LocalHistoryStore} 渲染——官方 off_histfav.xml 未登录态=登录覆盖层+本地历史卡）。
+     *
+     * <p>调用时机：真实起播/恢复播放（onIsPlayingChanged）、退后台（onPause）、
+     * 退出播放器（onDestroy，player.release 之前）。同 bvid#cid 去重置顶，
+     * 重复调用仅刷新 viewAt/progress，无副作用。</p>
+     *
+     * <p>范围：仅 VOD（bvid 为播放引用）。直播无 bvid；PGC（ep_id）播放引用亦为
+     * ep_id——{@link LocalHistoryStore#record} 契约空 bvid=无效记录，且本地历史卡
+     * 续播路径（HistFavBase.playHistory）按 bvid 拉起播放器，故不记录伪 bvid。
+     * 所有字段可空：store 内部做 null/空校验，本方法绝不影响播放主流程。</p>
+     */
+    private void recordLocalHistory() {
+        if (isLive || epId > 0 || TextUtils.isEmpty(bvid)) {
+            return;
+        }
+        LocalHistoryStore.Entry e = new LocalHistoryStore.Entry();
+        e.bvid = bvid;
+        Models.ViewData view = previewData;
+        e.title = view != null && !TextUtils.isEmpty(view.title)
+                ? view.title
+                : (titleView != null ? titleView.getText().toString() : null);
+        e.cover = view == null ? null : view.pic;
+        e.cid = currentCid;
+        e.aid = resolvedAid > 0 ? resolvedAid : 0;
+        if (episodePages != null && currentEpisodeIndex >= 0
+                && currentEpisodeIndex < episodePages.size()) {
+            e.page = episodePages.get(currentEpisodeIndex).page;
+        } else {
+            e.page = 1;
+        }
+        e.business = "archive";
+        e.progress = player != null ? player.getCurrentPosition() / 1000L : 0;
+        long durMs = player != null ? player.getDuration() : 0;
+        e.duration = videoDurationSec > 0 ? videoDurationSec
+                : (durMs > 0 && durMs != C.TIME_UNSET ? durMs / 1000L : 0);
+        e.authorName = view != null && view.owner != null ? view.owner.name : null;
+        LocalHistoryStore.record(this, e);
     }
 
     /** API 26+ 用 AudioFocusRequest，API 24/25 用旧版 requestAudioFocus。 */
@@ -2087,7 +2300,8 @@ public class PlayerActivity extends ScaledActivityBase {
     private final PlayerSettingsPanel.Listener settingsListener =
             new PlayerSettingsPanel.Listener() {
                 // G-07：清晰度/倍速行已从设置面板移除（官方在底栏五键菜单直接可调），
-                // 面板不再回调 onQualityChanged/onSpeedChanged；底栏 cycleQuality/cycleSpeed 自含提示。
+                // 面板不再回调 onQualityChanged/onSpeedChanged；底栏清晰度/倍速项打开
+                // 官方二级选择面板（openQualityPanel/openSpeedPanel）自含提示。
 
                 @Override
                 public void onPlayModeChanged(boolean autoNext) {
@@ -2501,13 +2715,15 @@ public class PlayerActivity extends ScaledActivityBase {
     private final View.OnClickListener MENU_QUALITY = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
-            cycleQuality();
+            // P1-3：官方二级面板形态（替换旧循环切换）
+            openQualityPanel();
         }
     };
     private final View.OnClickListener MENU_SPEED = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
-            cycleSpeed();
+            // P1-3：官方二级面板形态（替换旧循环切换）
+            openSpeedPanel();
         }
     };
     private final View.OnClickListener MENU_SETTINGS = new View.OnClickListener() {
@@ -2620,24 +2836,40 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /** 倍速循环：0.5→0.75→1.0→1.25→1.5→2.0→0.5；持久化+应用+菜单标签同步。 */
-    private void cycleSpeed() {
-        float cur = PlayerSettingsPanel.getPlaybackSpeed(this);
-        float[] cycle = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
-        int idx = 2;
-        for (int i = 0; i < cycle.length; i++) {
-            if (Math.abs(cycle[i] - cur) < 0.001f) {
-                idx = i;
-            }
+    /**
+     * P1-3 倍速选择面板（官方 PlayerMenuSecondView 二级面板形态）：
+     * 替换旧「循环切换」——面板列出 0.5x~2.0x，当前项 ✓ 高亮，OK 确认。
+     */
+    private void openSpeedPanel() {
+        final float cur = PlayerSettingsPanel.getPlaybackSpeed(this);
+        float[] speeds = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
+        List<OptionItem> options = new ArrayList<OptionItem>();
+        for (final float s : speeds) {
+            options.add(new OptionItem(
+                    PlayerSettingsPanel.speedLabel(s),
+                    false,
+                    Math.abs(s - cur) < 0.001f,
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            applySpeedOption(s);
+                        }
+                    }));
         }
-        float next = cycle[(idx + 1) % cycle.length];
-        PlayerSettingsPanel.setPlaybackSpeed(this, next);
+        openOptionPanel(getString(R.string.player_fix_option_speed_title), options);
+    }
+
+    /** 倍速面板确认：持久化 + 应用到播放中的播放器 + 菜单标签同步。 */
+    private void applySpeedOption(float speed) {
+        closeOptionPanel();
+        PlayerSettingsPanel.setPlaybackSpeed(this, speed);
         if (player != null) {
-            player.setPlaybackSpeed(next);
+            player.setPlaybackSpeed(speed);
         }
         updateMenuSpeedLabel();
         showHint(getString(R.string.player_hint_speed_restored,
-                PlayerSettingsPanel.speedLabel(next)));
-        android.util.Log.i(TAG, "speed cycled: " + cur + " -> " + next);
+                PlayerSettingsPanel.speedLabel(speed)));
+        android.util.Log.i(TAG, "speed selected: " + speed);
     }
 
     /** 剧集 tab（GM-059）：选集 OK 切选集面板；系列/花絮无数据时官方空态。 */
@@ -2894,6 +3126,58 @@ public class PlayerActivity extends ScaledActivityBase {
         updateSubTitleVisibility();
     }
 
+    // ---------------------------------------------------------------- P2-6 VOD 在线人数
+
+    /**
+     * P2-6 VOD 在线人数（官方 sub_title「N人正在看」数据源）：
+     * GET /x/player/online/total?bvid&cid，data.total 为格式化字符串（"9.4万+"/"239"）。
+     * cid 粒度去重（restartPlayback/切清晰度复用同一 cid 不重拉）；
+     * 失败按官方空态优雅隐藏（不提示、不打扰播放）。
+     */
+    private void scheduleVodOnlineFetch() {
+        if (isLive || epId > 0) {
+            return; // PGC/直播无 bvid+cid 在线数据源（接口以 bvid+cid 为键）
+        }
+        if (TextUtils.isEmpty(bvid) || currentCid <= 0) {
+            return;
+        }
+        if (vodOnlineFetchedCid == currentCid) {
+            return; // 同 cid 已拉取
+        }
+        vodOnlineFetchedCid = currentCid;
+        final String fetchBvid = bvid;
+        final long fetchCid = currentCid;
+        BiliClient.fetchOnlineTotal(fetchBvid, fetchCid, new BiliClient.Callback<String>() {
+            @Override
+            public void onSuccess(final String total) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        // 内容已切换（bvid/cid 变化）则丢弃过期结果
+                        if (fetchBvid.equals(bvid) && fetchCid == currentCid) {
+                            applyVodOnline(total);
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 优雅隐藏：保持该行隐藏（官方空态），不提示
+            }
+        });
+    }
+
+    /** 顶栏信息行显示在线人数（复用 player_info_online「%1$s人正在看」格式）。 */
+    private void applyVodOnline(String total) {
+        if (tvPlayerOnline == null || TextUtils.isEmpty(total)) {
+            return;
+        }
+        tvPlayerOnline.setText(getString(R.string.player_info_online, total));
+        tvPlayerOnline.setVisibility(View.VISIBLE);
+        updateSubTitleVisibility();
+    }
+
     private void updateSubTitleVisibility() {
         if (playerSubTitle == null) {
             return;
@@ -3016,34 +3300,207 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /** 清晰度循环切换：360→480→720→1080→1080P+→4K→360；切换后重取播放地址（不走预览页）。 */
-    private void cycleQuality() {
+    /**
+     * P1-3 清晰度选择面板（官方 PlayerMenuSecondView 二级面板形态）：
+     * 替换旧「循环切换」——面板列出 360P~4K，当前项 ✓ 高亮，≥1080P 带大会员角标。
+     */
+    private void openQualityPanel() {
         if (isLive) {
             showHint(getString(R.string.player_quality_live));
+            return; // 直播流无清晰度选择（官方同语义）
+        }
+        int[] qns = {Prefs.QN_360, Prefs.QN_480, Prefs.QN_720,
+                Prefs.QN_1080, Prefs.QN_1080P, Prefs.QN_4K};
+        final int cur = Prefs.getQuality();
+        List<OptionItem> options = new ArrayList<OptionItem>();
+        for (final int qn : qns) {
+            options.add(new OptionItem(
+                    Prefs.qualityLabelDesc(qn),
+                    qn >= Prefs.QN_VIP_MIN,
+                    qn == cur,
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            applyQualityOption(qn);
+                        }
+                    }));
+        }
+        openOptionPanel(getString(R.string.player_fix_option_quality_title), options);
+    }
+
+    /**
+     * 清晰度面板确认。大会员专享档（≥1080P）非会员选中：官方面板 VIP 项语义——
+     * 提示但不应用（避免旧 effectiveQuality 钳位+Toast 的被动体验）。
+     */
+    private void applyQualityOption(int qn) {
+        closeOptionPanel();
+        if (qn >= Prefs.QN_VIP_MIN && !AuthSession.isVip()) {
+            showCenterHint(getString(R.string.player_fix_quality_vip_required));
             return;
         }
-        int cur = Prefs.getQuality();
-        int next;
-        if (cur == Prefs.QN_360) {
-            next = Prefs.QN_480;
-        } else if (cur == Prefs.QN_480) {
-            next = Prefs.QN_720;
-        } else if (cur == Prefs.QN_720) {
-            next = Prefs.QN_1080;
-        } else if (cur == Prefs.QN_1080) {
-            next = Prefs.QN_1080P;
-        } else if (cur == Prefs.QN_1080P) {
-            next = Prefs.QN_4K;
-        } else {
-            next = Prefs.QN_360;
+        if (qn == Prefs.getQuality()) {
+            return; // 未变化：不重启播放
         }
-        Prefs.setQuality(next);
-        qualityView.setText(Prefs.qualityLabel(next));
+        Prefs.setQuality(qn);
+        qualityView.setText(Prefs.qualityLabel(qn));
         updateMenuQualityLabel();
-        showHint(getString(R.string.player_quality_changed, Prefs.qualityLabel(next)));
-        android.util.Log.i(TAG, "quality cycled: " + cur + " -> " + next);
+        showHint(getString(R.string.player_quality_changed, Prefs.qualityLabel(qn)));
+        android.util.Log.i(TAG, "quality selected: " + qn);
         if (!previewShowing && currentCid > 0) {
             restartPlayback();
         }
+    }
+
+    // ---------------------------------------------------------------- P1-3 选项面板机制
+
+    /** 面板选项条目：标签 + 大会员角标 + 选中指示 + 确认动作。 */
+    private static final class OptionItem {
+        final String label;
+        final boolean vip;
+        final boolean selected;
+        final Runnable action;
+
+        OptionItem(String label, boolean vip, boolean selected, Runnable action) {
+            this.label = label;
+            this.vip = vip;
+            this.selected = selected;
+            this.action = action;
+        }
+    }
+
+    /** 打开选项面板（清晰度/倍速共用）。菜单打开时先收菜单（焦点移交面板）。 */
+    private void openOptionPanel(String title, List<OptionItem> options) {
+        if (optionPanelOverlay == null || optionPanelList == null
+                || options == null || options.isEmpty()) {
+            return;
+        }
+        optionPanelOpenedFromMenu = menuVisible;
+        if (menuVisible) {
+            hideMenu();
+        }
+        optionPanelOpen = true;
+        if (tvOptionPanelTitle != null) {
+            tvOptionPanelTitle.setText(title);
+        }
+        optionPanelList.removeAllViews();
+        int selectedIndex = -1;
+        for (int i = 0; i < options.size(); i++) {
+            OptionItem o = options.get(i);
+            if (o.selected) {
+                selectedIndex = i;
+            }
+            optionPanelList.addView(buildOptionRow(o), new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+        optionPanelOverlay.setVisibility(View.VISIBLE);
+        optionPanelOverlay.bringToFront();
+        // 焦点落在当前选中项（官方二级面板默认焦点=当前值）
+        View target = selectedIndex >= 0 && selectedIndex < optionPanelList.getChildCount()
+                ? optionPanelList.getChildAt(selectedIndex)
+                : optionPanelList.getChildAt(0);
+        if (target != null) {
+            target.requestFocus();
+        }
+        android.util.Log.i(TAG, "option panel open: " + title + ", selected=" + selectedIndex);
+    }
+
+    /** 关闭选项面板；从菜单打开时返回菜单（官方二级面板 BACK 语义）。 */
+    private void closeOptionPanel() {
+        if (!optionPanelOpen) {
+            return;
+        }
+        optionPanelOpen = false;
+        if (optionPanelOverlay != null) {
+            optionPanelOverlay.setVisibility(View.GONE);
+        }
+        if (optionPanelList != null) {
+            optionPanelList.removeAllViews();
+        }
+        clearActivityFocus();
+        if (optionPanelOpenedFromMenu) {
+            optionPanelOpenedFromMenu = false;
+            showMenu();
+        }
+    }
+
+    /** 面板内 ↑↓←→ 焦点移动（行循环）。 */
+    private void moveOptionFocus(int direction) {
+        if (optionPanelList == null) {
+            return;
+        }
+        int count = optionPanelList.getChildCount();
+        if (count == 0) {
+            return;
+        }
+        View focused = getCurrentFocus();
+        int idx = -1;
+        for (int i = 0; i < count; i++) {
+            if (optionPanelList.getChildAt(i) == focused) {
+                idx = i;
+                break;
+            }
+        }
+        int next = idx < 0
+                ? (direction > 0 ? 0 : count - 1)
+                : (idx + direction + count) % count; // 环绕
+        View target = optionPanelList.getChildAt(next);
+        if (target != null) {
+            target.requestFocus();
+        }
+    }
+
+    /** 构建选项行：✓ 选中指示（未选中占位空格对齐）+ 标签 + 大会员角标。 */
+    private View buildOptionRow(final OptionItem o) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);
+        row.setBackgroundResource(R.drawable.player_bg_menu_key);
+        int padH = canvasPx(12f);
+        int padV = canvasPx(7f);
+        row.setPadding(padH, padV, padH, padV);
+
+        TextView check = new TextView(this);
+        check.setText(o.selected
+                ? getString(R.string.player_fix_option_check)
+                : getString(R.string.player_fix_option_check_placeholder));
+        check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        check.setTextColor(o.selected ? 0xFFFB7299 : 0x00FFFFFF);
+        row.addView(check, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView label = new TextView(this);
+        label.setText(o.label);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        label.setTextColor(o.selected ? 0xFFFFFFFF : 0xE6FFFFFF);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        llp.setMargins(canvasPx(8f), 0, canvasPx(8f), 0);
+        row.addView(label, llp);
+
+        if (o.vip) {
+            TextView badge = new TextView(this);
+            badge.setText(R.string.player_fix_vip_badge);
+            badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
+            badge.setTextColor(0xFFFFFFFF);
+            badge.setBackgroundResource(R.drawable.player_bg_up_badge);
+            badge.setPadding(canvasPx(4f), canvasPx(1f), canvasPx(4f), canvasPx(1f));
+            row.addView(badge, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (o.action != null) {
+                    o.action.run();
+                }
+            }
+        });
+        return row;
     }
 
     /** 居中提示（1.6s 后自动淡出）。 */
@@ -3056,6 +3513,22 @@ public class PlayerActivity extends ScaledActivityBase {
         hintView.setAlpha(1f);
         hintView.setVisibility(View.VISIBLE);
         handler.postDelayed(hintHideRunnable, 1600);
+    }
+
+    /**
+     * P2-7 深色胶囊提示（player_bg_hint）+ 去重防抖：同文案 3s 内不重复弹。
+     * 用于替换系统白卡 Toast（VIP 钳位/回退提示）；effectiveQuality 每次重启播放
+     * 都会调用，去重避免重复弹出。
+     */
+    private void showCenterHint(String text) {
+        long now = SystemClock.uptimeMillis();
+        if (text != null && text.equals(lastCenterHintText)
+                && now - lastCenterHintAt < 3_000L) {
+            return;
+        }
+        lastCenterHintText = text;
+        lastCenterHintAt = now;
+        showHint(text);
     }
 
     // ---------------------------------------------------------------- 叠层淡出（3s 无操作）

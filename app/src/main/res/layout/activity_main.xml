@@ -118,32 +118,40 @@
         </HorizontalScrollView>
         </LinearLayout>
 
-        <!-- gaps4-p1 G-14：顶栏品牌区官方几何（off_live0 实测）：
-             单图 logo 126x40 @y38（logo_img_for_absolute；replica 用 lockup 单 drawable）
-             + tvPublishNo 同行右锚、右边距 48；备案文案保持「BiliTV · 学习项目」。 -->
+        <!-- P3-3（replica-audit6 G3-xx）+ 官方 1:1：品牌 lockup 改纵向双行整体收进
+             气泡行（bubble_row 0..51px）：行1 = logo+字标 lockup 92x16 @y20（官方
+             switcherTopRight 内 ivYstLogo 19x16 @1044,20 + ivYstTextBrand 71x10
+             口径：19+2 间隔+71 = 92 宽、16 高）；行2 = 备案行 65x11 @y40（官方
+             tvPublishNo [1071,40][1136,51]）。旧横向单行 126x40 @y38 底缘 y78
+             压进 tab 行（y51..112）19px 且与行1 时钟右缘（canvas 875）拥挤；
+             新几何右锚仍官方 switcherTopRight 右缘（marginEnd 32dp=48px），
+             左缘 1024-48-92=884 > 875 无重叠；备案行底缘 y51 = 气泡行底缘，
+             与 tab 行（y51 起）零重叠。dp 内联（dimens.xml 非本任务写范围）。 -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
             android:layout_marginEnd="@dimen/brand_lockup_me"
-            android:layout_marginTop="@dimen/brand_lockup_mt"
-            android:gravity="top"
-            android:orientation="horizontal">
+            android:layout_marginTop="13.33dp"
+            android:gravity="end"
+            android:orientation="vertical">
 
+            <!-- fix-home-logo-geometry：lockup 画布改 524x90（两盒固有尺寸零重叠，
+                 见 bilitv_logo_lockup.xml 注释）后 fitXY 会带 1.3% 各向异性拉伸，
+                 改 fitCenter 等比缩放；盒尺寸保持官方品牌行 92x16px 口径不动。 -->
             <ImageView
                 android:id="@+id/iv_logo"
-                android:layout_width="@dimen/brand_lockup_w"
-                android:layout_height="@dimen/brand_lockup_h"
+                android:layout_width="61.33dp"
+                android:layout_height="10.67dp"
                 android:contentDescription="@string/app_name"
-                android:scaleType="fitXY"
+                android:scaleType="fitCenter"
                 android:src="@drawable/bilitv_logo_lockup" />
 
             <TextView
                 android:id="@+id/tv_publish_no"
                 android:layout_width="@dimen/brand_publish_w"
                 android:layout_height="@dimen/publish_h"
-                android:layout_marginStart="@dimen/brand_lockup_ms"
-                android:layout_marginTop="@dimen/brand_publish_mt"
+                android:layout_marginTop="2.67dp"
                 android:ellipsize="end"
                 android:gravity="end"
                 android:maxLines="1"

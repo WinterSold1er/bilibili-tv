@@ -1,20 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- gaps4-p1 G-14：顶栏品牌区单图 logo（官方 logo_img_for_absolute 126x40 @y38 的复刻锁版）。
-     官方为单张服务端/内置图（decoded res 无该素材），replica 用 layer-list 将自有
-     icon（111x90，等比 49.33x40px）与字标（409x57，等比 71.75x10px）按 126x40 画布
-     组合为单 drawable：icon 居左满高，字标左缘 54px（icon 右缘 49.33 + 间隔 ~5）、
-     垂直居中。布局侧单个 ImageView 引用，满足「单图 logo」几何要求。 -->
+<!-- fix-home-logo-geometry（replica-audit8 visual2/00-home-initial.png：首页顶栏品牌
+     「BiiTV」字标压缩变形、logo 压成粉色小块）：与播放页 fix-watermark-overlap 同根因，
+     逐字复用 player_top_logo_lockup.xml 的 AOSP LayerDrawable 语义（推导见其注释）：
+       · layer-list 画布 = max(素材固有尺寸 + 对应边内缩)（内缩是「加」回画布的）；
+       · item 未显式指定 width/height 时 gravity 缺省为 FILL——素材被拉伸填满
+         「画布减内缩」的盒子，且盒子尺寸不可能小于素材固有尺寸。
+     旧版（含工作区未提交改动）内缩按 61.33x10.67dp 画布设计（logo right=48.66、
+     text left=14），实际画布 = max(111+48.66, 409+14) x max(90, 57+4) = 423x90：
+       - logo 盒 = [0..374.34]x[0..90]，粉色圆角「B」被横向拉伸 3.37 倍成宽胶囊；
+       - 字标盒 = [14..423]x[2..88]，纵向拉伸 1.51 倍且直接叠画在 logo 盒上
+         （重叠区 14..374.34）→ 首页顶栏变形。
+     本版两盒各取素材固有尺寸、互不重叠（素材 bilitv_logo 111x90、
+     bilitv_brand_text 409x57 为 drawable-nodpi，px≈dp）：
+       画布 = max(111+0+413, 409+113+2) x max(90+0+0, 57+16.5+16.5) = 524x90
+       - logo 盒 = [0..111]x[0..90]，1:1 无拉伸，居左；
+       - 字标盒 = [113..522]x[16.5..73.5]，1:1 无拉伸，与 logo 间隔 2dp = 官方
+         off_08_home2.xml 实测间隔（ivYstLogo [1044,20][1063,36] 19x16、
+         ivYstTextBrand [1065,23][1136,33] 71x10，间隔 2px），90 高画布内垂直居中。
+     布局侧 iv_logo 61.33x10.67dp（= 官方品牌行 92x16px 口径）配 fitCenter：
+     等比缩放 min(61.33/524, 10.67/90)=0.11704，绘出 61.33x10.53dp 垂直居中；
+     logo 盒绘出 12.99x10.53dp（官方 19x16px÷1.5=12.67x10.67dp，偏差 ≤2.5%）、
+     字标盒 47.87x6.67dp（官方 71x10px÷1.5=47.33x6.67dp，高完全一致）。
+     仅用 left/top/right/bottom 内缩，API 21（minSdk）可用；仅首页 activity_main
+     的 iv_logo 引用，播放页归 player_top_logo_lockup。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:bottom="0dp"
         android:drawable="@drawable/bilitv_logo"
         android:left="0dp"
-        android:right="51.11dp"
+        android:right="413dp"
         android:top="0dp" />
     <item
-        android:bottom="10dp"
+        android:bottom="16.5dp"
         android:drawable="@drawable/bilitv_brand_text"
-        android:left="36dp"
-        android:right="0.17dp"
-        android:top="10dp" />
+        android:left="113dp"
+        android:right="2dp"
+        android:top="16.5dp" />
 </layer-list>

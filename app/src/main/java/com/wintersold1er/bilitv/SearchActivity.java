@@ -2,13 +2,17 @@ package com.wintersold1er.bilitv;
 
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Html;
 import android.text.TextUtils;
 import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -18,29 +22,51 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.gson.Gson;
+import com.google.gson.annotations.SerializedName;
+
+import java.net.URLEncoder;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+
+import okhttp3.Call;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 /**
- * P0⑧ 搜索页（GM-036/037 + GM-032 状态层；复审⑧右半结构补齐）。
+ * P0⑧ 搜索页（GM-036/037 + GM-032 状态层；复审⑧右半结构补齐；fix-search-ui 1:1 差距修复）。
  *
  * <p>官方 off_search.xml 复刻（画布 1024x576，dp=px/1.5，官方 px 1:1）：
  * 左列 = 模式 tabs（系统搜索/手机搜索 128x37 @48/176,48）+ 搜索框（放大镜 15x15 +
  * search_text 217x26 + 下划线）+ 清空/退格功能键（search_top_btn 85x32）+
- * 6x6 自定义键盘（{@link KeyboardView}，键 text_view 34x34，x 起 51 步进 42.5、y 起 221 步进 43）。
- * 中列 = 猜你想搜/热门搜索（官方 hot_words_view [352,592]，词条 42px 行、可聚焦可点 →
- * 填入搜索框并搜索）。右列 = 结果区（官方 [592,1184] 以画布右缘 1024 截断）：
- * 综合/视频 tabs + 排序 chips（默认排序/新发布/播放多 → web order=totalrank/pubdate/click）
- * + 2 列结果网格。
+ * 6x6 自定义键盘（{@link KeyboardView}，键 text_view 34x34，x 起 51 步进 42.5、y 起 221 步进 43）
+ * + S-3 系统键盘功能键（官方 bottom_text 256x43 @48,494 → 点击聚焦输入框并唤起软键盘）。
+ * 中列 = S-5 三分区（官方 hot_words_view [352,592]）：猜你想搜（3 条+查看全部）→
+ * 热门搜索（3 条+查看全部）→ 榜单（总榜/番剧榜/国创榜/电影榜/电视剧榜/纪录片榜 6 条）。
+ * 右列 = 结果区（官方 [592,1184] 以画布右缘 1024 截断）：S-1 综合/视频 tabs
+ * （title_tv 42x32、间隙 32、tab_layout 全宽 560）+ 排序 chips（默认排序/新发布/播放多 →
+ * web order=totalrank/pubdate/click）+ 2 列结果网格（S-4 官方卡结构：cover+时长角标+
+ * 标题/播放数/发布日期）。
  *
  * <p>接口口径：web 搜索接口无官方 TV 专用接口的 all_tv/tv_ugc 类型，综合/视频两 tab 均
  * 以 search_type=video 查询（BiliClient.search 注释）；排序为 web 标准 order 参数（真实生效）。
- * 猜你想搜 = 输入联想 s.search.bilibili.com/main/suggest（5min 缓存，fix-search2 P2）；
+ * S-4 发布日期：官方结果卡 tv_info 需 pubdate，web search/type 响应逐条含 pubdate 但
+ * Models.SearchResult 未映射（本任务写范围禁改 Models/BiliClient）→ 搜索页自带同口径
+ * 原始请求（{@link #fetchSearchPage}，同 endpoint/UA/Referer/Cookie/HomeFetchGate 门控）。
+ * 猜你想搜 = 输入联想 s.search.bilibili.com/main/suggest（5min 缓存）；初始无公开个性化
+ * 推荐接口（空 term 联想实测返回空）→ 按任务口径从热词补充不同词条（{@link #refillGuessFromTrending}）。
  * 热门搜索 = search/square 接口（5min 缓存，不可用按空态）。
+ * 榜单（S-5）= 真实接口：总榜 → {@link BiliClient#fetchPopular}；PGC 榜 →
+ * {@link BiliClient#fetchPgcRankList}（season_type 1=番剧 2=电影 3=纪录片 4=国创 5=电视剧），
+ * 榜单卡播放经 season 详情首集 ep_id 走 PlayerActivity pgc 分支。
  *
  * <p>输入：屏幕键盘 OK 键追加字符；硬件键盘字符/退格/回车由 {@link #dispatchKeyEvent}
  * 接管（官方键盘无搜索键 → ENTER/IME 触发搜索）。搜索请求经 {@link HomeFetchGate}
- * ≥2s 门控（BiliClient.search 本身不带门控）。
+ * ≥2s 门控。
  *
  * <p>GM-032 状态层：加载 = 官方 #loading 5x26 @589,397 竖条闪烁；空/错误/手机搜索提示沿用同层
  * 极简文案（禁大块占位）。
@@ -56,6 +82,24 @@ public class SearchActivity extends ScaledActivityBase {
     /** 排序指示条列内左缘（官方 title_view 19x3 @717,106 起、随选中 chip 中心移动；列起点 592）。 */
     private static final float[] SORT_INDICATOR_DP = {83.67f, 131f, 173.67f};
 
+    // ---- S-5 中列三分区 + 榜单 ----
+    /** 结果区内容模式：搜索 / 总榜（popular）/ PGC 榜单（pgc/season/rank/list）。 */
+    private static final int MODE_SEARCH = 0;
+    private static final int MODE_RANK_POPULAR = 1;
+    private static final int MODE_RANK_PGC = 2;
+    /** 榜单入口键（与中列 RANK 行一一对应）。 */
+    private static final int RANK_OVERALL = 0;
+    private static final int RANK_ANIME = 1;
+    private static final int RANK_GUOCHUANG = 2;
+    private static final int RANK_MOVIE = 3;
+    private static final int RANK_TV = 4;
+    private static final int RANK_DOC = 5;
+    /** S-5 官方口径：猜你想搜/热门搜索折叠态各 3 条 + 「查看全部」展开。 */
+    private static final int GUESS_COLLAPSED = 3;
+    private static final int HOT_COLLAPSED = 3;
+    /** 热门搜索上限（square 接口 limit=10）。 */
+    private static final int HOT_MAX_WORDS = 10;
+
     private EditText keywordEdit;
     private KeyboardView keyboard;
     private RecyclerView results;
@@ -64,7 +108,7 @@ public class SearchActivity extends ScaledActivityBase {
     private TextView loadingBar;
     private ObjectAnimator loadingAnim;
 
-    // ---- 复审⑧ 右半结构视图（模式 tabs / 结果 tabs / 排序 chips / 猜你想搜列） ----
+    // ---- 复审⑧ 右半结构视图（模式 tabs / 结果 tabs / 排序 chips / 中列三分区） ----
     private TextView systemTab;
     private TextView phoneTab;
     private View systemIndicator;
@@ -75,16 +119,21 @@ public class SearchActivity extends ScaledActivityBase {
     private TextView[] sortChips;
     private View sortIndicator;
     private RecyclerView suggestRv;
-    private SuggestAdapter suggestAdapter;
+    private MiddleAdapter middleAdapter;
     private final List<String> guessWords = new ArrayList<>();
-    private final List<String> hotWords = new ArrayList<>();
+    /** S-5 热门搜索全量词条（square 接口，≤10；折叠态显示前 3 条）。 */
+    private final List<String> trendingAll = new ArrayList<>();
+    private boolean guessExpanded;
+    private boolean hotExpanded;
+    /** S-5 结果区内容模式（榜单态点击结果 tabs/排序 chips 退回搜索态）。 */
+    private int contentMode = MODE_SEARCH;
 
     // ---- fix-search2 P2：输入联想（猜你想搜）+ 缓存 ----
     /** 联想防抖：停止输入 600ms 后发起（HomeFetchGate 再按 ≥2s 全局串行）。 */
     private static final long SUGGEST_DEBOUNCE_MS = 600L;
     /** 联想/热搜缓存 TTL：5 分钟（任务口径 5-10min）。仅主线程访问。 */
     private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
-    /** 猜你想搜最多展示条数（与热门搜索同口径）。 */
+    /** 猜你想搜最多展示条数（联想口径；榜单回退补充同口径截断）。 */
     private static final int SUGGEST_MAX_WORDS = 6;
     /** term 级联想缓存 LRU 上限（防无限增长）。 */
     private static final int SUGGEST_CACHE_MAX = 16;
@@ -95,6 +144,18 @@ public class SearchActivity extends ScaledActivityBase {
     private int currentTab = 1; // 默认=视频（与官方 off_search.xml dump 状态一致：label 视频 + 排序 chips）
     private int currentSort;    // 0=默认排序
     private String currentOrder = SORT_ORDERS[0];
+
+    // ---- S-4 原始搜索解析（pubdate；写范围禁改 Models/BiliClient → 搜索页自带同口径请求） ----
+    private static final OkHttpClient SEARCH_HTTP = new OkHttpClient.Builder()
+            .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .build();
+    private static final Gson SEARCH_GSON = new Gson();
+    private static final android.os.Handler MAIN_HANDLER =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    /** 官方 tv_info 发布日期格式（yyyy-MM-dd；AuthSession 同款口径）。 */
+    private static final SimpleDateFormat DATE_FMT =
+            new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA);
 
     private final StringBuilder keyword = new StringBuilder();
     private final List<Models.VideoCard> cards = new ArrayList<>();
@@ -156,14 +217,41 @@ public class SearchActivity extends ScaledActivityBase {
         bindTopButtons();
         bindSearchTabs();
 
-        // 复审⑧ 猜你想搜/热门搜索列（官方 hot_words_view）
+        // S-3 系统键盘功能键（官方 bottom_text）：聚焦搜索框并唤起系统软键盘。
+        TextView sysKbBtn = findViewById(R.id.search_syskb_btn);
+        if (sysKbBtn != null) {
+            sysKbBtn.setOnClickListener(v -> showSystemKeyboard());
+        }
+
+        // S-5 中列三分区（官方 hot_words_view）：猜你想搜/热门搜索/榜单（写范围限制
+        // 不可改 SuggestAdapter.java → 本类内嵌 MiddleAdapter 取代其承载 ACTION/RANK 行型）。
         suggestRv = findViewById(R.id.hot_words_view);
-        suggestAdapter = new SuggestAdapter();
+        middleAdapter = new MiddleAdapter();
         suggestRv.setLayoutManager(new LinearLayoutManager(this));
-        suggestRv.setAdapter(suggestAdapter);
-        suggestAdapter.setOnSuggestClickListener(this::onSuggestClick);
+        suggestRv.setAdapter(middleAdapter);
+        middleAdapter.setListener(new MiddleAdapter.Listener() {
+            @Override
+            public void onWordClick(String word) {
+                onSuggestClick(word);
+            }
+
+            @Override
+            public void onActionClick(int section) {
+                if (section == MiddleAdapter.SEC_GUESS) {
+                    guessExpanded = !guessExpanded;
+                } else {
+                    hotExpanded = !hotExpanded;
+                }
+                rebuildSuggestRows();
+            }
+
+            @Override
+            public void onRankClick(int rankKey) {
+                openRanking(rankKey);
+            }
+        });
         rebuildSuggestRows();
-        fetchTrending(); // G-10 热门搜索：门控请求 trending 接口；不可用/空 → 仅保留列头（说明行隐藏，不常驻文案）
+        fetchTrending(); // 热门搜索：门控请求 square 接口；不可用/空 → 仅保留列头（说明行隐藏，不常驻文案）
 
         // G-11：搜索结果卡样式（216px 满宽/cover 126px，两列右缘贴边/右边距 0）。
         adapter = new VideoGridAdapter(this::playVideo, true);
@@ -172,8 +260,10 @@ public class SearchActivity extends ScaledActivityBase {
         results.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                // S-5：仅搜索态分页；榜单态（popular/pgc 榜单）单页口径，不翻页（防风控超请）。
                 RecyclerView.LayoutManager lm = rv.getLayoutManager();
-                if (lm instanceof GridLayoutManager && !searching && hasMore) {
+                if (lm instanceof GridLayoutManager && !searching && hasMore
+                        && contentMode == MODE_SEARCH) {
                     GridLayoutManager glm = (GridLayoutManager) lm;
                     if (glm.findLastVisibleItemPosition() >= adapter.getItemCount() - GRID_SPAN) {
                         doSearchPage(page + 1);
@@ -246,20 +336,51 @@ public class SearchActivity extends ScaledActivityBase {
         systemIndicator.setVisibility(idx == 0 ? View.VISIBLE : View.GONE);
         phoneIndicator.setVisibility(idx == 1 ? View.VISIBLE : View.GONE);
         if (idx == 1) {
-            showState(getString(R.string.search_phone_hint));
+            // S-5：有结果在屏时状态文案不叠卡（同款叠字缺陷类）；仅空结果区提示手机搜索范围。
+            if (cards.isEmpty()) {
+                showState(getString(R.string.search_phone_hint));
+            } else {
+                hideState();
+            }
         } else {
             hideState();
         }
     }
 
     /** 结果 tab：0=综合 / 1=视频。web 搜索接口无官方 all_tv/tv_ugc 类型（TV 专用接口），
-     *  两 tab 均以 search_type=video 查询（BiliClient.search 注释），切换即按当前排序重查。 */
+     *  两 tab 均以 search_type=video 查询（BiliClient.search 注释），切换即按当前排序重查。
+     *  S-5：榜单态点击 → 先退回搜索态恢复结果区。 */
     private void selectResultTab(int idx) {
         currentTab = idx;
+        boolean wasRank = exitRankModeIfNeeded();
         applyResultTabState();
+        if (wasRank) {
+            return; // 结果区已由 exitRankModeIfNeeded 恢复（有词重查 / 无词清空）
+        }
         if (!TextUtils.isEmpty(keyword.toString().trim())) {
             doSearch();
         }
+    }
+
+    /** S-5：榜单态下点击结果 tabs/排序 chips → 退回搜索模式并恢复结果区
+     *  （有关键词重查、无关键词清空榜单结果）。返回是否曾处榜单态。 */
+    private boolean exitRankModeIfNeeded() {
+        if (contentMode == MODE_SEARCH) {
+            return false;
+        }
+        contentMode = MODE_SEARCH;
+        hasMore = false;
+        adapter.clearSearchInfo();
+        if (!TextUtils.isEmpty(keyword.toString().trim())) {
+            doSearch();
+        } else {
+            // S-5：无关键词退出榜单态 = 切回空输入态 → 清空结果并显示输入提示（不叠卡）。
+            cards.clear();
+            adapter.clearSearchInfo();
+            adapter.setItems(new ArrayList<>(cards));
+            showState(getString(R.string.search_input_hint));
+        }
+        return true;
     }
 
     private void applyResultTabState() {
@@ -268,9 +389,11 @@ public class SearchActivity extends ScaledActivityBase {
         filterLabel.setText(currentTab == 0 ? R.string.search_tab_overall : R.string.search_tab_video);
     }
 
-    /** 排序 chip：默认排序/新发布/播放多 → order=totalrank/pubdate/click，重查第一页。 */
+    /** 排序 chip：默认排序/新发布/播放多 → order=totalrank/pubdate/click，重查第一页。
+     *  S-5：榜单态点击 → 先退回搜索态（同 chip 重击亦可退出榜单态）。 */
     private void selectSort(int idx) {
-        if (idx < 0 || idx >= SORT_ORDERS.length || idx == currentSort) {
+        if (idx < 0 || idx >= SORT_ORDERS.length
+                || (idx == currentSort && contentMode == MODE_SEARCH)) {
             return;
         }
         currentSort = idx;
@@ -279,6 +402,9 @@ public class SearchActivity extends ScaledActivityBase {
             sortChips[i].setSelected(i == idx);
         }
         moveSortIndicator(idx);
+        if (exitRankModeIfNeeded()) {
+            return; // 结果区已恢复
+        }
         if (!TextUtils.isEmpty(keyword.toString().trim())) {
             doSearch();
         }
@@ -303,30 +429,202 @@ public class SearchActivity extends ScaledActivityBase {
         doSearch();
     }
 
-    /** 重建猜你想搜/热门搜索列：guessWords 来自搜索结果 suggest_keyword；
-     *  hotWords 来自 trending 接口（失败/不可用 → 空态提示，复审⑧授权）。 */
     /**
-     * G-10：猜你想搜/热门搜索列重建。词条来自 suggest_keyword（搜索结果）/
-     * trending 接口（{@link #fetchTrending}）；接口不可用/空时**只保留列头，
-     * 不展示常驻说明文案**（审计 REMAINING-GAPS2 G-10：隐藏说明行）。
-     * 词条行经 {@link SuggestAdapter.Row#item} 保持可聚焦可点。
+     * S-5 中列三分区重建（官方 off_search.xml hot_words_view 顺序与条数）：
+     * ① 猜你想搜（3 条 + 查看全部；初始=热词回退补充，输入后=真实联想）
+     * ② 热门搜索（3 条 + 查看全部；square 接口全量 ≤10 条）
+     * ③ 榜单（总榜/番剧榜/国创榜/电影榜/电视剧榜/纪录片榜 6 条入口）。
+     * 无数据分区只隐藏不常驻占位文案（G-10 口径）；榜单入口恒显（入口非数据，点击加载真实榜单）。
+     * 全部条目行 focusable + focusableInTouchMode（MiddleAdapter 绑定侧置位）。
      */
     private void rebuildSuggestRows() {
-        List<SuggestAdapter.Row> rows = new ArrayList<>();
-        // G5-05：猜你想搜初始为空（官方初始推荐为内部 API 驱动，无公开等价
-        // 接口：空 term 联想返回空、square 仅 trending）——无数据时隐藏列头，
-        // 避免「标题下为空」的空态残留；搜索后拿到 suggest_keyword 再展示。
+        List<MiddleAdapter.Row> rows = new ArrayList<>();
+        // ① 猜你想搜
         if (!guessWords.isEmpty()) {
-            rows.add(SuggestAdapter.Row.header(getString(R.string.search_guess_title)));
-            for (String w : guessWords) {
-                rows.add(SuggestAdapter.Row.item(w));
+            rows.add(MiddleAdapter.Row.header(getString(R.string.search_guess_title)));
+            int show = (guessExpanded || guessWords.size() <= GUESS_COLLAPSED)
+                    ? guessWords.size() : GUESS_COLLAPSED;
+            for (int i = 0; i < show; i++) {
+                rows.add(MiddleAdapter.Row.item(guessWords.get(i)));
+            }
+            if (guessWords.size() > GUESS_COLLAPSED) {
+                rows.add(MiddleAdapter.Row.action(
+                        guessExpanded ? getString(R.string.search_view_collapse)
+                                : getString(R.string.search_view_all),
+                        MiddleAdapter.SEC_GUESS));
             }
         }
-        rows.add(SuggestAdapter.Row.header(getString(R.string.search_hot_title)));
-        for (String w : hotWords) {
-            rows.add(SuggestAdapter.Row.item(w));
+        // ② 热门搜索（trendingAll 全量；折叠态前 3 条）
+        if (!trendingAll.isEmpty()) {
+            rows.add(MiddleAdapter.Row.header(getString(R.string.search_hot_title)));
+            int show = (hotExpanded || trendingAll.size() <= HOT_COLLAPSED)
+                    ? trendingAll.size() : HOT_COLLAPSED;
+            for (int i = 0; i < show; i++) {
+                rows.add(MiddleAdapter.Row.item(trendingAll.get(i)));
+            }
+            if (trendingAll.size() > HOT_COLLAPSED) {
+                rows.add(MiddleAdapter.Row.action(
+                        hotExpanded ? getString(R.string.search_view_collapse)
+                                : getString(R.string.search_view_all),
+                        MiddleAdapter.SEC_HOT));
+            }
         }
-        suggestAdapter.setRows(rows);
+        // ③ 榜单（6 入口；点击在结果区加载对应真实榜单）
+        rows.add(MiddleAdapter.Row.header(getString(R.string.search_rank_title)));
+        rows.add(MiddleAdapter.Row.rank(getString(R.string.search_rank_overall), RANK_OVERALL));
+        rows.add(MiddleAdapter.Row.rank(getString(R.string.search_rank_anime), RANK_ANIME));
+        rows.add(MiddleAdapter.Row.rank(getString(R.string.search_rank_guochuang), RANK_GUOCHUANG));
+        rows.add(MiddleAdapter.Row.rank(getString(R.string.search_rank_movie), RANK_MOVIE));
+        rows.add(MiddleAdapter.Row.rank(getString(R.string.search_rank_tv), RANK_TV));
+        rows.add(MiddleAdapter.Row.rank(getString(R.string.search_rank_doc), RANK_DOC));
+        middleAdapter.setRows(rows);
+    }
+
+    /** 榜单入口键 → pgc season_type（BiliClient 口径：1=番剧 2=电影 3=纪录片 4=国创 5=电视剧）。 */
+    private static int pgcSeasonTypeFor(int rankKey) {
+        switch (rankKey) {
+            case RANK_ANIME:
+                return BiliClient.PGC_SEASON_ANIME;
+            case RANK_MOVIE:
+                return BiliClient.PGC_SEASON_MOVIE;
+            case RANK_DOC:
+                return BiliClient.PGC_SEASON_DOCUMENTARY;
+            case RANK_GUOCHUANG:
+                return BiliClient.PGC_SEASON_CHINESE_ANIME;
+            case RANK_TV:
+                return BiliClient.PGC_SEASON_TELEPLAY;
+            default:
+                return BiliClient.PGC_SEASON_ANIME;
+        }
+    }
+
+    /**
+     * S-5 榜单入口点击 → 结果区加载对应真实榜单（全部走既有 BiliClient 公开接口，无假数据）：
+     * 总榜 = popular 接口（UGC 视频卡，bvid 播放链路现成）；
+     * PGC 榜 = pgc/season/rank/list（RankItem：season_id/rank/title；cid 承载 season_id，
+     * 播放经 season 详情首集 ep_id 走 PlayerActivity pgc 分支，见 {@link #playPgcSeason}）。
+     */
+    private void openRanking(int rankKey) {
+        contentMode = rankKey == RANK_OVERALL ? MODE_RANK_POPULAR : MODE_RANK_PGC;
+        searching = false;
+        hasMore = false;
+        page = 0;
+        numPages = 0;
+        cards.clear();
+        adapter.clearSearchInfo();
+        adapter.setItems(new ArrayList<>(cards));
+        hideState();
+        showLoading(true);
+        if (rankKey == RANK_OVERALL) {
+            filterLabel.setText(R.string.search_rank_overall);
+            final String rankLabel = getString(R.string.search_rank_overall);
+            HomeFetchGate.run(() -> BiliClient.fetchPopular(1, new BiliClient.Callback<Models.PopularData>() {
+                @Override
+                public void onSuccess(Models.PopularData data) {
+                    if (contentMode != MODE_RANK_POPULAR) {
+                        return; // 加载期间用户已切走（tab/排序/再点榜单）→ 丢弃过期结果
+                    }
+                    showLoading(false);
+                    // S-5：榜单数据到屏时明确隐藏空态/输入提示视图，防状态文案叠卡。
+                    hideState();
+                    List<Models.VideoCard> list = data == null ? null : data.list;
+                    if (list == null || list.isEmpty()) {
+                        showState(getString(R.string.search_state_empty));
+                        return;
+                    }
+                    cards.clear();
+                    cards.addAll(list);
+                    // S-4：popular 接口无 pubdate → tv_info 显示榜单名（真实入口信息，不造假）。
+                    for (Models.VideoCard c : cards) {
+                        if (c != null && !TextUtils.isEmpty(c.bvid)) {
+                            adapter.setSearchInfo(c.bvid, rankLabel);
+                        }
+                    }
+                    adapter.setItems(new ArrayList<>(cards));
+                }
+
+                @Override
+                public void onError(String reason) {
+                    if (contentMode != MODE_RANK_POPULAR) {
+                        return;
+                    }
+                    showLoading(false);
+                    android.util.Log.w("SearchActivity", "popular rank unavailable: " + reason);
+                    showState(getString(R.string.search_state_error));
+                }
+            }));
+            return;
+        }
+        final int seasonType = pgcSeasonTypeFor(rankKey);
+        final String rankLabel = getString(rankLabelRes(rankKey));
+        filterLabel.setText(rankLabelRes(rankKey));
+        HomeFetchGate.run(() -> BiliClient.fetchPgcRankList(seasonType,
+                new BiliClient.Callback<Models.PgcRankData>() {
+            @Override
+            public void onSuccess(Models.PgcRankData data) {
+                if (contentMode != MODE_RANK_PGC) {
+                    return; // 过期结果丢弃（同上）
+                }
+                showLoading(false);
+                // S-5：榜单数据到屏时明确隐藏空态/输入提示视图，防状态文案叠卡。
+                hideState();
+                List<Models.PgcRankData.RankItem> list = data == null ? null : data.list;
+                if (list == null || list.isEmpty()) {
+                    showState(getString(R.string.search_state_empty));
+                    return;
+                }
+                cards.clear();
+                for (Models.PgcRankData.RankItem it : list) {
+                    if (it == null || it.season_id <= 0) {
+                        continue;
+                    }
+                    Models.VideoCard c = new Models.VideoCard();
+                    c.bvid = "";          // PGC 季非 UGC 视频 → 播放走 ep_id 分支（playPgcSeason）
+                    c.cid = it.season_id; // 榜单态 cid 承载 season_id（仅 MODE_RANK_PGC 读取）
+                    c.pic = null;         // rank/list 映射无封面字段（Models 禁改）→ 占位底
+                    c.title = String.format(Locale.CHINA, "%d. %s",
+                            it.rank, it.title == null ? "" : it.title);
+                    c.duration = 0;
+                    c.owner = new Models.Owner();
+                    c.stat = new Models.Stat();
+                    cards.add(c);
+                    // S-4：pgc rank/list 无 pubdate → tv_info 显示榜单名（真实入口信息，不造假）。
+                    adapter.setSearchInfo("cid:" + it.season_id, rankLabel);
+                }
+                adapter.setItems(new ArrayList<>(cards));
+                if (cards.isEmpty()) {
+                    showState(getString(R.string.search_state_empty));
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (contentMode != MODE_RANK_PGC) {
+                    return;
+                }
+                showLoading(false);
+                android.util.Log.w("SearchActivity", "pgc rank unavailable: " + reason);
+                showState(getString(R.string.search_state_error));
+            }
+        }));
+    }
+
+    /** 榜单入口键 → 过滤行标签文案资源（与中列入口名一致）。 */
+    private static int rankLabelRes(int rankKey) {
+        switch (rankKey) {
+            case RANK_ANIME:
+                return R.string.search_rank_anime;
+            case RANK_GUOCHUANG:
+                return R.string.search_rank_guochuang;
+            case RANK_MOVIE:
+                return R.string.search_rank_movie;
+            case RANK_TV:
+                return R.string.search_rank_tv;
+            case RANK_DOC:
+                return R.string.search_rank_doc;
+            default:
+                return R.string.search_rank_overall;
+        }
     }
 
     /** 搜索成功 → 更新猜你想搜（web 接口 suggest_keyword 单推荐词；与当前词相同则不重复展示）。 */
@@ -377,7 +675,7 @@ public class SearchActivity extends ScaledActivityBase {
         HomeFetchGate.run(() -> BiliClient.fetchSearchTrending(new BiliClient.Callback<List<String>>() {
             @Override
             public void onSuccess(List<String> words) {
-                String[] arr = capWords(words, SUGGEST_MAX_WORDS);
+                String[] arr = capWords(words, HOT_MAX_WORDS);
                 trendingCache = new CachedWords(arr);
                 setHotWords(arr);
             }
@@ -407,17 +705,44 @@ public class SearchActivity extends ScaledActivityBase {
         return out.toArray(new String[0]);
     }
 
+    /** S-5 热门搜索词条落位：全量入 trendingAll（≤10；折叠态显示前 3 条由
+     *  {@link #rebuildSuggestRows} 切片）；并触发猜你想搜初始回退补充。 */
     private void setHotWords(String[] words) {
-        hotWords.clear();
+        trendingAll.clear();
         if (words != null) {
             for (String w : words) {
-                if (hotWords.size() >= SUGGEST_MAX_WORDS) {
+                if (trendingAll.size() >= HOT_MAX_WORDS) {
                     break;
                 }
-                hotWords.add(w);
+                if (!TextUtils.isEmpty(w)) {
+                    trendingAll.add(w.trim());
+                }
             }
         }
+        refillGuessFromTrending();
         rebuildSuggestRows();
+    }
+
+    /**
+     * S-2 猜你想搜初始数据：官方初始推荐为内部个性化接口，公开侧无等价物
+     * （空 term 联想实测 code=3 返回空、square 仅 trending）→ 按任务口径从
+     * 热词补充**不同词条**：跳过热门搜索已展示的折叠 3 条，取其后至多 6 条。
+     * 仅在无输入且猜你想搜尚空时补充；输入后由真实联想接管（{@link #setGuessWords}）。
+     */
+    private void refillGuessFromTrending() {
+        if (!TextUtils.isEmpty(keyword.toString().trim())) {
+            return; // 有输入 → 联想链路负责，不用热词冒充
+        }
+        if (!guessWords.isEmpty()) {
+            return;
+        }
+        if (trendingAll.size() <= HOT_COLLAPSED) {
+            return; // 热词不足 → 无「不同词条」可补，分区隐藏（不造假数据）
+        }
+        for (int i = HOT_COLLAPSED;
+                i < trendingAll.size() && guessWords.size() < SUGGEST_MAX_WORDS; i++) {
+            guessWords.add(trendingAll.get(i));
+        }
     }
 
     // ---------------------------------------------------------------- fix-search2 输入联想
@@ -444,6 +769,7 @@ public class SearchActivity extends ScaledActivityBase {
     private void fetchSuggestForKeyword(final String kw) {
         if (TextUtils.isEmpty(kw)) {
             guessWords.clear();
+            refillGuessFromTrending(); // S-2：输入清空 → 回到初始态（热词回退补充）
             rebuildSuggestRows();
             return;
         }
@@ -523,6 +849,7 @@ public class SearchActivity extends ScaledActivityBase {
             pendingSuggest = null;
         }
         guessWords.clear();
+        refillGuessFromTrending(); // S-2：清空后恢复初始态（猜你想搜由热词回退补充）
         rebuildSuggestRows();
     }
 
@@ -551,8 +878,16 @@ public class SearchActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- 搜索
 
     private void doSearch() {
+        // S-5：任何搜索触发都退回搜索态（榜单态下点词条/回车 → 恢复搜索结果区）。
+        contentMode = MODE_SEARCH;
+        applyResultTabState();
         String kw = keyword.toString().trim();
         if (TextUtils.isEmpty(kw)) {
+            // S-5 缺陷修复（C4_rank_retry 叠字）：stateText 以 layout_gravity=center 叠在结果
+            // RecyclerView 上方，空输入态必须先清空结果区（榜单/搜索旧卡），否则提示文案叠卡。
+            cards.clear();
+            adapter.clearSearchInfo();
+            adapter.setItems(new ArrayList<>(cards));
             showState(getString(R.string.search_input_hint));
             return;
         }
@@ -560,6 +895,7 @@ public class SearchActivity extends ScaledActivityBase {
         numPages = 0;
         hasMore = false;
         cards.clear();
+        adapter.clearSearchInfo();
         adapter.setItems(new ArrayList<>(cards));
         doSearchPage(1);
     }
@@ -575,23 +911,23 @@ public class SearchActivity extends ScaledActivityBase {
         searching = true;
         hideState();
         showLoading(true);
-        // BiliClient.search 无门控 → HomeFetchGate.run 包裹（全局 ≥2s 串行槽）；
-        // 排序随 currentOrder（复审⑧：默认排序/新发布/播放多 → totalrank/pubdate/click）。
-        HomeFetchGate.run(() -> BiliClient.search(kw, nextPage, currentOrder,
-                new BiliClient.Callback<Models.SearchData>() {
+        // S-4：原始解析请求（含 pubdate；写范围禁改 Models/BiliClient → 搜索页自带同口径请求，
+        // 仍经 HomeFetchGate ≥2s 全局串行门控）；排序随 currentOrder
+        // （复审⑧：默认排序/新发布/播放多 → totalrank/pubdate/click）。
+        HomeFetchGate.run(() -> fetchSearchPage(kw, nextPage, currentOrder,
+                new BiliClient.Callback<RawSearchPage>() {
                     @Override
-                    public void onSuccess(Models.SearchData data) {
+                    public void onSuccess(RawSearchPage parsed) {
                         searching = false;
                         showLoading(false);
+                        RawSearchPage.RawData data = parsed == null ? null : parsed.data;
                         page = data == null || data.page <= 0 ? nextPage : data.page;
                         numPages = data == null ? 0 : data.numPages;
                         hasMore = numPages > 0 && page < numPages;
-                        List<Models.SearchResult> rs = data == null || data.result == null
-                                ? new ArrayList<Models.SearchResult>() : data.result;
                         if (nextPage == 1) {
                             cards.clear();
                         }
-                        cards.addAll(convertSearch(rs));
+                        cards.addAll(convertSearch(data == null ? null : data.result));
                         adapter.setItems(new ArrayList<>(cards));
                         if (cards.isEmpty()) {
                             showState(getString(R.string.search_state_empty));
@@ -613,13 +949,116 @@ public class SearchActivity extends ScaledActivityBase {
                 }));
     }
 
-    /** 搜索结果 → VideoCard（标题去 <em> 标签与 HTML 实体；与 MainActivity 搜索同构）。 */
-    private List<Models.VideoCard> convertSearch(List<Models.SearchResult> results) {
+    // ---------------------------------------------------------------- S-4 原始搜索解析（pubdate）
+
+    /**
+     * 原始搜索响应（search/type 信封；仅搜索页消费字段）。S-4 官方结果卡 tv_info 需
+     * 发布日期：web search/type 逐条含 pubdate（unix 秒，实测确认），但 Models.SearchResult
+     * 未映射该字段，且本任务写范围禁改 Models/BiliClient → 搜索页自带同口径请求
+     * （同 endpoint/UA/Referer/Cookie/门控），Gson 解析本私有结构后注入结果卡。
+     */
+    private static class RawSearchPage {
+        int code;
+        String message;
+        RawData data;
+
+        static class RawData {
+            int page;
+            int numPages;
+
+            @SerializedName("suggest_keyword")
+            String suggestKeyword;
+            List<RawResult> result;
+        }
+
+        static class RawResult {
+            String type;
+            String bvid;
+            String title;
+            String author;
+            String pic;
+            long play;
+            String duration;
+            long pubdate;
+        }
+    }
+
+    /** 原始搜索 GET（与 BiliClient.search 同口径：UA/Referer/Cookie 一致，主线程回调）。 */
+    private void fetchSearchPage(final String kw, final int nextPage, final String order,
+                                 final BiliClient.Callback<RawSearchPage> cb) {
+        String url;
+        try {
+            url = BiliClient.BASE + "/x/web-interface/search/type?search_type=video&keyword="
+                    + URLEncoder.encode(kw, "UTF-8")
+                    + "&page=" + nextPage + "&order=" + order;
+        } catch (java.io.UnsupportedEncodingException e) {
+            MAIN_HANDLER.post(() -> cb.onError("关键词编码失败"));
+            return;
+        }
+        Request.Builder builder = new Request.Builder()
+                .url(url)
+                .header("User-Agent", BiliClient.UA)
+                .header("Referer", BiliClient.REFERER)
+                .header("Accept", "application/json, text/plain, */*");
+        // 登录态沿用 BiliClient 同款：AuthSession Cookie 优先，未登录带 buvid3。
+        String authCookie = AuthSession.getCookieHeader();
+        String cookie = authCookie != null ? authCookie : "buvid3=" + Prefs.buvid3();
+        if (cookie != null && !cookie.isEmpty()) {
+            builder.header("Cookie", cookie);
+        }
+        SEARCH_HTTP.newCall(builder.get().build()).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(Call call, java.io.IOException e) {
+                String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                android.util.Log.w("SearchActivity", "search request failed", e);
+                MAIN_HANDLER.post(() -> cb.onError("网络请求失败：" + detail));
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try {
+                    ResponseBody body = response.body();
+                    String text = body == null ? "" : body.string();
+                    if (!response.isSuccessful()) {
+                        MAIN_HANDLER.post(() -> cb.onError("HTTP " + response.code()));
+                        return;
+                    }
+                    RawSearchPage parsed = SEARCH_GSON.fromJson(text, RawSearchPage.class);
+                    if (parsed == null) {
+                        MAIN_HANDLER.post(() -> cb.onError("响应解析为空"));
+                    } else if (parsed.code != 0) {
+                        MAIN_HANDLER.post(() -> cb.onError("接口返回 code=" + parsed.code
+                                + (parsed.message == null || parsed.message.isEmpty()
+                                ? "" : " " + parsed.message)));
+                    } else if (parsed.data == null) {
+                        MAIN_HANDLER.post(() -> cb.onError("接口数据为空"));
+                    } else {
+                        MAIN_HANDLER.post(() -> cb.onSuccess(parsed));
+                    }
+                } catch (com.google.gson.JsonSyntaxException e) {
+                    android.util.Log.w("SearchActivity", "search json parse failed", e);
+                    MAIN_HANDLER.post(() -> cb.onError("响应解析失败"));
+                } catch (java.io.IOException e) {
+                    android.util.Log.w("SearchActivity", "search read body failed", e);
+                    MAIN_HANDLER.post(() -> cb.onError("响应读取失败"));
+                } catch (RuntimeException re) {
+                    // 兜底：解析/处理链路异常不得击穿 OkHttp 线程（BiliClient.get 同款防御）。
+                    android.util.Log.e("SearchActivity", "search response handling crashed", re);
+                    MAIN_HANDLER.post(() -> cb.onError("响应处理异常"));
+                } finally {
+                    response.close();
+                }
+            }
+        });
+    }
+
+    /** 原始搜索结果 → VideoCard（标题去 <em> 标签与 HTML 实体；pubdate 注入 tv_info）。 */
+    private List<Models.VideoCard> convertSearch(List<RawSearchPage.RawResult> results) {
         List<Models.VideoCard> out = new ArrayList<>();
         if (results == null) {
             return out;
         }
-        for (Models.SearchResult r : results) {
+        for (RawSearchPage.RawResult r : results) {
             if (r == null || !"video".equals(r.type) || TextUtils.isEmpty(r.bvid)) {
                 continue;
             }
@@ -635,6 +1074,11 @@ public class SearchActivity extends ScaledActivityBase {
             c.stat = new Models.Stat();
             c.stat.view = r.play;
             out.add(c);
+            // S-4 tv_info 发布日期（官方 off_search.xml tv_info [640,328]）；无 pubdate 留空行。
+            if (r.pubdate > 0) {
+                adapter.setSearchInfo(r.bvid,
+                        DATE_FMT.format(new java.util.Date(r.pubdate * 1000L)));
+            }
         }
         return out;
     }
@@ -657,13 +1101,85 @@ public class SearchActivity extends ScaledActivityBase {
     }
 
     private void playVideo(@Nullable Models.VideoCard card) {
-        if (card == null || TextUtils.isEmpty(card.bvid)) {
+        if (card == null) {
+            return;
+        }
+        // S-5 榜单态：PGC 榜卡（bvid 空、cid 承载 season_id）→ season 详情首集 ep_id 播放。
+        if (contentMode == MODE_RANK_PGC) {
+            playPgcSeason(card);
+            return;
+        }
+        if (TextUtils.isEmpty(card.bvid)) {
             return;
         }
         Intent intent = new Intent(this, PlayerActivity.class);
         intent.putExtra(PlayerActivity.EXTRA_BVID, card.bvid);
         intent.putExtra(PlayerActivity.EXTRA_TITLE, card.title);
         startActivity(intent);
+    }
+
+    /**
+     * S-5 PGC 榜单卡播放：season_id（card.cid，仅榜单态读取）→ season 详情取首集 ep_id →
+     * PlayerActivity pgc 播放分支（EXTRA_EP_ID）。无可用剧集按 GM-032 状态层提示。
+     */
+    private void playPgcSeason(final Models.VideoCard card) {
+        final long seasonId = card.cid;
+        final String title = card.title;
+        if (seasonId <= 0) {
+            showState(getString(R.string.search_rank_no_ep));
+            return;
+        }
+        showLoading(true);
+        HomeFetchGate.run(() -> BiliClient.fetchPgcSeasonDetail(seasonId,
+                new BiliClient.Callback<Models.PgcSeasonDetail>() {
+            @Override
+            public void onSuccess(Models.PgcSeasonDetail data) {
+                showLoading(false);
+                List<Episode> eps = data == null ? null : data.episodes;
+                if (eps == null || eps.isEmpty() || eps.get(0) == null || eps.get(0).id <= 0) {
+                    // 榜单结果在屏时不叠状态文案（同款守卫）；仅空结果区提示无可用剧集。
+                    android.util.Log.w("SearchActivity",
+                            "pgc season has no playable episode: " + seasonId);
+                    if (cards.isEmpty()) {
+                        showState(getString(R.string.search_rank_no_ep));
+                    }
+                    return;
+                }
+                Intent intent = new Intent(SearchActivity.this, PlayerActivity.class);
+                intent.putExtra(PlayerActivity.EXTRA_EP_ID, eps.get(0).id);
+                intent.putExtra(PlayerActivity.EXTRA_TITLE, title);
+                startActivity(intent);
+            }
+
+            @Override
+            public void onError(String reason) {
+                showLoading(false);
+                android.util.Log.w("SearchActivity", "season detail failed: " + reason);
+                // 榜单结果在屏时错误文案不叠卡（与 doSearchPage onError 同款守卫）。
+                if (cards.isEmpty()) {
+                    showState(getString(R.string.search_state_error));
+                }
+            }
+        }));
+    }
+
+    // ---------------------------------------------------------------- S-3 系统键盘
+
+    /**
+     * S-3 「系统键盘」功能键（官方 off_search.xml bottom_text）：聚焦搜索输入框并唤起
+     * 系统软键盘。输入框平时 focusable=false（TV 遥控语义：输入由屏幕键盘 OK 键驱动、
+     * 硬件键盘由 dispatchKeyEvent 接管），本键点击时临时解除焦点限制供软键盘输入；
+     * 硬件键盘字符仍由 dispatchKeyEvent 接管，两路输入互不冲突。
+     */
+    private void showSystemKeyboard() {
+        keywordEdit.setFocusable(true);
+        keywordEdit.setFocusableInTouchMode(true);
+        keywordEdit.requestFocus();
+        InputMethodManager imm =
+                (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.showSoftInput(keywordEdit, InputMethodManager.SHOW_IMPLICIT);
+        }
     }
 
     // ---------------------------------------------------------------- GM-032 状态层
@@ -695,6 +1211,160 @@ public class SearchActivity extends ScaledActivityBase {
 
     private void hideState() {
         stateText.setVisibility(View.GONE);
+    }
+
+    // ---------------------------------------------------------------- S-5 中列三分区适配器
+
+    /**
+     * fix-search-ui 中列适配器（官方 off_search.xml hot_words_view 三分区）。
+     *
+     * <p>写范围限制（SuggestAdapter.java 禁改）→ 本类内嵌于 SearchActivity 取代其承载
+     * 新行型；复用既有 item_search_suggest_header / item_search_suggest 行布局
+     * （行高 42px=28dp 口径不变）。行型：
+     * <ul>
+     *   <li>HEADER 分区头（猜你想搜/热门搜索/榜单，不可聚焦）；</li>
+     *   <li>ITEM 词条（可聚焦可点 → 填入搜索框并搜索）；</li>
+     *   <li>ACTION 「查看全部/收起」（可聚焦可点 → 展开/折叠该分区）；</li>
+     *   <li>RANK 榜单入口（可聚焦可点 → 结果区加载对应真实榜单）。</li>
+     * </ul>
+     * 除 HEADER 外所有行 focusable=true + focusableInTouchMode=true（遥控可达）。
+     */
+    static class MiddleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        static final int T_HEADER = 0;
+        static final int T_ITEM = 1;
+        static final int T_ACTION = 2;
+        static final int T_RANK = 3;
+
+        /** ACTION 行所属分区（切换展开态用）。 */
+        static final int SEC_GUESS = 0;
+        static final int SEC_HOT = 1;
+
+        /** 行数据：type + 文案 + 是否可聚焦 + 分区/榜单键。 */
+        static class Row {
+            final int type;
+            final String text;
+            final boolean focusable;
+            final int section;
+            final int rankKey;
+
+            private Row(int type, String text, boolean focusable, int section, int rankKey) {
+                this.type = type;
+                this.text = text;
+                this.focusable = focusable;
+                this.section = section;
+                this.rankKey = rankKey;
+            }
+
+            static Row header(String text) {
+                return new Row(T_HEADER, text, false, -1, -1);
+            }
+
+            static Row item(String text) {
+                return new Row(T_ITEM, text, true, -1, -1);
+            }
+
+            static Row action(String text, int section) {
+                return new Row(T_ACTION, text, true, section, -1);
+            }
+
+            static Row rank(String text, int rankKey) {
+                return new Row(T_RANK, text, true, -1, rankKey);
+            }
+        }
+
+        /** 行点击回调（主线程）。 */
+        interface Listener {
+            void onWordClick(String word);
+
+            void onActionClick(int section);
+
+            void onRankClick(int rankKey);
+        }
+
+        private final List<Row> rows = new ArrayList<>();
+        private Listener listener;
+
+        void setListener(Listener l) {
+            this.listener = l;
+        }
+
+        /** 全量替换行集（保持引用稳定，配合 notifyDataSetChanged）。 */
+        void setRows(List<Row> newRows) {
+            rows.clear();
+            if (newRows != null) {
+                rows.addAll(newRows);
+            }
+            notifyDataSetChanged();
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return rows.get(position).type;
+        }
+
+        @Override
+        public int getItemCount() {
+            return rows.size();
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+            if (viewType == T_HEADER) {
+                return new HeaderHolder(
+                        inflater.inflate(R.layout.item_search_suggest_header, parent, false));
+            }
+            return new TextHolder(inflater.inflate(R.layout.item_search_suggest, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            final Row row = rows.get(position);
+            if (holder instanceof HeaderHolder) {
+                ((HeaderHolder) holder).title.setText(row.text);
+            } else if (holder instanceof TextHolder) {
+                final TextHolder h = (TextHolder) holder;
+                h.text.setText(row.text);
+                // 遥控可达性：ITEM/ACTION/RANK 一律可聚焦（含触摸模式窗口）。
+                h.itemView.setFocusable(row.focusable);
+                h.itemView.setFocusableInTouchMode(row.focusable);
+                if (row.focusable && listener != null) {
+                    h.itemView.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (row.type == T_ITEM) {
+                                listener.onWordClick(row.text);
+                            } else if (row.type == T_ACTION) {
+                                listener.onActionClick(row.section);
+                            } else if (row.type == T_RANK) {
+                                listener.onRankClick(row.rankKey);
+                            }
+                        }
+                    });
+                } else {
+                    h.itemView.setOnClickListener(null);
+                }
+            }
+        }
+
+        static class HeaderHolder extends RecyclerView.ViewHolder {
+            final TextView title;
+
+            HeaderHolder(@NonNull View v) {
+                super(v);
+                title = v.findViewById(R.id.suggest_header_text);
+            }
+        }
+
+        static class TextHolder extends RecyclerView.ViewHolder {
+            final TextView text;
+
+            TextHolder(@NonNull View v) {
+                super(v);
+                text = v.findViewById(R.id.suggest_text);
+            }
+        }
     }
 
     private static void collectById(android.view.ViewGroup group, int id, List<View> out) {

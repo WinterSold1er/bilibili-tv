@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- G5-03 预约 tab 面板（官方 BookingActivity 结构/文案复刻）：
+<!-- B-1 预约 tab 面板（官方 BookingActivity 结构/文案复刻 + fix-live-follow-hist）：
      官方 strings.xml:726 预约管理 / 732 我的预约 / 991 全部预约 /
-     731 登录同步预约内容。旧实现仅内联自造文案「暂无预约提醒」→ 改为
-     官方标题 + 我的预约/全部预约 双 chip + 未登录同步提示。
-     预约无公开拉取 API：登录态下列表为空（不臆造数据）。 -->
+     731 登录同步预约内容。
+     旧实现仅标题 + 双 chip + 一行死文案（booking_body）→ 官方 0x7f0c0150
+     横卡列表复刻：新增 booking_rv 预约卡片横滑列表（item_booking_card：
+     封面 145x81.6px + 标题 + tv_state/tv_update_time + 每卡「预约/已预约」
+     按钮 92.8x32px + 「已预约」徽章 34x15px 角标）。
+     B-3：双 chip 补 focusableInTouchMode（触摸模式点击后焦点变 NONE 根因），
+     FollowPage 点击 chip 时显式 requestFocus + 切换列表。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/follow_booking_root"
     android:layout_width="match_parent"
@@ -34,6 +38,7 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card_focus"
             android:focusable="true"
+            android:focusableInTouchMode="true"
             android:paddingStart="8dp"
             android:paddingTop="4dp"
             android:paddingEnd="8dp"
@@ -49,6 +54,7 @@
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_card_focus"
             android:focusable="true"
+            android:focusableInTouchMode="true"
             android:paddingStart="8dp"
             android:paddingTop="4dp"
             android:paddingEnd="8dp"
@@ -58,6 +64,7 @@
             android:textSize="@dimen/follow_tab_text" />
     </LinearLayout>
 
+    <!-- 状态/提示行（登录同步提示 / 空态 / 加载失败文案；FollowPage 按态控制显隐） -->
     <TextView
         android:id="@+id/booking_body"
         android:layout_width="wrap_content"
@@ -65,4 +72,16 @@
         android:layout_marginTop="@dimen/follow_rec_row_gap"
         android:textColor="@color/white_70"
         android:textSize="@dimen/follow_rec_sub_text" />
+
+    <!-- B-1：预约卡片横滑列表（官方 0x7f0c0150 横卡：封面+标题+状态/时间+
+         每卡预约按钮；BookingAdapter 绑定，卡片可聚焦可点击切换预约态） -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/booking_rv"
+        android:layout_width="match_parent"
+        android:layout_height="86dp"
+        android:layout_marginTop="@dimen/follow_rec_row_gap"
+        android:clipToPadding="false"
+        android:paddingTop="2dp"
+        android:scrollbars="none"
+        android:visibility="gone" />
 </LinearLayout>

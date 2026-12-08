@@ -14,9 +14,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -292,12 +289,14 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
         if (season == null) {
             return;
         }
-        String url = season.cover == null ? "" : season.cover.replace("http://", "https://");
+        // P3-2（fix-home-login-region）：详情封面走统一加载入口——URL 归一化 +
+        // 缺封面回退首话封面 + 失败 1.2s 自动重试一次（与 PgcRowAdapter 同口径）。
+        String url = PgcAdapter.normalizeCoverUrl(season.cover);
+        if (url == null && season.first_ep != null) {
+            url = PgcAdapter.normalizeCoverUrl(season.first_ep.cover);
+        }
         int radius = getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(context).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(detailCover);
+        PgcAdapter.loadCover(detailCover, detailCover, url, radius);
 
         currentSeason = season;
 

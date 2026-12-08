@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页/分区管理审计修复文案（fix-home-login-region 任务写范围新增文件；
+     strings.xml 非本任务写范围 → 新键隔离于此）。 -->
+<resources>
+    <!-- P2-B：分区管理调整态聚焦行操作徽标（官方 CategoryOperationAdapter 调整态
+         操作提示口径：↑↓ 移动 / → 置顶；OK 启停由模式提示行承载） -->
+    <string name="region_adjust_badge">↑↓ 移动 · → 置顶</string>
+    <!-- P2-B：停用分区行「已停用」标签（启用行不显示） -->
+    <string name="region_disabled_tag">已停用</string>
+</resources>

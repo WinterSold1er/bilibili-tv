@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P2-8 楼中楼子评论行底：左侧粉色半透缩进引导线（固定 2dp 宽、垂直铺满的
+     layer 条 + 透明主体），与主评论行形成层级条理：子评论挂在父评论缩进列下。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="2dp"
+        android:gravity="start|fill_vertical">
+        <shape android:shape="rectangle">
+            <solid android:color="#59FB7299" />
+            <corners android:radius="1dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+</layer-list>

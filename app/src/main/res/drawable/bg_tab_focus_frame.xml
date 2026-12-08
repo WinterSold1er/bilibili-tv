@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P3-1（replica-audit6 G3-xx）：文字 tab 应用自绘焦点框 selector。
+     根因：Android 12+ 系统默认焦点高亮只在 D-pad 焦点搜索路径绘制，程序化
+     requestFocus（UP 回 tab 行）不绘制 → 「推荐」无框 / 「国创」有框不一致。
+     对策：tab 行统一关闭系统高亮（MainActivity.disableSystemFocusHighlight），
+     焦点框改应用自绘：state_focused = 白 1.33dp(2px) 圆角 5.33dp 描边 + 透明填充
+     （口径对齐官方/审计截图白圆角框）；其余态透明不占视觉。
+     选中态视觉（白字+下划线）仍由 updateTabVisuals 代码控制，与本框解耦。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke
+                android:width="1.33dp"
+                android:color="#FFFFFFFF" />
+            <corners android:radius="5.33dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+</selector>

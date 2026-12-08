@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P2-8 评论热评角标：橙红小圆角底（白字「热」由布局侧 TextView 承载；
+     官方热评角标为暖色系，与 UP 主粉标区分）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FF7A45" />
+    <corners android:radius="2.67dp" />
+</shape>

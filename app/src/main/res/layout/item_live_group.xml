@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-live-follow-hist L-2：直播广场左侧分区组 rail item（官方 LiveSquare
+     mGroupRv 宽 225.6px=0x7f070324 → 150.4dp  rail 容器见 activity_live_square）。
+     item 视觉沿用官方 rv_left 系 tab 约定：bg_card_focus 焦点白描边 +
+     follow_tab_text 焦点/选中白字（与在追页左竖 tab 同语言）。
+     X-1：focusableInTouchMode=true —— 触摸模式窗口点击可落焦（5559 实测根因）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/group_root"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/follow_tab_h"
+    android:background="@drawable/bg_card_focus"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
+
+    <TextView
+        android:id="@+id/tv_group_name"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingLeft="4dp"
+        android:paddingRight="4dp"
+        android:textColor="@color/follow_tab_text"
+        android:textSize="@dimen/follow_tab_text" />
+</FrameLayout>

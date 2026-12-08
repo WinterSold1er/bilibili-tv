@@ -926,6 +926,16 @@ public final class BiliClient {
      * 匿名仅首页少量热评且无法翻页；完整分页需登录 Cookie（自动携带）。
      */
     public static void fetchComments(long aid, int page, Callback<Models.CommentPage> cb) {
+        fetchComments(aid, page, cb, null);
+    }
+
+    /**
+     * 主评论 + 热评/UP 置顶 rpid 回传（P2-8 评论面板角标）。
+     * /x/v2/reply 的 data.top=热门评论、data.upper=UP 主置顶评论；命中者经
+     * hotRpidsCb 异步回传 rpid 列表（无热评数据时不回调，调用方保持无角标）。
+     */
+    public static void fetchComments(long aid, int page, Callback<Models.CommentPage> cb,
+                                     final Callback<java.util.List<Long>> hotRpidsCb) {
         if (cb == null) {
             return;
         }
@@ -939,11 +949,26 @@ public final class BiliClient {
                     @Override
                     public void onSuccess(Models.CommentData data) {
                         deliverSuccess(cb, toCommentPage(data, pn));
+                        if (hotRpidsCb != null && data != null) {
+                            List<Long> hot = new ArrayList<Long>();
+                            if (data.top != null) {
+                                hot.add(data.top.rpid);
+                            }
+                            if (data.upper != null) {
+                                hot.add(data.upper.rpid);
+                            }
+                            if (!hot.isEmpty()) {
+                                deliverSuccess(hotRpidsCb, hot);
+                            }
+                        }
                     }
 
                     @Override
                     public void onError(String reason) {
                         deliverError(cb, reason);
+                        if (hotRpidsCb != null) {
+                            deliverError(hotRpidsCb, reason);
+                        }
                     }
                 });
     }
@@ -987,6 +1012,57 @@ public final class BiliClient {
             hasMore = (long) data.page.num * data.page.size < total;
         }
         return new Models.CommentPage(items, page, hasMore, total);
+    }
+
+    // ---------------------------------------------------------------- VOD 在线人数（/x/player/online/total）
+
+    /**
+     * VOD 在线人数（P2-6，官方播放器 sub_title「300+人正在看」数据源）。
+     * GET /x/player/online/total?bvid=...&cid=...：data.total 为格式化字符串
+     * （如「9.4万+」/「239」，全终端总计），缺失时回退 data.count（web 端实时）。
+     * 回调返回可直接展示的格式化字符串；code!=0/无数据/空串走 onError，
+     * 调用方按官方空态优雅隐藏（不弹错误）。
+     */
+    public static void fetchOnlineTotal(String bvid, long cid, Callback<String> cb) {
+        if (cb == null) {
+            return;
+        }
+        if (bvid == null || bvid.trim().isEmpty() || cid <= 0) {
+            deliverError(cb, "缺少 bvid/cid");
+            return;
+        }
+        String url = BASE + "/x/player/online/total?bvid=" + bvid + "&cid=" + cid;
+        get(url, new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+        }.getType(), null, new Callback<com.google.gson.JsonElement>() {
+            @Override
+            public void onSuccess(com.google.gson.JsonElement data) {
+                String total = null;
+                if (data != null && data.isJsonObject()) {
+                    com.google.gson.JsonObject o = data.getAsJsonObject();
+                    com.google.gson.JsonElement t = o.get("total");
+                    if (t != null && t.isJsonPrimitive()) {
+                        total = t.getAsString().trim();
+                    }
+                    if (total == null || total.isEmpty()) {
+                        com.google.gson.JsonElement c = o.get("count");
+                        if (c != null && c.isJsonPrimitive()) {
+                            total = c.getAsString().trim();
+                        }
+                    }
+                }
+                if (total == null || total.isEmpty() || "0".equals(total)) {
+                    // 无在线数据/0 人：官方空态，调用方隐藏该行
+                    deliverError(cb, "无在线人数数据");
+                } else {
+                    deliverSuccess(cb, total);
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                deliverError(cb, reason);
+            }
+        });
     }
 
     // ---------------------------------------------------------------- 直播

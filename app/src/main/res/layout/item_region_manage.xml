@@ -33,6 +33,39 @@
         android:textColor="@color/histfav_tab_active"
         android:textSize="14sp" />
 
+    <!-- P2-B（replica-audit6 G3-xx）：调整态聚焦行操作徽标（↑↓ 移动 / → 置顶）；
+         显隐由 RegionManageActivity.applyRowVisuals 按 adjustMode+焦点驱动 -->
+    <TextView
+        android:id="@+id/tv_region_adjust_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginRight="8dp"
+        android:background="@drawable/bg_region_adjust_badge"
+        android:paddingLeft="5.33dp"
+        android:paddingTop="1.33dp"
+        android:paddingRight="5.33dp"
+        android:paddingBottom="1.33dp"
+        android:text="@string/region_adjust_badge"
+        android:textColor="@color/white"
+        android:textSize="9sp"
+        android:visibility="gone" />
+
+    <!-- P2-B：停用分区「已停用」标签（启用行 GONE；行整体灰化叠加区分启停态） -->
+    <TextView
+        android:id="@+id/tv_region_disabled_tag"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginRight="8dp"
+        android:background="@drawable/bg_region_disabled_tag"
+        android:paddingLeft="4dp"
+        android:paddingTop="0.67dp"
+        android:paddingRight="4dp"
+        android:paddingBottom="0.67dp"
+        android:text="@string/region_disabled_tag"
+        android:textColor="@color/histfav_tab_default"
+        android:textSize="9sp"
+        android:visibility="gone" />
+
     <!-- 启停状态：启用=白 / 停用=白40（histfav 同系灰） -->
     <TextView
         android:id="@+id/tv_region_state"

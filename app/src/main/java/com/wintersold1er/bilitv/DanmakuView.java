@@ -127,7 +127,9 @@ public class DanmakuView extends View {
         }
         textPaint.setStyle(Paint.Style.FILL);
         strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setColor(0xB3000000);
+        // P3-12：描边由 0xB3（70%）提升到 0xE6（90%）黑——亮色画面下弹幕更清晰
+        // （与官方 ctrlbar.png 描边观感对齐）。
+        strokePaint.setColor(0xE6000000);
         applyDanmakuFont(context);
     }
 
@@ -703,14 +705,15 @@ public class DanmakuView extends View {
             if ((color >>> 24) == 0) {
                 color |= 0xFF000000; // 无 alpha 位的 RGB：视为不透明，避免 setColor 后全透明
             }
-            // 不透明度设置：文字按百分比；描边按同比例缩放（保持原始 0xB3 描边观感）。
+            // 不透明度设置：文字按百分比；描边按同比例缩放（P3-12：基准 0xE6 描边观感）。
             // 注意 setAlpha 必须在 setColor 之后（setColor 会重置 alpha 通道）。
             textPaint.setColor(color);
             textPaint.setAlpha((opacityPercent * 255) / 100);
-            strokePaint.setColor(0xB3000000);
-            strokePaint.setAlpha((int) (0xB3 * opacityPercent / 100f));
+            strokePaint.setColor(0xE6000000);
+            strokePaint.setAlpha((int) (0xE6 * opacityPercent / 100f));
             strokePaint.setTextSize(a.textSize);
-            strokePaint.setStrokeWidth(Math.max(1.5f, a.textSize / 12f));
+            // P3-12：描边宽度微调 Math.max(2.0f, size/10)（原 1.5/12），亮色画面更清晰。
+            strokePaint.setStrokeWidth(Math.max(2.0f, a.textSize / 10f));
             textPaint.setTextSize(a.textSize);
             textPaint.setColor(color);
             canvas.drawText(a.item.text, x, a.y, strokePaint);

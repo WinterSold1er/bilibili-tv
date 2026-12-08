@@ -343,6 +343,9 @@
                 android:contentDescription="@string/player_preview_play"
                 android:src="@drawable/ic_player_play_small" />
 
+            <!-- P2-4：B 站粉进度条——底槽 #33FFFFFF / 缓冲 #66FFFFFF / 主进度 #FB7299
+                 + 粉色滑块圆点（player_seekbar.xml layer-list + player_seekbar_thumb）；
+                 track 细条由 layer top/bottom inset 在 21.33dp 行内收窄为 4dp。 -->
             <SeekBar
                 android:id="@+id/player_seek_bar"
                 android:layout_width="0dp"
@@ -351,8 +354,9 @@
                 android:layout_weight="1"
                 android:focusable="false"
                 android:max="1000"
-                android:progressTint="@color/white"
-                android:thumbTint="@color/white" />
+                android:progressDrawable="@drawable/player_seekbar"
+                android:splitTrack="false"
+                android:thumb="@drawable/player_seekbar_thumb" />
         </LinearLayout>
 
         <!-- 5 键菜单行（官方 unite_menu_layout 48,634 533x38：下一集/弹幕/清晰度/倍速/设置，
@@ -826,16 +830,55 @@
             android:layout_marginStart="8dp"
             android:textColor="#B3EEEEEE"
             android:textSize="9.95sp" />
+
+        <!-- P2-5 顶栏右侧 TV 品牌标志（官方 logo_img_for_absolute [909,38][1035,78]
+             126x40@1184 画布：等比 84x26.67dp）。
+             fix-watermark-overlap：改用 player_top_logo_lockup（按 AOSP
+             LayerDrawable 语义重算的 layer-list：画布 524x90，logo 盒
+             111x90、字标盒 409x57 均 1:1 无拉伸且互不重叠）。旧
+             bilitv_logo_lockup 内缩按 61.33x10.67 画布设计，实际画布
+             423x90，粉色「B」块被横向拉伸 3.37 倍成宽胶囊、字标纵向
+             拉伸 1.51 倍叠画其上（复测 08-quality-hint-zoom.png 瑕疵）。 -->
+        <ImageView
+            android:id="@+id/iv_top_logo"
+            android:layout_width="84dp"
+            android:layout_height="26.67dp"
+            android:layout_gravity="top"
+            android:layout_marginTop="25.33dp"
+            android:layout_marginStart="10.67dp"
+            android:contentDescription="@string/player_fix_top_logo_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/player_top_logo_lockup" />
     </LinearLayout>
 
-    <!-- 中央状态：加载 / 错误 + 重试（R-25：scrim 背板 + 错误插画 + 统一粉药丸按钮，
-         与 view_page_state 页级状态组件同规格） -->
+    <!-- P2-11 加载/错误态全屏黑底（官方 rec.png 黑底观感）：替代 center_state 上的
+         #B3000000 小矩形背板——小矩形会在居中 hint 胶囊（player_bg_hint）后面透出
+         方框（P3-13 双层错位 bug），全屏黑底由 showLoading/showError 置显、hideState 收起。 -->
+    <View
+        android:id="@+id/loading_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black"
+        android:visibility="gone" />
+
+    <!-- P2-10 屏幕中央暂停反馈图标（官方暂停时中央大暂停图标）：暂停期间常驻，
+         恢复播放/错误态由 updatePlayStateIcon 同步收起。 -->
+    <ImageView
+        android:id="@+id/iv_pause_center"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:contentDescription="@string/player_fix_pause_icon_desc"
+        android:src="@drawable/player_ic_pause_center"
+        android:visibility="gone" />
+
+    <!-- 中央状态：加载 / 错误 + 重试（P2-11：移除小矩形 scrim 背板，改全屏 loading_scrim；
+         加载态 = 粉色 spinner + 「加载中...」文案，错误态 = 错误插画 + 重试按钮） -->
     <LinearLayout
         android:id="@+id/center_state"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="@drawable/bg_player_state_scrim"
         android:gravity="center"
         android:orientation="vertical"
         android:paddingLeft="24dp"
@@ -847,7 +890,19 @@
         <ProgressBar
             android:id="@+id/player_progress"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:indeterminateTint="@color/bili_pink" />
+
+        <!-- P2-11 加载文案（spinner 下方「加载中...」，仅加载态显示） -->
+        <TextView
+            android:id="@+id/tv_player_loading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/player_fix_loading_text"
+            android:textColor="@color/text_primary"
+            android:textSize="11.38sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tv_player_state"
@@ -919,4 +974,55 @@
         android:layout_height="match_parent"
         android:layout_gravity="end"
         android:visibility="gone" />
+
+    <!-- ===== P1-3 清晰度/倍速选择面板（官方 PlayerMenuSecondView 二级面板形态：
+         点「清晰度」/「倍速」弹列表面板，含当前选中指示（✓）与大会员角标；
+         遥控器 ↑↓←→ 移动、OK 确认、BACK 关闭。选项行由 PlayerActivity 程序化构建。 ===== -->
+    <FrameLayout
+        android:id="@+id/option_panel_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B3000000"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/option_panel"
+            android:layout_width="266.67dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/player_bg_panel"
+            android:orientation="vertical"
+            android:paddingLeft="13.33dp"
+            android:paddingTop="13.33dp"
+            android:paddingRight="13.33dp"
+            android:paddingBottom="10.67dp">
+
+            <TextView
+                android:id="@+id/tv_option_panel_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:textColor="@color/text_primary"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/option_panel_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:text="@string/player_fix_option_panel_hint"
+                android:textColor="#99FFFFFF"
+                android:textSize="9.95sp" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

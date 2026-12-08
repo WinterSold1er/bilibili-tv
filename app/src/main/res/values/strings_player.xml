@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-player 批新增字符串（P1-3 选项面板 / P2-6 在线人数 / P2-7 胶囊提示 /
+     P2-8 评论角标 / P2-11 加载文案）。命名 player_fix_* 前缀避免与既有
+     player_strings.xml / strings.xml 冲突（两者均不在本批写范围）。 -->
+<resources>
+    <!-- P2-11 加载态文案（官方 rec.png 样式 spinner 下方「加载中...」） -->
+    <string name="player_fix_loading_text">加载中...</string>
+
+    <!-- P1-3 清晰度/倍速选择面板 -->
+    <string name="player_fix_option_quality_title">清晰度</string>
+    <string name="player_fix_option_speed_title">倍速</string>
+    <string name="player_fix_option_panel_hint">↑↓←→ 选择 · OK 确认 · BACK 返回</string>
+    <string name="player_fix_option_check">✓</string>
+    <string name="player_fix_option_check_placeholder">　</string>
+    <string name="player_fix_vip_badge">大会员</string>
+    <string name="player_fix_quality_vip_required">该清晰度为大会员专享，请登录大会员账号后观看</string>
+
+    <!-- P2-7 VIP/回退深色胶囊提示（替换系统白卡 Toast） -->
+    <string name="player_fix_quality_vip_clamped">1080P 及以上为大会员清晰度，已按 720P 播放</string>
+    <string name="player_fix_quality_dash_fallback">高清晰度加载失败（%1$s），已回退 720P</string>
+    <string name="player_fix_quality_stream_fallback">高清晰度流不可用，已回退 720P</string>
+
+    <!-- P2-8 评论角标 -->
+    <string name="player_fix_comment_up_badge">UP</string>
+    <string name="player_fix_comment_hot_badge">热</string>
+
+    <!-- contentDescription -->
+    <string name="player_fix_top_logo_desc">bilibili TV</string>
+    <string name="player_fix_pause_icon_desc">已暂停</string>
+</resources>

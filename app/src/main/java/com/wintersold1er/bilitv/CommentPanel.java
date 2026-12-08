@@ -13,12 +13,16 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.RequestOptions;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -77,6 +81,8 @@ public class CommentPanel extends FrameLayout {
     private int pageToken;
     /** 已加载主评论 rpid 去重集合（防跨页/重试重复追加）。 */
     private final HashSet<Long> addedRids = new HashSet<>();
+    /** P2-8 热评/UP 置顶 rpid 集合（BiliClient data.top/data.upper 回传，驱动「热」角标）。 */
+    private final HashSet<Long> hotRpids = new HashSet<>();
 
     public CommentPanel(Context context) {
         this(context, null);
@@ -148,6 +154,7 @@ public class CommentPanel extends FrameLayout {
         rows.clear();
         expandedRoots.clear();
         addedRids.clear();
+        hotRpids.clear();
         rows.add(statusRow(getContext().getString(R.string.player_comments_loading),
                 false, -1, 0));
         adapter.notifyDataSetChanged();
@@ -170,6 +177,7 @@ public class CommentPanel extends FrameLayout {
         clearFocus();
         rows.clear();
         expandedRoots.clear();
+        hotRpids.clear();
         adapter.notifyDataSetChanged();
         Log.i(TAG, "close");
     }
@@ -263,6 +271,26 @@ public class CommentPanel extends FrameLayout {
                     }
                 });
             }
+        }, new BiliClient.Callback<List<Long>>() {
+            @Override
+            public void onSuccess(final List<Long> hot) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (gen != generation || token != pageToken || hot == null) {
+                            return; // 过期回调：面板关闭/重开或新加载链
+                        }
+                        hotRpids.addAll(hot);
+                        // 热评角标补显：数据晚于列表到达时重绑已绑定行
+                        adapter.notifyItemRangeChanged(0, rows.size());
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 热评角标为增强信息：失败静默（无角标=官方空态），不打扰主列表
+            }
         });
     }
 
@@ -274,6 +302,7 @@ public class CommentPanel extends FrameLayout {
             rows.clear();
             expandedRoots.clear();
             addedRids.clear();
+            hotRpids.clear();
         }
         removeTrailingStatus();
         rows.add(statusRow(getContext().getString(R.string.player_comments_loading),
@@ -524,24 +553,49 @@ public class CommentPanel extends FrameLayout {
                 ll.setBackgroundResource(R.drawable.player_bg_comment_row);
                 ll.setPadding(dp(12), dp(8), dp(12), dp(8));
 
+                // P2-8 头部行：圆形头像 + UP 名 + UP 主/热评角标（官方评论 item 头行形态）
                 LinearLayout head = new LinearLayout(getContext());
                 head.setOrientation(LinearLayout.HORIZONTAL);
                 head.setGravity(Gravity.CENTER_VERTICAL);
+
+                ImageView avatar = new ImageView(getContext());
+                avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                avatar.setBackgroundResource(R.drawable.player_bg_avatar_placeholder);
+                head.addView(avatar, new LinearLayout.LayoutParams(dp(26), dp(26)));
+
                 TextView author = new TextView(getContext());
                 author.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 author.setTextColor(0xFFFFFFFF);
                 author.setTypeface(author.getTypeface(), Typeface.BOLD);
                 author.setMaxLines(1);
                 author.setEllipsize(TextUtils.TruncateAt.END);
+                author.setPadding(dp(8), 0, 0, 0);
                 head.addView(author, new LinearLayout.LayoutParams(0,
                         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-                TextView meta = new TextView(getContext());
-                meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                meta.setTextColor(0xB3FFFFFF);
-                meta.setPadding(dp(8), 0, 0, 0);
-                head.addView(meta, new LinearLayout.LayoutParams(
+
+                TextView upBadge = new TextView(getContext());
+                upBadge.setText(R.string.player_fix_comment_up_badge);
+                upBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+                upBadge.setTextColor(0xFFFFFFFF);
+                upBadge.setBackgroundResource(R.drawable.player_bg_up_badge);
+                upBadge.setPadding(dp(4), dp(1), dp(4), dp(1));
+                upBadge.setVisibility(GONE);
+                head.addView(upBadge, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                TextView hotBadge = new TextView(getContext());
+                hotBadge.setText(R.string.player_fix_comment_hot_badge);
+                hotBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+                hotBadge.setTextColor(0xFFFFFFFF);
+                hotBadge.setBackgroundResource(R.drawable.player_bg_hot_badge);
+                hotBadge.setPadding(dp(4), dp(1), dp(4), dp(1));
+                hotBadge.setVisibility(GONE);
+                LinearLayout.LayoutParams hotLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                hotLp.setMargins(dp(4), 0, 0, 0);
+                head.addView(hotBadge, hotLp);
                 ll.addView(head, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -554,6 +608,36 @@ public class CommentPanel extends FrameLayout {
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT));
 
+                // P2-8 元信息行：点赞图标+赞数（0 赞隐藏=官方空态）+ 时间
+                LinearLayout metaRow = new LinearLayout(getContext());
+                metaRow.setOrientation(LinearLayout.HORIZONTAL);
+                metaRow.setGravity(Gravity.CENTER_VERTICAL);
+                metaRow.setPadding(0, dp(3), 0, 0);
+
+                ImageView likeIcon = new ImageView(getContext());
+                likeIcon.setImageResource(R.drawable.player_ic_like);
+                likeIcon.setVisibility(GONE);
+                metaRow.addView(likeIcon, new LinearLayout.LayoutParams(dp(12), dp(12)));
+
+                TextView likeCount = new TextView(getContext());
+                likeCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                likeCount.setTextColor(0xB3FFFFFF);
+                likeCount.setPadding(dp(3), 0, dp(8), 0);
+                likeCount.setVisibility(GONE);
+                metaRow.addView(likeCount, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                TextView meta = new TextView(getContext());
+                meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                meta.setTextColor(0xB3FFFFFF);
+                metaRow.addView(meta, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+                ll.addView(metaRow, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+
                 TextView repliesHint = new TextView(getContext());
                 repliesHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                 repliesHint.setTextColor(0x99FB7299);
@@ -563,7 +647,12 @@ public class CommentPanel extends FrameLayout {
                         LinearLayout.LayoutParams.WRAP_CONTENT));
 
                 TagHolder holder = new TagHolder(ll);
+                holder.avatar = avatar;
                 holder.author = author;
+                holder.upBadge = upBadge;
+                holder.hotBadge = hotBadge;
+                holder.likeIcon = likeIcon;
+                holder.likeCount = likeCount;
                 holder.meta = meta;
                 holder.body = body;
                 holder.repliesHint = repliesHint;
@@ -573,7 +662,8 @@ public class CommentPanel extends FrameLayout {
                 LinearLayout ll = new LinearLayout(getContext());
                 ll.setOrientation(LinearLayout.VERTICAL);
                 ll.setFocusable(true);
-                ll.setBackgroundResource(R.drawable.player_bg_comment_row);
+                // P2-8 楼中楼缩进引导线（左侧粉色竖条）：与主评论行形成层级条理
+                ll.setBackgroundResource(R.drawable.player_bg_comment_reply);
                 ll.setPadding(dp(36), dp(6), dp(12), dp(6));
 
                 TextView head = new TextView(getContext());
@@ -632,7 +722,37 @@ public class CommentPanel extends FrameLayout {
             if (row.kind == KIND_COMMENT && row.comment != null) {
                 final CommentItem ci = row.comment;
                 h.author.setText(uname(ci));
-                h.meta.setText(metaText(ci));
+                // P2-8：主评论 meta 只显示时间（赞数改由图标+数字承载，见下）
+                h.meta.setText(formatTime(ci.ctime));
+                // P2-8 头像：Glide 圆形裁剪加载（协议相对 URL 补 https:；
+                // 缺失/失败回退灰圆占位，不露方图）
+                String face = ci.faceUrl();
+                if (face != null && !face.isEmpty()) {
+                    if (face.startsWith("//")) {
+                        face = "https:" + face;
+                    }
+                    Glide.with(h.avatar)
+                            .load(face)
+                            .apply(new RequestOptions()
+                                    .circleCrop()
+                                    .placeholder(R.drawable.player_bg_avatar_placeholder)
+                                    .error(R.drawable.player_bg_avatar_placeholder))
+                            .into(h.avatar);
+                } else {
+                    h.avatar.setImageResource(R.drawable.player_bg_avatar_placeholder);
+                }
+                // P2-8 UP 主标（action=1：UP 主评论）与热评角标（data.top/upper 命中）
+                h.upBadge.setVisibility(ci.action == 1 ? VISIBLE : GONE);
+                h.hotBadge.setVisibility(hotRpids.contains(ci.rpid) ? VISIBLE : GONE);
+                // P2-8 点赞图标+赞数（0 赞隐藏=官方空态）
+                if (ci.like > 0) {
+                    h.likeIcon.setVisibility(VISIBLE);
+                    h.likeCount.setVisibility(VISIBLE);
+                    h.likeCount.setText(String.valueOf(ci.like));
+                } else {
+                    h.likeIcon.setVisibility(GONE);
+                    h.likeCount.setVisibility(GONE);
+                }
                 h.body.setText(ci.messageText());
                 boolean expandable = ci.rcount > 0;
                 h.repliesHint.setVisibility(expandable ? VISIBLE : GONE);
@@ -686,7 +806,12 @@ public class CommentPanel extends FrameLayout {
 
     /** 简单标签持有者（避免 findViewById）。 */
     private static final class TagHolder extends RecyclerView.ViewHolder {
+        ImageView avatar;
         TextView author;
+        TextView upBadge;
+        TextView hotBadge;
+        ImageView likeIcon;
+        TextView likeCount;
         TextView body;
         TextView meta;
         TextView repliesHint;

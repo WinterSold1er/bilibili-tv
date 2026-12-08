@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P2-B（replica-audit6 G3-xx）：分区管理调整态行底 selector——
+     聚焦（选中）行 = 粉描边+白 10% 填充（bg_search_row_focus 同口径，边框高亮）；
+     非聚焦行 = 白 12% 细描边（调整态列表整体可调整观感）。
+     正常态行底仍为 bg_search_row_focus（RegionManageActivity.applyRowVisuals 切换）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#1AFFFFFF" />
+            <corners android:radius="2.67dp" />
+            <stroke
+                android:width="1.33dp"
+                android:color="@color/bili_pink" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="2.67dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#1FFFFFFF" />
+        </shape>
+    </item>
+</selector>

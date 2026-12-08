@@ -299,7 +299,12 @@ public abstract class HistFavBase extends ScaledActivityBase {
         subIndex = idx;
         updateTabStates();
         if (mode == MODE_HISTORY) {
-            renderHistory(); // 客户端按 business 重过滤
+            if (AuthSession.isLogin()) {
+                renderHistory(); // 客户端按 business 重过滤
+            } else {
+                // H-1：未登录子 tab 同样过滤本地历史（business 启发式同口径）。
+                renderLocalHistory();
+            }
         }
         // 收藏模式：API 无分类过滤，仅更新选中态（REPORT 记录）。
     }
@@ -318,7 +323,18 @@ public abstract class HistFavBase extends ScaledActivityBase {
         boolean logged = AuthSession.isLogin();
         if (!logged) {
             loginOverlay.setVisibility(View.VISIBLE);
-            rvCards.setVisibility(View.GONE);
+            if (mode == MODE_HISTORY) {
+                // H-1（fix-live-follow-hist）：官方 off_histfav.xml 未登录态 =
+                // 登录覆盖层 + 本地历史卡并存（卡片上带、覆盖层下缘三段式，
+                // 二者不重叠）——解除原「未登录完全屏蔽历史」：未登录时下方
+                // 网格展示本地观看历史（LocalHistoryStore）；本地无记录时
+                // 保持空列表（覆盖层即空态视觉，不叠状态文案避免与覆盖层
+                // 重叠）。收藏需登录，维持屏蔽。
+                rvCards.setVisibility(View.VISIBLE);
+                renderLocalHistory();
+            } else {
+                rvCards.setVisibility(View.GONE);
+            }
             favHost.setVisibility(View.GONE);
             hideState();
             if (focusContent) {
@@ -460,6 +476,27 @@ public abstract class HistFavBase extends ScaledActivityBase {
             showState(subIndex == 0 ? getString(R.string.histfav_empty_history)
                     : getString(R.string.histfav_empty_sub));
         }
+    }
+
+    /**
+     * H-1（fix-live-follow-hist）：未登录态本地观看历史（LocalHistoryStore）→
+     * 子 tab 过滤后渲染。官方 off_histfav.xml 未登录 = 登录覆盖层 + 本地历史卡
+     * 并存；本地无记录时保持空列表——覆盖层即空态视觉，不叠状态文案
+     * （stateText 居中会与覆盖层三段式重叠）。卡片激活走既有 playHistory
+     * （本地条目携带 bvid/cid/oid/title，契约与远端历史一致）。
+     */
+    private void renderLocalHistory() {
+        List<Models.HistoryItem> filtered = new ArrayList<>();
+        for (Models.HistoryItem item : LocalHistoryStore.list(this)) {
+            if (item == null) {
+                continue;
+            }
+            if (matchSub(item)) {
+                filtered.add(item);
+            }
+        }
+        histAdapter.setItems(filtered);
+        hideState();
     }
 
     /** 子 tab 客户端过滤（business 启发式；不匹配者在非「全部」tab 隐藏）。 */

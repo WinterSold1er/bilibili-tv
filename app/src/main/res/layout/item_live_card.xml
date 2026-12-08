@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 直播房间卡：封面（推荐卡规格 + 标题覆盖）+ 下方 UP主/在线人数。 -->
+<!-- 直播房间卡：封面（推荐卡规格 + 标题覆盖）+ 下方 UP主/在线人数。
+     fix-live-follow-hist：
+     X-1/L-1 —— card_root 补 focusableInTouchMode（触摸模式窗口 requestFocus
+     静默失败根因；官方 topLayer 变体即 focusable+focusableInTouchMode 双开）。
+     L-5 —— 封面左上「LIVE」角标（pink 底）+ 右上分区角标（深底，LiveSquareAdapter
+     按 live_status/parent_name 控制显隐）；底部渐变遮罩 + 主播名/人气值 +
+     焦点白描边（bg_card_focus）沿用官方卡片视觉。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card_root"
     android:layout_width="match_parent"
@@ -7,6 +13,7 @@
     android:background="@drawable/bg_card_focus"
     android:clickable="true"
     android:focusable="true"
+    android:focusableInTouchMode="true"
     android:padding="@dimen/card_pad">
 
     <LinearLayout
@@ -47,6 +54,41 @@
                 android:paddingRight="7.11dp"
                 android:textColor="@color/white"
                 android:textSize="@dimen/card_title" />
+
+            <!-- L-5：LIVE 角标（封面左上；pink 底白字，live_status=1 时显示）。 -->
+            <TextView
+                android:id="@+id/tv_live_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_margin="3.33dp"
+                android:background="@drawable/bg_badge_pink"
+                android:paddingLeft="2.85dp"
+                android:paddingTop="0.35dp"
+                android:paddingRight="2.85dp"
+                android:paddingBottom="0.35dp"
+                android:text="@string/live_badge_live"
+                android:textColor="@color/white"
+                android:textSize="6.5sp"
+                android:visibility="gone" />
+
+            <!-- L-5：分区角标（封面右上；深底 #B3000000 圆角，parent_name 非空时显示）。 -->
+            <TextView
+                android:id="@+id/tv_area_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_margin="3.33dp"
+                android:background="@drawable/bg_duration"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingLeft="2.85dp"
+                android:paddingTop="0.35dp"
+                android:paddingRight="2.85dp"
+                android:paddingBottom="0.35dp"
+                android:textColor="@color/white_70"
+                android:textSize="6.5sp"
+                android:visibility="gone" />
         </FrameLayout>
 
         <LinearLayout
