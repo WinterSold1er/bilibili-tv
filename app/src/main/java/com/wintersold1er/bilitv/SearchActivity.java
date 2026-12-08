@@ -5,13 +5,16 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.Html;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -158,6 +161,9 @@ public class SearchActivity extends ScaledActivityBase {
             new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA);
 
     private final StringBuilder keyword = new StringBuilder();
+    /** fix-search-ime 重入守卫：程序化 setText 期间置位，抑制 TextWatcher 反向同步
+     *  （调用方已自行更新 keyword），防止同一字符被写入 keyword 两次。 */
+    private boolean syncingKeywordEdit = false;
     private final List<Models.VideoCard> cards = new ArrayList<>();
     private int page;
     private int numPages;
@@ -197,6 +203,45 @@ public class SearchActivity extends ScaledActivityBase {
         setContentViewScaled(R.layout.activity_search);
 
         keywordEdit = findViewById(R.id.search_text);
+
+        // fix-search-ime ① IME 同步：真实软键盘输入走 editor 通道（commitText），原本绕过
+        // keyword → doSearch 读到空/旧值只出兜底提示。这里以输入框为单一文本真源反向同步
+        // 进 keyword；程序化 setText（自绘键盘/退格/清空/联想词）走 setKeywordText 守卫
+        // 抑制反向同步 → 字符不会双重追加。空文本 → keyword 正确清空。
+        keywordEdit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (syncingKeywordEdit) {
+                    return; // 程序化写入路径已自行更新 keyword → 跳过，防双写
+                }
+                keyword.setLength(0);
+                keyword.append(s);
+                scheduleSuggestFetch(); // 与自绘键盘 append/backspace 同口径（防抖联想）
+            }
+        });
+
+        // fix-search-ime ② 软键盘「搜索」键 / ENTER 提交：原本无 OnEditorActionListener，
+        // 软键盘按「搜索」（imeOptions=actionSearch）不触发 doSearch。MainActivity:2174 同款口径。
+        keywordEdit.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH
+                        || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                    doSearch();
+                    return true;
+                }
+                return false;
+            }
+        });
+
         keyboard = findViewById(R.id.keyboard_view);
         results = findViewById(R.id.search_results);
         // 5557 触摸模式窗口：item root 仅 focusable 拿不到焦，attach 时补 focusableInTouchMode。
@@ -425,7 +470,7 @@ public class SearchActivity extends ScaledActivityBase {
         }
         keyword.setLength(0);
         keyword.append(word);
-        keywordEdit.setText(keyword.toString());
+        setKeywordText(keyword.toString());
         doSearch();
     }
 
@@ -825,12 +870,27 @@ public class SearchActivity extends ScaledActivityBase {
 
     // ---------------------------------------------------------------- 输入
 
+    /**
+     * fix-search-ime：程序化写输入框的唯一入口（自绘键盘 appendChar/backspace、清空
+     * clearKeyword、联想词 onSuggestClick）。setText 期间置重入守卫，令 TextWatcher 的
+     * afterTextChanged 跳过反向同步——keyword 已由调用方更新，守卫确保同一字符不会被
+     * 二次写入（字符不重复的自证点）。
+     */
+    private void setKeywordText(String text) {
+        syncingKeywordEdit = true;
+        try {
+            keywordEdit.setText(text);
+        } finally {
+            syncingKeywordEdit = false;
+        }
+    }
+
     private void appendChar(char c) {
         if (keyword.length() >= MAX_KEYWORD_LEN) {
             return;
         }
         keyword.append(c);
-        keywordEdit.setText(keyword.toString());
+        setKeywordText(keyword.toString());
         scheduleSuggestFetch();
     }
 
@@ -839,13 +899,13 @@ public class SearchActivity extends ScaledActivityBase {
             return;
         }
         keyword.deleteCharAt(keyword.length() - 1);
-        keywordEdit.setText(keyword.toString());
+        setKeywordText(keyword.toString());
         scheduleSuggestFetch();
     }
 
     private void clearKeyword() {
         keyword.setLength(0);
-        keywordEdit.setText("");
+        setKeywordText("");
         // 清空不拉联想：取消待决防抖并清猜你想搜列（热门搜索列保留）。
         if (pendingSuggest != null) {
             suggestHandler.removeCallbacks(pendingSuggest);
@@ -1013,6 +1073,9 @@ public class SearchActivity extends ScaledActivityBase {
         if (cookie != null && !cookie.isEmpty()) {
             builder.header("Cookie", cookie);
         }
+        // fix-search-ime 可观测性：请求实际发起处打 GET 日志（仅 URL；Cookie 在 header
+        // 不入 URL，无敏感值外泄）——避免再以「logcat 没有 GET」误判搜索链路坏了。
+        android.util.Log.d("SearchActivity", "GET " + url);
         SEARCH_HTTP.newCall(builder.get().build()).enqueue(new okhttp3.Callback() {
             @Override
             public void onFailure(Call call, java.io.IOException e) {

@@ -93,9 +93,12 @@
                 android:src="@drawable/ic_search_small" />
 
             <!-- 输入框：官方 search_text 217x26 @87,109 → 144.67x17.33dp 容器内 @26,5.33dp。
-                 TV 遥控下不作 D-pad 焦点（输入由屏幕键盘 OK 键驱动，硬件键盘由 Activity
-                 dispatchKeyEvent 接管），仅作文本显示载体。 -->
-            <EditText
+                 fix-search-ime：EditText → KeywordEditText（id/尺寸/样式/hint/inputType 等
+                 属性原样保留）。TV 遥控下默认仍不作 D-pad 焦点（focusable=false，输入由
+                 屏幕键盘 OK 键驱动、硬件键盘由 Activity dispatchKeyEvent 接管）；点「系统
+                 键盘」后 showSystemKeyboard 临时解除焦点限制，此时 KeywordEditText 对
+                 DPAD_UP/DOWN 不消费（冒泡父容器做焦点搜索）→ 焦点不困在输入框。 -->
+            <com.wintersold1er.bilitv.KeywordEditText
                 android:id="@id/search_text"
                 android:layout_width="144.67dp"
                 android:layout_height="17.33dp"
