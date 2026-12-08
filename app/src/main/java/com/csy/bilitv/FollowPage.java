@@ -43,7 +43,7 @@ public class FollowPage extends FrameLayout implements PageController {
             R.string.follow_tab_drama, R.string.follow_tab_reserve
     };
     private static final int[] EMPTY_TEXT_RES = {
-            0, R.string.follow_empty_anime, R.string.follow_empty_drama, R.string.follow_empty_reserve
+            0, R.string.follow_empty_anime, R.string.follow_empty_drama, 0
     };
 
     private final Context context;
@@ -60,6 +60,11 @@ public class FollowPage extends FrameLayout implements PageController {
     private View stateProgress;
     private TextView stateText;
     private View retryButton;
+    // G5-03 预约 tab 面板（官方 BookingActivity 文案）
+    private View bookingRoot;
+    private TextView bookingBody;
+    private TextView bookingTabMy;
+    private TextView bookingTabAll;
 
     private int selectedTab = 0;
 
@@ -80,6 +85,23 @@ public class FollowPage extends FrameLayout implements PageController {
         stateProgress = findViewById(R.id.state_progress);
         stateText = findViewById(R.id.state_text);
         retryButton = findViewById(R.id.retry_button);
+        bookingRoot = findViewById(R.id.follow_booking_root);
+        bookingBody = findViewById(R.id.booking_body);
+        bookingTabMy = findViewById(R.id.booking_tab_my);
+        bookingTabAll = findViewById(R.id.booking_tab_all);
+        selectBookingTab(true);
+        bookingTabMy.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectBookingTab(true);
+            }
+        });
+        bookingTabAll.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectBookingTab(false);
+            }
+        });
 
         buildTabs();
         setupGrid();
@@ -135,21 +157,54 @@ public class FollowPage extends FrameLayout implements PageController {
         if (index == 0) {
             grid.setVisibility(View.VISIBLE);
             stateView.setVisibility(View.GONE);
+            bookingRoot.setVisibility(View.GONE);
+        } else if (index == 3) {
+            // G5-03：预约 tab → 官方预约管理面板（预约管理 + 我的预约/全部预约
+            // + 未登录「登录同步预约内容」）；预约无公开 API，登录态列表为空。
+            grid.setVisibility(View.GONE);
+            stateView.setVisibility(View.GONE);
+            bookingRoot.setVisibility(View.VISIBLE);
+            bookingBody.setText(AuthSession.isLogin()
+                    ? "" : context.getString(R.string.booking_login_sync));
         } else {
             grid.setVisibility(View.GONE);
+            bookingRoot.setVisibility(View.GONE);
             showState(context.getString(EMPTY_TEXT_RES[index]), false);
+        }
+    }
+
+    /** G5-03：预约面板 chip 选中态（我的预约/全部预约）。 */
+    private void selectBookingTab(boolean my) {
+        if (bookingTabMy != null) {
+            bookingTabMy.setSelected(my);
+        }
+        if (bookingTabAll != null) {
+            bookingTabAll.setSelected(!my);
         }
     }
 
     // ==================== 右侧内容网格 ====================
 
     private void setupGrid() {
-        // 列数按官方 pitch 258 与画布宽自适应（UiScale 设计画布 1024，与 FeedPage 网格同规则）
+        // G5-04：推荐卡固定官方 4 列（off_tab_zz 4 列，卡 209x227
+        // @119/377/635/892，pitch 258）。我方内容区 926 < 官方 1053，
+        // 按 REMAINING-GAPS4 §6：内容区宽不足时缩卡而非减列。
         int cardPx = getResources().getDimensionPixelSize(R.dimen.follow_entry_card_wh); // 209 设计 px
         int gapPx = getResources().getDimensionPixelSize(R.dimen.follow_card_pitch_gap);  // 49 设计 px
-        int pitch = cardPx + gapPx; // 官方 pitch 258
+        int cardHp = getResources().getDimensionPixelSize(R.dimen.follow_rec_card_h);     // 227 设计 px
+        int coverHp = getResources().getDimensionPixelSize(R.dimen.follow_rec_cover_h);   // 122 设计 px
         int contentWidth = UiScale.DESIGN_W_PX - 98; // 官方内容区 x=98 起
-        int columns = Math.max(1, contentWidth / pitch);
+        int padStart = getResources().getDimensionPixelSize(R.dimen.follow_grid_pad_start);
+        int columns = 4;
+        int pitchCap = (contentWidth - padStart) / columns; // pitch 上限
+        int cardMax = pitchCap - gapPx;
+        if (cardPx > cardMax) { // 缩卡（高度/封面同比缩放）
+            float k = cardMax / (float) cardPx;
+            cardPx = cardMax;
+            cardHp = Math.round(cardHp * k);
+            coverHp = Math.round(coverHp * k);
+        }
+        int pitch = cardPx + gapPx;
         layoutManager = new GridLayoutManager(context, columns);
         adapter = new FollowAdapter(new FollowAdapter.OnRecActivateListener() {
             @Override
@@ -162,9 +217,9 @@ public class FollowPage extends FrameLayout implements PageController {
         layoutManager.setSpanSizeLookup(adapter.new FollowSpanSizeLookup(columns));
         grid.setLayoutManager(layoutManager);
         grid.setAdapter(adapter);
-        // 网格宽 = 列数 × pitch + 内左偏：保证 span 内容宽 = 官方 pitch 258
-        // （卡片左对齐 → gap 49）；右侧留空与官方 dump 同构（官方 535 右亦为空区）
-        int padStart = getResources().getDimensionPixelSize(R.dimen.follow_grid_pad_start);
+        // 网格宽 = 列数 × pitch + 内左偏（4 列固定，G5-04）；右侧留空与官方
+        // dump 同构（官方 1101 右亦为空区）
+        adapter.setRecCardSize(cardPx, cardHp, coverHp);
         ViewGroup.LayoutParams lp = grid.getLayoutParams();
         lp.width = columns * pitch + padStart;
         grid.setLayoutParams(lp);

@@ -313,9 +313,14 @@ public class SearchActivity extends ScaledActivityBase {
      */
     private void rebuildSuggestRows() {
         List<SuggestAdapter.Row> rows = new ArrayList<>();
-        rows.add(SuggestAdapter.Row.header(getString(R.string.search_guess_title)));
-        for (String w : guessWords) {
-            rows.add(SuggestAdapter.Row.item(w));
+        // G5-05：猜你想搜初始为空（官方初始推荐为内部 API 驱动，无公开等价
+        // 接口：空 term 联想返回空、square 仅 trending）——无数据时隐藏列头，
+        // 避免「标题下为空」的空态残留；搜索后拿到 suggest_keyword 再展示。
+        if (!guessWords.isEmpty()) {
+            rows.add(SuggestAdapter.Row.header(getString(R.string.search_guess_title)));
+            for (String w : guessWords) {
+                rows.add(SuggestAdapter.Row.item(w));
+            }
         }
         rows.add(SuggestAdapter.Row.header(getString(R.string.search_hot_title)));
         for (String w : hotWords) {

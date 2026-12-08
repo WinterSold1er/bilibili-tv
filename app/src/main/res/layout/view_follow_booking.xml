@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- G5-03 预约 tab 面板（官方 BookingActivity 结构/文案复刻）：
+     官方 strings.xml:726 预约管理 / 732 我的预约 / 991 全部预约 /
+     731 登录同步预约内容。旧实现仅内联自造文案「暂无预约提醒」→ 改为
+     官方标题 + 我的预约/全部预约 双 chip + 未登录同步提示。
+     预约无公开拉取 API：登录态下列表为空（不臆造数据）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/follow_booking_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_marginStart="@dimen/follow_content_margin_start"
+    android:layout_marginTop="@dimen/follow_grid_pad_top"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/booking_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/booking_title"
+        android:textColor="@color/white_text"
+        android:textSize="@dimen/follow_rec_title_text"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/follow_rec_row_gap"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/booking_tab_my"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_focus"
+            android:focusable="true"
+            android:paddingStart="8dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="4dp"
+            android:text="@string/booking_tab_my"
+            android:textColor="@color/follow_tab_text"
+            android:textSize="@dimen/follow_tab_text" />
+
+        <TextView
+            android:id="@+id/booking_tab_all"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_card_focus"
+            android:focusable="true"
+            android:paddingStart="8dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="4dp"
+            android:text="@string/booking_tab_all"
+            android:textColor="@color/follow_tab_text"
+            android:textSize="@dimen/follow_tab_text" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/booking_body"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/follow_rec_row_gap"
+        android:textColor="@color/white_70"
+        android:textSize="@dimen/follow_rec_sub_text" />
+</LinearLayout>

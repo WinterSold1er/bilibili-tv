@@ -2203,7 +2203,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     private void updateMenuQualityLabel() {
         if (tvMenuQualityLabel != null) {
-            tvMenuQualityLabel.setText(Prefs.qualityLabel(effectiveQuality()));
+            // G5-07：底栏清晰度 = 分辨率+等级名（官方「480P 标清」）
+            tvMenuQualityLabel.setText(Prefs.qualityLabelDesc(effectiveQuality()));
         }
     }
 

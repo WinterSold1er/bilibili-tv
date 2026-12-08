@@ -49,6 +49,17 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     private final List<Season> recs = new ArrayList<>();
     private boolean showLogin = false;
     private int sectionIndex = -1;
+    // G5-04：推荐卡尺寸（设计 px；FollowPage.setupGrid 按 4 列/内容区宽计算，
+    // 内容区不足时缩卡不减列；<=0 表示未设置，沿用布局默认 209x227）
+    private int recCardW = 0;
+    private int recCardH = 0;
+    private int recCoverH = 0;
+
+    public void setRecCardSize(int cardW, int cardH, int coverH) {
+        recCardW = cardW;
+        recCardH = cardH;
+        recCoverH = coverH;
+    }
 
     public FollowAdapter(OnRecActivateListener recListener,
                          Runnable myWatchListener,
@@ -135,6 +146,7 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 break; // 静态标题
             default: {
                 RecHolder h = (RecHolder) holder;
+                h.applyCardSize(recCardW, recCardH, recCoverH);
                 int recIndex = position - (sectionIndex + 1);
                 if (recIndex >= 0 && recIndex < recs.size()) {
                     h.bind(recs.get(recIndex), recListener);
@@ -175,6 +187,24 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             title = v.findViewById(R.id.tv_title);
             subtitle = v.findViewById(R.id.tv_subtitle);
             info = v.findViewById(R.id.tv_info);
+        }
+
+        /** G5-04：按计算尺寸缩卡（4 列固定；w<=0 沿用布局默认）。 */
+        void applyCardSize(int w, int h, int coverH) {
+            if (w <= 0 || h <= 0) {
+                return;
+            }
+            ViewGroup.LayoutParams lp = itemView.getLayoutParams();
+            if (lp.width != w || lp.height != h) {
+                lp.width = w;
+                lp.height = h;
+                itemView.setLayoutParams(lp);
+            }
+            if (cover != null && coverH > 0 && cover.getLayoutParams() != null
+                    && cover.getLayoutParams().height != coverH) {
+                cover.getLayoutParams().height = coverH;
+                cover.requestLayout();
+            }
         }
 
         void bind(final Season season, OnRecActivateListener listener) {

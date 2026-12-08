@@ -134,6 +134,8 @@ public class MainActivity extends ScaledActivityBase {
     private TextView mineVipName;
     private TextView mineVipTip;
     private TextView mineLoginButton;
+    private TextView mineAssetButton;     // 我的资产（G5-09：仅登录态可见）
+    private TextView minePrivilegeButton; // 权益中心（G5-09：仅登录态可见）
     private View[] acctSlots;       // [0]=image_big_layout，[1..6]=image_layout1..6
     private TextView[] acctTitles;  // [0]=title_big，[1..6]=title1..6
     private ImageView[] acctCovers; // [0]=iv_img_big，[1..6]=img1..6
@@ -667,6 +669,14 @@ public class MainActivity extends ScaledActivityBase {
                     Toast.LENGTH_SHORT).show();
             return;
         }
+        // G5-10：营销位 yst://（官方 type=19 由 APK 内营销/VIP 页承接）。
+        // 官方 VIP 售卖页为 H5/支付碎片（VipActivity/PayActivity，无布局 dump
+        // 证据，复刻即臆造）→ 路由到现有「我的」覆盖页 VIP 卡（开通超级大会员），
+        // 消除开发者 Toast「营销入口暂不支持」，营销入口进入 VIP 权益区。
+        if (uri.startsWith("yst://")) {
+            showMineOverlay();
+            return;
+        }
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(uri)));
         } catch (RuntimeException e) {
@@ -925,6 +935,26 @@ public class MainActivity extends ScaledActivityBase {
         }
     }
 
+    /**
+     * G5-12：切页转场。官方首页以 ViewPager 承载 tab 内容（off_tab_zz.xml
+     * view_pager 全屏），切页具备过渡；我方旧实现 contentRoot.removeAllViews/
+     * addView 直接换页、无过渡（REMAINING-GAPS4 G5-12）。此处加入轻量
+     * 淡入+右滑入（220ms，Decelerate）近似官方切页转场，不引入 ViewPager 依赖。
+     */
+    private void swapContentPage(View page) {
+        if (page == null || contentRoot.getChildAt(0) == page) {
+            return;
+        }
+        contentRoot.removeAllViews();
+        contentRoot.addView(page);
+        page.setAlpha(0f);
+        page.setTranslationX(48f);
+        page.animate().alpha(1f).translationX(0f)
+                .setDuration(220)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
+    }
+
     private void selectTab(int index) {
         if (index < 0 || index >= homeTabs.size()) {
             return;
@@ -935,10 +965,7 @@ public class MainActivity extends ScaledActivityBase {
         updateTabVisuals();
 
         View page = getOrCreatePage(index);
-        if (contentRoot.getChildAt(0) != page) {
-            contentRoot.removeAllViews();
-            contentRoot.addView(page);
-        }
+        swapContentPage(page);
 
         int pageKind = homeTabs.get(index).page;
         if (pageKind == HomeTabs.PAGE_HOME) {
@@ -1133,10 +1160,7 @@ public class MainActivity extends ScaledActivityBase {
                 overlayPage = null;
                 View page = selectedTab >= 0 && selectedTab < pages.length
                         ? getOrCreatePage(selectedTab) : null;
-                if (page != null && contentRoot.getChildAt(0) != page) {
-                    contentRoot.removeAllViews();
-                    contentRoot.addView(page);
-                }
+                swapContentPage(page);
                 // fix-focus P1：覆盖页移除后原焦点随之失效 → 焦点恢复到原 tab
                 // （要求：切页/返回时焦点恢复到原 tab），避免返回后焦点悬空 NONE。
                 restoreTabFocus();
@@ -2072,6 +2096,8 @@ public class MainActivity extends ScaledActivityBase {
         mineVipTip = page.findViewById(R.id.vip_tip);
         mineLoginButton = page.findViewById(R.id.login);
         mineLoginButton.setOnClickListener(v -> doLogin());
+        mineAssetButton = page.findViewById(R.id.vip_header_coupon_bt);
+        minePrivilegeButton = page.findViewById(R.id.vip_header_privilege_bt);
         // 官方「我的资产」「权益中心」为 H5 入口（TV 端无对应页面），保持可聚焦、CENTER 无动作
 
         // 会员影视榜区：大卡位 + 6 小卡位（title_big/title1..6 + 封面），popular 数据填充
@@ -2178,6 +2204,15 @@ public class MainActivity extends ScaledActivityBase {
             mineVipName.setText(R.string.account_not_login);
             mineVipTip.setText(R.string.home_login_tip);
             mineLoginButton.setText(R.string.home_login_action);
+        }
+        // G5-09：「我的资产/权益中心」仅登录态出现（官方 home.png 未登录卡无此二钮，
+        // off_08_home2.xml 登录非 VIP 态才有）——未登录态隐藏，避免残留。
+        int assetVis = AuthSession.isLogin() ? View.VISIBLE : View.GONE;
+        if (mineAssetButton != null) {
+            mineAssetButton.setVisibility(assetVis);
+        }
+        if (minePrivilegeButton != null) {
+            minePrivilegeButton.setVisibility(assetVis);
         }
     }
 
