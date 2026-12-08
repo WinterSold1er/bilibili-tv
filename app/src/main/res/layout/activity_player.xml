@@ -555,14 +555,14 @@
             android:layout_width="wrap_content"
             android:layout_height="26.67dp"
             android:layout_gravity="bottom|start"
-            android:layout_marginStart="19.33dp"
+            android:layout_marginStart="15.47dp"
             android:orientation="horizontal">
 
             <FrameLayout
                 android:id="@+id/btn_tab_episodes"
-                android:layout_width="50.67dp"
+                android:layout_width="40.53dp"
                 android:layout_height="26.67dp"
-                android:background="@drawable/player_bg_menu_key"
+                android:background="@drawable/player_bg_tab"
                 android:focusable="true">
 
                 <LinearLayout
@@ -577,8 +577,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/player_tab_episodes"
-                        android:textColor="#99FFFFFF"
-                        android:textSize="9.95sp" />
+                        android:textColor="@color/player_tab_text"
+                        android:textSize="9.95sp"
+                        android:textStyle="bold" />
 
                     <View
                         android:id="@+id/v_tab_episodes_underline"
@@ -592,9 +593,9 @@
 
             <FrameLayout
                 android:id="@+id/btn_tab_series"
-                android:layout_width="50.67dp"
+                android:layout_width="40.53dp"
                 android:layout_height="26.67dp"
-                android:background="@drawable/player_bg_menu_key"
+                android:background="@drawable/player_bg_tab"
                 android:focusable="true">
 
                 <LinearLayout
@@ -609,8 +610,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/player_tab_series"
-                        android:textColor="#99FFFFFF"
-                        android:textSize="9.95sp" />
+                        android:textColor="@color/player_tab_text"
+                        android:textSize="9.95sp"
+                        android:textStyle="bold" />
 
                     <View
                         android:id="@+id/v_tab_series_underline"
@@ -624,9 +626,9 @@
 
             <FrameLayout
                 android:id="@+id/btn_tab_extras"
-                android:layout_width="50.67dp"
+                android:layout_width="40.53dp"
                 android:layout_height="26.67dp"
-                android:background="@drawable/player_bg_menu_key"
+                android:background="@drawable/player_bg_tab"
                 android:focusable="true">
 
                 <LinearLayout
@@ -641,8 +643,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/player_tab_extras"
-                        android:textColor="#99FFFFFF"
-                        android:textSize="9.95sp" />
+                        android:textColor="@color/player_tab_text"
+                        android:textSize="9.95sp"
+                        android:textStyle="bold" />
 
                     <View
                         android:id="@+id/v_tab_extras_underline"
@@ -721,13 +724,15 @@
         android:background="@drawable/player_bg_top_gradient"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="32dp"
+        android:paddingStart="25.6dp"
         android:paddingEnd="32dp">
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_gravity="top"
+            android:layout_marginTop="15.47dp"
             android:orientation="vertical">
 
             <TextView
@@ -743,7 +748,7 @@
                 android:id="@+id/player_sub_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5.33dp"
+                android:layout_marginTop="0dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
@@ -780,6 +785,18 @@
                     android:id="@+id/tv_player_online"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textColor="#B3EEEEEE"
+                    android:textSize="9.95sp"
+                    android:visibility="gone" />
+
+                <!-- UP 名（UGC 副标段；官方 sub_title 同族灰白字，空态隐藏） -->
+                <TextView
+                    android:id="@+id/tv_player_up"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7.33dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="#B3EEEEEE"
                     android:textSize="9.95sp"
                     android:visibility="gone" />
