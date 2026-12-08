@@ -32,11 +32,14 @@
         android:paddingStart="@dimen/follow_grid_pad_start"
         android:paddingTop="@dimen/follow_grid_pad_top" />
 
-    <!-- 空态（追番/追剧/预约 tab） -->
+    <!-- 空态（追番/追剧 tab） -->
     <include
         layout="@layout/view_page_state"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginStart="@dimen/follow_content_margin_start"
         android:visibility="gone" />
+
+    <!-- G5-03 预约 tab 面板（官方 BookingActivity 文案/结构） -->
+    <include layout="@layout/view_follow_booking" />
 </FrameLayout>

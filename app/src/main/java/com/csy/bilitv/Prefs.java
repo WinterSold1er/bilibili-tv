@@ -71,6 +71,31 @@ public final class Prefs {
         return "720P";
     }
 
+    /**
+     * 官方底栏清晰度文案 = 分辨率 + 空格 + 等级名（G5-07）。
+     * 证据：官方 off_player_ui.xml「480P 标清」；等级名映射官方
+     * smali_classes5/com/xiaodianshi/tv/yst/thirdparty/a.smali：
+     * 360P→流畅 / 480P→标清 / 720P→高清 / 1080P→蓝光 / 4K→4K（无后缀）。
+     * 顶部指示器（官方 pd.png 顶右「720P」）仍用 {@link #qualityLabel} 纯分辨率。
+     */
+    public static String qualityLabelDesc(int qn) {
+        String res = qualityLabel(qn);
+        if (qn == QN_4K) {
+            return res; // 官方 4K 无等级名后缀
+        }
+        String name;
+        if (qn == QN_360) {
+            name = "流畅";
+        } else if (qn == QN_480) {
+            name = "标清";
+        } else if (qn == QN_1080 || qn == QN_1080P) {
+            name = "蓝光";
+        } else {
+            name = "高清";
+        }
+        return res + " " + name;
+    }
+
     // ------------------------------------------------------------ 弹幕设置（持久化）
 
     /** 不透明度百分比：100/80/60/40（默认 100，醒目）。 */

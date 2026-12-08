@@ -225,9 +225,13 @@
     <string name="follow_login_title">登录查看更多更新</string>          <!-- 官方 dump 同文案 -->
     <string name="follow_login_button">点击登录</string>                <!-- 官方 my_login_button 同文案 -->
     <string name="follow_section_update">你可能想添加的更新提醒</string> <!-- 官方 dump 同文案 -->
-    <string name="follow_empty_anime">暂无追番内容</string>   <!-- 追番/追剧/预约无可用 API → 官方空态 -->
+    <string name="follow_empty_anime">暂无追番内容</string>   <!-- 追番/追剧无可用 API → 空态 -->
     <string name="follow_empty_drama">暂无追剧内容</string>
-    <string name="follow_empty_reserve">暂无预约提醒</string>
+    <!-- G5-03 预约 tab：官方 BookingActivity 文案（strings.xml:726/731/732/991） -->
+    <string name="booking_title">预约管理</string>
+    <string name="booking_tab_my">我的预约</string>
+    <string name="booking_tab_all">全部预约</string>
+    <string name="booking_login_sync">登录同步预约内容</string>
     <!-- 频道页 chips（官方 dump 实证频道名；服务端 CategoryManager 配置，无可用拉取 API） -->
     <string name="channel_chip_comedy">搞笑</string>
     <string name="channel_chip_game">游戏</string>
