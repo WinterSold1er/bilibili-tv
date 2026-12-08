@@ -113,16 +113,32 @@ public final class BiliClient {
      * 统一 JSON 响应回调：Envelope/PgcEnvelope 解析 + code!=0/HTTP 非 2xx/解析失败走
      * onError（中文原因）+ 成功切主线程 + RuntimeException 兜底。GET 与表单 POST 共用，
      * 保证两条通道错误语义一致（不静默吞错）。
+     *
+     * <p>allowNullData（fix-round21-D1）区分两类端点的 data 语义，不一刀切：
+     * <ul>
+     *   <li>false（默认，GET 读端点经 get() 恒用此值）：code==0 且 data 非空才成功——
+     *       播放地址/季详情/收藏夹列表等无 data 无法继续，data 为空报「接口数据为空」；</li>
+     *   <li>true（互动类单项写端点经 postForm 传入）：code==0 即成功——like/
+     *       like_cancel/coin/add/收藏 deal 服务端成功时常无 data 字段（2026-12-09
+     *       实测 like_cancel code=0 无 data），回调收 null 数据，由调用方按
+     *       「成功无数据」处理，不得再误报失败（否则菜单标签与服务器状态 desync）。</li>
+     * </ul>
      */
     private static class JsonCallback<T> implements okhttp3.Callback {
         private final String url;
         private final Type envelopeType;
         private final Callback<T> cb;
+        private final boolean allowNullData;
 
         JsonCallback(String url, Type envelopeType, Callback<T> cb) {
+            this(url, envelopeType, cb, false);
+        }
+
+        JsonCallback(String url, Type envelopeType, Callback<T> cb, boolean allowNullData) {
             this.url = url;
             this.envelopeType = envelopeType;
             this.cb = cb;
+            this.allowNullData = allowNullData;
         }
 
         @Override
@@ -164,9 +180,15 @@ public final class BiliClient {
                 } else if (env.code != 0) {
                     postError(cb, "接口返回 code=" + env.code
                             + (env.message == null || env.message.isEmpty() ? "" : " " + env.message));
-                } else if (env.data == null) {
+                } else if (env.data == null && !allowNullData) {
+                    // fix-round21-D1：仅「必须有 data 才能继续」的端点在此报错（GET 读端点
+                    // 经 get() 恒 allowNullData=false：播放地址/季详情/收藏夹列表等）。
+                    // 互动类单项写端点（allowNullData=true）code==0 即成功，走下方成功分支。
                     postError(cb, "接口数据为空");
                 } else {
+                    // data 可能为 null：allowNullData=true 的写端点（like/like_cancel/
+                    // coin/add/收藏 deal）成功时常无 data 字段——code==0 即成功，回调收
+                    // null 数据，调用方按「成功无数据」处理（回调内自行判空，不得误报失败）。
                     final T data = env.data;
                     MAIN.post(new Runnable() {
                         @Override
@@ -201,9 +223,20 @@ public final class BiliClient {
      * 异步表单 POST（登录态自动携带 AuthSession Cookie；一键三连等写接口用）。
      * 响应处理与 get() 完全一致（JsonCallback）：code!=0 / HTTP 非 2xx / 解析失败
      * 一律 onError 携带中文原因，不静默吞掉；成功/失败均切主线程。
+     *
+     * @param allowNullData data 语义开关（fix-round21-D1，两类端点区分，不一刀切）：
+     *        true = 互动类单项写端点（like/like_cancel/coin/add/收藏 deal）——服务端
+     *        成功时常无 data 字段（2026-12-09 实测 like_cancel code=0 无 data），
+     *        code==0 即成功，回调可收 null 数据（调用方按「成功无数据」处理）；
+     *        false = 必须有 data 才能继续的端点（一键三连：TripleData 的
+     *        like/coin/fav/repeat_toast 子状态是调用方判定结果的唯一数据源）——
+     *        data 为空仍报「接口数据为空」。
+     *        GET 读端点（播放地址/季详情/收藏夹列表等）一律走 get()，恒要求 data
+     *        非空，不经过本方法、不受此参数影响。
      */
     private static <T> void postForm(String url, Map<String, String> fields,
-                                     Type envelopeType, final Callback<T> cb) {
+                                     Type envelopeType, boolean allowNullData,
+                                     final Callback<T> cb) {
         FormBody.Builder fb = new FormBody.Builder();
         if (fields != null) {
             for (Map.Entry<String, String> e : fields.entrySet()) {
@@ -219,7 +252,7 @@ public final class BiliClient {
         }
         Request request = builder.post(fb.build()).build();
         Log.d(TAG, "POST " + url);
-        HTTP.newCall(request).enqueue(new JsonCallback<T>(url, envelopeType, cb));
+        HTTP.newCall(request).enqueue(new JsonCallback<T>(url, envelopeType, cb, allowNullData));
     }
 
     private static <T> void postError(final Callback<T> cb, final String reason) {
@@ -1425,9 +1458,12 @@ public final class BiliClient {
         Map<String, String> fields = new HashMap<String, String>();
         fields.put("aid", String.valueOf(aid));
         fields.put("csrf", csrf);
+        // fix-round21-D1：三连保持 allowNullData=false——TripleData 的 like/coin/fav/
+        // repeat_toast 子状态是调用方（PlayerActivity.tripleCallback）拼「点赞成功/失败、
+        // 投币…、收藏…」结果的唯一数据源，data 为空无法判定三连结果，不放宽。
         postForm(BASE + "/x/tv/thumbup/like/triple", fields,
                 new TypeToken<Models.Envelope<TripleData>>() {
-                }.getType(), new Callback<TripleData>() {
+                }.getType(), false, new Callback<TripleData>() {
                     @Override
                     public void onSuccess(TripleData data) {
                         deliverSuccess(cb, data);
@@ -1476,6 +1512,315 @@ public final class BiliClient {
             return "一键三连失败：" + reason.substring("接口返回 code=".length());
         }
         return "一键三连失败：" + reason;
+    }
+
+    // ---------------------------------------------------------------- 点赞/投币/收藏（官方底栏两行菜单行1，audit-player-menu-parity P1）
+    // 2026-12-09 web Cookie(SESSDATA)+csrf(bili_jct) 实测（测试视频 aid=117744364232217，
+    // 测后已撤销点赞/收藏；投币按任务授权消耗 1 枚，硬币不可退）：
+    // - /x/tv/thumbup/like        code=0 ✅（upper_id 可选；缺省也 code=0，官方端恒带）
+    // - /x/tv/thumbup/like_cancel code=0 ✅ 但 upper_id 必填——缺省返回 76150「稿件不存在」
+    // - /x/tv/coin/add            code=0 ✅ 需 upper_id+coin_num+av_type（缺省 -400）；
+    //   钱包为 0 时返回 34005「超过投币上限啦~」（官方文案，如实透传给调用方展示）
+    // - /x/tv/favorites/act       ❌ -400（action/otype/fid/resource_from/appkey 各组合均 -400，
+    //   该端点需 app 签名/access_key，与 feed 家族同口径；Cookie 鉴权不可用）→
+    //   收藏改用 web 现行等价端点 /medialist/gateway/coll/resource/deal（实测 code=0，
+    //   加/删均可，需显式收藏夹 id）
+    // - /x/tv/pgc/coin            code=0 ✅（UGC aid 亦可用：had_coin=已投枚数，
+    //   coin_msg_buttom=官方钱包文案「还可投N枚硬币」）
+    // 状态读取（免额外逆向）：GET /x/web-interface/archive/relation?aid= code=0，
+    //   data={attention,favorite,season_fav,like,dislike,coin} 一次拿全点赞/收藏/已投币数。
+    //
+    // fix-round21-D1（2026-12-09）：like_cancel/coin/add 等端点实测「成功响应（code=0）
+    // 无 data 字段」，旧 JsonCallback 把 code==0&&data==null 一律误判「接口数据为空」
+    // 报错 → 取消点赞等成功后 UI 仍显示失败（菜单标签与服务器状态 desync）。修复：
+    // postForm 增加 allowNullData 开关（JsonCallback 同名字段），本段端点分类——
+    //   允许空 data（code==0 即成功，回调收 null，调用方按「成功无数据」处理）：
+    //     /x/tv/thumbup/like、/x/tv/thumbup/like_cancel、/x/tv/coin/add、
+    //     /medialist/gateway/coll/resource/deal（收藏 web 端点）；
+    //   必须有 data（data 为空仍报「接口数据为空」）：
+    //     /x/tv/thumbup/like/triple（TripleData 子状态为结果判定唯一数据源）；
+    //   GET 读端点（播放地址/季详情/收藏夹列表等）不受影响：一律经 get()，
+    //   JsonCallback 恒 allowNullData=false，data 为空仍报错。
+
+    /** 用户对该视频的互动状态（/x/web-interface/archive/relation data；2026-12-09 实测）。 */
+    public static class RelationData {
+        public boolean attention;
+        public boolean favorite;
+        public boolean season_fav;
+        public boolean like;
+        public boolean dislike;
+        /** 当前登录用户对该视频已投硬币枚数。 */
+        public int coin;
+    }
+
+    /**
+     * 投币状态（/x/tv/pgc/coin data；官方 PGC 投币状态端点，2026-12-09 实测 UGC aid 同样返回）。
+     * coin_msg_buttom 为官方钱包文案（如「还可投1枚硬币」），had_coin 为本视频已投枚数。
+     */
+    public static class PgcCoinData {
+        public boolean has_add_coin;
+        public String coin_msg_buttom;
+        public int had_coin;
+    }
+
+    /** 互动状态查询（relation）：失败由调用方静默保持默认态（状态刷新属静默增强，不打扰）。 */
+    public static void fetchRelation(long aid, Callback<RelationData> cb) {
+        get(BASE + "/x/web-interface/archive/relation?aid=" + aid,
+                new TypeToken<Models.Envelope<RelationData>>() {
+                }.getType(), null, cb);
+    }
+
+    /** 投币状态查询（pgc/coin）：含官方钱包余额文案，供投币后刷新展示。 */
+    public static void fetchPgcCoin(long aid, Callback<PgcCoinData> cb) {
+        get(BASE + "/x/tv/pgc/coin?aid=" + aid,
+                new TypeToken<Models.Envelope<PgcCoinData>>() {
+                }.getType(), null, cb);
+    }
+
+    /**
+     * 互动类写端点公共登录+csrf 校验：通过返回 csrf；失败已 postError（未登录不发请求，
+     * 与 oneKeyTripleConnect 同口径）。@param action 用于提示文案的动作名（点赞/投币/收藏）。
+     */
+    private static String interactCsrfGuard(Callback<?> cb, String action) {
+        if (!AuthSession.isLogin()) {
+            postError(cb, "登录后才能" + action + "哦");
+            return null;
+        }
+        String csrf = cookieValue(AuthSession.getCookieHeader(), "bili_jct");
+        if (csrf == null || csrf.isEmpty()) {
+            postError(cb, "登录信息不完整（缺少 bili_jct），请重新登录");
+            return null;
+        }
+        return csrf;
+    }
+
+    /** 互动类端点错误包装：服务端官方文案（如 34005「超过投币上限啦~」）优先透传。 */
+    private static <T> Callback<T> interactWrap(final Callback<T> cb, final String action) {
+        return new Callback<T>() {
+            @Override
+            public void onSuccess(T data) {
+                deliverSuccess(cb, data);
+            }
+
+            @Override
+            public void onError(String reason) {
+                deliverError(cb, friendlyInteractError(reason, action));
+            }
+        };
+    }
+
+    /**
+     * 互动类错误映射：-101/-111/-509 公共码转中文；「接口返回 code=N message」取
+     * message 部分拼「<动作>失败：<官方文案>」（官方文案优先，2026-12-09 实测 34005
+     * 即「超过投币上限啦~」）；其余透传原始 reason，不静默吞掉。
+     */
+    private static String friendlyInteractError(String reason, String action) {
+        if (reason == null || reason.isEmpty()) {
+            return action + "失败，请稍后再试";
+        }
+        if (reason.contains("code=-101")) {
+            return "登录状态已失效，请重新登录后再试";
+        }
+        if (reason.contains("code=-111")) {
+            return "登录状态校验失败（csrf），请重新登录后再试";
+        }
+        if (reason.contains("code=-509")) {
+            return "操作过于频繁，请稍后再试";
+        }
+        if (reason.startsWith("接口返回 code=")) {
+            String rest = reason.substring("接口返回 code=".length());
+            int sp = rest.indexOf(' ');
+            String msg = (sp > 0 && sp < rest.length() - 1) ? rest.substring(sp + 1) : rest;
+            return action + "失败：" + msg;
+        }
+        return action + "失败：" + reason;
+    }
+
+    /**
+     * 点赞：POST /x/tv/thumbup/like（官方 TV 端点；2026-12-09 实测 Cookie+csrf 直调
+     * code=0，web Chrome UA 与 BiliTV UA 均可）。upper_id=UP主 mid：官方端恒带，
+     * 实测缺省亦 code=0，此处 >0 时附带。data.hit_maximum=是否达点赞上限。
+     */
+    public static void likeVideo(final long aid, final long upperMid,
+                                 final Callback<com.google.gson.JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        String csrf = interactCsrfGuard(cb, "点赞");
+        if (csrf == null) {
+            return;
+        }
+        Map<String, String> fields = new HashMap<String, String>();
+        fields.put("aid", String.valueOf(aid));
+        if (upperMid > 0) {
+            fields.put("upper_id", String.valueOf(upperMid));
+        }
+        fields.put("csrf", csrf);
+        // fix-round21-D1：allowNullData=true——写端点 code==0 即成功（成功响应可无 data），
+        // 见 postForm javadoc；回调按「成功无数据」处理，不再误报「接口数据为空」。
+        postForm(BASE + "/x/tv/thumbup/like", fields,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), true, interactWrap(cb, "点赞"));
+    }
+
+    /**
+     * 取消点赞：POST /x/tv/thumbup/like_cancel。2026-12-09 实测：upper_id 必填——
+     * 缺省返回 76150「稿件不存在」（带 upper_id 后 code=0）。
+     */
+    public static void cancelLike(final long aid, final long upperMid,
+                                  final Callback<com.google.gson.JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        String csrf = interactCsrfGuard(cb, "点赞");
+        if (csrf == null) {
+            return;
+        }
+        if (upperMid <= 0) {
+            postError(cb, "获取视频信息失败（缺少 UP 主信息），取消点赞未完成");
+            return;
+        }
+        Map<String, String> fields = new HashMap<String, String>();
+        fields.put("aid", String.valueOf(aid));
+        fields.put("upper_id", String.valueOf(upperMid));
+        fields.put("csrf", csrf);
+        // fix-round21-D1：allowNullData=true——2026-12-09 实测成功响应（code=0）无 data
+        // 字段，旧逻辑误判「接口数据为空」→ UI 显示取消失败但服务器已取消（desync）。
+        postForm(BASE + "/x/tv/thumbup/like_cancel", fields,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), true, interactWrap(cb, "点赞"));
+    }
+
+    /**
+     * 投 1 枚硬币：POST /x/tv/coin/add（官方 TV 端点；2026-12-09 实测 code=0）。
+     * upper_id/coin_num/av_type 必填（缺省 -400；av_type=1=UGC 视频）。
+     * 硬币不可退；钱包不足/达上限时服务端返回官方文案（实测余额 0 → 34005
+     * 「超过投币上限啦~」），经 friendlyInteractError 透传展示。
+     */
+    public static void addCoin(final long aid, final long upperMid,
+                               final Callback<com.google.gson.JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        String csrf = interactCsrfGuard(cb, "投币");
+        if (csrf == null) {
+            return;
+        }
+        if (upperMid <= 0) {
+            postError(cb, "获取视频信息失败（缺少 UP 主信息），投币未完成");
+            return;
+        }
+        Map<String, String> fields = new HashMap<String, String>();
+        fields.put("aid", String.valueOf(aid));
+        fields.put("upper_id", String.valueOf(upperMid));
+        fields.put("coin_num", "1");
+        fields.put("av_type", "1");
+        fields.put("csrf", csrf);
+        // fix-round21-D1：allowNullData=true——写端点 code==0 即成功（成功响应可无 data），
+        // 见 postForm javadoc；回调按「成功无数据」处理，不再误报「接口数据为空」。
+        postForm(BASE + "/x/tv/coin/add", fields,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), true, interactWrap(cb, "投币"));
+    }
+
+    /**
+     * 收藏/取消收藏：POST /medialist/gateway/coll/resource/deal（web 现行等价端点；
+     * 2026-12-09 实测 Cookie+csrf code=0，加/删均可）。官方 /x/tv/favorites/act
+     * 实测 Cookie 鉴权恒 -400（需 app 签名/access_key），故不用。
+     * rid=视频 aid；type=2 固定；add_media_ids/del_media_ids=收藏夹 id（mlid，
+     * 即 FavFolder.id，勿用 FavFolder.fid——见 fetchFavFolders 注释）。
+     */
+    public static void favVideoAct(final long aid, final long folderId, final boolean add,
+                                   final Callback<com.google.gson.JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        String csrf = interactCsrfGuard(cb, "收藏");
+        if (csrf == null) {
+            return;
+        }
+        if (folderId <= 0) {
+            postError(cb, "未找到可用的收藏夹");
+            return;
+        }
+        Map<String, String> fields = new HashMap<String, String>();
+        fields.put("rid", String.valueOf(aid));
+        fields.put("type", "2");
+        fields.put(add ? "add_media_ids" : "del_media_ids", String.valueOf(folderId));
+        fields.put("csrf", csrf);
+        // fix-round21-D1：allowNullData=true——写端点 code==0 即成功（成功响应可无 data），
+        // 见 postForm javadoc；回调按「成功无数据」处理，不再误报「接口数据为空」。
+        postForm(BASE + "/medialist/gateway/coll/resource/deal", fields,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), true, interactWrap(cb, "收藏"));
+    }
+
+    /**
+     * 默认收藏夹 id（deal 端点需显式收藏夹）：先找名为「默认收藏夹」的夹，
+     * 未找到取列表首个（list-all 按创建序，默认收藏夹恒为首个）。
+     * 未登录/无收藏夹/缺 DedeUserID 时 onError（调用方提示，不发 deal 请求）。
+     */
+    public static void fetchDefaultFavFolderId(final Callback<Long> cb) {
+        if (cb == null) {
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            postError(cb, "登录后才能收藏哦");
+            return;
+        }
+        String midStr = cookieValue(AuthSession.getCookieHeader(), "DedeUserID");
+        long mid = 0;
+        if (midStr != null) {
+            try {
+                mid = Long.parseLong(midStr.trim());
+            } catch (NumberFormatException ignored) {
+                // 非法 DedeUserID 按缺失处理
+            }
+        }
+        if (mid <= 0) {
+            postError(cb, "登录信息不完整（缺少 DedeUserID），请重新登录");
+            return;
+        }
+        fetchFavFolders(mid, new Callback<Models.FavFoldersData>() {
+            @Override
+            public void onSuccess(Models.FavFoldersData data) {
+                if (data == null || data.list == null || data.list.isEmpty()) {
+                    deliverError(cb, "未找到可用的收藏夹");
+                    return;
+                }
+                long defId = -1;
+                for (Models.FavFolder f : data.list) {
+                    if (f != null && "默认收藏夹".equals(f.title)) {
+                        defId = f.id;
+                        break;
+                    }
+                }
+                if (defId <= 0) {
+                    // fix-interact-state-reset：回落「列表首个」须与上方循环同口径判
+                    // null——list.get(0) 可能为 null（上方循环已判 f != null），直接
+                    // 取 .id 会 NPE。取首个非空夹；全空则报既有错误。
+                    Models.FavFolder first = null;
+                    for (Models.FavFolder f : data.list) {
+                        if (f != null) {
+                            first = f;
+                            break;
+                        }
+                    }
+                    if (first == null) {
+                        deliverError(cb, "未找到可用的收藏夹");
+                        return;
+                    }
+                    defId = first.id;
+                }
+                deliverSuccess(cb, defId);
+            }
+
+            @Override
+            public void onError(String reason) {
+                deliverError(cb, "获取收藏夹列表失败："
+                        + (reason == null || reason.isEmpty() ? "未知错误" : reason));
+            }
+        });
     }
 
     /**

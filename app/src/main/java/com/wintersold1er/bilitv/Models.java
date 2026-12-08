@@ -337,10 +337,27 @@ public final class Models {
         /** 区评（一句话简介）。 */
         public String evaluate;
         public String link;
+        /**
+         * 区评分（OGV「视频简介」浮层 score_text 数据源）：实测 /pgc/view/web/season
+         * 响应字段 rating{score:double, count:int}；未评分季该对象为 null。
+         * Gson 按字段名自动映射（fetchPgcSeasonDetail 直接反序列化本类），
+         * BiliClient 零改动。
+         */
+        public Rating rating;
+        /** 封面图 URL（实测响应字段 cover；官方浮层 cover_icon 同语义）。 */
+        public String cover;
+        /** 副标题文案（实测响应字段 subtitle，如「已观看187.8万次」）。 */
+        public String subtitle;
 
         public static class Area {
             public long id;
             public String name;
+        }
+
+        /** 区评：实测字段 rating{score,count}（score 如 9.7；count 为评价人数）。 */
+        public static class Rating {
+            public double score;
+            public int count;
         }
 
         public static class NewEp {

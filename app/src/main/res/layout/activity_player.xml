@@ -179,14 +179,22 @@
             android:layout_gravity="bottom"
             android:background="@drawable/player_bg_bottom_gradient" />
 
-        <!-- 选集面板（选集 tab OK 弹出；y≈480 横滑 chips / 空态文案） -->
+        <!-- 选集面板（选集 tab OK 弹出；横滑 chips / 空态文案）。
+             fix-round21-D2：两行菜单上线后图标行上移（marginBottom 107.33→140dp，
+             行顶 377→328px），本面板原 top 锚定 marginTop=216dp（带 [324,369]）与
+             图标行带 [328,366] 完全重叠（P1 芯片盖住首个图标）。改底部锚定，与底栏
+             其余行同口径：marginBottom = 图标行 marginBottom 140 + 图标行高 25.33
+             + 4dp 间隙 = 169.33dp；面板高 30dp → 带 [277,322]，整体落在图标行
+             [328,366] 上方（6px 间隙），与图标行/进度行 [388,420]/行1互动 [436,474]/
+             行2播控 [490,528]/顶栏 [0,160] 均不相交，且仍在底部渐变（231.33dp，
+             带 [229,576]）内——画布 1024x576，1dp=1.5px（见 UiScale 与底栏几何注释）。 -->
         <FrameLayout
             android:id="@+id/player_episode_panel"
             android:layout_width="match_parent"
             android:layout_height="30dp"
-            android:layout_gravity="top"
+            android:layout_gravity="bottom"
             android:layout_marginStart="32dp"
-            android:layout_marginTop="216dp"
+            android:layout_marginBottom="169.33dp"
             android:layout_marginEnd="32dp"
             android:visibility="gone">
 
@@ -220,14 +228,16 @@
         </FrameLayout>
 
         <!-- 图标行（官方 rv_top_menu 48,521 308x38：6× 38x38 icon 槽 step54，icon 19x19；
-             第 6 槽官方未识别，用于「评论」入口；直播追加「弹幕列表」槽） -->
+             第 6 槽官方未识别，用于「评论」入口；直播追加「弹幕列表」槽。
+             两行菜单（audit-player-menu-parity P1）上线后本行相应上移：107.33→140dp，
+             给行2（播控行，68dp）让位，仍在底部渐变 231.33dp 内） -->
         <LinearLayout
             android:id="@+id/player_icon_row"
             android:layout_width="wrap_content"
             android:layout_height="25.33dp"
             android:layout_gravity="bottom|start"
             android:layout_marginStart="32dp"
-            android:layout_marginBottom="107.33dp"
+            android:layout_marginBottom="140dp"
             android:orientation="horizontal">
 
             <FrameLayout
@@ -344,14 +354,15 @@
             </FrameLayout>
         </LinearLayout>
 
-        <!-- 进度行（官方 iv_play_state 19x17@48,589 + SeekBar unite_progress_bar 84,582 1052x32） -->
+        <!-- 进度行（官方 iv_play_state 19x17@48,589 + SeekBar unite_progress_bar 84,582 1052x32。
+             两行菜单上线后相应上移：70.67→104dp，给行2（播控行，68dp）让位） -->
         <LinearLayout
             android:id="@+id/player_progress_row"
             android:layout_width="match_parent"
             android:layout_height="21.33dp"
             android:layout_gravity="bottom|start"
             android:layout_marginStart="32dp"
-            android:layout_marginBottom="70.67dp"
+            android:layout_marginBottom="104dp"
             android:layout_marginEnd="32dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
@@ -390,11 +401,25 @@
                 android:thumb="@drawable/player_seekbar_thumb" />
         </LinearLayout>
 
-        <!-- 6 键菜单行（官方 unite_menu_layout 48,634 533x38：下一集/弹幕/清晰度/倍速/设置/三连，
-             条目间距 16px；焦点项 icon+text，设置项恒显 icon；
-             FAIL#8：官方 type=26「三连」项，单一动作一键三连，见 PlayerActivity.requestOneKeyTriple） -->
+        <!-- 官方底栏两行菜单（audit-player-menu-parity P1，官方 unite_menu_layout line 字段
+             架构）：行1（上，互动行，邻进度行）弹幕/点赞/投币/收藏/三连/视频简介；行2（下，
+             播控行，邻 tab 行）下一集/清晰度/倍速/设置。焦点模型对应 ROW_MENU（行1）/
+             ROW_MENU2（行2）（PlayerActivity 焦点段：UP/DOWN 行间移动、LEFT/RIGHT 行内环形；
+             行序自上而下 图标→进度→行1互动→行2播控→tab，与 UP=行号-1 语义一致，保住验收
+             路径「DOWN 唤菜单 →（默认焦点弹幕）UP 一步到进度条 → OK 暂停」）。
+             点赞/投币/收藏三项（官方菜单 26/27/28）为纯文字条目（与三连/视频简介同形态，
+             不新增 drawable——写范围限制），状态文案由 PlayerActivity.updateInteractionLabels
+             切换（点赞↔已点赞、收藏↔已收藏、投币(已投N)）；端点与实测依据见 BiliClient
+             互动段注释（2026-12-09：官方 /x/tv/favorites/act Cookie 鉴权恒 -400，收藏改用
+             web 等价端点 /medialist/gateway/coll/resource/deal）。
+             FAIL#8：官方「三连」项，单一动作一键三连，见 PlayerActivity.requestOneKeyTriple；
+             OGV 批：官方 unite 菜单 action_id=56「视频简介」项（l.smali L0() isOGV →
+             OgvDetailDialog 入口，MenuViewHolder 服务端驱动），本复刻固定为「视频简介」项。
+             几何（自上而下 marginBottom）：图标行 140dp、进度行 104dp、行1互动 68dp、
+             行2播控 32dp、tab 行 0dp；全部行仍落在底部渐变（231.33dp）内。 -->
+        <!-- 行2（播控行，下，邻 tab 行）：下一集/清晰度/倍速/设置（官方 line=2） -->
         <LinearLayout
-            android:id="@+id/player_menu_row"
+            android:id="@+id/player_menu_row2"
             android:layout_width="wrap_content"
             android:layout_height="25.33dp"
             android:layout_gravity="bottom|start"
@@ -404,8 +429,8 @@
 
             <LinearLayout
                 android:id="@+id/btn_menu_next"
-                android:nextFocusLeft="@id/btn_menu_triple"
-                android:nextFocusRight="@id/btn_menu_danmaku"
+                android:nextFocusLeft="@id/btn_menu_settings"
+                android:nextFocusRight="@id/btn_menu_quality"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -425,40 +450,8 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/btn_menu_danmaku"
-                android:nextFocusLeft="@id/btn_menu_next"
-                android:nextFocusRight="@id/btn_menu_quality"
-                android:layout_width="wrap_content"
-                android:layout_height="25.33dp"
-                android:layout_marginEnd="10.67dp"
-                android:background="@drawable/player_bg_menu_key"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="10.67dp"
-                android:paddingEnd="14.67dp">
-
-                <ImageView
-                    android:id="@+id/iv_menu_dm_icon"
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
-                    android:layout_marginEnd="5.33dp"
-                    android:contentDescription="@string/player_menu_dm_state_on"
-                    android:src="@drawable/ic_player_danmaku"
-                    android:visibility="invisible" />
-
-                <TextView
-                    android:id="@+id/tv_menu_dm_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/player_menu_dm_state_on"
-                    android:textColor="#99FFFFFF"
-                    android:textSize="9.95sp" />
-            </LinearLayout>
-
-            <LinearLayout
                 android:id="@+id/btn_menu_quality"
-                android:nextFocusLeft="@id/btn_menu_danmaku"
+                android:nextFocusLeft="@id/btn_menu_next"
                 android:nextFocusRight="@id/btn_menu_speed"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -505,10 +498,9 @@
             <LinearLayout
                 android:id="@+id/btn_menu_settings"
                 android:nextFocusLeft="@id/btn_menu_speed"
-                android:nextFocusRight="@id/btn_menu_triple"
+                android:nextFocusRight="@id/btn_menu_next"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
-                android:layout_marginEnd="10.67dp"
                 android:background="@drawable/player_bg_menu_key"
                 android:focusable="true"
                 android:gravity="center_vertical"
@@ -530,14 +522,161 @@
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- 行1（互动行，上，邻进度行）：弹幕/点赞/投币/收藏/三连/视频简介（官方 line=1） -->
+        <LinearLayout
+            android:id="@+id/player_menu_row"
+            android:layout_width="wrap_content"
+            android:layout_height="25.33dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="32dp"
+            android:layout_marginBottom="68dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/btn_menu_danmaku"
+                android:nextFocusLeft="@id/btn_menu_detail"
+                android:nextFocusRight="@id/btn_menu_like"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10.67dp"
+                android:paddingEnd="14.67dp">
+
+                <ImageView
+                    android:id="@+id/iv_menu_dm_icon"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginEnd="5.33dp"
+                    android:contentDescription="@string/player_menu_dm_state_on"
+                    android:src="@drawable/ic_player_danmaku"
+                    android:visibility="invisible" />
+
+                <TextView
+                    android:id="@+id/tv_menu_dm_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_dm_state_on"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- 点赞（官方菜单 type=26，注意：官方 26 是「点赞」而非三连，note #475 更正）：
+                 点击 → PlayerActivity.requestLikeToggle()（点赞/取消点赞两态切换；
+                 未登录提示不发请求；取消点赞端点 like_cancel 需 upper_id，2026-12-09 实测） -->
+            <LinearLayout
+                android:id="@+id/btn_menu_like"
+                android:nextFocusLeft="@id/btn_menu_danmaku"
+                android:nextFocusRight="@id/btn_menu_coin"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp">
+
+                <TextView
+                    android:id="@+id/tv_menu_like_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_like"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- 投币（官方菜单 type=27）：点击 → PlayerActivity.requestCoinAdd()（投 1 枚，
+                 硬币不可退；余额不足/上限时服务端官方文案透传，实测 34005「超过投币上限啦~」；
+                 成功后按 pgc/coin 刷新「投币(已投N)」与官方钱包文案） -->
+            <LinearLayout
+                android:id="@+id/btn_menu_coin"
+                android:nextFocusLeft="@id/btn_menu_like"
+                android:nextFocusRight="@id/btn_menu_fav"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp">
+
+                <TextView
+                    android:id="@+id/tv_menu_coin_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_coin"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- 收藏（官方菜单 type=28）：点击 → PlayerActivity.requestFavToggle()
+                 （收藏/已收藏两态切换；官方 favorites/act Cookie 鉴权恒 -400，
+                 实测后改用 web 等价端点 deal，见 BiliClient.favVideoAct 注释） -->
+            <LinearLayout
+                android:id="@+id/btn_menu_fav"
+                android:nextFocusLeft="@id/btn_menu_coin"
+                android:nextFocusRight="@id/btn_menu_triple"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp">
+
+                <TextView
+                    android:id="@+id/tv_menu_fav_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_fav"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
 
             <!-- FAIL#8「三连」项（官方菜单 type=26 → TripleConnectData → showTripleConnect）：
                  纯文字条目（与 下一集/清晰度/倍速 同形态），不新增 drawable（写范围限制）；
                  点击 → PlayerActivity.requestOneKeyTriple()（未登录提示不发请求） -->
             <LinearLayout
                 android:id="@+id/btn_menu_triple"
-                android:nextFocusLeft="@id/btn_menu_settings"
-                android:nextFocusRight="@id/btn_menu_next"
+                android:nextFocusLeft="@id/btn_menu_fav"
+                android:nextFocusRight="@id/btn_menu_detail"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_triple_menu"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- OGV「视频简介」项（官方 action_id=56，OgvDetailDialog 入口；官方为服务端
+                 下发条目、无静态标题字符串，本复刻用固定文案 player_menu_detail「视频简介」，
+                 与官方 video_detail_v2 0x7f1003f1 一致）。纯文字条目同「三连」形态；
+                 点击 → PlayerActivity.openOgvDetailDialog()（打开不暂停播放）。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_detail"
+                android:nextFocusLeft="@id/btn_menu_triple"
+                android:nextFocusRight="@id/btn_menu_danmaku"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:background="@drawable/player_bg_menu_key"
@@ -550,7 +689,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/player_triple_menu"
+                    android:text="@string/player_menu_detail"
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>

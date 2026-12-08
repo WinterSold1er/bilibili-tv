@@ -48,10 +48,51 @@
          替代字符串置于本文件（player_strings.xml 不在写范围），存储值 0/1 语义不变。 -->
     <string name="player_fix_longpress_ok_triple">一键三连</string>
 
+    <!-- audit-player-menu-parity P1：官方底栏两行菜单行1互动项（点赞/投币/收藏）。
+         端点与文案依据 2026-12-09 实测（见 BiliClient 互动段注释）：
+         官方 /x/tv/favorites/act Cookie 鉴权恒 -400 → 收藏走 web 等价端点 deal；
+         投币上限官方文案「超过投币上限啦~」由服务端 34005 透传，不在本地硬编码。 -->
+    <string name="player_menu_like">点赞</string>
+    <string name="player_menu_liked">已点赞</string>
+    <string name="player_menu_coin">投币</string>
+    <string name="player_coin_label_tipped">投币(已投%1$d)</string>
+    <string name="player_menu_fav">收藏</string>
+    <string name="player_menu_faved">已收藏</string>
+    <string name="player_interact_unsupported">当前内容暂不支持该操作</string>
+    <string name="player_interact_aid_fail">获取视频信息失败，操作未完成（%1$s）</string>
+    <string name="player_like_need_login">登录后才能点赞哦</string>
+    <string name="player_like_in_progress">点赞操作中，请稍候</string>
+    <string name="player_like_success">点赞成功</string>
+    <string name="player_like_cancel_success">已取消点赞</string>
+    <string name="player_like_fail">点赞失败，请稍后再试</string>
+    <string name="player_coin_need_login">登录后才能投币哦</string>
+    <string name="player_coin_in_progress">投币中，请稍候</string>
+    <string name="player_coin_success">投币成功</string>
+    <string name="player_fav_need_login">登录后才能收藏哦</string>
+    <string name="player_fav_in_progress">收藏操作中，请稍候</string>
+    <string name="player_fav_success">收藏成功</string>
+    <string name="player_fav_cancel_success">已取消收藏</string>
+    <string name="player_fav_no_folder">未找到可用的收藏夹</string>
+
     <!-- 试看结束引导（官方 MediaPlayController preview end 语义：试看段播完 → pause →
          购买引导；官方 JumpHalfPayScreen 跳 /pay 半屏收银台，自研无会员半屏页 →
          OK 复用既有受限提示+登录入口，不自造支付流程） -->
     <string name="player_preview_end_title">试看结束，开通会员观看正片</string>
     <string name="player_preview_end_hint">按【OK】开通会员 · 按【BACK】返回</string>
     <string name="player_preview_end_vip_required">试看已结束，该内容为大会员专享，请登录大会员账号后观看正片</string>
+
+    <!-- OGV「视频简介」播放器内浮层（官方 OgvDetailDialog / video_player_ogv_detail_v2）。
+         文案与官方资源逐条对应：title=video_detail_v2「视频简介」(0x7f1003f1)、
+         风格标签=video_ogv_detail_style_label「风格:」(0x7f1003f9)、
+         关闭提示=video_press「按」(0x7f1003fc)+[返回键图标]+video_cross_dismiss_tip_right
+         「键关闭」(0x7f1003ef)——官方中段为返回键 vector 图标（drawable 0x7f08016b），
+         本批写范围不含 drawable 资源，以【返回】文字近似。 -->
+    <string name="player_menu_detail">视频简介</string>
+    <string name="player_ogv_detail_title">视频简介</string>
+    <string name="player_ogv_detail_style_label">风格:</string>
+    <string name="player_ogv_detail_close_hint_prefix">按</string>
+    <string name="player_ogv_detail_close_hint_key">【返回】</string>
+    <string name="player_ogv_detail_close_hint_suffix">键关闭</string>
+    <!-- 评分文案（官方 score_text 如「9.7分」；数据源 rating.score / PlayerInfoClient 兜底） -->
+    <string name="player_ogv_detail_score_fmt">%1$s分</string>
 </resources>

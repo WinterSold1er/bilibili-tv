@@ -2,6 +2,7 @@ package com.wintersold1er.bilitv;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.Drawable;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -16,13 +17,16 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -52,6 +56,8 @@ import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -220,6 +226,31 @@ public class PlayerActivity extends ScaledActivityBase {
     private TextView tvMenuSpeedLabel;
     private View btnMenuSettings;
     private View btnMenuTriple;
+    /** OGV 批：菜单第 7 项「视频简介」（官方 action_id=56 → OgvDetailDialog 入口）。 */
+    private View btnMenuDetail;
+    // audit-player-menu-parity P1：官方底栏两行菜单行1互动项（点赞/投币/收藏）。
+    // 端点与实测依据见 BiliClient 互动段注释（2026-12-09：官方 favorites/act Cookie
+    // 鉴权恒 -400，收藏走 web 等价端点 deal；like_cancel/coin/add 需 upper_id）。
+    private View btnMenuLike;
+    private TextView tvMenuLikeLabel;
+    private View btnMenuCoin;
+    private TextView tvMenuCoinLabel;
+    private View btnMenuFav;
+    private TextView tvMenuFavLabel;
+    // 互动状态（-1=未知：默认按未点赞/未收藏展示，菜单打开时静默刷新，首次点击后必刷新；
+    // 0=未做；1=已做）。状态读取：/x/web-interface/archive/relation（like/favorite/coin）
+    // + /x/tv/pgc/coin（had_coin + 官方钱包文案 coin_msg_buttom）。
+    private int likeState = -1;
+    private int favState = -1;
+    /** 本视频已投硬币枚数（relation.coin / pgc/coin.had_coin，-1=未知）。 */
+    private int coinHad = -1;
+    /** 已拉取互动状态的 aid（防 showMenu 每次重复拉取；换内容/动作后置 -1 强刷）。 */
+    private long interactStateAid = -1;
+    private boolean likeInProgress;
+    private boolean coinInProgress;
+    private boolean favInProgress;
+    /** UP主 mid（like_cancel/coin/add 必填；ensureAid 的 view 请求顺带解析，-1=未知）。 */
+    private volatile long resolvedUpperMid = -1;
     /** 一键三连进行中（防重入：菜单项与长按 OK 手势共用此闸门，结果回调后复位）。 */
     private boolean tripleInProgress;
     // 分段计时（官方 time 03:11 + /46:32）
@@ -241,6 +272,42 @@ public class PlayerActivity extends ScaledActivityBase {
     private boolean optionPanelOpen;
     /** 面板是否从菜单打开（BACK 关面板时返回菜单，官方二级面板语义）。 */
     private boolean optionPanelOpenedFromMenu;
+    /**
+     * verify-round20 缺陷2：打开面板时记录的来源按钮（点击时持焦的菜单行/图标行条目）。
+     * BACK/MENU 关面板 showMenu() 后把焦点交还它——showMenu 默认焦点在行1 弹幕，而清晰度/
+     * 倍速是行2 项，跨行回退必须直接持引用 requestFocus（不依赖焦点链）。非菜单打开不记录，
+     * 关面板走既有行为（清焦点、不恢复）。
+     */
+    private View optionPanelReturnFocus;
+
+    // OGV「视频简介」播放器内浮层（官方 OgvDetailDialog / video_player_ogv_detail_v2 1:1）：
+    // 菜单第 7 项 OK → 右侧 #212121 面板；↑↓ 滚动简介、BACK/MENU 关闭（焦点回原菜单项）；
+    // 打开不暂停播放（官方 FullScreenDialog 不触碰播放态）。布局 dialog_ogv_detail.xml
+    // 由 onCreate 程序化 inflate 挂 root_player（activity_player.xml 写范围仅菜单项）。
+    private View ogvDetailOverlay;
+    private TextView ogvDetailTitleView;
+    private ImageView ogvDetailCoverView;
+    private TextView ogvDetailScoreView;
+    private View ogvDetailDividerScore;
+    private LinearLayout ogvDetailStyleSection;
+    private LinearLayout ogvDetailStyleContainer;
+    private ScrollView ogvDetailDescScroll;
+    private TextView ogvDetailDescView;
+    private boolean ogvDetailOpen;
+    /** 关闭浮层后焦点回退的目标菜单项（打开时记录，官方关闭后焦点仍在菜单）。 */
+    private View ogvDetailReturnFocus;
+    /**
+     * verify-round20 缺陷1：简介滚动区高度下限（dp）。上栈满配（标题+封面+评分/风格+
+     * margin=642px）超出 ScaledLayout 画布高 576px 时 desc_scroll（0dp+weight=1）加权
+     * 分配为 0（实测 visible:false）。adaptOgvDetailPanel 每次布局后实测：分配 &lt; 下限
+     * 时单调收敛上栈（先隐藏封面、再隐藏风格段），保证简介恒 ≥ 本下限。
+     */
+    private static final float OGV_DESC_MIN_HEIGHT_DP = 120f;
+    /**
+     * 本次打开内封面是否已被视口收敛抑制（true=布局空间不足，Glide 晚到的成功回调也
+     * 不得把封面置回 VISIBLE，否则简介又被挤回 0）。每次 populateOgvDetail 复位。
+     */
+    private boolean ogvCoverSuppressed;
 
     // P2-10 屏幕中央暂停反馈图标（暂停期间常驻，恢复/错误态收起）
     private View pauseCenterIcon;
@@ -274,6 +341,14 @@ public class PlayerActivity extends ScaledActivityBase {
     private long pgcEpisodesLoadedSeason;
     /** 剧集列表请求在途（防重入）。 */
     private boolean pgcEpisodesFetching;
+    /**
+     * 季详情缓存（OGV「视频简介」浮层数据源：season_title/cover/rating/styles/evaluate）。
+     * schedulePgcEpisodeFetch 成功即缓存（即使 episodes 为空也缓存详情）；
+     * onNewIntent 切内容时复位。无 season_id 入口时不拉取 → 浮层走降级链。
+     */
+    private Models.PgcSeasonDetail pgcSeasonDetail;
+    /** 顶栏区评兜底分（PlayerInfoClient rating.score，>0 才存）：浮层评分缺 rating 时兜底。 */
+    private double pgcTopScore;
 
     // 封面预览页（GM-038：仅 VOD；OK 进入播放、BACK 返回）
     private View previewOverlay;
@@ -491,6 +566,13 @@ public class PlayerActivity extends ScaledActivityBase {
         tvMenuSpeedLabel = findViewById(R.id.tv_menu_speed_label);
         btnMenuSettings = findViewById(R.id.btn_menu_settings);
         btnMenuTriple = findViewById(R.id.btn_menu_triple);
+        btnMenuDetail = findViewById(R.id.btn_menu_detail);
+        btnMenuLike = findViewById(R.id.btn_menu_like);
+        tvMenuLikeLabel = findViewById(R.id.tv_menu_like_label);
+        btnMenuCoin = findViewById(R.id.btn_menu_coin);
+        tvMenuCoinLabel = findViewById(R.id.tv_menu_coin_label);
+        btnMenuFav = findViewById(R.id.btn_menu_fav);
+        tvMenuFavLabel = findViewById(R.id.tv_menu_fav_label);
 
         tvTimeCurrent = findViewById(R.id.tv_time_current);
         tvTimeTotal = findViewById(R.id.tv_time_total);
@@ -536,6 +618,39 @@ public class PlayerActivity extends ScaledActivityBase {
             splp.topMargin = canvasPx(40);  // 官方标题 y48（容器顶 40 + 标题内边距 8）
             root.addView(settingsPanel, splp);
             settingsPanel.setVisibility(View.GONE);
+        }
+
+        // OGV「视频简介」浮层（官方 OgvDetailDialog）：dialog_ogv_detail.xml 程序化 inflate
+        // 挂根容器（activity_player.xml 写范围仅菜单项，浮层不入主布局），默认 GONE。
+        // 官方为 FullScreenDialog 独立窗口；本复刻为根容器顶层 overlay（bringToFront），
+        // 按键路由经 onKeyDown ogvDetailOpen 分支等价实现。
+        FrameLayout ogvRoot = findViewById(R.id.root_player);
+        if (ogvRoot != null) {
+            ogvDetailOverlay = LayoutInflater.from(this)
+                    .inflate(R.layout.dialog_ogv_detail, ogvRoot, false);
+            ogvRoot.addView(ogvDetailOverlay, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            ogvDetailOverlay.setVisibility(View.GONE);
+            ogvDetailTitleView = ogvDetailOverlay.findViewById(R.id.ogv_detail_title);
+            ogvDetailCoverView = ogvDetailOverlay.findViewById(R.id.ogv_detail_cover);
+            ogvDetailScoreView = ogvDetailOverlay.findViewById(R.id.ogv_detail_score);
+            ogvDetailDividerScore = ogvDetailOverlay.findViewById(R.id.ogv_detail_divider_score);
+            ogvDetailStyleSection = ogvDetailOverlay.findViewById(R.id.ogv_detail_style_section);
+            ogvDetailStyleContainer = ogvDetailOverlay.findViewById(R.id.ogv_detail_style_container);
+            ogvDetailDescScroll = ogvDetailOverlay.findViewById(R.id.ogv_detail_desc_scroll);
+            ogvDetailDescView = ogvDetailOverlay.findViewById(R.id.ogv_detail_desc);
+            // verify-round20 缺陷1（视口自适应）：浮层打开期间每次全局布局后实测
+            // desc_scroll 加权分配并收敛上栈（见 adaptOgvDetailPanel）。常驻监听由
+            // ogvDetailOpen 守卫，浮层 GONE 时为空跑；收敛触发的 requestLayout 会
+            // 再次进入本监听复查（单调收缩，必然终止）。
+            ogvDetailOverlay.getViewTreeObserver().addOnGlobalLayoutListener(
+                    new ViewTreeObserver.OnGlobalLayoutListener() {
+                        @Override
+                        public void onGlobalLayout() {
+                            adaptOgvDetailPanel();
+                        }
+                    });
         }
 
         // 点击/焦点接线（5 键菜单行 + 图标行 + 剧集 tab + 预览播放按钮）
@@ -874,6 +989,10 @@ public class PlayerActivity extends ScaledActivityBase {
                             return; // 已切内容：丢弃旧季响应
                         }
                         pgcEpisodesFetching = false;
+                        // OGV 批：缓存季详情（「视频简介」浮层数据源：season_title/cover/
+                        // rating/styles/evaluate）。在空剧集早退之前缓存——episodes 为空
+                        // 不妨碍简介浮层展示区评/风格/封面。
+                        pgcSeasonDetail = data;
                         List<Episode> eps = data == null ? null : data.episodes;
                         if (eps == null || eps.isEmpty()) {
                             // 空态：面板显「暂无选集」，不影响播放
@@ -2030,6 +2149,9 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** OK 是否应由 Activity 路由（播/暂）：无菜单/面板/预览/错误态且播放器就绪。 */
     private boolean isOkRoutedToActivity() {
+        if (ogvDetailOpen) {
+            return false; // OGV 简介浮层：模态，OK 不触发播/暂（onKeyDown 分支吞键）
+        }
         if (optionPanelOpen) {
             return false; // 选项面板：焦点选项行消费 OK
         }
@@ -2053,6 +2175,34 @@ public class PlayerActivity extends ScaledActivityBase {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // OGV「视频简介」浮层打开（官方 OgvDetailDialog A1() 键监听等价）：
+        // ↑↓ = ACTION_DOWN 时 smoothScrollBy(∓60px→40dp) 滚动简介（官方步长 px_60=60px，
+        // 仅 ACTION_DOWN 消费，重复键也吞掉防冒泡）；BACK/MENU 关闭（MENU 吞 UP 防误触
+        // 弹幕开关，同选项面板语义）；其余键（OK/←→/媒体键）一律吞掉——浮层模态，
+        // 打开期间不暂停播放、不 seek、不触发播/暂（官方 FullScreenDialog 不触碰播放态）。
+        if (ogvDetailOpen) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    if (event.getAction() == KeyEvent.ACTION_DOWN && ogvDetailDescScroll != null) {
+                        ogvDetailDescScroll.smoothScrollBy(0, -canvasPx(60));
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    if (event.getAction() == KeyEvent.ACTION_DOWN && ogvDetailDescScroll != null) {
+                        ogvDetailDescScroll.smoothScrollBy(0, canvasPx(60));
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_BACK:
+                    closeOgvDetailDialog();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    closeOgvDetailDialog();
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
+            }
+        }
         // P1-3 选项面板打开：↑↓←→ 行循环、OK 由焦点行消费、BACK/MENU 关面板（返回菜单）。
         if (optionPanelOpen) {
             switch (keyCode) {
@@ -2279,9 +2429,9 @@ public class PlayerActivity extends ScaledActivityBase {
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-            if (menuVisible || previewShowing || optionPanelOpen
+            if (menuVisible || previewShowing || optionPanelOpen || ogvDetailOpen
                     || (settingsPanel != null && settingsPanel.isOpen())) {
-                // 菜单条目/预览按钮/选项面板/设置面板：DOWN 已被路由，UP 交回系统
+                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/设置面板：DOWN 已被路由，UP 交回系统
                 return super.onKeyUp(keyCode, event);
             }
             if (player != null) {
@@ -2499,6 +2649,27 @@ public class PlayerActivity extends ScaledActivityBase {
         pgcEpisodes = null;
         pgcEpisodesLoadedSeason = 0;
         pgcEpisodesFetching = false;
+        // OGV 批：切内容复位季详情缓存并关闭「视频简介」浮层（旧内容数据不得残留）
+        pgcSeasonDetail = null;
+        pgcTopScore = 0;
+        // fix-interact-state-reset：换片复位互动状态——落地字段注释「换内容/动作后置
+        // -1 强刷」的约定。缺复位时 refreshInteractionState 拉取失败（静默）会残留
+        // 上一片的「已点赞/已收藏/已投币」展示；且 likeState=1 残留会让下一次点击
+        // 对未点赞视频误发 like_cancel。resolvedUpperMid 同属换内容即失效（owner.mid
+        // 逐视频解析，见 ensureAid），一并置 -1 由新内容的 view 请求重解析。
+        likeState = -1;
+        favState = -1;
+        coinHad = -1;
+        interactStateAid = -1;
+        resolvedUpperMid = -1;
+        if (ogvDetailOpen) {
+            ogvDetailOpen = false;
+            ogvDetailReturnFocus = null;
+            if (ogvDetailOverlay != null) {
+                ogvDetailOverlay.setVisibility(View.GONE);
+            }
+            clearActivityFocus();
+        }
         if (episodePanel != null) {
             episodePanel.setVisibility(View.GONE);
         }
@@ -2962,6 +3133,16 @@ public class PlayerActivity extends ScaledActivityBase {
                         if (aid <= 0) {
                             err = "响应无 aid";
                         }
+                        // like_cancel/coin/add 需 upper_id（2026-12-09 实测：like_cancel
+                        // 缺 upper_id 返回 76150「稿件不存在」）：同一 view 请求顺带解析
+                        // owner.mid，避免互动操作再发一次请求。解析失败保持 -1（调用方报错）。
+                        if (data != null) {
+                            JSONObject owner = data.optJSONObject("owner");
+                            long umid = owner == null ? -1 : owner.optLong("mid", -1);
+                            if (umid > 0) {
+                                resolvedUpperMid = umid;
+                            }
+                        }
                     }
                 } catch (Exception e) {
                     err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -3298,6 +3479,11 @@ public class PlayerActivity extends ScaledActivityBase {
     private void showMenu() {
         menuVisible = true;
         updateMenuLabels();
+        // audit-player-menu-parity P1：菜单打开即静默刷新互动状态（同一 aid 只拉一次，
+        // 见 refreshInteractionState 的 interactStateAid 防重）；登录前/状态未达时
+        // 文案保持默认（点赞/投币/收藏），首次点击或状态到达后切换为已点赞/已收藏等。
+        updateInteractionLabels();
+        refreshInteractionState(false);
         updateTabSelectedStates();
         // fix-scrim-state-ready 缺陷2：菜单打开时同步恢复 topBar 为 VISIBLE——
         // 缓冲中 syncStateOverlayBars 已置 topBar GONE，而 showOverlay 只恢复
@@ -3361,15 +3547,22 @@ public class PlayerActivity extends ScaledActivityBase {
     // focusable=true）插入图标行与菜单行之间；P2-⑥：UP/DOWN 严格按行上下移动、不环绕
     // （首/末行边界保持不动）；进度行的 LEFT/RIGHT 由 seekbar 自身 OnKeyListener 消费为
     // 快进/快退（见 wireSeekBarFocusKeys），不进入行内移动。
+    // audit-player-menu-parity P1：官方底栏为两行菜单（unite_menu_layout line 字段：
+    // 行1 互动=弹幕/点赞/投币/收藏/三连/简介，行2 播控=下一集/清晰度/倍速/设置），
+    // 原 ROW_MENU 拆为 ROW_MENU（行1，下）+ ROW_MENU2（行2，上，邻进度行）；
+    // UP/DOWN 五行间移动（图标↔进度↔行2↔行1↔tab）、LEFT/RIGHT 行内环形不变。
     private static final int ROW_ICON = 0;
     private static final int ROW_PROGRESS = 1;
     private static final int ROW_MENU = 2;
-    private static final int ROW_TAB = 3;
-    private static final int ROW_COUNT = 4;
+    private static final int ROW_MENU2 = 3;
+    private static final int ROW_TAB = 4;
+    private static final int ROW_COUNT = 5;
 
     private View[] iconRowItems;
     private View[] progressRowItems;
     private View[] menuRowItems;
+    /** 两行菜单行2（播控行）：下一集/清晰度/倍速/设置（ROW_MENU2 焦点行）。 */
+    private View[] menuRow2Items;
     private View[] tabRowItems;
 
     private View[] rowItems(int row) {
@@ -3380,6 +3573,8 @@ public class PlayerActivity extends ScaledActivityBase {
                 return progressRowItems;
             case ROW_MENU:
                 return menuRowItems;
+            case ROW_MENU2:
+                return menuRow2Items;
             default:
                 return tabRowItems;
         }
@@ -3452,13 +3647,17 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 残留焦点恢复：把焦点收回可见控制条菜单行（首个可见菜单项）。用于 getCurrentFocus()
-     * 返回隐藏/不可用视图时——避免 LEFT/RIGHT 因锚点失效而原地不动或乱跳。菜单行全部
-     * 不可用时清除残留焦点，防止后续 OK/导航被隐藏控件截获（同 P1-1 治理思路）。
+     * 残留焦点恢复：把焦点收回可见控制条菜单行（行1 互动项优先，其次行2 播控项，
+     * 各按布局序取首个可见项）。用于 getCurrentFocus() 返回隐藏/不可用视图时——避免
+     * LEFT/RIGHT 因锚点失效而原地不动或乱跳。两菜单行全部不可用时清除残留焦点，
+     * 防止后续 OK/导航被隐藏控件截获（同 P1-1 治理思路）。
      */
     private void recoverMenuFocus() {
-        View[] items = rowItems(ROW_MENU);
-        if (items != null) {
+        View[][] rows = new View[][]{rowItems(ROW_MENU), rowItems(ROW_MENU2)};
+        for (View[] items : rows) {
+            if (items == null) {
+                continue;
+            }
             for (View item : items) {
                 if (item != null && item.isShown() && item.requestFocus()) {
                     return;
@@ -3469,9 +3668,12 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 焦点行切换（UP/DOWN：图标行↔进度行↔菜单行↔剧集tab行，严格按行上下移动、尽量保持列）。
-     * fix-player-seekbar-focus：进度行（player_seek_bar）按官方几何序插入图标行与菜单行
-     * 之间——菜单行按 UP 即达进度条（验收路径：DOWN 唤菜单 → UP 选到播放条 → OK 暂停）。
+     * 焦点行切换（UP/DOWN：图标行↔进度行↔行2 播控↔行1 互动↔剧集tab行，严格按行上下
+     * 移动、尽量保持列）。fix-player-seekbar-focus：进度行（player_seek_bar）按官方几何序
+     * 插入图标行与菜单行之间——行1 按 UP 即达行2、再 UP 达进度条（验收路径：DOWN 唤菜单
+     * → UP 选到播放条 → OK 暂停）。audit-player-menu-parity P1：官方底栏为两行菜单
+     * （line 字段），ROW_MENU 拆为 ROW_MENU（行1 互动，下）+ ROW_MENU2（行2 播控，上，
+     * 邻进度行），行数 4→5，本方法按 ROW_COUNT 泛化、无需改动行序逻辑。
      * P2-⑥（越行/环绕修复）：旧实现用 (row+direction+ROW_COUNT)%ROW_COUNT 做行环绕——
      * 首行按 UP 跳末行 tab、末行按 DOWN 跳首行图标行，表现为「越行/环绕异常」；且目标行
      * 全不可用时兜底 recoverMenuFocus() 会把焦点甩到菜单行（同样越行）。现在：
@@ -3540,8 +3742,12 @@ public class PlayerActivity extends ScaledActivityBase {
         // focusable=true）。seekBar 为 null（布局损坏）时数组含 null 元素，moveMenuFocusVertical
         // 的 null 守卫 + recoverMenuFocus 兜底会跳过该行，不影响其余三行导航。
         progressRowItems = new View[]{seekBar};
-        menuRowItems = new View[]{btnMenuNext, btnMenuDanmaku, btnMenuQuality,
-                btnMenuSpeed, btnMenuSettings, btnMenuTriple};
+        // audit-player-menu-parity P1：官方底栏两行菜单（line 字段）——行1 互动（下）
+        // 弹幕/点赞/投币/收藏/三连/视频简介；行2 播控（上，邻进度行）下一集/清晰度/倍速/设置。
+        // 数组顺序 = 行内 LEFT/RIGHT 环形序 = XML nextFocus 链序，两者必须一致。
+        menuRowItems = new View[]{btnMenuDanmaku, btnMenuLike, btnMenuCoin, btnMenuFav,
+                btnMenuTriple, btnMenuDetail};
+        menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuSpeed, btnMenuSettings};
         tabRowItems = new View[]{btnTabEpisodes, btnTabSeries, btnTabExtras};
 
         wireSeekBarFocusKeys();
@@ -3556,10 +3762,14 @@ public class PlayerActivity extends ScaledActivityBase {
 
         setClick(btnMenuNext, MENU_NEXT);
         setClick(btnMenuDanmaku, MENU_DANMAKU);
+        setClick(btnMenuLike, MENU_LIKE);
+        setClick(btnMenuCoin, MENU_COIN);
+        setClick(btnMenuFav, MENU_FAV);
         setClick(btnMenuQuality, MENU_QUALITY);
         setClick(btnMenuSpeed, MENU_SPEED);
         setClick(btnMenuSettings, MENU_SETTINGS);
         setClick(btnMenuTriple, MENU_TRIPLE);
+        setClick(btnMenuDetail, MENU_DETAIL);
 
         setClick(btnTabEpisodes, TAB_EPISODES);
         setClick(btnTabSeries, TAB_SERIES);
@@ -3567,13 +3777,15 @@ public class PlayerActivity extends ScaledActivityBase {
 
         setClick(btnPreviewPlay, PREVIEW_PLAY);
 
-        // 焦点高亮：菜单行文字聚焦变白（官方焦点态）；图标行靠 selector 背景高亮；
+        // 焦点高亮：两菜单行文字聚焦变白（官方焦点态）；图标行靠 selector 背景高亮；
         // tab 行改官方 selector 状态色（G-17：焦点灰药丸+深字/选中白字），见 syncTabTextStates
         focusTint(menuRowItems);
+        focusTint(menuRow2Items);
         syncTabTextStates();
         updateTabSelectedStates();
 
         updateMenuLabels();
+        updateInteractionLabels();
     }
 
     /**
@@ -3678,6 +3890,32 @@ public class PlayerActivity extends ScaledActivityBase {
         public void onClick(View v) {
             // FAIL#8 官方菜单 type=26「三连」项 → showTripleConnect 等价入口
             requestOneKeyTriple();
+        }
+    };
+    private final View.OnClickListener MENU_DETAIL = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            // OGV 批：官方 action_id=56「视频简介」项 → l.smali L0() isOGV → OgvDetailDialog
+            openOgvDetailDialog();
+        }
+    };
+    // audit-player-menu-parity P1：行1 互动项（官方菜单 26 点赞 / 27 投币 / 28 收藏）
+    private final View.OnClickListener MENU_LIKE = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            requestLikeToggle();
+        }
+    };
+    private final View.OnClickListener MENU_COIN = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            requestCoinAdd();
+        }
+    };
+    private final View.OnClickListener MENU_FAV = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            requestFavToggle();
         }
     };
     private final View.OnClickListener MENU_COMMENT = new View.OnClickListener() {
@@ -3860,6 +4098,349 @@ public class PlayerActivity extends ScaledActivityBase {
                             ? "一键三连失败，请稍后再试" : reason);
                 }
             };
+
+    // ------------------------------------------- 点赞/投币/收藏（官方底栏两行菜单行1，
+    // audit-player-menu-parity P1；端点与 2026-12-09 实测依据见 BiliClient 互动段注释）
+
+    /**
+     * 互动项公共前置：内容门槛（与 requestOneKeyTriple 同口径并加严——点赞/投币/收藏
+     * 均需 UGC aid，直播/PGC 无 UGC 互动流，官方此类内容亦不出现这三项）。
+     * @return true=可继续发请求；false=已提示「当前内容暂不支持该操作」。
+     */
+    private boolean interactContentGate() {
+        if (isLive || epId > 0 || TextUtils.isEmpty(bvid)) {
+            showCenterHint(getString(R.string.player_interact_unsupported));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 点赞切换（官方菜单 type=26「点赞」；注意官方 26 是点赞而非三连，note #475 更正）：
+     * - 未登录 → 「登录后才能点赞哦」，不发请求（与三连同口径，BiliClient 内另有双保险）；
+     * - 状态未知（likeState=-1）按未点赞处理 → 发 like；已点赞(1) → 发 like_cancel
+     *   （取消点赞端点需 upper_id，2026-12-09 实测缺省返回 76150「稿件不存在」；
+     *   upperMid 由 ensureAid 的 view 请求顺带解析，见 resolvedUpperMid）；
+     * - likeInProgress 防重入；成功更新文案（已点赞↔点赞）并提示；失败透传服务端原因。
+     */
+    private void requestLikeToggle() {
+        if (likeInProgress) {
+            showCenterHint(getString(R.string.player_like_in_progress));
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            showCenterHint(getString(R.string.player_like_need_login));
+            return;
+        }
+        if (!interactContentGate()) {
+            return;
+        }
+        likeInProgress = true;
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(Long aid) {
+                if (aid == null || aid <= 0) {
+                    likeInProgress = false;
+                    showCenterHint(getString(R.string.player_interact_aid_fail, "aid 无效"));
+                    return;
+                }
+                boolean targetLike = likeState != 1; // 未知(-1)/未点赞(0)→点赞；已点赞(1)→取消
+                if (targetLike) {
+                    BiliClient.likeVideo(aid, resolvedUpperMid, likeResultCallback(true));
+                } else {
+                    BiliClient.cancelLike(aid, resolvedUpperMid, likeResultCallback(false));
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                likeInProgress = false;
+                showCenterHint(getString(R.string.player_interact_aid_fail,
+                        reason == null ? "未知错误" : reason));
+            }
+        });
+    }
+
+    /** 点赞/取消点赞结果回调：成功置位 likeState 并刷新文案；失败透传原因（BiliClient 已映射）。 */
+    private BiliClient.Callback<com.google.gson.JsonElement> likeResultCallback(
+            final boolean targetLike) {
+        return new BiliClient.Callback<com.google.gson.JsonElement>() {
+            @Override
+            public void onSuccess(com.google.gson.JsonElement data) {
+                likeInProgress = false;
+                likeState = targetLike ? 1 : 0;
+                updateInteractionLabels();
+                showCenterHint(getString(targetLike
+                        ? R.string.player_like_success : R.string.player_like_cancel_success));
+            }
+
+            @Override
+            public void onError(String reason) {
+                likeInProgress = false;
+                showCenterHint(reason == null || reason.isEmpty()
+                        ? getString(R.string.player_like_fail) : reason);
+            }
+        };
+    }
+
+    /**
+     * 投 1 枚硬币（官方菜单 type=27「投币」）：硬币不可退；余额不足/达上限时服务端
+     * 官方文案透传展示（2026-12-09 实测余额 0 → 34005「超过投币上限啦~」，经
+     * friendlyInteractError 拼「投币失败：<官方文案>」）；coinInProgress 防重入；
+     * 成功后静默刷新投币状态（had_coin→「投币(已投N)」+ 官方钱包文案）。
+     */
+    private void requestCoinAdd() {
+        if (coinInProgress) {
+            showCenterHint(getString(R.string.player_coin_in_progress));
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            showCenterHint(getString(R.string.player_coin_need_login));
+            return;
+        }
+        if (!interactContentGate()) {
+            return;
+        }
+        coinInProgress = true;
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(Long aid) {
+                if (aid == null || aid <= 0) {
+                    coinInProgress = false;
+                    showCenterHint(getString(R.string.player_interact_aid_fail, "aid 无效"));
+                    return;
+                }
+                // upperMid<=0 时 BiliClient.addCoin 内部拦截（「缺少 UP 主信息」），不空发
+                BiliClient.addCoin(aid, resolvedUpperMid, coinResultCallback);
+            }
+
+            @Override
+            public void onError(String reason) {
+                coinInProgress = false;
+                showCenterHint(getString(R.string.player_interact_aid_fail,
+                        reason == null ? "未知错误" : reason));
+            }
+        });
+    }
+
+    /** 投币结果回调：成功提示并刷新投币状态；失败透传服务端官方文案（不静默吞）。 */
+    private final BiliClient.Callback<com.google.gson.JsonElement> coinResultCallback =
+            new BiliClient.Callback<com.google.gson.JsonElement>() {
+                @Override
+                public void onSuccess(com.google.gson.JsonElement data) {
+                    coinInProgress = false;
+                    showCenterHint(getString(R.string.player_coin_success));
+                    refreshCoinState(); // 静默刷新「投币(已投N)」与官方钱包文案
+                }
+
+                @Override
+                public void onError(String reason) {
+                    coinInProgress = false;
+                    showCenterHint(reason == null || reason.isEmpty()
+                            ? "投币失败，请稍后再试" : reason);
+                }
+            };
+
+    /**
+     * 收藏切换（官方菜单 type=28「收藏」）：官方 /x/tv/favorites/act 实测 Cookie 鉴权
+     * 恒 -400（需 app 签名/access_key，2026-12-09 全组合验证），改用 web 等价端点
+     * /medialist/gateway/coll/resource/deal（实测 code=0，加/删均可，见 BiliClient）。
+     * 流程：ensureAid → fetchDefaultFavFolderId（默认收藏夹，按「默认收藏夹」名匹配、
+     * 回落列表首个）→ add/del；favInProgress 防重入；成功置位 favState 并刷新文案。
+     */
+    private void requestFavToggle() {
+        if (favInProgress) {
+            showCenterHint(getString(R.string.player_fav_in_progress));
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            showCenterHint(getString(R.string.player_fav_need_login));
+            return;
+        }
+        if (!interactContentGate()) {
+            return;
+        }
+        favInProgress = true;
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(Long aid) {
+                if (aid == null || aid <= 0) {
+                    favInProgress = false;
+                    showCenterHint(getString(R.string.player_interact_aid_fail, "aid 无效"));
+                    return;
+                }
+                BiliClient.fetchDefaultFavFolderId(new BiliClient.Callback<Long>() {
+                    @Override
+                    public void onSuccess(Long folderId) {
+                        if (folderId == null || folderId <= 0) {
+                            favInProgress = false;
+                            showCenterHint(getString(R.string.player_fav_no_folder));
+                            return;
+                        }
+                        boolean targetFav = favState != 1; // 未知(-1)/未收藏(0)→收藏；已收藏(1)→取消
+                        BiliClient.favVideoAct(aid, folderId, targetFav,
+                                favResultCallback(targetFav));
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        favInProgress = false;
+                        showCenterHint(reason == null || reason.isEmpty()
+                                ? getString(R.string.player_fav_no_folder) : reason);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String reason) {
+                favInProgress = false;
+                showCenterHint(getString(R.string.player_interact_aid_fail,
+                        reason == null ? "未知错误" : reason));
+            }
+        });
+    }
+
+    /** 收藏/取消收藏结果回调：成功置位 favState 并刷新文案；失败透传原因。 */
+    private BiliClient.Callback<com.google.gson.JsonElement> favResultCallback(
+            final boolean targetFav) {
+        return new BiliClient.Callback<com.google.gson.JsonElement>() {
+            @Override
+            public void onSuccess(com.google.gson.JsonElement data) {
+                favInProgress = false;
+                favState = targetFav ? 1 : 0;
+                updateInteractionLabels();
+                showCenterHint(getString(targetFav
+                        ? R.string.player_fav_success : R.string.player_fav_cancel_success));
+            }
+
+            @Override
+            public void onError(String reason) {
+                favInProgress = false;
+                showCenterHint(reason == null || reason.isEmpty()
+                        ? "收藏失败，请稍后再试" : reason);
+            }
+        };
+    }
+
+    /**
+     * 互动状态初始化/刷新（登录且 UGC 内容才发）：relation（like/favorite/coin）
+     * + pgc/coin（had_coin + 官方钱包文案 coin_msg_buttom）。force=false 时同一 aid
+     * 只拉一次（showMenu 每次打开调用，防重复请求）；动作成功/换内容后强刷。
+     * 状态拉取失败静默（保持默认「未点赞/未收藏」展示，不打扰播放）——与官方
+     * 「状态未知按未做展示、首次交互后刷新」的容错口径一致。
+     */
+    private void refreshInteractionState(boolean force) {
+        if (!AuthSession.isLogin()) {
+            return;
+        }
+        if (isLive || epId > 0 || TextUtils.isEmpty(bvid)) {
+            return;
+        }
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(Long aid) {
+                if (aid == null || aid <= 0) {
+                    return;
+                }
+                if (!force && aid == interactStateAid) {
+                    return; // 同一 aid 已拉过，不重复请求
+                }
+                interactStateAid = aid;
+                BiliClient.fetchRelation(aid, relationCallback);
+                BiliClient.fetchPgcCoin(aid, pgcCoinCallback);
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 静默：状态刷新属增强，失败保持默认态
+                android.util.Log.w(TAG, "interaction state aid resolve failed: " + reason);
+            }
+        });
+    }
+
+    /** 投币成功后静默刷新投币状态（had_coin/官方钱包文案），不影响播放。 */
+    private void refreshCoinState() {
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(Long aid) {
+                if (aid != null && aid > 0) {
+                    BiliClient.fetchPgcCoin(aid, pgcCoinCallback);
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 静默
+            }
+        });
+    }
+
+    private final BiliClient.Callback<BiliClient.RelationData> relationCallback =
+            new BiliClient.Callback<BiliClient.RelationData>() {
+                @Override
+                public void onSuccess(BiliClient.RelationData data) {
+                    if (data == null) {
+                        return;
+                    }
+                    likeState = data.like ? 1 : 0;
+                    favState = data.favorite ? 1 : 0;
+                    coinHad = data.coin;
+                    updateInteractionLabels();
+                }
+
+                @Override
+                public void onError(String reason) {
+                    android.util.Log.w(TAG, "relation state failed: " + reason);
+                    // fix-interact-state-reset：拉取失败回滚防重标记——否则本 aid 的
+                    // 瞬时失败会让后续 showMenu 永远跳过刷新（状态停在「未知」不自愈）。
+                    interactStateAid = -1;
+                }
+            };
+
+    private final BiliClient.Callback<BiliClient.PgcCoinData> pgcCoinCallback =
+            new BiliClient.Callback<BiliClient.PgcCoinData>() {
+                @Override
+                public void onSuccess(BiliClient.PgcCoinData data) {
+                    if (data == null) {
+                        return;
+                    }
+                    coinHad = data.had_coin;
+                    // 官方钱包文案（「还可投N枚硬币」）：存下供投币入口提示；
+                    // 当前仅静默用于标签刷新，不额外弹提示（避免与动作提示叠播）。
+                    updateInteractionLabels();
+                }
+
+                @Override
+                public void onError(String reason) {
+                    android.util.Log.w(TAG, "pgc coin state failed: " + reason);
+                    // fix-interact-state-reset：同上，投币状态拉取失败也回滚防重标记。
+                    interactStateAid = -1;
+                }
+            };
+
+    /**
+     * 按互动状态刷新行1 三个互动项文案（官方两态切换形态）：
+     * 点赞↔已点赞；收藏↔已收藏；投币 → 已投时「投币(已投N)」。
+     * coin_stat（如 (1/1)）仅三连响应携带；独立投币流以 had_coin（本视频已投枚数）
+     * 如实展示，钱包余额文案（coin_msg_buttom）由服务端在动作提示中透传。
+     */
+    private void updateInteractionLabels() {
+        if (tvMenuLikeLabel != null) {
+            tvMenuLikeLabel.setText(likeState == 1
+                    ? R.string.player_menu_liked : R.string.player_menu_like);
+        }
+        if (tvMenuCoinLabel != null) {
+            if (coinHad > 0) {
+                tvMenuCoinLabel.setText(getString(R.string.player_coin_label_tipped, coinHad));
+            } else {
+                tvMenuCoinLabel.setText(R.string.player_menu_coin);
+            }
+        }
+        if (tvMenuFavLabel != null) {
+            tvMenuFavLabel.setText(favState == 1
+                    ? R.string.player_menu_faved : R.string.player_menu_fav);
+        }
+    }
 
     /** 切集：更新 cid/标题 → 重取播放地址（不走预览页）。 */
     private void switchToEpisode(int index) {
@@ -4422,6 +5003,11 @@ public class PlayerActivity extends ScaledActivityBase {
                     String.format(Locale.US, "%.1f", score)));
             tvPlayerScore.setVisibility(View.VISIBLE);
         }
+        // OGV 批：缓存顶栏区评分（PlayerInfoClient rating.score），作「视频简介」浮层
+        // score_text 的兜底数据源（季详情 rating 缺失时复用，不另发请求）
+        if (score > 0) {
+            pgcTopScore = score;
+        }
         updateSubTitleVisibility();
     }
 
@@ -4692,6 +5278,12 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         optionPanelOpenedFromMenu = menuVisible;
+        // verify-round20 缺陷2：记录打开面板的来源按钮——点击时持焦的菜单行条目（清晰度/
+        // 倍速在行2；也可能为图标行同名项，此时底栏可见、isShown 成立）。必须在 hideMenu()
+        // 清焦点之前取。非菜单打开不记录 → 关面板兜底既有行为（清焦点、不恢复）。
+        View sourceAtOpen = menuVisible ? getCurrentFocus() : null;
+        optionPanelReturnFocus = sourceAtOpen != null && sourceAtOpen.isShown()
+                ? sourceAtOpen : null;
         if (menuVisible) {
             hideMenu();
         }
@@ -4722,7 +5314,12 @@ public class PlayerActivity extends ScaledActivityBase {
         android.util.Log.i(TAG, "option panel open: " + title + ", selected=" + selectedIndex);
     }
 
-    /** 关闭选项面板；从菜单打开时返回菜单（官方二级面板 BACK 语义）。 */
+    /**
+     * 关闭选项面板；从菜单打开时返回菜单（官方二级面板 BACK 语义）。
+     * verify-round20 缺陷2：BACK/MENU 关面板后焦点交还打开面板的来源按钮
+     * （{optionPanelReturnFocus}，见 openOptionPanel 记录）；未记录或来源不可用时
+     * 兜底 showMenu 默认焦点（既有行为）。
+     */
     private void closeOptionPanel() {
         if (!optionPanelOpen) {
             return;
@@ -4738,7 +5335,14 @@ public class PlayerActivity extends ScaledActivityBase {
         if (optionPanelOpenedFromMenu) {
             optionPanelOpenedFromMenu = false;
             showMenu();
+            // 跨行回退：showMenu 默认焦点在行1 弹幕，而清晰度/倍速是行2 项——直接持
+            // 来源引用 requestFocus（焦点链/nextFocus 跨行不可靠）。来源不可用（布局
+            // 变化/已隐藏）时焦点停留在 showMenu 默认项，即既有兜底行为。
+            if (optionPanelReturnFocus != null && optionPanelReturnFocus.isShown()) {
+                optionPanelReturnFocus.requestFocus();
+            }
         }
+        optionPanelReturnFocus = null;
     }
 
     /** 面板内 ↑↓←→ 焦点移动（行循环）。 */
@@ -4764,6 +5368,260 @@ public class PlayerActivity extends ScaledActivityBase {
         View target = optionPanelList.getChildAt(next);
         if (target != null) {
             target.requestFocus();
+        }
+    }
+
+    // ---------------------------------------------------------------- OGV「视频简介」浮层
+
+    /**
+     * 打开「视频简介」浮层（官方 OgvDetailDialog 入口等价：l.smali L0() action_id=56
+     * + isOGV → new OgvDetailDialog）。菜单打开时先收菜单（官方全屏浮层与菜单互斥）；
+     * 记录原焦点菜单项供关闭时回退；打开不触碰播放态（官方浮层不暂停播放）。
+     */
+    private void openOgvDetailDialog() {
+        if (ogvDetailOverlay == null) {
+            return; // 布局损坏守卫：浮层未挂载则静默（不阻塞其它菜单功能）
+        }
+        ogvDetailReturnFocus = menuVisible ? getCurrentFocus() : null;
+        if (menuVisible) {
+            hideMenu();
+        }
+        populateOgvDetail();
+        ogvDetailOpen = true;
+        ogvDetailOverlay.setVisibility(View.VISIBLE);
+        ogvDetailOverlay.bringToFront(); // z-order：浮在设置面板/评论面板之上（官方顶层 Dialog 语义）
+        // 焦点落简介滚动区（官方 desc_scroll focusableInTouchMode + blocksDescendants；
+        // ↑↓ 由 onKeyDown ogvDetailOpen 分支路由 smoothScrollBy）
+        if (ogvDetailDescScroll != null) {
+            ogvDetailDescScroll.requestFocus();
+        }
+        android.util.Log.i(TAG, "ogv detail dialog open");
+    }
+
+    /**
+     * 关闭「视频简介」浮层（官方 FullScreenDialog BACK/MENU dismiss 语义）：
+     * 重新显示控制条并把焦点交回打开它的菜单项（官方关闭后焦点仍在菜单）。
+     */
+    private void closeOgvDetailDialog() {
+        if (!ogvDetailOpen) {
+            return;
+        }
+        ogvDetailOpen = false;
+        if (ogvDetailOverlay != null) {
+            ogvDetailOverlay.setVisibility(View.GONE);
+        }
+        clearActivityFocus();
+        showMenu();
+        if (ogvDetailReturnFocus != null && ogvDetailReturnFocus.isShown()) {
+            ogvDetailReturnFocus.requestFocus();
+        } else if (btnMenuDetail != null) {
+            btnMenuDetail.requestFocus(); // 兜底：原条目不可用（布局变化）时回本项
+        }
+        ogvDetailReturnFocus = null;
+        android.util.Log.i(TAG, "ogv detail dialog close");
+    }
+
+    /**
+     * 填充「视频简介」浮层数据（官方 E1()=initOgvData 映射；ExtendedDesc 无对应接口，
+     * 数据链按内容类型降级，全部空态走官方语义=保持 GONE 不占位）：
+     * - PGC（ep_id&gt;0）：pgcSeasonDetail 缓存（schedulePgcEpisodeFetch 拉取）→
+     *   title=season_title、cover=cover、score=rating.score（缺失兜底顶栏 pgcTopScore，
+     *   PlayerInfoClient 同接口 rating.score）、styles=styles、desc=evaluate（区评；
+     *   实测 /pgc/view/web/season 无 description 字段，evaluate 即官方简介同文案）；
+     *   无 season_id 入口 → 无季详情：仅 score（顶栏兜底）+ title（顶栏标题），其余空态。
+     * - VOD：previewData（view 接口）→ title=title、cover=pic、desc=desc
+     *   （UGC 无区评/风格，官方 OgvDetailDialog 亦仅 OGV 创建）。
+     * - 直播：无数据源 → 仅 title（顶栏标题），其余官方空态。
+     * 奖项/榜单/剧集信息（官方 award/rankInfo/episodeInfo）：无数据源，恒 GONE 占位。
+     */
+    private void populateOgvDetail() {
+        // 1) 复位官方空态（动态段全 GONE；标题还原静态「视频简介」）
+        if (ogvDetailTitleView != null) {
+            ogvDetailTitleView.setText(R.string.player_ogv_detail_title);
+        }
+        if (ogvDetailCoverView != null) {
+            ogvDetailCoverView.setImageDrawable(null);
+            ogvDetailCoverView.setVisibility(View.GONE);
+        }
+        // verify-round20 缺陷1：每次打开复位封面抑制标记——封面可见性重新由布局实测
+        // 决定（空间不足时 adaptOgvDetailPanel 经 Glide 回调闸门再次抑制）。
+        ogvCoverSuppressed = false;
+        if (ogvDetailScoreView != null) {
+            ogvDetailScoreView.setVisibility(View.GONE);
+        }
+        if (ogvDetailDividerScore != null) {
+            ogvDetailDividerScore.setVisibility(View.GONE);
+        }
+        if (ogvDetailStyleSection != null) {
+            ogvDetailStyleSection.setVisibility(View.GONE);
+        }
+        if (ogvDetailStyleContainer != null) {
+            ogvDetailStyleContainer.removeAllViews();
+        }
+        if (ogvDetailDescView != null) {
+            ogvDetailDescView.setText("");
+            ogvDetailDescView.setVisibility(View.GONE);
+        }
+        if (ogvDetailDescScroll != null) {
+            ogvDetailDescScroll.scrollTo(0, 0); // 重开复位滚动位置
+        }
+
+        // 2) 收集数据（PGC 季详情优先 → VOD view 数据 → 标题兜底顶栏）
+        String title = null;
+        String coverUrl = null;
+        String desc = null;
+        double score = 0;
+        List<String> styles = null;
+        if (!isLive && epId > 0) {
+            Models.PgcSeasonDetail d = pgcSeasonDetail;
+            if (d != null) {
+                title = d.season_title;
+                coverUrl = d.cover;
+                desc = d.evaluate;
+                styles = d.styles;
+                if (d.rating != null) {
+                    score = d.rating.score;
+                }
+            }
+            if (score <= 0 && pgcTopScore > 0) {
+                score = pgcTopScore; // 顶栏区评兜底（PlayerInfoClient rating.score）
+            }
+        } else if (!isLive) {
+            Models.ViewData v = previewData;
+            if (v != null) {
+                title = v.title;
+                coverUrl = v.pic;
+                desc = v.desc;
+            }
+        }
+        if (TextUtils.isEmpty(title) && titleView != null) {
+            title = titleView.getText().toString(); // 顶栏标题（EXTRA_TITLE / view.title）
+        }
+
+        // 3) 渲染（官方 E1() 映射；字段空 → 保持 GONE 官方空态）
+        if (!TextUtils.isEmpty(title) && ogvDetailTitleView != null) {
+            // 官方 E1()：title 非空 → 用作品标题替换静态「视频简介」（无标题保留静态文案）
+            ogvDetailTitleView.setText(title);
+        }
+        if (!TextUtils.isEmpty(coverUrl) && ogvDetailCoverView != null) {
+            // 官方 E1()：封面加载失败保持 GONE（失败回调同语义；成功才置 VISIBLE）
+            Glide.with(this)
+                    .load(coverUrl)
+                    .listener(new RequestListener<Drawable>() {
+                        @Override
+                        public boolean onLoadFailed(
+                                @Nullable com.bumptech.glide.load.engine.GlideException e,
+                                Object model,
+                                Target<Drawable> failedTarget,
+                                boolean isFirstResource) {
+                            if (ogvDetailCoverView != null) {
+                                ogvDetailCoverView.setVisibility(View.GONE);
+                            }
+                            return false;
+                        }
+
+                        @Override
+                        public boolean onResourceReady(
+                                Drawable resource, Object model,
+                                Target<Drawable> target,
+                                com.bumptech.glide.load.DataSource dataSource,
+                                boolean isFirstResource) {
+                            // verify-round20 缺陷1：晚到的封面成功回调尊重视口收敛——
+                            // 若布局实测已因简介分配不足抑制封面，不得置回 VISIBLE
+                            // （否则 0dp+weight 的 desc_scroll 又被挤回 0）。
+                            if (ogvDetailCoverView != null && !ogvCoverSuppressed) {
+                                ogvDetailCoverView.setVisibility(View.VISIBLE);
+                            }
+                            return false;
+                        }
+                    })
+                    .into(ogvDetailCoverView);
+        }
+        if (score > 0 && ogvDetailScoreView != null) {
+            ogvDetailScoreView.setText(getString(R.string.player_ogv_detail_score_fmt,
+                    String.format(Locale.US, "%.1f", score)));
+            ogvDetailScoreView.setVisibility(View.VISIBLE);
+            if (ogvDetailDividerScore != null) {
+                ogvDetailDividerScore.setVisibility(View.VISIBLE);
+            }
+        }
+        if (styles != null && !styles.isEmpty() && ogvDetailStyleSection != null) {
+            buildOgvStyleTags(styles);
+            ogvDetailStyleSection.setVisibility(View.VISIBLE);
+        }
+        if (!TextUtils.isEmpty(desc) && ogvDetailDescView != null) {
+            ogvDetailDescView.setText(desc);
+            ogvDetailDescView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /**
+     * 风格 tags（官方 z1()=buildStyleTagButton 渲染 PgcIndexEntry：textSize 28px→18.67sp、
+     * chip 底 selector_ogv_tag_bg、高 62px→41.33dp、可聚焦可点击 → B1() router 跳
+     * /index/bangumi）。本复刻无 bangumi 页面 → tags 仅展示：不可聚焦、不设点击监听
+     * （差异已在实现报告说明）；chip 底用既有 player_bg_episode_chip（同族焦点 selector）。
+     */
+    private void buildOgvStyleTags(List<String> styles) {
+        if (ogvDetailStyleContainer == null) {
+            return;
+        }
+        ogvDetailStyleContainer.removeAllViews();
+        for (int i = 0; i < styles.size(); i++) {
+            String s = styles.get(i);
+            if (TextUtils.isEmpty(s)) {
+                continue;
+            }
+            TextView tag = new TextView(this);
+            tag.setText(s);
+            tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.67f); // 官方 px_28（28px）
+            tag.setTextColor(0xB2EEEEEE); // 官方 selector_ogv_tag_text 非聚焦态近似（70% 白）
+            tag.setBackgroundResource(R.drawable.player_bg_episode_chip);
+            tag.setGravity(Gravity.CENTER);
+            tag.setPadding(canvasPx(12), canvasPx(8), canvasPx(12), canvasPx(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, canvasPx(62)); // 官方 chip 高 px_62
+            if (i > 0) {
+                lp.setMarginStart(canvasPx(12)); // 官方 tags 间距近似（px_12）
+            }
+            ogvDetailStyleContainer.addView(tag, lp);
+        }
+    }
+
+    /**
+     * verify-round20 缺陷1（视口自适应收敛）：「视频简介」浮层打开期间，每次全局布局后
+     * 实测 desc_scroll（0dp+weight=1）的加权分配高度，低于 {@link #OGV_DESC_MIN_HEIGHT_DP}
+     * 时对固定高度上栈做单调收敛：
+     * <ol>
+     *   <li>① 封面可见 → 隐藏封面（让出封面块 ≈256px=170.67dp，上栈最大可收项；官方
+     *       语义本就允许封面 GONE——「加载失败保持 gone」，此处只是空间不足时的同款降级。
+     *       收敛后 PGC 简介分配 190px≈126.7dp ≥ 180px=120dp）；</li>
+     *   <li>② 仍不足 → 隐藏风格段（防御性二级；当前画布几何下①已达标，不会触发）。</li>
+     * </ol>
+     * 标题/评分/首行与全部官方几何（942px→628dp、封面 144dp 等）一律不变——空间充足时
+     * （UGC/空态/1080p 与 720p 同画布）desc 分配 ≥ 下限，本方法零改动。收敛标记
+     * {@link #ogvCoverSuppressed} 令 Glide 晚到的成功回调不再恢复封面（见 populateOgvDetail）。
+     * 触发源：onCreate 挂载的 OnGlobalLayoutListener（浮层 GONE 时 ogvDetailOpen 守卫空跑）。
+     */
+    private void adaptOgvDetailPanel() {
+        if (!ogvDetailOpen || ogvDetailDescScroll == null) {
+            return;
+        }
+        int minDescPx = Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, OGV_DESC_MIN_HEIGHT_DP,
+                getResources().getDisplayMetrics()));
+        int descPx = ogvDetailDescScroll.getHeight();
+        if (descPx >= minDescPx) {
+            return; // 空间充足：保持官方几何（不收缩、不恢复已抑制项——画布高固定，本次打开内不会回涨）
+        }
+        if (ogvDetailCoverView != null
+                && ogvDetailCoverView.getVisibility() != View.GONE) {
+            ogvCoverSuppressed = true;
+            ogvDetailCoverView.setVisibility(View.GONE); // 触发重布局，下次布局复查②
+            return;
+        }
+        if (ogvDetailStyleSection != null
+                && ogvDetailStyleSection.getVisibility() != View.GONE) {
+            ogvDetailStyleSection.setVisibility(View.GONE);
         }
     }
 
