@@ -1,226 +1,123 @@
-# BiliTV（bilibili-tv）
+# BiliTV
 
-自研的哔哩哔哩 TV 版客户端（Android TV / 大屏），包名 `com.csy.bilitv`。
-不修改、不重签名官方 APK，而是基于 B 站公开 Web API 独立实现：原生 Java +
-AndroidX + Media3(ExoPlayer)，面向遥控器（D-pad）操作，支持在 redroid 容器
-与真机上运行。
+自研的哔哩哔哩 Android TV / 大屏客户端，包名 `com.wintersold1er.bilitv`。不修改、不重签名官方 APK，也不动官方代码，数据全部来自 B 站公开 Web API；客户端用 Java + AndroidX + Media3（ExoPlayer）从零实现，交互完全按遥控器（D-pad）设计。
 
-## 版本变更
+做这个项目的原因很简单：想在电视上有一个原生体验的 B 站。官方 TV 版不是所有设备都装得上，行为也是个黑盒；自己写一个，播放、弹幕、登录态每一步都可控。项目还在早期，当前版本 **0.10.0-beta**（versionCode 10010），属内部测试构建，不是正式发布。
 
-> 当前为 **0.x 测试版**（0.10.0-beta / versionCode 10010）。以下历史条目均为
-> 内部测试构建（非正式发布），统一改用 0.x beta 命名。
+## 现在能干什么
 
-### 0.2.2-beta（versionCode 10002，内部测试构建）
+- **首页**：顶栏双层结构（气泡行 + Tab 行）。Tab 行共 14 项：12 个文字 Tab（在追 / 精选 / 推荐 / 影视 / 动画 / TV专享 / 蓝色星球3 / 频道 / 番剧 / 国创 / 电影 / 纪录片）焦点即选中切页，可在分区管理页自定义排序和启停；「首页」与推广位「蓝色星球3」是 2 个图片 Tab，不可聚焦、点击进入对应页。搜索、我的在气泡行，直播广场从「我的」覆盖页进入。各页数据独立缓存。UI 布局参照官方 TV 版（云视听小电视），品牌资源全部换成自研的。
+- **播放**：view → cid → playurl → ExoPlayer。未登录可用 360P–720P（durl 混流）；1080P / 1080P+ / 4K 需要大会员，走 DASH 合并音视频轨，失败自动回退。停滞会自愈：12s 停滞或 15s 缓冲后自动换 CDN 或重取 playurl。
+- **弹幕**：XML 分段拉取 + 自研 DanmakuView 轨道渲染，重叠检测自动丢弃冲突弹幕；MENU 键开关，设置面板可调字号、透明度、速度、显示区域等。直播间支持实时飞行弹幕（WebSocket，退出房间即断连）。
+- **评论、收藏、历史**：主评论分页 + 楼中楼；收藏夹与观看历史走 cursor 分页。
+- **直播**：直播间列表 → room / player 接口 → 直播流播放。
+- **登录**：扫码登录（ZXing 本地生成二维码，2s 轮询）与 Cookie 导入两种方式；凭据持久化，所有 API / 图片 / 播放请求自动携带，大会员状态与专属清晰度随之解锁。
+- **遥控器**：D-pad 全链路焦点导航，1280x720 横屏真机与 redroid 容器（Android 11/13/14）均回归通过，`logcat -b crash` 无崩溃记录。
 
-- **TV 分辨率适配**：UI 锁定 1280x720@240dpi 设计画布（`ScaledLayout` 等比缩放
-  居中 + `UiScale` 固定 densityDpi=240），1920x1080 电视 1.5x 精确铺满、
-  1280x720 设备零变化；遥控焦点/按键导航不受缩放影响。
-- **播放页**：PlayerView 改用 TextureView（surface_type=texture_view），
-  画面跟随画布缩放，避免 SurfaceView 独立图层在缩放下错位黑屏。
-- **布局修正**：首页网格右 padding、评论面板宽度改按设计画布宽（1280px）
-  计算，不再依赖物理屏宽。
+虽然是为 TV 写的，manifest 里 leanback、触屏、gamepad 都不强制，手机 / 平板也能装了调试。
 
-### 0.2.1-beta（versionCode 10001，内部测试构建）
+为了不惊动风控，所有 B 站接口请求走 ≥2s 的串行闸门，搜索请求携带 buvid3。副作用是评论 / 收藏 / 历史首次加载可能有秒级排队延迟——这是有意为之，不是 bug。
 
-- **弹幕重做**：直播飞行弹幕（直播间弹幕实时飞越画面）。
-- **VOD 增强**：VOD 多轨飞行弹幕（按时间轴对齐的滚动弹幕）。
-- **弹幕设置面板**：遥控 MENU 打开，6 项设置（开关/字号/透明度/速度/显示区域/顶部遮挡等）。
-- **弹幕颜色判定修复**：白/彩色弹幕判定修复。
+## 版本脉络
 
-### 0.2.0-beta（versionCode 10000，内部测试构建）
+项目经历过几轮内部迭代：最早的内部构建（0.2.0-beta）只做了品牌替换与 release 签名配置；之后重做了弹幕（VOD 多轨弹幕、直播飞行弹幕、弹幕设置面板），并解决了 TV 分辨率适配（UI 锁定 1280x720@240dpi 设计画布，ScaledLayout 等比缩放，PlayerView 改 TextureView 避免缩放下错位）；当前的 0.10.0-beta 合入了分区管理页、直播广场页以及播放 / 详情页的一批细节修正。以上均为内部测试构建，没有正式发过版。
 
-- 首个内部测试构建：品牌全面替换为 BiliTV + release 签名配置（仅构建方式，非正式发布）。
+## 代码组织
 
-## 功能列表（v0.10.0-beta）
+单模块 Gradle 工程（rootProject 名 bili-tv，只有 `:app` 一个模块），代码都在 `app/src/main/java/com/wintersold1er/bilitv/` 下，没有做多模块拆分，按功能分：
 
-UI 为官方电视客户端（云视听小电视/iBiliTV）1:1 复刻，品牌资源已全部替换为
-自研「BiliTV」资产（无官方商标/备案号残留）。
-
-- **12 个本地 Tab**：首页 / 推荐 / 影视 / 动画 / 番剧 / 国创 / 电影 / 纪录片 /
-  电视剧 / 直播 / 搜索 / 我的；双层顶栏（气泡行 + tab 行），焦点即选中切页，
-  各页数据独立缓存。
-- **首页马赛克**：用户卡（登录态/未登录）+ 大卡 + 小卡 + 会员影视榜排行行；
-  顶栏右侧时间 + 品牌 logo + 「BiliTV · 开源学习项目」标语。
-- **视频播放**：view → cid → playurl → ExoPlayer；360P–720P 全用户可用，
-  大会员 1080P/1080P+/4K（DASH 合并音视频轨，失败自动回退）；停滞自愈
-  （12s 停滞/15s 缓冲自动换 CDN 或重取 playurl）。
-- **弹幕**：视频弹幕 XML 分段拉取（seg.so）+ 自研 DanmakuView 轨道渲染，
-  短按 MENU 开关弹幕；重叠检测自动丢弃冲突弹幕。
-- **评论**：主评论分页（/x/v2/reply）+ 楼中楼（/x/v2/reply/reply）；
-  评论请求与收藏/历史共用风控闸门（同接口 ≥2s 串行、风控码停用 120s），
-  分页链式预取自动排队延迟，不丢请求。
-- **直播**：直播间列表 → room/player 接口 → 直播流播放；直播间实时弹幕
-  WebSocket（danmaku 协议，退出房间即断连，无流量泄漏）。
-- **收藏与历史**：收藏夹列表/内容（分页）、观看历史（cursor 分页），
-  首页气泡入口 + 「我的」Tab 遥控 TV 页面；全部走风控闸门。
-- **登录与大会员**：扫码登录（ZXing 二维码 + 2s 轮询）与 Cookie 导入；
-  凭据持久化，所有 API/图片/播放请求自动携带；大会员状态与专属清晰度解锁。
-- **遥控验收**：D-pad 全链路焦点导航（tab 行/气泡行/内容区/播放页菜单），
-  1280x720 横屏真机回归通过；`logcat -b crash` 无 FATAL。
-- **风控纪律**：B 站接口请求 ≥2s 串行闸门；搜索携带 buvid3；412/-352/-509/
-  -101/-403 识别与接口级停用。
-
-## 目录结构
+- **页面与入口**：MainActivity（主页与首页 14 项 Tab 导航）、SearchActivity、PlayerActivity、LoginActivity、FavActivity / HistoryActivity（收藏与历史）、LiveSquareActivity（直播广场）、RegionManageActivity（分区管理）
+- **网络与登录**：BiliClient（OkHttp + Gson 封装，自动带 Cookie）、AuthSession（Cookie 解析 / 持久化、nav 信息、会员标签）、WbiSigner（WBI 签名）、Models（API 响应模型）、Prefs（清晰度、buvid3 等偏好）
+- **弹幕**：DanmakuParser / DanmakuView（VOD 轨道渲染）；LiveDanmakuClient / LiveDanmakuOverlay / LiveDanmakuProtocol（直播 WebSocket）
+- **UI 组件**：ScaledLayout / ScaledActivityBase / UiScale（设计画布缩放适配）、KeyboardView / KeywordEditText（电视上的软键盘）、RatioImageView、各类 Adapter
+- **风控**：HomeFetchGate（串行闸门、风控码识别与接口级停用）
 
 ```
 bilibili-tv/
-├── build.gradle                  # 根构建脚本（AGP 8.5.2）
-├── settings.gradle
-├── gradle.properties
-├── gradlew / gradle/wrapper      # Gradle wrapper（本机亦可用系统 Gradle 8.9）
+├── build.gradle / settings.gradle   # AGP 8.5.2
+├── gradlew / gradle/                # Gradle 8.9 wrapper
 └── app/
-    ├── build.gradle              # compileSdk 34 / minSdk 24 / targetSdk 34
-    ├── proguard-rules.pro
-    └── src/main/
-        ├── AndroidManifest.xml   # TV banner + LEANBACK_LAUNCHER 入口
-        ├── java/com/csy/bilitv/
-        │   ├── MainActivity.java       # 主页：Tab + 网格 + 搜索 + 设置 + 账号区
-        │   ├── LoginActivity.java      # 登录页：扫码（ZXing 二维码）+ Cookie 导入
-        │   ├── AuthSession.java        # 登录态：Cookie 解析/持久化/nav 信息/会员标签
-        │   ├── PlayerActivity.java     # 播放页：ExoPlayer + DASH 合并 + 停滞自愈 + 会员拦截
-        │   ├── BiliClient.java         # B 站 API 客户端（OkHttp + Gson，自动带 Cookie）
-        │   ├── Models.java             # API 响应模型（Envelope/View/Playurl/Dash/Nav/...）
-        │   ├── Prefs.java              # SharedPreferences：清晰度、buvid3
-        │   ├── VideoGridAdapter.java   # RecyclerView 网格适配器
-        │   ├── RatioImageView.java     # 固定比例封面视图
-        │   └── KeywordEditText.java    # 搜索输入框
-        └── res/                    # layout / values / drawable / mipmap
+    ├── build.gradle                 # compileSdk 34 / minSdk 21 / targetSdk 34
+    └── src/
+        ├── main/
+        │   ├── AndroidManifest.xml  # TV banner + LEANBACK_LAUNCHER 入口
+        │   ├── java/com/wintersold1er/bilitv/
+        │   └── res/                 # layout / values / drawable / font / mipmap
+        ├── test/                    # 单元测试：Cookie 解析（AuthSessionCookieParseTest）
+        └── androidTest/             # 仪器化测试：AuthSession 持久化（AuthSessionPrefsTest）
 ```
 
-## 构建环境与命令
+## 构建与安装
 
-| 项 | 版本 |
-|---|---|
-| JDK | 17 |
-| Android Gradle Plugin | 8.5.2 |
-| Gradle | 8.9 |
-| compileSdk / targetSdk | 34 |
-| minSdk | 24 |
+需要 JDK 17 和 Android SDK（compileSdk 34）。Gradle 用仓库自带 wrapper（8.9），不用另装。
 
 ```bash
-# 构建环境（JDK17 + Android SDK + Gradle 8.9）
-source ~/tools/android-env.sh
-
-# 构建 debug APK
-gradle assembleDebug
+# 构建 debug
+./gradlew assembleDebug
 # 产物：app/build/outputs/apk/debug/app-debug.apk
+
+# 安装并启动
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.wintersold1er.bilitv/.MainActivity
+
+# 登录页是 exported 的，方便调试
+adb shell am start -n com.wintersold1er.bilitv/.LoginActivity
 ```
 
-### Release 构建与签名（构建方式，自 v0.10.0-beta 沿用）
+在 redroid 容器里跑的话，先 `adb connect 127.0.0.1:5555`（或对应端口），安装启动时加 `-s <序列号>`。D-pad 可以用 `adb shell input keyevent KEYCODE_DPAD_UP/DOWN/LEFT/RIGHT` 模拟，KEYCODE_DPAD_CENTER 等同 OK；回归观察用 `adb logcat -b crash -d`，本应用应该无输出。
+
+测试用注入 Cookie（免扫码）：
 
 ```bash
-# 1) 生成 release keystore（本机保存，切勿入库；PKCS12 要求 key 密码 = store 密码）
-keytool -genkeypair -keystore ~/tools/bilitv-release.keystore -alias bilitv \
-  -keyalg RSA -keysize 2048 -validity 10000 -storepass '<store-pass>' -dname 'CN=BiliTV, ...'
+adb shell am start -n com.wintersold1er.bilitv/.LoginActivity --es cookies "<cookie串>"
 
-# 2) 凭据写入 ~/.gradle/gradle.properties（仓库外文件，不进 git）：
-#    BILITV_STORE_FILE / BILITV_STORE_PASSWORD / BILITV_KEY_ALIAS / BILITV_KEY_PASSWORD
-#    （app/build.gradle signingConfigs.release 从属性/环境变量读取）
+# 会员专享内容（番剧/剧集）调试，直接指定 ep_id 起播：
+adb shell am start -n com.wintersold1er.bilitv/.PlayerActivity --el ep_id <ep_id>
+```
 
-# 3) 构建（versionName 0.10.0-beta / versionCode 10010）
-gradle assembleRelease
-# 产物：app/build/outputs/apk/release/app-release.apk
+### Release 签名
 
-# 4) 验证签名
+release buildType 引用 signingConfigs.release，凭据从环境变量或 `~/.gradle/gradle.properties`（仓库外文件）读取，不入库：
+
+| 变量 | 用途 |
+|---|---|
+| BILITV_STORE_FILE | keystore 路径 |
+| BILITV_STORE_PASSWORD | keystore 密码 |
+| BILITV_KEY_ALIAS | key 别名（未配置时默认 bilitv） |
+| BILITV_KEY_PASSWORD | key 密码 |
+
+```bash
+./gradlew assembleRelease
 apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 ```
 
-注意：release 与 debug 签名不同，真机上需先卸载旧 debug 包再安装 release 包。
+注意 release 与 debug 签名不同，真机上要先卸载旧包再装 release 包。
 
-## 安装到 redroid 容器
+## 接口备注
 
-```bash
-# 查看容器（示例：127.0.0.1:5555 为 Android 11 redroid）
-adb devices
+全部走 `https://api.bilibili.com` 与 `passport.bilibili.com` 的公开接口，几个值得记录的坑：
 
-# 安装（-r 覆盖升级）
-adb -s 127.0.0.1:5555 install -r app/build/outputs/apk/debug/app-debug.apk
-
-# 启动
-adb -s 127.0.0.1:5555 shell am start -n com.csy.bilitv/.MainActivity
-
-# 回归观察
-adb -s 127.0.0.1:5555 logcat -b crash -d | grep bilitv   # 应为空
-```
-
-D-pad 模拟：`adb shell input keyevent KEYCODE_DPAD_UP/DOWN/LEFT/RIGHT`、
-`KEYCODE_DPAD_CENTER`（等同 OK）、`KEYCODE_BACK`、`KEYCODE_HOME`。
-
-## API 说明
-
-全部走 `https://api.bilibili.com` 公开接口，匿名链路（无登录态）：
-
-| 接口 | 用途 | 关键点 |
-|---|---|---|
-| `/x/web-interface/index/top/feed/rcmd` | 推荐流 | `fresh_idx` 递增翻页 |
-| `/x/web-interface/popular` | 热门 | `pn` 从 1 起分页 |
-| `/x/web-interface/search/type` | 搜索 | 需 `buvid3` Cookie，否则 412 |
-| `/x/web-interface/view` | 视频详情 | `cid` 取 `data.cid`，缺失取 `data.pages[0].cid` |
-| `/x/player/playurl` | 播放地址 | ≤720P：`platform=html5&fnval=1`（durl MP4 混流）；≥1080P 需大会员：`platform=pc&fnval=4048`（DASH，4K 加 `fourk=1`） |
-| `/x/web-interface/nav` | 登录态/会员信息 | 带 Cookie；`isLogin/uname/face/vipStatus/vipType/vipDueDate` |
-| `passport.bilibili.com/.../qrcode/generate` | 二维码生成 | 返回 `url`（二维码内容）+ `qrcode_key` |
-| `passport.bilibili.com/.../qrcode/poll` | 扫码轮询（2s） | `code`：86101 未扫 / 86090 已扫待确认 / 86038 过期 / 0 成功（凭据在 **Set-Cookie 响应头**） |
-| `/pgc/player/web/playurl` | 会员专享（番剧/课程，`ep_id`） | 响应体为 `{code,message,result}`（**result 非 data**）；非会员 `is_preview=1` 仅试看 |
-
-请求约定：
-
-- **UA 必填**：播放 CDN 地址无 Chrome UA 会 403，所有请求统一携带桌面 Chrome UA；
-- **Referer**：统一携带 `https://www.bilibili.com/`，ExoPlayer 的
-  HttpDataSource 同样注入 UA/Referer；
-- **Cookie**：登录后（SESSDATA/bili_jct/DedeUserID/buvid3/sid）所有请求自动
-  携带；pgc 会员判定、1080P+ 鉴权均依赖它，缺失会被当匿名只给试看/720P；
-- 响应统一为 `{code, message, data}` Envelope，`code!=0` 视为失败并提示中文原因。
-
-## 登录与大会员
-
-「我的」Tab → 登录，或从播放页会员提示的"去登录"进入登录页：
-
-1. **扫码登录**（默认）：页面展示二维码（ZXing 本地生成），用哔哩哔哩手机
-   App 扫码确认即可；2s 轮询，过期自动提示刷新。
-2. **Cookie 导入**：切到"COOKIE 导入"面板，粘贴已登录设备的 Cookie 串
-   （需含 `SESSDATA` 与 `DedeUserID`），点登录经 nav 接口校验后生效。
-
-测试用 adb 注入 Cookie（免扫码，`LoginActivity` 为 exported）：
-
-```bash
-adb -s <device> shell am start -n com.csy.bilitv/.LoginActivity --es cookies "<cookie串>"
-```
-
-会员专享内容（番剧/课程）测试：
-
-```bash
-adb -s <device> shell am start -n com.csy.bilitv/.PlayerActivity --el ep_id <ep_id>
-```
-
-## 已验证环境
-
-- redroid 容器：Android 11（x86_64）、Android 13、Android 14 均安装、启动、
-  浏览、播放通过；
-- 播放链路（推荐/热门/搜索进详情页 → 起播 → 进度推进 → HOME 后台暂停 →
-  回前台恢复 → BACK 退出不崩溃）在 redroid Android 11 上回归通过；
-- `logcat -b crash` 无本应用崩溃记录。
+- 所有请求必须带桌面 Chrome UA 和 `Referer: https://www.bilibili.com/`，播放 CDN 地址无 UA 会 403；ExoPlayer 的 HttpDataSource 同样注入这两个头
+- 搜索接口 `/x/web-interface/search/type` 需要 buvid3 Cookie，否则 412
+- playurl 清晰度：≤720P 用 `platform=html5&fnval=1`（durl 混流）；≥1080P 用 `platform=pc&fnval=4048`（DASH，4K 加 `fourk=1`），且需要大会员
+- 扫码登录轮询 qrcode/poll 的返回码：86101 未扫 / 86090 已扫待确认 / 86038 过期 / 0 成功，凭据在 Set-Cookie 响应头里
+- 会员专享（番剧 / 课程）走 `/pgc/player/web/playurl`，响应体是 `{code, message, result}`，字段是 **result 不是 data**；非会员 `is_preview=1` 仅试看
+- 响应统一 `{code, message, data}` envelope，`code != 0` 一律视为失败并提示中文原因
 
 ## 已知限制
 
-- **匿名链路仅 720P**：未登录时 playurl 只返回 durl（MP4 混流，最高 720P），
-  1080P+/4K/DASH 与大会员内容需登录且账号为有效大会员；
-- **扫码登录需手机扫码**：无手机时可用 Cookie 导入方式登录（见上）；
-- **评论/收藏/历史请求受 2s 闸门约束**：首次加载或链式分页可能有秒级排队
-  延迟（风控纪律，属预期行为）；
-- **部分视频软解卡顿**：redroid 无硬件解码，个别高码率/特殊编码视频在容器内
-  播放头推进缓慢（已有停滞自愈缓解，真机硬解不受影响）；
-- 搜索接口依赖 `buvid3` 风控 Cookie，极端情况下仍可能触发 412。
+- **匿名只到 720P**：未登录时 playurl 只返回 durl；1080P+ / 4K / DASH 与大会员内容需要登录且账号是有效大会员
+- **扫码登录需要手机**；没有手机可以用 Cookie 导入（需含 SESSDATA 与 DedeUserID）
+- **2s 风控闸门**会让首次加载与链式分页出现秒级延迟，属预期行为
+- **redroid 无硬解**，个别高码率视频在容器内播放头推进缓慢（有停滞自愈缓解，真机硬解不受影响）
+- 搜索依赖 buvid3，极端情况下仍可能触发 412
+- 部分入口与风控边界还在打磨，偶发服务端槽位不下发之类情况，后续版本修
 
-## Roadmap
+## 接下来想做的
 
-- [x] 扫码登录 + Cookie 导入（解锁 1080P+ / 4K / DASH / 大会员内容）
-- [x] 弹幕获取与渲染（XML 分段弹幕 + 自研轨道渲染，MENU 开关）
-- [ ] 播放页选集/分 P 切换（多 `pages` 视频）
-- [x] 收藏与历史同步（登录态下，首页气泡 + 我的页）
-- [ ] 首页卡片长按快捷菜单（稍后再看等）
-- [x] 真机遥控器验收（1280x720 横屏，D-pad 全链路，v0.10.0-beta）
+- 播放页选集 / 分 P 切换（多 pages 视频）
+- 首页卡片长按快捷菜单（稍后再看等）
 
 ## 免责说明
 
-本项目仅供技术学习与研究，通过公开接口获取内容；B 站相关商标与内容版权归
-哔哩哔哩所有。
+本项目仅供技术学习与研究，内容通过公开接口获取；B 站相关商标与内容版权归哔哩哔哩所有。

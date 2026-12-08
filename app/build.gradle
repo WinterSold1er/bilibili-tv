@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.csy.bilitv'
+    namespace 'com.wintersold1er.bilitv'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.csy.bilitv"
+        applicationId "com.wintersold1er.bilitv"
         minSdk 21
         targetSdk 34
         versionCode 10010

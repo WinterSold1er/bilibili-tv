@@ -68,7 +68,7 @@
             android:visibility="gone" />
 
         <!-- 自定义键盘（键 text_view 34x34 由 KeyboardView 按官方坐标挂载） -->
-        <com.csy.bilitv.KeyboardView
+        <com.wintersold1er.bilitv.KeyboardView
             android:id="@id/keyboard_view"
             android:layout_width="234.67dp"
             android:layout_height="match_parent" />

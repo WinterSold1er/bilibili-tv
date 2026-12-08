@@ -1,0 +1,765 @@
+package com.wintersold1er.bilitv;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * P0⑧ 历史/收藏两级导航基类（GM-034/035，HistoryActivity/FavActivity 共用）。
+ *
+ * <p>官方结构（off_histfav.xml）：左 rail1「历史记录/我的收藏」+ 左 rail2 子 tab
+ * 「全部/连载/影视/视频/课堂」+ 右侧内容区（历史=横向卡片流；收藏=夹列表→夹内网格）
+ * + 未登录右侧浮层三段式（标题/副标题/立即登录）。本基类在原位切换两模式
+ * （对应官方 vp_right_page 双 ViewPager 页），子 tab 切换不重建页面。
+ *
+ * <p>数据：历史走 {@link BiliClient#fetchHistory}（gatedGet ≥2s 门控，cursor 分页，
+ * 5 分钟首屏缓存）；收藏走 {@link BiliClient#fetchFavFolders}/{@link BiliClient#fetchFavList}。
+ * 子 tab 过滤为客户端按 history.business 启发式映射（API 无分类过滤参数，见 REPORT）；
+ * 收藏模式子 tab 仅展示选中态（资源接口不支持分类过滤）。
+ */
+public abstract class HistFavBase extends ScaledActivityBase {
+
+    protected static final int REQ_LOGIN = 0x1005;
+    public static final String EXTRA_MODE = "extra_mode";
+    public static final int MODE_HISTORY = 0;
+    public static final int MODE_FAV = 1;
+    protected static final long CACHE_TTL_MS = 5 * 60 * 1000L;
+
+    /** 子 tab business 映射（客户端启发式，官方子 tab 无服务端过滤参数）。 */
+    private static final Set<String> SERIAL_BUSINESS =
+            new HashSet<>(Arrays.asList("bangumi", "pgc"));
+    private static final Set<String> MOVIE_BUSINESS =
+            new HashSet<>(Arrays.asList("movie", "teleplay", "film", "cinema", "tvseries"));
+    private static final Set<String> CLASS_BUSINESS =
+            new HashSet<>(Arrays.asList("kid", "class", "course", "classroom"));
+
+    // ---------------------------------------------------------------- 视图引用
+
+    private TextView[] railTabs;   // [0]历史记录 [1]我的收藏
+    private TextView[] subTabs;    // 全部/连载/影视/视频/课堂
+    private RecyclerView rvCards;  // 历史横向卡片流（官方 rv_cards）
+    private FrameLayout favHost;   // 收藏内容宿主
+    private View loginOverlay;
+    private TextView loginNow;
+    private TextView stateText;    // GM-032 同层极简空/错误文案
+
+    private RecyclerView folderRv; // 收藏一级：夹列表
+    private FavFolderAdapter folderAdapter;
+    private RecyclerView mediaRv;  // 收藏二级：夹内网格
+    private FavMediaAdapter mediaAdapter;
+
+    // ---------------------------------------------------------------- 状态
+
+    private int mode;
+    private int subIndex;          // 0全部 1连载 2影视 3视频 4课堂
+    private boolean lastLoginState;
+
+    private final List<Models.HistoryItem> allHistory = new ArrayList<>();
+    private HistCardAdapter histAdapter;
+    private Models.HistoryCursor historyCursor;
+    private boolean historyLoading;
+    private long historyCachedAt;
+    private boolean historyCacheValid;
+
+    private long cachedMid;
+    private long favCachedAt;
+    private boolean favFoldersLoaded;
+    private boolean favLoading;
+    private boolean inMediaLevel;
+    private long currentFolderId;
+    private final List<Models.FavMedia> mediaItems = new ArrayList<>();
+    private int mediaPage;
+    private boolean mediaLoading;
+    private boolean mediaHasMore;
+
+    /** 入口模式：HistoryActivity→MODE_HISTORY，FavActivity→MODE_FAV；intent extra 可覆盖。 */
+    protected abstract int initialMode();
+
+    // ---------------------------------------------------------------- 生命周期
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // 直接启动（不经 MainActivity）时 Prefs 未初始化 → 数据加载路径抛 IllegalStateException（MainActivity:145 同款）
+        Prefs.init(this);
+        setContentViewScaled(R.layout.activity_histfav);
+
+        bindRails();
+        bindContent();
+        bindOverlay();
+        buildFavHost();
+
+        // 集成修复（integrator10 Round4）：官方 4 气泡行移除搜索气泡后的主搜索入口
+        // （历史/收藏页头部右缘药丸）。入口缺失会使 SearchActivity 不可达（回归）。
+        View searchEntry = findViewById(R.id.btn_histfav_search);
+        if (searchEntry != null) {
+            searchEntry.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(HistFavBase.this, SearchActivity.class));
+                }
+            });
+        }
+
+        int extraMode = getIntent() == null ? -1 : getIntent().getIntExtra(EXTRA_MODE, -1);
+        mode = extraMode >= 0 ? extraMode : initialMode();
+        lastLoginState = AuthSession.isLogin();
+
+        rvCards.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                if (mode != MODE_HISTORY) {
+                    return;
+                }
+                RecyclerView.LayoutManager lm = rv.getLayoutManager();
+                if (lm instanceof LinearLayoutManager
+                        && histAdapter != null
+                        && !historyLoading
+                        && historyCursor != null) {
+                    LinearLayoutManager llm = (LinearLayoutManager) lm;
+                    if (llm.findLastVisibleItemPosition() >= histAdapter.getItemCount() - 2) {
+                        loadHistoryPage();
+                    }
+                }
+            }
+        });
+
+        applyMode(true);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        boolean logged = AuthSession.isLogin();
+        if (logged != lastLoginState) {
+            lastLoginState = logged;
+            applyMode(true);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_LOGIN) {
+            lastLoginState = AuthSession.isLogin();
+            applyMode(true);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            enterImmersive();
+            // MainActivity.tryInitialFocus 同款时序：窗口获焦后补一次入场焦点
+            // （onCreate 内 post 的 requestFocus 早于首次布局会被扣住）。
+            ensureEntryFocus();
+        }
+    }
+
+    /** 入场焦点兜底：未登录→立即登录按钮；已登录→rail1 当前 tab（官方同款）。 */
+    private void ensureEntryFocus() {
+        if (getCurrentFocus() != null) {
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            loginNow.post(() -> loginNow.requestFocus());
+        } else {
+            focusActiveRailTab();
+        }
+    }
+
+    /** 与 MainActivity.enterImmersive 同款：隐藏系统栏 → 窗口 1280x720 →
+     *  ScaledLayout scale=1.0（5557 Android 13 app 区 1280x648 不再 letterbox）。 */
+    private void enterImmersive() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && mode == MODE_FAV && inMediaLevel) {
+            closeFolder();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    // ---------------------------------------------------------------- 视图绑定
+
+    private void bindRails() {
+        ViewGroup root = findViewById(R.id.histfav_root);
+        List<View> rails = collectById(root, R.id.rv_left_tab);
+        if (rails.size() < 2) {
+            throw new IllegalStateException("activity_histfav 需要两个 rv_left_tab rail");
+        }
+        railTabs = textViewsOf(rails.get(0));
+        subTabs = textViewsOf(rails.get(1));
+        for (int i = 0; i < railTabs.length; i++) {
+            final int idx = i;
+            railTabs[i].setOnClickListener(v -> switchMode(idx == 0 ? MODE_HISTORY : MODE_FAV));
+        }
+        for (int i = 0; i < subTabs.length; i++) {
+            final int idx = i;
+            subTabs[i].setOnClickListener(v -> selectSub(idx));
+        }
+    }
+
+    private void bindContent() {
+        rvCards = findViewById(R.id.rv_cards);
+        rvCards.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        histAdapter = new HistCardAdapter(this::playHistory);
+        makeItemsTouchFocusable(rvCards);
+        rvCards.setAdapter(histAdapter);
+        favHost = findViewById(R.id.fav_content_host);
+        stateText = findViewById(R.id.histfav_state_text);
+    }
+
+    private void bindOverlay() {
+        loginOverlay = findViewById(R.id.login_overlay);
+        loginNow = findViewById(R.id.tv_history_fav_login_now);
+        loginNow.setOnClickListener(v ->
+                startActivityForResult(new Intent(this, LoginActivity.class), REQ_LOGIN));
+    }
+
+    /** 收藏宿主：一级夹列表 + 二级夹内网格（初始隐藏二级）。 */
+    private void buildFavHost() {
+        folderAdapter = new FavFolderAdapter(folder -> openFolder(folder));
+        folderRv = new RecyclerView(this);
+        folderRv.setLayoutManager(new LinearLayoutManager(this));
+        folderRv.setClipToPadding(false);
+        folderRv.setPadding(0, dp(8), 0, dp(8));
+        folderRv.setAdapter(folderAdapter);
+
+        mediaAdapter = new FavMediaAdapter(this::playFav);
+        mediaRv = new RecyclerView(this);
+        mediaRv.setLayoutManager(new GridLayoutManager(this, 4));
+        mediaRv.setClipToPadding(false);
+        mediaRv.setPadding(0, dp(8), 0, dp(8));
+        mediaRv.setAdapter(mediaAdapter);
+        mediaRv.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                GridLayoutManager glm = (GridLayoutManager) rv.getLayoutManager();
+                if (glm != null && !mediaLoading && mediaHasMore
+                        && glm.findLastVisibleItemPosition() >= mediaAdapter.getItemCount() - 4) {
+                    loadMediaPage(mediaPage + 1);
+                }
+            }
+        });
+
+        favHost.addView(folderRv, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        favHost.addView(mediaRv, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        mediaRv.setVisibility(View.GONE);
+        makeItemsTouchFocusable(folderRv);
+        makeItemsTouchFocusable(mediaRv);
+    }
+
+    // ---------------------------------------------------------------- 模式/子 tab
+
+    private void switchMode(int newMode) {
+        if (newMode == mode) {
+            return;
+        }
+        mode = newMode;
+        inMediaLevel = false;
+        mediaRv.setVisibility(View.GONE);
+        folderRv.setVisibility(View.VISIBLE);
+        applyMode(true);
+    }
+
+    private void selectSub(int idx) {
+        if (idx == subIndex) {
+            return;
+        }
+        subIndex = idx;
+        updateTabStates();
+        if (mode == MODE_HISTORY) {
+            renderHistory(); // 客户端按 business 重过滤
+        }
+        // 收藏模式：API 无分类过滤，仅更新选中态（REPORT 记录）。
+    }
+
+    private void updateTabStates() {
+        for (int i = 0; i < railTabs.length; i++) {
+            railTabs[i].setSelected(i == (mode == MODE_HISTORY ? 0 : 1));
+        }
+        for (int i = 0; i < subTabs.length; i++) {
+            subTabs[i].setSelected(i == subIndex);
+        }
+    }
+
+    private void applyMode(boolean focusContent) {
+        updateTabStates();
+        boolean logged = AuthSession.isLogin();
+        if (!logged) {
+            loginOverlay.setVisibility(View.VISIBLE);
+            rvCards.setVisibility(View.GONE);
+            favHost.setVisibility(View.GONE);
+            hideState();
+            if (focusContent) {
+                loginOverlay.post(() -> loginNow.requestFocus());
+            }
+            return;
+        }
+        loginOverlay.setVisibility(View.GONE);
+        if (mode == MODE_HISTORY) {
+            rvCards.setVisibility(View.VISIBLE);
+            favHost.setVisibility(View.GONE);
+            loadHistory(false);
+            // 官方 off_histfav.xml 入场焦点 = rail1 当前 tab（[0,95][196,138]），
+            // 不自动落焦卡片；卡片靠 DOWN/RIGHT 空间导航进入。
+            if (focusContent) {
+                focusActiveRailTab();
+            }
+        } else {
+            rvCards.setVisibility(View.GONE);
+            favHost.setVisibility(View.VISIBLE);
+            if (inMediaLevel) {
+                folderRv.setVisibility(View.GONE);
+                mediaRv.setVisibility(View.VISIBLE);
+                keepGridFocusRestore(mediaRv);
+            } else {
+                folderRv.setVisibility(View.VISIBLE);
+                mediaRv.setVisibility(View.GONE);
+                loadFolders(false);
+                if (focusContent) {
+                    focusActiveRailTab();
+                } else {
+                    keepGridFocus(folderRv);
+                }
+            }
+        }
+    }
+
+    /** 入场焦点落 rail1 当前模式 tab（官方 off_histfav 状态同款）。 */
+    private void focusActiveRailTab() {
+        final int idx = mode == MODE_HISTORY ? 0 : 1;
+        if (railTabs != null && idx >= 0 && idx < railTabs.length) {
+            railTabs[idx].post(() -> tryFocusRailTab(idx, 0));
+        }
+    }
+
+    private void tryFocusRailTab(int idx, int attempt) {
+        boolean ok = railTabs[idx].requestFocus();
+        if (!ok && attempt < 5) {
+            railTabs[idx].postDelayed(() -> tryFocusRailTab(idx, attempt + 1), 300);
+        }
+    }
+
+    /** 5557 等触摸模式窗口：item root 仅 focusable 时 requestFocus 返回 false
+     *  （isInTouchMode 语义），attach 时补 focusableInTouchMode。 */
+    private static void makeItemsTouchFocusable(final RecyclerView rv) {
+        rv.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(View view) {
+                view.setFocusableInTouchMode(true);
+            }
+
+            @Override
+            public void onChildViewDetachedFromWindow(View view) {
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- 历史数据
+
+    private void loadHistory(boolean force) {
+        if (historyLoading) {
+            return;
+        }
+        if (!force && historyCacheValid
+                && System.currentTimeMillis() - historyCachedAt < CACHE_TTL_MS
+                && !allHistory.isEmpty()) {
+            renderHistory();
+            return;
+        }
+        historyCursor = null; // 首屏重置 cursor
+        fetchHistoryPage(true);
+    }
+
+    private void loadHistoryPage() {
+        fetchHistoryPage(false);
+    }
+
+    private void fetchHistoryPage(final boolean firstPage) {
+        if (historyLoading || !AuthSession.isLogin()) {
+            return;
+        }
+        historyLoading = true;
+        hideState();
+        BiliClient.fetchHistory(historyCursor, new BiliClient.Callback<Models.HistoryData>() {
+            @Override
+            public void onSuccess(Models.HistoryData data) {
+                historyLoading = false;
+                List<Models.HistoryItem> list = data == null || data.list == null
+                        ? new ArrayList<Models.HistoryItem>() : data.list;
+                if (firstPage) {
+                    allHistory.clear();
+                    historyCachedAt = System.currentTimeMillis();
+                    historyCacheValid = true;
+                }
+                allHistory.addAll(list);
+                historyCursor = data == null ? null : data.cursor;
+                renderHistory();
+                if (firstPage && list.isEmpty()) {
+                    showState(getString(R.string.histfav_empty_history));
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                historyLoading = false;
+                if (isAuthError(reason)) {
+                    lastLoginState = false;
+                    applyMode(false);
+                } else {
+                    showState(friendlyApiError(reason));
+                }
+            }
+        });
+    }
+
+    private void renderHistory() {
+        List<Models.HistoryItem> filtered = new ArrayList<>();
+        for (Models.HistoryItem item : allHistory) {
+            if (item == null) {
+                continue;
+            }
+            if (matchSub(item)) {
+                filtered.add(item);
+            }
+        }
+        histAdapter.setItems(filtered);
+        hideState();
+        if (filtered.isEmpty() && !historyLoading) {
+            showState(subIndex == 0 ? getString(R.string.histfav_empty_history)
+                    : getString(R.string.histfav_empty_sub));
+        }
+    }
+
+    /** 子 tab 客户端过滤（business 启发式；不匹配者在非「全部」tab 隐藏）。 */
+    private boolean matchSub(Models.HistoryItem item) {
+        if (subIndex == 0) {
+            return true;
+        }
+        String business = item.history == null ? null : item.history.business;
+        if (TextUtils.isEmpty(business)) {
+            return false;
+        }
+        switch (subIndex) {
+            case 1:
+                return SERIAL_BUSINESS.contains(business);
+            case 2:
+                return MOVIE_BUSINESS.contains(business);
+            case 3:
+                return "archive".equals(business);
+            case 4:
+                return CLASS_BUSINESS.contains(business);
+            default:
+                return true;
+        }
+    }
+
+    private void playHistory(Models.HistoryItem item) {
+        if (item == null || item.history == null || TextUtils.isEmpty(item.history.bvid)) {
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(PlayerActivity.EXTRA_BVID, item.history.bvid);
+        intent.putExtra(PlayerActivity.EXTRA_TITLE, item.title);
+        intent.putExtra(PlayerActivity.EXTRA_AID, item.history.oid);
+        intent.putExtra(PlayerActivity.EXTRA_CID, item.history.cid);
+        startActivity(intent);
+    }
+
+    // ---------------------------------------------------------------- 收藏数据
+
+    private void loadFolders(boolean force) {
+        if (favLoading) {
+            return;
+        }
+        if (!force && favFoldersLoaded
+                && System.currentTimeMillis() - favCachedAt < CACHE_TTL_MS) {
+            keepGridFocus(folderRv);
+            return;
+        }
+        favLoading = true;
+        hideState();
+        if (cachedMid <= 0) {
+            BiliClient.fetchNav(new BiliClient.Callback<Models.NavData>() {
+                @Override
+                public void onSuccess(Models.NavData data) {
+                    cachedMid = data == null ? 0 : data.mid;
+                    fetchFolders();
+                }
+
+                @Override
+                public void onError(String reason) {
+                    favLoading = false;
+                    showState(friendlyApiError(reason));
+                }
+            });
+        } else {
+            fetchFolders();
+        }
+    }
+
+    private void fetchFolders() {
+        BiliClient.fetchFavFolders(cachedMid, new BiliClient.Callback<Models.FavFoldersData>() {
+            @Override
+            public void onSuccess(Models.FavFoldersData data) {
+                favLoading = false;
+                favFoldersLoaded = true;
+                favCachedAt = System.currentTimeMillis();
+                List<Models.FavFolder> folders = data == null || data.list == null
+                        ? new ArrayList<Models.FavFolder>() : data.list;
+                folderAdapter.setFolders(folders);
+                keepGridFocus(folderRv);
+                if (folders.isEmpty()) {
+                    showState(getString(R.string.histfav_empty_fav));
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                favLoading = false;
+                if (isAuthError(reason)) {
+                    lastLoginState = false;
+                    applyMode(false);
+                } else {
+                    showState(friendlyApiError(reason));
+                }
+            }
+        });
+    }
+
+    private void openFolder(Models.FavFolder folder) {
+        if (folder == null) {
+            return;
+        }
+        currentFolderId = folder.id;
+        inMediaLevel = true;
+        folderRv.setVisibility(View.GONE);
+        mediaRv.setVisibility(View.VISIBLE);
+        mediaPage = 0;
+        mediaHasMore = false;
+        mediaItems.clear();
+        mediaAdapter.setItems(new ArrayList<>(mediaItems));
+        loadMediaPage(1);
+    }
+
+    private void closeFolder() {
+        inMediaLevel = false;
+        mediaRv.setVisibility(View.GONE);
+        folderRv.setVisibility(View.VISIBLE);
+        keepGridFocusRestore(folderRv);
+    }
+
+    private void loadMediaPage(final int page) {
+        if (mediaLoading || !inMediaLevel) {
+            return;
+        }
+        mediaLoading = true;
+        BiliClient.fetchFavList(currentFolderId, page, new BiliClient.Callback<Models.FavListData>() {
+            @Override
+            public void onSuccess(Models.FavListData data) {
+                mediaLoading = false;
+                mediaPage = page;
+                List<Models.FavMedia> medias = data == null || data.medias == null
+                        ? new ArrayList<Models.FavMedia>() : data.medias;
+                mediaHasMore = data != null && data.has_more;
+                mediaItems.addAll(medias);
+                mediaAdapter.setItems(new ArrayList<>(mediaItems));
+                keepGridFocusRestore(mediaRv);
+                if (page == 1 && medias.isEmpty()) {
+                    showState(getString(R.string.histfav_empty_fav));
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                mediaLoading = false;
+                if (isAuthError(reason)) {
+                    lastLoginState = false;
+                    applyMode(false);
+                } else {
+                    showState(friendlyApiError(reason));
+                }
+            }
+        });
+    }
+
+    private void playFav(Models.FavMedia media) {
+        if (media == null || TextUtils.isEmpty(media.bvid)) {
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(PlayerActivity.EXTRA_BVID, media.bvid);
+        intent.putExtra(PlayerActivity.EXTRA_TITLE, media.title);
+        startActivity(intent);
+    }
+
+    // ---------------------------------------------------------------- 状态层/工具
+
+    private void showState(String text) {
+        if (stateText != null) {
+            stateText.setText(text);
+            stateText.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void hideState() {
+        if (stateText != null) {
+            stateText.setVisibility(View.GONE);
+        }
+    }
+
+    /** 焦点守卫：数据回灌后若列表失去焦点，回到首个可见子项（遥控不悬空）。
+     *  notifyDataSetChanged 后 post 可能早于布局（getChildAt(0)==null），
+     *  故带 200ms×10 重试（dev-fav note #87 同款坑）。
+     *  焦点在 rail tab 等其它视图时不抢（入场焦点归 rail tab，官方同款）。 */
+    private void keepGridFocus(final RecyclerView rv) {
+        final int[] tries = {0};
+        rv.post(new Runnable() {
+            @Override
+            public void run() {
+                if (rv.hasFocus()) {
+                    return;
+                }
+                View cur = getCurrentFocus();
+                if (cur != null && !isInRecyclerView(cur, rv)) {
+                    return;
+                }
+                View first = rv.getChildAt(0);
+                if (first != null) {
+                    first.requestFocus();
+                    return;
+                }
+                if (tries[0]++ < 10) {
+                    rv.postDelayed(this, 200);
+                }
+            }
+        });
+    }
+
+    private static boolean isInRecyclerView(View v, RecyclerView rv) {
+        while (v != null) {
+            if (v == rv) {
+                return true;
+            }
+            android.view.ViewParent p = v.getParent();
+            v = p instanceof View ? (View) p : null;
+        }
+        return false;
+    }
+
+    /** 焦点回补（强制版）：列表 GONE/回灌后焦点被清或 ViewRootImpl 自动补焦
+     *  抢到 rail tab 时，clearFocus 后重新落首子项；焦点已在列表内则不跳。
+     *  用于 openFolder/closeFolder/媒体回灌等"列表即将持有焦点"的层级切换。 */
+    private void keepGridFocusRestore(final RecyclerView rv) {
+        final int[] tries = {0};
+        rv.post(new Runnable() {
+            @Override
+            public void run() {
+                if (rv.hasFocus()) {
+                    return;
+                }
+                View cur = getCurrentFocus();
+                if (cur != null) {
+                    cur.clearFocus();
+                }
+                View first = rv.getChildAt(0);
+                if (first != null) {
+                    first.requestFocus();
+                    return;
+                }
+                if (tries[0]++ < 10) {
+                    rv.postDelayed(this, 200);
+                }
+            }
+        });
+    }
+
+    private static TextView[] textViewsOf(View group) {
+        ViewGroup g = (ViewGroup) group;
+        TextView[] tabs = new TextView[g.getChildCount()];
+        for (int i = 0; i < g.getChildCount(); i++) {
+            tabs[i] = (TextView) g.getChildAt(i);
+        }
+        return tabs;
+    }
+
+    /** DFS 收集指定 id 的所有视图（文档序）。 */
+    private static List<View> collectById(ViewGroup group, int id) {
+        List<View> out = new ArrayList<>();
+        collectByIdRecursive(group, id, out);
+        return out;
+    }
+
+    private static void collectByIdRecursive(ViewGroup group, int id, List<View> out) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getId() == id) {
+                out.add(child);
+            }
+            if (child instanceof ViewGroup) {
+                collectByIdRecursive((ViewGroup) child, id, out);
+            }
+        }
+    }
+
+    private int dp(float dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    // ---------------------------------------------------------------- 错误文案映射（历史/收藏共用）
+
+    /** -101/-403：未登录或 Cookie 失效 → 引导重新登录。 */
+    static boolean isAuthError(@Nullable String reason) {
+        return reason != null && (reason.contains("-101") || reason.contains("-403"));
+    }
+
+    /** -352/-509/HTTP 412：风控/限流 → 稍后再试（BiliClient 门控已停该接口 120s）。 */
+    static boolean isRiskError(@Nullable String reason) {
+        return reason != null && (reason.contains("-352") || reason.contains("-509")
+                || reason.contains("412"));
+    }
+
+    static String friendlyApiError(@Nullable String reason) {
+        if (reason == null || reason.isEmpty()) {
+            return "未知错误";
+        }
+        if (isAuthError(reason)) {
+            return "登录已过期，请重新扫码登录";
+        }
+        if (isRiskError(reason)) {
+            return "访问过于频繁，请稍后再试";
+        }
+        return reason;
+    }
+}

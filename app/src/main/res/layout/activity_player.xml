@@ -22,14 +22,14 @@
         app:surface_type="texture_view" />
 
     <!-- 弹幕覆盖层（DanmakuView 自绘，不拦截焦点/按键） -->
-    <com.csy.bilitv.DanmakuView
+    <com.wintersold1er.bilitv.DanmakuView
         android:id="@+id/danmaku_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:focusable="false" />
 
     <!-- 直播实时弹幕列表（WS）：右下区域，仅直播模式且弹幕开启时可见；不抢焦点 -->
-    <com.csy.bilitv.LiveDanmakuOverlay
+    <com.wintersold1er.bilitv.LiveDanmakuOverlay
         android:id="@+id/live_danmaku_overlay"
         android:layout_width="400dp"
         android:layout_height="wrap_content"
@@ -913,7 +913,7 @@
         android:visibility="gone" />
 
     <!-- 右侧半屏评论面板（宽度由 PlayerActivity 按屏宽一半设置；不阻塞播放） -->
-    <com.csy.bilitv.CommentPanel
+    <com.wintersold1er.bilitv.CommentPanel
         android:id="@+id/comment_panel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

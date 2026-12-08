@@ -1,0 +1,2496 @@
+package com.wintersold1er.bilitv;
+
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Html;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewStub;
+import android.view.ViewTreeObserver;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bumptech.glide.Glide;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * BiliTV 主页（iBiliTV 1:1 复刻，SPEC.md）：
+ * - 双层顶栏：气泡行 51px（搜索/账号/直播快捷气泡）+ tab 行 61.33px（12 个本地 tab）；
+ *   右侧时间 HH:mm + 分隔线 + 品牌 logo + 项目标语（switcherTopRight 复刻）。
+ * - 内容区按 tab 切页：首页=马赛克（用户卡+大卡+小卡+会员影视榜排行行），
+ *   推荐/影视=rcmd/popular，动画/番剧/国创/电影/纪录片/电视剧=PGC 分区，
+ *   直播=房间列表，搜索/我的=TV 风格保留原功能。
+ * - 焦点导航：tab 行 LEFT/RIGHT 即选中切页；DOWN 进内容；UP（内容顶部）回 tab；
+ *   焦点进内容后 tab 行隐藏（iBiliTV title_container 消失行为复刻），UP/BACK 恢复。
+ */
+public class MainActivity extends ScaledActivityBase {
+
+    private static final String TAG = "BiliTV.Main";
+
+    /** 与 PlayerActivity 的直播入口契约（dev-player 实现该分支）。 */
+    static final String EXTRA_LIVE_ROOM_ID = "live_room_id";
+
+    /** GM-025：精选页历史块续播点（秒）——PlayerActivity 续播集成的预留契约。 */
+    static final String EXTRA_PLAY_PROGRESS_SEC = "play_progress_sec";
+
+    // fix-home P0：tab 行 = 服务端样式 14 项（HomeTabs：文字/图片混合；图片 tab 宽
+    // 138.67px 不可聚焦、点击进入对应页；文字 tab 默认官方 2026-12-07 实测顺序，
+    // 可被资源 home_tab_titles 覆盖；服务端 CategoryMeta 接口不可用时保持官方顺序）。
+    // 直播/搜索/我的不再是 tab（官方无）：搜索/账号/历史收藏/在追/营销位 → 气泡行
+    // （官方 rvTopBubbles），搜索/我的变为内容区覆盖页（气泡 CENTER 进入，BACK 返回）。
+    // homeTabs 在 onCreate 加载（字段初始化期 Activity 尚未 attach，不可取 resources）。
+    private final List<CategoryMeta> homeTabs = new ArrayList<>();
+    /** regionpage-p1：分区管理基准骨架（未经启停过滤的完整列表；服务端列表生效后
+     *  同步更新）。onResume 据此把分区管理自定义重新应用到 tab 行（applyManagedTabs）。 */
+    private final List<CategoryMeta> baseTabs = new ArrayList<>();
+
+    private static final int REQ_LOGIN = 0x1001;
+
+    // ---------------------------------------------------------------- 视图
+
+    private android.widget.FrameLayout contentRoot;
+    private View tabScroll;
+    private LinearLayout tabRow;
+    private LinearLayout bubbleList;
+    private TextView tvTime;
+
+    private View[] tabViews;
+    private int selectedTab = -1;
+
+    /** G-08 接线（integration12）：首页 BACK 退出确认弹窗（官方 lib_exit_app 语义：
+     *  首按提示、确认退出；弹窗内 BACK/取消仅关闭弹窗）。null = 未展示。 */
+    private ExitConfirmDialog exitDialog;
+
+    /** 每个 tab 的内容页（懒加载缓存）。fix-home：onCreate 按 homeTabs.size() 分配。 */
+    private View[] pages;
+    /** feed 类页面（懒加载缓存，按 tab 索引）。pgcstruct-p1：FeedPage 与新分区页组件
+     *  统一走 {@link PageController}（start/isAtTop 同入口）。 */
+    private PageController[] feedPages;
+    private boolean[] tabStarted;
+
+    /** fix-home：覆盖页（搜索/我的——气泡 CENTER 进入，非 tab；BACK 返回内容 tab）。 */
+    private View overlayPage;
+    private View searchPageView;
+    private View minePageView;
+    private boolean searchOverlayStarted;
+    /** fix-home：restoreTabFocus 期间抑制「焦点即选中」（选中 tab 为图片 tab 不可聚焦时）。 */
+    private boolean suppressFocusSelect;
+
+    // 首页
+    private ScrollView homeScroll;
+    private View homeStateView;
+    private ProgressBar homeStateProgress;
+    private TextView homeStateText;
+    private Button homeRetryButton;
+    private boolean homeLoaded;
+    private boolean homeLoading;
+    private RankAdapter rankAdapter;
+    /** GM-025：精选页顶部历史记录块（仅 PAGE_JX 页；buildFeedPage 注入，selectTab 刷新）。 */
+    private JxHistoryBlock jxHistBlock;
+    /** fix-home：首页组合页单列行卡 feed（手动 LinearLayout，与推荐 tab 行卡
+     *  共用 HomeRowAdapter.bindRowView；bindHomeMosaic 填充，同源 rcmd 无额外请求）。 */
+    private LinearLayout homeRowFeed;
+    /** 气泡行视图（搜索/账号/历史收藏/在追 + 营销位）：遥控 UP 进入与行内遍历用。 */
+    private final List<View> bubbleViews = new ArrayList<>();
+    private final List<Models.VideoCard> homeCards = new ArrayList<>();
+    private View[] homeSmallCards = new View[6];
+    private View homeBigCard;
+    private ImageView homeLoginAvatar;
+    private TextView homeLoginUname;
+    private TextView homeLoginVip;
+    private Button homeLoginButton;
+    private Button homeLogoutButton;
+
+    // 搜索
+    private KeywordEditText keywordEdit;
+    private FeedPage<Models.VideoCard> searchFeed;
+    private String lastKeyword = "";
+
+    // 我的（GM-033 官方 VIP 中心：账号页控件 + 会员影视榜）
+    private ScrollView mineScroll;
+    private TextView mineVipName;
+    private TextView mineVipTip;
+    private TextView mineLoginButton;
+    private TextView mineAssetButton;     // 我的资产（G5-09：仅登录态可见）
+    private TextView minePrivilegeButton; // 权益中心（G5-09：仅登录态可见）
+    private View[] acctSlots;       // [0]=image_big_layout，[1..6]=image_layout1..6
+    private TextView[] acctTitles;  // [0]=title_big，[1..6]=title1..6
+    private ImageView[] acctCovers; // [0]=iv_img_big，[1..6]=img1..6
+    private RankAdapter acctRankAdapter;
+    private List<Models.VideoCard> acctRankCards; // popular 缓存（成功一次后复用）
+    private boolean navRefreshing;
+
+    private final Handler clockHandler = new Handler(Looper.getMainLooper());
+    private final SimpleDateFormat clockFormat =
+            new SimpleDateFormat("HH:mm", Locale.CHINA);
+
+    // ---------------------------------------------------------------- 生命周期
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Prefs.init(this);
+        AuthSession.init(this);
+        setContentViewScaled(R.layout.activity_main);
+
+        contentRoot = findViewById(R.id.content_root);
+        tabScroll = findViewById(R.id.tab_scroll);
+        tabRow = findViewById(R.id.tab_row);
+        bubbleList = findViewById(R.id.bubble_list);
+        tvTime = findViewById(R.id.tv_time);
+
+        contentRoot.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                tabScroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        syncTabRowVisibility();
+                    }
+                });
+            }
+        });
+
+        // integration12 最终行为：tab 行恒以官方本地 14 项骨架为准（HomeTabs.load，
+        // 数量/顺序/命名/路由不变）。服务端 region/list 仅作「校对增强」
+        // （reconcileToOfficial：同名图片 tab 用服务端图）；服务端 17 项频道列表
+        // 不直接渲染（会 17 项错位 + 首页/精选不可达，fix-gaps1 实证）。
+        // 10min 缓存命中 → 零网络校对渲染；无缓存/失败 → 纯本地兜底。
+        List<TvTabModels.RegionTab> cachedRegionTabs = ServerTabSource.cachedRegionTabs(this);
+        List<CategoryMeta> initialTabs = null;
+        if (cachedRegionTabs != null && !cachedRegionTabs.isEmpty()) {
+            try {
+                initialTabs = ServerTabSource.reconcileToOfficial(this, cachedRegionTabs);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "cached region reconcile failed", e);
+            }
+        }
+        if (initialTabs != null && !initialTabs.isEmpty()) {
+            homeTabs.addAll(initialTabs);
+        } else {
+            homeTabs.addAll(HomeTabs.load(this));
+        }
+        // regionpage-p1 G5-01：分区管理自定义生效（官方 setting_custom_tab 入口页
+        // HomeCategorySettingsFragment 复刻）：baseTabs 记完整骨架，tab 行按
+        // 用户顺序/启停应用（图片 tab 锚点不参与，见 RegionStore）。
+        baseTabs.addAll(homeTabs);
+        List<CategoryMeta> managedTabs = RegionStore.managedTabs(this, homeTabs);
+        homeTabs.clear();
+        homeTabs.addAll(managedTabs);
+        int tabCount = homeTabs.size();
+        tabViews = new View[tabCount];
+        pages = new View[tabCount];
+        feedPages = new PageController[tabCount];
+        tabStarted = new boolean[tabCount];
+
+        // 气泡行：topbar/combine 缓存命中 → 服务端气泡（搜索/个人中心/营销位）；
+        // 否则静态 4 气泡兜底（buildServerBubbles 内部含不可渲染时静态回退）。
+        TvTabModels.TopBarData cachedTopBar = ServerTabSource.cachedTopBar(this);
+        if (cachedTopBar != null) {
+            buildServerBubbles(cachedTopBar);
+        } else {
+            buildBubbles();
+        }
+        buildTabs();
+        // fix-tabstart GM 复审⑦：冷启动停「推荐」tab（官方 off_01_cold_start/off_now
+        // red_line@383,104 在推荐 375-417 区间；首页 tab 仍存在但非默认）。
+        selectTab(HomeTabs.defaultSelectedIndex(homeTabs));
+
+        // R-05 异步刷新：缓存过期/缺失时抓取 region/list + topbar/combine。
+        // HomeFetchGate ≥2s 串行（两请求自然拉开 ≥2s；每接口每冷启动 ≤1 请求）。
+        refreshServerData();
+
+        // fix-focus P1：初始焦点健壮化——官方冷启动即有首卡焦点。旧 tryInitialFocus
+        // 一次性请求失败后无重试；且 5557（redroid/Android 13）冷启动处于触摸模式，
+        // requestFocus 被一律拒绝（根因详见「初始焦点健壮化」段注释）。现由三处触发
+        // converge 到 ensureInitialFocus：① 布局完成（本 pre-draw，首帧遍历后）；
+        // ② onWindowFocusChanged(true)；③ 首页数据加载完成。仅在焦点缺失/无效时介入
+        // （幂等守卫，不抢占用户操作）。
+        contentRoot.getViewTreeObserver().addOnPreDrawListener(
+                new ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        contentRoot.getViewTreeObserver().removeOnPreDrawListener(this);
+                        ensureInitialFocus("layout-ready");
+                        return true;
+                    }
+                });
+        // 窗口在 onCreate 完成前已获焦点时在此直接触发兜底（pre-draw 亦会触发，幂等）。
+        ensureInitialFocus("on-create");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateTime();
+        clockHandler.postDelayed(clockTick, 10_000);
+        // regionpage-p1：分区管理页返回后按持久化结果刷新 tab 行（一致则跳过）
+        applyManagedTabs();
+        // 回到前台刷新登录态（可能刚登录/登出返回）
+        refreshAccountAreas();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        clockHandler.removeCallbacks(clockTick);
+    }
+
+    private final Runnable clockTick = new Runnable() {
+        @Override
+        public void run() {
+            updateTime();
+            clockHandler.postDelayed(this, 10_000);
+        }
+    };
+
+    private void updateTime() {
+        tvTime.setText(clockFormat.format(new Date()));
+    }
+
+    // ---------------------------------------------------------------- 顶栏：气泡
+
+    private void buildBubbles() {
+        // fix-tabstart P1：官方气泡行 = 推荐位/历史收藏/账号 + 营销位（rvTopBubbles
+        // [0,0][1184,51]，服务端 TopBarData 下发；GM-016/017/018/复审⑥）。药丸 3 项：16x16
+        // bivLeftIcon + 文字 selector（焦点白药丸#eeeeee+字#212121/默认#26ffffff+字
+        // #66eeeeee）；营销位：bivLogo 21x21 + 文字 #4dffffff 无药丸。
+        // LEFT/RIGHT 遍历由 onKeyDown 按 bubbleViews 索引处理，CENTER 触发跳转。
+        // fix-tabstart GM 复审⑥：官方气泡行 = 服务端 TopBarData 4 项（off_now 5555
+        // 官方 iBiliTV 实测：推荐位「中国唱将2026」bivLeftIcon 16x16+文字 / 历史/收藏 /
+        // 账号 / 营销位「年卡限时加赠」bivLogo 21x21），非静态 5 项（搜索/账号/历史收藏/
+        // 在追/营销）。推荐位为动态推荐入口（官方落地页未接 → CENTER 到推荐 tab）。
+        addBubble(getString(R.string.bubble_reco_default), new Runnable() {
+            @Override
+            public void run() {
+                selectTab(HomeTabs.defaultSelectedIndex(homeTabs));
+            }
+        });
+        addBubble(getString(R.string.bubble_history_fav), new Runnable() {
+            @Override
+            public void run() {
+                // 官方 histfav 页（P1 GM-024）：P0 打开观看历史页
+                startActivity(new Intent(MainActivity.this, HistoryActivity.class));
+            }
+        });
+        addBubble(getString(R.string.bubble_account), new Runnable() {
+            @Override
+            public void run() {
+                showMineOverlay();
+            }
+        });
+        addMarketingBubble();
+    }
+
+    /** fix-home：营销位气泡（rvTopBubbles 第 5 项：bivLogo 21x21 + 营销文字，无药丸）。
+     *  CENTER → 账号区覆盖页（官方 VIP 购买页未接入，营销位=年卡权益入口）。 */
+    private void addMarketingBubble() {
+        View bubble = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble_marketing, bubbleList, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        bubbleList.addView(bubble, lp);
+        bubbleViews.add(bubble);
+        bubble.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showMineOverlay();
+                tabScroll.post(MainActivity.this::syncTabRowVisibility);
+            }
+        });
+    }
+
+    /** 按内容页类型找 tab 索引（图片 tab 占位导致索引不连续时用）。 */
+    private int tabIndexByPage(int pageKind) {
+        for (int i = 0; i < homeTabs.size(); i++) {
+            if (homeTabs.get(i).page == pageKind) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void addBubble(String text, final Runnable action) {
+        View bubble = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble, bubbleList, false);
+        TextView bubbleText = bubble.findViewById(R.id.bubble_text);
+        bubbleText.setText(text);
+        // 高度必须取 item_bubble 的 bubble_h(21.33dp=32px)：
+        // 此前用 WRAP_CONTENT 覆写 LayoutParams 导致气泡实测高 23px（审查 §5.3）。
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        bubbleList.addView(bubble, lp);
+        bubbleViews.add(bubble);
+        bubble.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                action.run();
+                // 搜索气泡会 requestFocus 到内容区输入框：焦点离开 tab/气泡区后
+                // 无焦点监听触发，需手动同步 tab 行显隐
+                tabScroll.post(MainActivity.this::syncTabRowVisibility);
+            }
+        });
+        // 气泡仅焦点高亮，CENTER/点击才触发跳转（避免 UP 到气泡行即误跳转）
+    }
+
+    // ---------------------------------------------------------------- R-05：服务端数据刷新
+
+    /**
+     * R-05：异步抓取 region/list（tab）+ topbar/combine（气泡）。两端点经
+     * {@link HomeFetchGate}（≥2s 串行风控闸，预约制：两请求自然拉开 ≥2s；
+     * 每接口每冷启动 ≤1 请求，缓存命中 0 请求）。失败保持当前数据（静态兜底
+     * 或旧缓存），不重试放大请求量（风控预算：任务规格「请求 ≥2s、少请求」）。
+     */
+    private void refreshServerData() {
+        final Context ctx = getApplicationContext();
+        HomeFetchGate.run(new Runnable() {
+            @Override
+            public void run() {
+                ServerTabSource.fetchTabs(ctx, new BiliClient.Callback<List<CategoryMeta>>() {
+                    @Override
+                    public void onSuccess(List<CategoryMeta> tabs) {
+                        applyServerTabs(tabs);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        Log.w(TAG, "region/list failed, keep current tabs: " + reason);
+                    }
+                });
+            }
+        });
+        HomeFetchGate.run(new Runnable() {
+            @Override
+            public void run() {
+                ServerTabSource.fetchTopBar(ctx,
+                        new BiliClient.Callback<TvTabModels.TopBarData>() {
+                            @Override
+                            public void onSuccess(TvTabModels.TopBarData data) {
+                                applyServerTopBar(data);
+                            }
+
+                            @Override
+                            public void onError(String reason) {
+                                Log.w(TAG, "topbar/combine failed, keep current bubbles: "
+                                        + reason);
+                            }
+                        });
+            }
+        });
+    }
+
+    /**
+     * 服务端 tab 列表（fetchTabs 已按官方 14 项骨架校对，见
+     * {@link ServerTabSource#reconcileToOfficial}）生效：与当前列表一致 → 跳过
+     * （防无谓重建）；否则整体重建 tab 行。选中态按「内容页类型」保持（重建前
+     * 所在 page 在新列表首个同 page 的索引；无则 defaultSelectedIndex）。页面
+     * 缓存数组随 tabCount 重建（旧页 View 随 selectTab 换页脱离视图树）。
+     */
+    private void applyServerTabs(List<CategoryMeta> serverTabs) {
+        if (serverTabs == null || serverTabs.isEmpty()) {
+            return;
+        }
+        if (isSameTabs(homeTabs, serverTabs)) {
+            return;
+        }
+        int keepPage = selectedTab >= 0 && selectedTab < homeTabs.size()
+                ? homeTabs.get(selectedTab).page : -1;
+        homeTabs.clear();
+        homeTabs.addAll(serverTabs);
+        // regionpage-p1：服务端列表生效后同步基准骨架并重新叠加分区管理自定义
+        // （顺序/启停以 tab 名为键，reconcileToOfficial 同名骨架下对服务端列表同样成立）
+        baseTabs.clear();
+        baseTabs.addAll(serverTabs);
+        homeTabs.clear();
+        homeTabs.addAll(RegionStore.managedTabs(this, serverTabs));
+        rebuildTabRow(keepPage);
+    }
+
+    /**
+     * regionpage-p1：分区管理页返回后按持久化结果刷新 tab 行（onResume 触发）。
+     * 基准 = baseTabs（完整骨架）；与当前行一致 → 跳过（防无谓重建）。
+     */
+    private void applyManagedTabs() {
+        if (baseTabs.isEmpty()) {
+            return;
+        }
+        List<CategoryMeta> managed = RegionStore.managedTabs(this, baseTabs);
+        if (isSameTabs(homeTabs, managed)) {
+            return;
+        }
+        int keepPage = selectedTab >= 0 && selectedTab < homeTabs.size()
+                ? homeTabs.get(selectedTab).page : -1;
+        homeTabs.clear();
+        homeTabs.addAll(managed);
+        rebuildTabRow(keepPage);
+    }
+
+    /** 重建 tab 行：调用方已把目标列表置入 homeTabs 并算好 keepPage（-1/无匹配→默认页）。 */
+    private void rebuildTabRow(int keepPage) {
+        int n = homeTabs.size();
+        tabViews = new View[n];
+        pages = new View[n];
+        feedPages = new PageController[n];
+        tabStarted = new boolean[n];
+        tabRow.removeAllViews();
+        buildTabs();
+        int idx = -1;
+        for (int i = 0; i < n; i++) {
+            if (homeTabs.get(i).page == keepPage) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) {
+            idx = HomeTabs.defaultSelectedIndex(homeTabs);
+        }
+        selectTab(idx);
+        // 重建后焦点可能悬空（旧 tab View 已移除）→ 收敛到初始焦点逻辑
+        ensureInitialFocus("tabs-rebuild");
+    }
+
+    /** 两 tab 列表是否等价（名称/类型/图/页面路由全同 → 无需重建）。 */
+    private static boolean isSameTabs(List<CategoryMeta> a, List<CategoryMeta> b) {
+        if (a == null || b == null || a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            CategoryMeta x = a.get(i);
+            CategoryMeta y = b.get(i);
+            if (x == null || y == null
+                    || !TextUtils.equals(x.name, y.name)
+                    || x.type != y.type
+                    || !TextUtils.equals(x.image, y.image)
+                    || x.page != y.page
+                    || x.pgcType != y.pgcType) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 服务端气泡生效：重建气泡行；不可渲染（空 items）→ 保持当前静态气泡。 */
+    private void applyServerTopBar(TvTabModels.TopBarData data) {
+        if (data == null || !hasRenderableItems(data)) {
+            Log.w(TAG, "topbar items 不可渲染，保持当前气泡");
+            return;
+        }
+        bubbleList.removeAllViews();
+        bubbleViews.clear();
+        buildServerBubbles(data);
+    }
+
+    /** topbar data 是否含可渲染项（name/icon 至少其一非空；104 空占位项剔除）。 */
+    private static boolean hasRenderableItems(TvTabModels.TopBarData data) {
+        if (data == null || data.items == null) {
+            return false;
+        }
+        for (TvTabModels.TopBarItem item : data.items) {
+            if (isRenderableItem(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRenderableItem(TvTabModels.TopBarItem item) {
+        if (item == null) {
+            return false;
+        }
+        boolean hasName = item.name != null && !item.name.trim().isEmpty();
+        boolean hasIcon = item.icon != null && !item.icon.isEmpty();
+        return hasName || hasIcon;
+    }
+
+    /**
+     * 按 topbar/combine items 渲染气泡行（服务端顺序）：
+     * 101 搜索 → item_bubble_server + Glide(item.icon) → SearchActivity；
+     * 103 个人中心 → item_bubble_server + Glide(item.icon) → 账号覆盖页；
+     * 4 营销位 → item_bubble_marketing + Glide(item.icon) logo → yst://uri
+     * （无处理器 → Toast 提示，任务规格）；其他有 name/icon 项 → 通用气泡
+     * （uri 尝试 VIEW，失败 Toast）。red_dot>0 → 药丸右上红点；lottie_url
+     * 无播放器不消费（官方 lottie 动画降级静态图标）。bubble{text,...} →
+     * 频率许可时追加提示气泡（点击关闭）。全部不可渲染 → 静态 4 气泡兜底。
+     */
+    private void buildServerBubbles(TvTabModels.TopBarData data) {
+        boolean any = false;
+        if (data != null && data.items != null) {
+            for (TvTabModels.TopBarItem item : data.items) {
+                if (!isRenderableItem(item)) {
+                    continue;
+                }
+                if (item.type == 4) {
+                    addMarketingServerBubble(item);
+                } else {
+                    addServerBubble(item);
+                }
+                any = true;
+            }
+        }
+        if (!any) {
+            // 服务端无可用项 → 官方当前态静态 4 气泡（推荐位/历史收藏/账号/营销位）
+            buildBubbles();
+            return;
+        }
+        TvTabModels.TopBarBubble hint = data.bubble;
+        if (hint != null && hint.text != null && !hint.text.trim().isEmpty()
+                && hint.frequency != 0 && hintGateAllows(hint.frequency)) {
+            addHintBubble(hint.text.trim());
+        }
+    }
+
+    /** 气泡提示频率闸：frequency=1 → 每日一次（Prefs 日期键）；>1 → 每次加载。 */
+    private boolean hintGateAllows(int frequency) {
+        if (frequency > 1) {
+            return true;
+        }
+        try {
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            int day = cal.get(java.util.Calendar.YEAR) * 1000
+                    + cal.get(java.util.Calendar.DAY_OF_YEAR);
+            android.content.SharedPreferences prefs = getSharedPreferences(
+                    "tv_server_tabs", Context.MODE_PRIVATE);
+            int last = prefs.getInt("hint_last_day", 0);
+            if (last == day) {
+                return false;
+            }
+            prefs.edit().putInt("hint_last_day", day).apply();
+            return true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "hint gate failed", e);
+            return true;
+        }
+    }
+
+    /** 服务端通用气泡（搜索 101/个人中心 103/其他项）：图标 Glide + 文案 + 红点。 */
+    private void addServerBubble(final TvTabModels.TopBarItem item) {
+        View root = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble_server, bubbleList, false);
+        ImageView icon = root.findViewById(R.id.bubble_left_icon);
+        TextView text = root.findViewById(R.id.bubble_text);
+        View dot = root.findViewById(R.id.bubble_red_dot);
+        String label = item.name == null ? "" : item.name.trim();
+        if (label.isEmpty()) {
+            if (item.type == 101) {
+                label = getString(R.string.bubble_search);
+            } else if (item.searchExtWord != null && !item.searchExtWord.isEmpty()) {
+                label = item.searchExtWord;
+            }
+        }
+        if (text != null) {
+            text.setText(label);
+            text.setVisibility(label.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        // dump 身份键（官方气泡节点语义）：根节点 content-desc = 文案
+        root.setContentDescription(label);
+        if (icon != null) {
+            String iconUrl = item.icon != null && !item.icon.isEmpty()
+                    ? item.icon : item.iconFocus;
+            if (iconUrl != null && !iconUrl.isEmpty()) {
+                Glide.with(this).load(iconUrl).into(icon);
+                icon.setVisibility(View.VISIBLE);
+            } else {
+                icon.setVisibility(View.GONE);
+            }
+        }
+        if (dot != null) {
+            dot.setVisibility(item.redDot > 0 ? View.VISIBLE : View.GONE);
+        }
+        root.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onServerBubbleClick(item);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        bubbleList.addView(root, lp);
+        bubbleViews.add(root);
+        // 气泡仅焦点高亮，CENTER/点击才触发跳转（同静态气泡语义）
+    }
+
+    /** 服务端气泡点击路由：101 → 搜索页；103 → 账号覆盖页；其余 → uri/提示。 */
+    private void onServerBubbleClick(TvTabModels.TopBarItem item) {
+        if (item.type == 101) {
+            // 官方搜索入口：内容区覆盖页（与静态搜索入口同行为）
+            startActivity(new Intent(MainActivity.this, SearchActivity.class));
+        } else if (item.type == 103) {
+            showMineOverlay();
+        } else {
+            openUriOrToast(item.uri);
+        }
+        // 焦点离开气泡区后无监听触发，手动同步 tab 行显隐（同 addBubble）
+        tabScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                syncTabRowVisibility();
+            }
+        });
+    }
+
+    /** 营销位气泡（type=4）：bivLogo Glide(item.icon) + 文案；点击 → yst://uri。 */
+    private void addMarketingServerBubble(final TvTabModels.TopBarItem item) {
+        View bubble = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble_marketing, bubbleList, false);
+        ImageView logo = bubble.findViewById(R.id.biv_logo);
+        TextView tv = bubble.findViewById(R.id.tv_marketing);
+        String label = item.name == null ? "" : item.name.trim();
+        if (tv != null) {
+            tv.setText(label.isEmpty() ? getString(R.string.marketing_text) : label);
+        }
+        if (logo != null) {
+            String iconUrl = item.icon != null && !item.icon.isEmpty()
+                    ? item.icon : item.iconFocus;
+            if (iconUrl != null && !iconUrl.isEmpty()) {
+                Glide.with(this).load(iconUrl).into(logo);
+            }
+            // dump 身份键：logo content-desc = 营销文案（官方 bivLogo 语义）
+            logo.setContentDescription(
+                    label.isEmpty() ? getString(R.string.marketing_text) : label);
+        }
+        bubble.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openUriOrToast(item.uri);
+                tabScroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        syncTabRowVisibility();
+                    }
+                });
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        bubbleList.addView(bubble, lp);
+        bubbleViews.add(bubble);
+    }
+
+    /**
+     * 营销位/通用项 URI 打开：官方 yst:// 等 scheme 本机无处理器 →
+     * ActivityNotFoundException/SecurityException → Toast 提示（任务规格
+     * 「营销→yst://uri（无处理则提示）」）。
+     */
+    private void openUriOrToast(String uri) {
+        if (uri == null || uri.isEmpty()) {
+            Toast.makeText(this, R.string.topbar_uri_unsupported,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // G5-10：营销位 yst://（官方 type=19 由 APK 内营销/VIP 页承接）。
+        // 官方 VIP 售卖页为 H5/支付碎片（VipActivity/PayActivity，无布局 dump
+        // 证据，复刻即臆造）→ 路由到现有「我的」覆盖页 VIP 卡（开通超级大会员），
+        // 消除开发者 Toast「营销入口暂不支持」，营销入口进入 VIP 权益区。
+        if (uri.startsWith("yst://")) {
+            showMineOverlay();
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(uri)));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "uri not handled: " + uri, e);
+            Toast.makeText(this,
+                    getString(R.string.topbar_uri_unsupported_fmt, uri),
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 气泡提示（topbar data.bubble.text）：行尾追加，点击关闭（移除自身）。 */
+    private void addHintBubble(final String hintText) {
+        View root = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble_server, bubbleList, false);
+        ImageView icon = root.findViewById(R.id.bubble_left_icon);
+        TextView text = root.findViewById(R.id.bubble_text);
+        View dot = root.findViewById(R.id.bubble_red_dot);
+        if (icon != null) {
+            icon.setVisibility(View.GONE);
+        }
+        if (dot != null) {
+            dot.setVisibility(View.GONE);
+        }
+        if (text != null) {
+            text.setText(hintText);
+        }
+        root.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                bubbleViews.remove(root);
+                ((ViewGroup) root.getParent()).removeView(root);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        bubbleList.addView(root, lp);
+        bubbleViews.add(root);
+    }
+
+    // ---------------------------------------------------------------- 顶栏：Tab 行
+
+    private void buildTabs() {
+        LayoutInflater inflater = LayoutInflater.from(this);
+        // fix-home P0：服务端样式 tab 行——HomeTabs 14 项（文字/图片混合）：
+        // 文字 tab 焦点即选中切页；图片 tab（首页/推广位）官方实测宽 78px（位0）/
+        // 96px（位2）不可聚焦、点击进入对应页（setupImageTab）。
+        for (int i = 0; i < homeTabs.size(); i++) {
+            final int index = i;
+            final CategoryMeta tabDef = homeTabs.get(i);
+            View tab = inflater.inflate(R.layout.item_tab, tabRow, false);
+            if (tabDef.isImage()) {
+                setupImageTab(tab, tabDef, index);
+                tabViews[i] = tab;
+                tabRow.addView(tab);
+                continue;
+            }
+            TextView title = tab.findViewById(R.id.tab_title);
+            title.setText(tabDef.name);
+            tab.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    selectTab(index);
+                }
+            });
+            // iBiliTV MainTitleRecyclerAdapter：焦点即选中切页
+            // （restoreTabFocus 期间 suppressFocusSelect 抑制，避免图片 tab 占选中位引发切页）
+            tab.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override
+                public void onFocusChange(View v, boolean hasFocus) {
+                    // fix-home：焦点变化必刷三态视觉——聚焦不选中（suppress）场景
+                    // 同样需要焦点态视觉（白字加粗+下划线，见 updateTabVisuals）
+                    updateTabVisuals();
+                    if (hasFocus && !suppressFocusSelect) {
+                        selectTab(index);
+                    }
+                    tabScroll.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            syncTabRowVisibility();
+                        }
+                    });
+                }
+            });
+            tabViews[i] = tab;
+            tabRow.addView(tab);
+        }
+
+        // ---- 「有更新」角标（官方 follow_update_tex，显隐由追更接口按 tab 驱动，P1 接入） ----
+        // fix-home：在追现居位 1（HomeTabs：位 0 为首页图片 tab）。本批在「在追」tab
+        // 展示占位，验证角标视觉规格（34.13x14.93px 等）。
+        int followTab = tabIndexByPage(HomeTabs.PAGE_FOLLOW);
+        if (followTab >= 0 && followTab < tabViews.length && tabViews[followTab] != null) {
+            View badge = tabViews[followTab].findViewById(R.id.tab_update_badge);
+            if (badge != null) {
+                badge.setVisibility(View.VISIBLE);
+            }
+        }
+
+        // ---- p3b-p1 G3-05：分区管理入口恢复（官方 tab1/rec/home 截图右端「✎ 分区管理」；
+        // 252945c R-20 误删——旧 dump 判据有误，replica-audit4 截图实证官方存在）。
+        // 可聚焦入口（selector 三态样式按官方：底 #26eeeeee/#eeeeee、图标 focused 染黑、
+        // 文字 #b3ffffff/#212121）。
+        // regionpage-p1 G5-01：官方 setting_custom_tab 入口接真实分区管理页
+        // （HomeCategorySettingsFragment 复刻 RegionManageActivity），替换原「待接入」Toast。
+        // 分区管理非内容 tab：聚焦不切页（不触发 selectTab）。
+        View regionTab = inflater.inflate(R.layout.item_region_tab, tabRow, false);
+        regionTab.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, RegionManageActivity.class));
+            }
+        });
+        regionTab.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                tabScroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        syncTabRowVisibility();
+                    }
+                });
+            }
+        });
+        tabRow.addView(regionTab);
+
+        updateTabVisuals();
+    }
+
+    /** fix-home P0：图片 tab（官方 ScalableImageView iv_title 服务端 banner）：
+     *  fix-home2 宽度改官方真机实测——位0 首页 78px / 位2 推广 96px（off_* states
+     *  iv_title 78x37 @37,70、96x37 @189,70），高 37.33px 由 ViewStub LayoutParams
+     *  接管（推广位代码覆盖 img_tab_w_promo）；
+     *  不可聚焦（官方焦点搜索跳过：从首页图片 tab 按 RIGHT 直接到「在追」）；
+     *  点击进入对应页（targetTab；服务端 banner 链接未接 → 占位页）。 */
+    private void setupImageTab(View view, CategoryMeta tabDef, int index) {
+        View title = view.findViewById(R.id.tab_title);
+        if (title != null) {
+            title.setVisibility(View.GONE);
+        }
+        View underline = view.findViewById(R.id.tab_underline);
+        if (underline != null) {
+            underline.setVisibility(View.GONE);
+        }
+        View badge = view.findViewById(R.id.tab_update_badge);
+        if (badge != null) {
+            badge.setVisibility(View.GONE);
+        }
+        view.setFocusable(false);
+        view.setFocusableInTouchMode(false);
+        view.setClickable(true);
+        final int target = tabDef.targetTab;
+        view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (target >= 0 && target < homeTabs.size()) {
+                    selectTab(target);
+                }
+            }
+        });
+        // fix-home2：ViewStub inflate 后以 ViewStub LayoutParams 接管尺寸；宽度按官方
+        // 真机实测（replica-audit/states off_* iv_title bounds）——位0 首页图片 tab
+        // 78px（ViewStub 默认 img_tab_w_home=52dp），位2 推广图片 tab 96px
+        // （img_tab_w_promo=64dp，此处覆盖）；高 37.33px（img_tab_h=24.89dp）。
+        ViewStub vsImageTitle = view.findViewById(R.id.vs_image_title_view);
+        if (vsImageTitle != null) {
+            View inflatedTitle = vsImageTitle.inflate();
+            // fix-tabstart GM 复审⑤ / R-05：图片 tab banner = 服务端 image URL
+            // （Glide 加载；image 空回退 imageFocused/image_selected_v2，再回退
+            // 本地 imageRes 默认图）+ 不可聚焦；content-desc = tab 名称
+            // （dump 身份键，官方 iv_title 语义）。
+            if (inflatedTitle instanceof ImageView) {
+                ImageView iv = (ImageView) inflatedTitle;
+                String url = tabDef.image;
+                if (url == null || url.isEmpty()) {
+                    url = tabDef.imageFocused;
+                }
+                if (url != null && !url.isEmpty()) {
+                    Glide.with(this).load(url).into(iv);
+                    iv.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                } else if (tabDef.imageRes != 0) {
+                    iv.setImageResource(tabDef.imageRes);
+                    iv.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                }
+                if (tabDef.name != null) {
+                    iv.setContentDescription(tabDef.name);
+                }
+            }
+            // R-05：图片 tab 宽度——服务端 image_size 映射（imageWidthRes）优先；
+            // 静态 tab（imageWidthRes=0）保持官方实测（位0 首页 78px / 位2 推广
+            // 96px，fix-home2），行为不变。
+            int widthRes = tabDef.imageWidthRes != 0 ? tabDef.imageWidthRes
+                    : (tabDef.page == HomeTabs.PAGE_PROMO
+                            ? R.dimen.img_tab_w_promo : R.dimen.img_tab_w_home);
+            ViewGroup.LayoutParams lp = inflatedTitle.getLayoutParams();
+            if (lp != null) {
+                lp.width = Math.round(getResources().getDimension(widthRes));
+                inflatedTitle.setLayoutParams(lp);
+            }
+        }
+    }
+
+    /** tab 三态视觉（官方 SPEC §1.4/§3.2 + decoded 树取证，G-02 修正）：
+     *  焦点（优先）= 白字 + bold + red_line 下划线，无背景（官方焦点无缩放无背景；
+     *  白药丸 bg_tab_focus_pill 系误用已删除——药丸 selector 0x7f0802d9 官方仅
+     *  气泡/优惠券布局引用，tab 布局 item_main_title 0x7f0c012f 无药丸）；
+     *  选中（未聚焦）= 白字 #ffffffff + red_line 下划线（常规字重）；
+     *  默认 = white_70 #b3ffffff 无下划线。
+     *  官方焦点即选中切页（setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。 */
+    private void updateTabVisuals() {
+        for (int i = 0; i < tabViews.length; i++) {
+            View tab = tabViews[i];
+            if (tab == null) {
+                continue;
+            }
+            TextView title = tab.findViewById(R.id.tab_title);
+            View underline = tab.findViewById(R.id.tab_underline);
+            if (title == null) {
+                continue;
+            }
+            boolean selected = i == selectedTab;
+            // fix-tabstart：官方 dump 选中 tab 节点 selected=true（off_01/off_now
+            // 推荐 tab）；同步 View selected 态供无障碍树/dump 断言（selector 无
+            // state_selected 项，视觉不变）。
+            tab.setSelected(selected);
+            boolean focused = tab.hasFocus();
+            boolean imageTab = i < homeTabs.size() && homeTabs.get(i).isImage();
+            if (focused) {
+                // G-02 官方三态（SPEC §1.4/§3.2 + decoded 树取证）：焦点 = 白字 + bold
+                // + red_line 下划线，无背景。白药丸 bg_tab_focus_pill 系误用（已删除）：
+                // 官方药丸 selector 0x7f0802d9 仅被气泡/优惠券布局引用（0x7f0c03d5~d9、
+                // 0x7f0c0094），tab 布局 item_main_title（0x7f0c012f）无药丸；0x7f0805e0
+                // 属儿童锁 chip 布局（0x7f0c0398）。官方 #212121 焦点文字分支无浅色底
+                // 支撑（SPEC §1.4 未决点），按保守复刻：白字 + bold（官方 bold 分支一致），
+                // 下划线与选中态同粉渐变。焦点优先于选中：官方焦点即切页
+                // （setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。
+                title.setTextColor(androidx.core.content.ContextCompat.getColor(
+                        this, R.color.white));
+                title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                underline.setVisibility(imageTab ? View.GONE : View.VISIBLE);
+            } else if (selected) {
+                // 官方选中态：白字 + red_line 下划线（常规字重，非 bold）
+                title.setTextColor(androidx.core.content.ContextCompat.getColor(
+                        this, R.color.white));
+                title.setTypeface(android.graphics.Typeface.DEFAULT);
+                underline.setVisibility(!imageTab ? View.VISIBLE : View.GONE);
+            } else {
+                // 官方默认态：white_70 #b3ffffff
+                title.setTextColor(androidx.core.content.ContextCompat.getColor(
+                        this, R.color.white_70));
+                title.setTypeface(android.graphics.Typeface.DEFAULT);
+                underline.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    /**
+     * G5-12：切页转场。官方首页以 ViewPager 承载 tab 内容（off_tab_zz.xml
+     * view_pager 全屏），切页具备过渡；我方旧实现 contentRoot.removeAllViews/
+     * addView 直接换页、无过渡（REMAINING-GAPS4 G5-12）。此处加入轻量
+     * 淡入+右滑入（220ms，Decelerate）近似官方切页转场，不引入 ViewPager 依赖。
+     */
+    private void swapContentPage(View page) {
+        if (page == null || contentRoot.getChildAt(0) == page) {
+            return;
+        }
+        contentRoot.removeAllViews();
+        contentRoot.addView(page);
+        page.setAlpha(0f);
+        page.setTranslationX(48f);
+        page.animate().alpha(1f).translationX(0f)
+                .setDuration(220)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
+    }
+
+    private void selectTab(int index) {
+        if (index < 0 || index >= homeTabs.size()) {
+            return;
+        }
+        // fix-home：从覆盖页（搜索/我的，气泡 CENTER 进入）返回内容 tab
+        overlayPage = null;
+        selectedTab = index;
+        updateTabVisuals();
+
+        View page = getOrCreatePage(index);
+        swapContentPage(page);
+
+        int pageKind = homeTabs.get(index).page;
+        if (pageKind == HomeTabs.PAGE_HOME) {
+            loadHomeIfNeeded(false);
+        } else if (!tabStarted[index]) {
+            tabStarted[index] = true;
+            PageController feed = feedPages[index];
+            if (feed != null) {
+                feed.start();
+            }
+        }
+        // GM-025：精选页历史块——每次选中刷新（5min TTL 缓存 + HomeFetchGate
+        // ≥2s 串行风控；未登录零请求渲染登录态）。
+        if (pageKind == HomeTabs.PAGE_JX && jxHistBlock != null) {
+            jxHistBlock.refresh(false);
+        }
+        scrollTabIntoView(index);
+        // integration12：切页后焦点收敛——缓存页重挂时容器（rv）可能恢复持焦，
+        // isValidFocus 判无效后重放到内容区首个可见卡（幂等守卫：焦点已有效不抢占）。
+        ensureInitialFocus("page-switch");
+    }
+
+    /** fix-tabscroll：仅当目标 tab 实际被裁切时才滚动 tab 行。
+     *  官方 off_01_cold_start dump 实证：冷启动 tab 行保持初始偏移（RecyclerView
+     *  [37,70][1153,107]，scrollX≈0），「推荐」selected=true 但不滚动进视野；左侧
+     *  首页(图片tab)/在追完整可见。旧实现 selectTab(推荐) 无条件 smoothScrollTo，
+     *  冷启动即预滚动 tab 行、左侧 tab 被裁切。现规则：
+     *  ① 目标 tab 完全可见 → 不滚动（冷启动 scrollX 保持 0，左侧 tab 不被裁切）；
+     *  ② 目标 tab 被裁切（用户 RIGHT/LEFT 移动焦点、切到远处 tab、返回时远处 tab）
+     *    → 滚动至左 padding 对齐。滚动只在用户聚焦/移动或切页裁切时发生。 */
+    private void scrollTabIntoView(int index) {
+        final View tab = tabViews[index];
+        if (tab == null || !(tabScroll instanceof android.widget.HorizontalScrollView)) {
+            return;
+        }
+        tabScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                android.widget.HorizontalScrollView hsv =
+                        (android.widget.HorizontalScrollView) tabScroll;
+                int width = hsv.getWidth();
+                if (width <= 0) {
+                    return; // 尚未布局：跳过本次滚动，后续焦点/切页事件会再触发
+                }
+                int scrollX = hsv.getScrollX();
+                int left = tab.getLeft() - scrollX;
+                int right = tab.getRight() - scrollX;
+                if (left >= 0 && right <= width) {
+                    return; // 目标 tab 完全可见——不滚动（冷启动保持 scrollX=0）
+                }
+                int target = Math.max(0, tab.getLeft() - getResources()
+                        .getDimensionPixelSize(R.dimen.tab_scroll_pad_l));
+                hsv.smoothScrollTo(target, 0);
+            }
+        });
+    }
+
+    /** tab 行显隐（G-01：官方 off_live0 dump 实证内容卡持焦（focused [43,213][389,304]）
+     *  时 tab 行 title_container [0,51][1184,112] 仍同屏常显——取消「焦点隐藏」，
+     *  tab 行恒显；气泡行恒显）。 */
+    private void syncTabRowVisibility() {
+        if (tabScroll.getVisibility() != View.VISIBLE) {
+            tabScroll.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void restoreTabFocus() {
+        tabScroll.setVisibility(View.VISIBLE);
+        int focusIndex = selectedTab;
+        if (focusIndex < 0 || focusIndex >= tabViews.length
+                || tabViews[focusIndex] == null || !tabViews[focusIndex].isFocusable()) {
+            // fix-home：选中 tab 为图片 tab（不可聚焦）→ 聚焦首个可聚焦文字 tab；
+            // 抑制「焦点即选中」，避免页面被切走（官方焦点搜索同样跳过图片 tab）。
+            focusIndex = -1;
+            for (int i = 0; i < tabViews.length; i++) {
+                if (tabViews[i] != null && tabViews[i].isFocusable()) {
+                    focusIndex = i;
+                    break;
+                }
+            }
+            suppressFocusSelect = true;
+        }
+        if (focusIndex >= 0) {
+            // fix-focus P1：触摸模式感知（冷启动 touch mode 下裸 requestFocus 被拒）。
+            requestFocusForPlace(tabViews[focusIndex]);
+            scrollTabIntoView(focusIndex);
+        }
+        suppressFocusSelect = false;
+        syncTabRowVisibility();
+    }
+
+    /** 当前内容页是否位于顶部（决定 UP 键是否回 tab 行）。fix-home：覆盖页（搜索/我的）
+     *  单独判定——搜索页焦点在输入框或 feed 在顶、我的页滚动在顶。 */
+    private boolean isCurrentPageAtTop() {
+        if (overlayPage != null) {
+            if (overlayPage == minePageView) {
+                return mineScroll == null || mineScroll.getScrollY() == 0;
+            }
+            return (keywordEdit != null && keywordEdit.hasFocus())
+                    || (searchFeed != null && searchFeed.isAtTop());
+        }
+        if (selectedTab < 0 || selectedTab >= pages.length) {
+            return true;
+        }
+        int pageKind = homeTabs.get(selectedTab).page;
+        if (pageKind == HomeTabs.PAGE_HOME) {
+            return homeScroll == null || homeScroll.getScrollY() == 0;
+        }
+        PageController feed = feedPages[selectedTab];
+        return feed == null || feed.isAtTop();
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // fix-focus P1：按键兜底——焦点缺失（NONE）时方向键/OK 主动把焦点放到合理
+        // 默认控件并消费该事件（官方行为：任意键唤焦点）。旧行为落到 super 默认焦点
+        // 搜索，落点不可控（5557 实测 UP→root、DOWN→row_card_root 漂移）。
+        if (getCurrentFocus() == null && isFocusWakeKey(keyCode)) {
+            boolean placed = placeInitialFocus();
+            Log.i(TAG, "wakeFocus(" + KeyEvent.keyCodeToString(keyCode) + ") placed="
+                    + placed + " focused=" + describeFocus());
+            if (placed) {
+                tabScroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        syncTabRowVisibility();
+                    }
+                });
+                return true;
+            }
+            // 极端情况无任何可放置控件：放行给默认焦点搜索，不吞按键。
+        }
+        // 集成修复（integrator10 Round4）：遥控搜索键补充入口（主入口 = histfav 页头部药丸）。
+        // 官方 4 气泡行不含搜索气泡，无此入口时 SearchActivity 仅能 am start 到达。
+        if (keyCode == KeyEvent.KEYCODE_SEARCH) {
+            startActivity(new Intent(MainActivity.this, SearchActivity.class));
+            return true;
+        }
+        boolean handled = handleDirectionKey(keyCode, event);
+        if (!handled) {
+            handled = super.onKeyDown(keyCode, event);
+        }
+        // fix-home：任何焦点变化（显式分支或默认焦点搜索）后同步 tab 行显隐——
+        // contentRoot 祖先焦点监听在后代获焦时不触发（真机实证），统一在此 post。
+        tabScroll.post(this::syncTabRowVisibility);
+        return handled;
+    }
+
+    private boolean handleDirectionKey(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            // 焦点在 tab 行 → 进入气泡行（官方气泡行位于 tab 行上方；默认焦点搜索
+            // 无法到达气泡（审查 §5.4），此处手动聚焦水平方向最近的气泡）
+            if (isFocusInTabRow() && focusNearestBubble()) {
+                tabScroll.post(this::syncTabRowVisibility);
+                return true;
+            }
+            // 焦点在内容区（含 root 兜底焦点）且内容位于顶部 → 回 tab 行
+            boolean inContent = contentRoot.hasFocus()
+                    || (findViewById(R.id.root) != null && findViewById(R.id.root).hasFocus());
+            if (inContent && isCurrentPageAtTop()) {
+                restoreTabFocus();
+                return true;
+            }
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            // 焦点在气泡行 → 直接回到当前内容页第一个可聚焦卡片
+            if (isFocusInBubbleRow() && focusFirstContentCard()) {
+                // 焦点离开 tab/气泡区进入内容：tabScroll 与 contentRoot 的焦点监听
+                // 都不会触发（焦点未经过它们自身），需手动同步 tab 行显隐
+                tabScroll.post(this::syncTabRowVisibility);
+                return true;
+            }
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            // 焦点在气泡行 → 按 bubbleViews 顺序在气泡间遍历（两端不绕回）。
+            // 集成修复（integrator10）：两端不绕回 = 消费按键保持焦点在气泡行；
+            // 旧实现端点 fall-through 到默认焦点搜索，LEFT 会走出气泡行落到 tab 行
+            // （accept case_02 实测「LEFT 走出气泡行」）。
+            if (isFocusInBubbleRow()) {
+                focusSiblingBubble(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT);
+                return true;
+            }
+            // 集成修复（integrator10）：单列行卡（推荐/影视/PGC 346x91 单列 feed）无横向
+            // 邻卡（官方单列 feed 无左右遍历）。旧实现放行默认焦点搜索，RIGHT 把焦点
+            // 抛到气泡/tab 行或悬空 NONE（accept case_03/09 实测「未匹配 card_root，
+            // 最后焦点 <无>」）。消费按键保持焦点在行卡。
+            if (isFocusOnSingleColumnCard()) {
+                return true;
+            }
+        } else if (keyCode == KeyEvent.KEYCODE_BACK) {
+            // fix-home：覆盖页（搜索/我的，气泡 CENTER 进入）→ BACK 返回当前 tab 内容页
+            if (overlayPage != null) {
+                overlayPage = null;
+                View page = selectedTab >= 0 && selectedTab < pages.length
+                        ? getOrCreatePage(selectedTab) : null;
+                swapContentPage(page);
+                // fix-focus P1：覆盖页移除后原焦点随之失效 → 焦点恢复到原 tab
+                // （要求：切页/返回时焦点恢复到原 tab），避免返回后焦点悬空 NONE。
+                restoreTabFocus();
+                return true;
+            }
+            // tab 行隐藏时 BACK 先恢复 tab 行，再按退出流程
+            if (tabScroll.getVisibility() == View.GONE) {
+                restoreTabFocus();
+                return true;
+            }
+            // G-08 接线（integration12）：首页/各页 BACK 退出 → 官方退出确认弹窗
+            // （首次提示、确认退出；弹窗内 BACK/取消仅关闭弹窗，确定才退出）。
+            // 播放页 double_back_exit_play（首按提示、窗口内再按退出）行为不变。
+            handleBackKeyExit();
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * G-08 接线（integration12）：首页 BACK 退出入口——官方退出确认弹窗
+     * （ExitConfirmDialog，lib_exit_app 同构：焦点默认「取消」安全侧，D-pad
+     * 左右切换，OK 确认 → finish()；取消/BACK 仅关闭弹窗不退出）。
+     * 弹窗展示期间重复 BACK 防御（独立窗口已消费按键，此处兜底）。
+     */
+    private void handleBackKeyExit() {
+        if (exitDialog != null && exitDialog.isShowing()) {
+            return;
+        }
+        exitDialog = new ExitConfirmDialog(this, new Runnable() {
+            @Override
+            public void run() {
+                finish();
+            }
+        });
+        exitDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                exitDialog = null;
+            }
+        });
+        exitDialog.show();
+    }
+
+    /**
+     * 系统返回路径兜底（Android 13+ predictive-back 回落等不经 onKeyDown 的
+     * 场景）：与 onKeyDown BACK 分支同语义——官方退出确认，不直接 finish。
+     */
+    @Override
+    public void onBackPressed() {
+        handleBackKeyExit();
+    }
+
+    /** 当前焦点是否位于 tab 行。 */
+    private boolean isFocusInTabRow() {
+        View focused = getCurrentFocus();
+        return focused != null && isViewInContainer(focused, tabScroll);
+    }
+
+    /** 当前焦点是否位于气泡行。 */
+    private boolean isFocusInBubbleRow() {
+        View focused = getCurrentFocus();
+        return focused != null && isViewInContainer(focused, bubbleList);
+    }
+
+    /** 焦点是否位于单列行卡（推荐/影视/PGC 346x91 单列 feed 卡）。
+     *  集成修复（integrator10）：单列 feed 无横向遍历，LEFT/RIGHT 应消费保持焦点。 */
+    private boolean isFocusOnSingleColumnCard() {
+        View focused = getCurrentFocus();
+        if (focused == null) {
+            return false;
+        }
+        int id = focused.getId();
+        return id == R.id.row_card_root || id == R.id.pgc_row_root;
+    }
+
+    /** view 是否位于 container 内（含自身）。 */
+    private static boolean isViewInContainer(View view, View container) {
+        View cur = view;
+        while (cur != null) {
+            if (cur == container) {
+                return true;
+            }
+            if (!(cur.getParent() instanceof View)) {
+                break;
+            }
+            cur = (View) cur.getParent();
+        }
+        return false;
+    }
+
+    /** tab 行 UP：聚焦水平方向最近的气泡（搜索/账号/直播）。 */
+    private boolean focusNearestBubble() {
+        if (bubbleViews.isEmpty()) {
+            return false;
+        }
+        int focusCenter = Integer.MIN_VALUE;
+        View focused = getCurrentFocus();
+        if (focused != null) {
+            int[] loc = new int[2];
+            focused.getLocationOnScreen(loc);
+            focusCenter = loc[0] + focused.getWidth() / 2;
+        }
+        View best = null;
+        int bestDist = Integer.MAX_VALUE;
+        int[] loc = new int[2];
+        for (View bubble : bubbleViews) {
+            bubble.getLocationOnScreen(loc);
+            int center = loc[0] + bubble.getWidth() / 2;
+            int dist = Math.abs(center - focusCenter);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = bubble;
+            }
+        }
+        return best != null && best.requestFocus();
+    }
+
+    /** 气泡行 LEFT/RIGHT：聚焦相邻气泡（右移 forward=true；两端不绕回）。 */
+    private boolean focusSiblingBubble(boolean forward) {
+        View focused = getCurrentFocus();
+        int idx = bubbleViews.indexOf(focused);
+        if (idx < 0) {
+            return false;
+        }
+        int next = forward ? idx + 1 : idx - 1;
+        if (next < 0 || next >= bubbleViews.size()) {
+            return false;
+        }
+        return bubbleViews.get(next).requestFocus();
+    }
+
+    /** 气泡行 DOWN：聚焦当前内容页（含覆盖页）第一个可聚焦的可见视图。 */
+    private boolean focusFirstContentCard() {
+        View page;
+        if (overlayPage != null) {
+            page = overlayPage;
+        } else if (selectedTab >= 0 && selectedTab < pages.length) {
+            page = pages[selectedTab];
+        } else {
+            return false;
+        }
+        if (page == null) {
+            return false;
+        }
+        View target = findFirstFocusable(page);
+        return target != null && requestFocusForPlace(target);
+    }
+
+    /** 先序查找第一个可聚焦的可见视图：先查子视图再查容器自身——避免落到
+     *  ScrollView/RecyclerView 等可聚焦滚动容器自身（容器被聚焦时 a11y/焦点
+     *  分发行为异常，见 REPORT 冷启动焦点时序）；卡片根无聚焦子控件时仍返回
+     *  卡片根（与默认焦点搜索「DOWN 落到卡片根」行为一致）。 */
+    private static View findFirstFocusable(View root) {
+        if (root == null || root.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findFirstFocusable(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return root.isFocusable() ? root : null;
+    }
+
+    // ---------------------------------------------------------- 初始焦点健壮化
+    // fix-focus P1：冷启动初始焦点缺失修复（harness-fix2 5557 实测 focused NONE）。
+    // 两层根因（5557 实证）：
+    // ① 旧 tryInitialFocus 一次性（initialFocusDone）且只在 onWindowFocusChanged 触发，
+    //    失败后无重试；
+    // ② 真正阻断：redroid（Android 13）冷启动无遥控器输入时窗口处于触摸模式，
+    //    focusable 视图未设 focusableInTouchMode → requestFocus 一律返回 false
+    //    （诊断实证：视图 focusable/shown/attached/laidOut 全真、窗口有焦点、
+    //    touchMode=true、liveReq=false）；首个方向键到达后框架退出触摸模式，
+    //    故「UP/DOWN 可唤醒」。官方 TV 硬件冷启动即非触摸模式，首卡即有焦点。
+    // 修复：多触发点（窗口焦点/数据加载完成/布局完成）converge 到
+    // ensureInitialFocus + 焦点有效性校验 + 有界重试 + 按键兜底 + 触摸模式感知
+    // requestFocus（requestFocusForPlace）。
+
+    /** fix-focus：初始焦点放置尝试上限——requestFocus 被 ViewRootImpl 扣住时经
+     *  下一帧 pre-draw 复检重试；上限防无限循环（有焦点即停，无抖动）。 */
+    private static final int MAX_INITIAL_FOCUS_ATTEMPTS = 3;
+    private int initialFocusAttempts = 0;
+
+    /** fix-focus：初始焦点兜底再入守卫（同帧多触发点：窗口焦点/数据/布局）。 */
+    private boolean initialFocusPending = false;
+
+    /** fix-focus：初始焦点健壮化统一入口。仅在 getCurrentFocus() 为 null 或 focused
+     *  节点无效（未挂载/不可聚焦/不可见/容器自身）时介入——已有有效焦点即 no-op
+     *  （幂等守卫：不抢占用户操作、不产生抖动）。窗口未获焦时不消耗机会（requestFocus
+     *  会被 ViewRootImpl 扣住），等 onWindowFocusChanged(true) 再触发。
+     *  放置优先级：内容区首个可见卡 → tab 行 → 窗口内任意可聚焦视图。 */
+    private void ensureInitialFocus(String reason) {
+        if (initialFocusPending) {
+            return;
+        }
+        if (isValidFocus(getCurrentFocus())) {
+            return;
+        }
+        if (contentRoot == null || !contentRoot.hasWindowFocus()) {
+            return;
+        }
+        initialFocusPending = true;
+        // 每个触发点独立计数：新触发重置上限（窗口焦点阶段的失败不应饿死后续触发点）。
+        initialFocusAttempts = 0;
+        // post：当前布局遍历完成后执行，避免 measure/layout 中 requestFocus 被扣住。
+        contentRoot.post(new Runnable() {
+            @Override
+            public void run() {
+                initialFocusPending = false;
+                if (isValidFocus(getCurrentFocus())) {
+                    return;
+                }
+                attemptInitialFocus(reason);
+            }
+        });
+    }
+
+    /** fix-focus：执行焦点放置并校验；requestFocus 被扣住（焦点仍无效）→ 下一帧
+     *  pre-draw 复检重试（有界）。放置成功后同步 tab 行显隐（官方：内容聚焦隐藏 tab 行）。 */
+    private void attemptInitialFocus(String reason) {
+        initialFocusAttempts++;
+        boolean placed = placeInitialFocus();
+        boolean valid = isValidFocus(getCurrentFocus());
+        Log.i(TAG, "initialFocus[" + reason + "] attempt=" + initialFocusAttempts
+                + " placed=" + placed + " valid=" + valid
+                + " focused=" + describeFocus());
+        tabScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                syncTabRowVisibility();
+            }
+        });
+        if (valid) {
+            return;
+        }
+        if (initialFocusAttempts >= MAX_INITIAL_FOCUS_ATTEMPTS) {
+            Log.w(TAG, "initialFocus[" + reason + "] gave up after "
+                    + MAX_INITIAL_FOCUS_ATTEMPTS + " attempts (focused="
+                    + describeFocus() + ")");
+            return;
+        }
+        // 下一帧布局完成复检：焦点仍无效才重试（幂等，无焦点不放置→无循环）。
+        contentRoot.getViewTreeObserver().addOnPreDrawListener(
+                new ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        contentRoot.getViewTreeObserver().removeOnPreDrawListener(this);
+                        if (!isValidFocus(getCurrentFocus()) && contentRoot.hasWindowFocus()) {
+                            attemptInitialFocus(reason + ":retry");
+                        }
+                        return true;
+                    }
+                });
+    }
+
+    /** fix-focus：放置优先级链——内容区首个可见卡 → tab 行 → 任意可聚焦视图。 */
+    private boolean placeInitialFocus() {
+        if (focusFirstContentCard()) {
+            return true;
+        }
+        if (restoreTabRowFocus()) {
+            return true;
+        }
+        return focusAnyFocusable();
+    }
+
+    /** fix-focus：触摸模式感知的 requestFocus——5557（redroid/Android 13）实证根因：
+     *  冷启动无遥控器输入时窗口处于触摸模式（touchMode=true），focusable 但未设
+     *  focusableInTouchMode 的视图 requestFocus 一律返回 false（实测 liveReq=false，
+     *  视图 focusable/shown/attached/laidOut 全真、窗口有焦点）→ 初始焦点恒 NONE；
+     *  首个方向键到达后框架退出触摸模式，故「UP/DOWN 可唤醒」。官方 TV 硬件
+     *  （uiMode=television）冷启动即非触摸模式，不存在此限制。
+     *  对策：放置前给目标视图补 focusableInTouchMode（TV 应用无触摸焦点交互场景，
+     *  无副作用；遥控器首次按键后该标志即不再起作用）。 */
+    private boolean requestFocusForPlace(View target) {
+        if (target == null) {
+            return false;
+        }
+        if (target.isInTouchMode() && !target.isFocusableInTouchMode()) {
+            target.setFocusableInTouchMode(true);
+        }
+        return target.requestFocus();
+    }
+
+    /** fix-focus：focused 节点有效性——null/未挂载/不可聚焦/不可见/容器自身
+     *  （内容区、tab 滚动、滚动容器、root 兜底）均视为无效：容器聚焦时焦点分发
+     *  与 a11y 行为异常（findFirstFocusable 同结论），需重放到具体控件。 */
+    private boolean isValidFocus(@Nullable View focused) {
+        if (focused == null || !focused.isAttachedToWindow() || !focused.isShown()
+                || !focused.isFocusable()) {
+            return false;
+        }
+        if (focused == contentRoot || focused == tabScroll || focused == homeScroll
+                || focused == mineScroll) {
+            return false;
+        }
+        // integration12：滚动容器（RecyclerView）自身持焦 = 无效——与 homeScroll/
+        // mineScroll 同语义（容器持焦时焦点分发/a11y 异常，需重放到具体卡片）；
+        // 精选页 rv 抢焦实证（5560：双图卡不可聚焦）。
+        if (focused instanceof RecyclerView) {
+            return false;
+        }
+        View root = findViewById(R.id.root);
+        return focused != root;
+    }
+
+    /** fix-focus：tab 行焦点恢复（复用 restoreTabFocus 的「焦点即选中」与图片 tab
+     *  跳过逻辑）；返回焦点是否真实落定。 */
+    private boolean restoreTabRowFocus() {
+        restoreTabFocus();
+        return isValidFocus(getCurrentFocus());
+    }
+
+    /** fix-focus：末位兜底——窗口 decor 内先序第一个可见可聚焦视图。 */
+    private boolean focusAnyFocusable() {
+        View decor = getWindow() != null ? getWindow().getDecorView() : null;
+        View target = findFirstFocusable(decor);
+        return requestFocusForPlace(target);
+    }
+
+    /** fix-focus：按键兜底判定——方向键/OK（官方行为：任意键唤焦点）。 */
+    private static boolean isFocusWakeKey(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_UP
+                || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_ENTER;
+    }
+
+    /** fix-focus：焦点描述（日志/断言证据）：类名+id，无焦点为 NONE。 */
+    private String describeFocus() {
+        View focused = getCurrentFocus();
+        if (focused == null) {
+            return "NONE";
+        }
+        return focused.getClass().getSimpleName() + "@0x"
+                + Integer.toHexString(focused.getId());
+    }
+
+    // ---------------------------------------------------------------- 页面工厂
+
+    private View getOrCreatePage(int index) {
+        if (pages[index] != null) {
+            return pages[index];
+        }
+        // fix-home：页面工厂按 HomeTabs 内容页类型分发（搜索/我的不再是 tab，
+        // 为气泡 CENTER 进入的覆盖页）。
+        int pageKind = homeTabs.get(index).page;
+        View page;
+        if (pageKind == HomeTabs.PAGE_HOME) {
+            page = buildHomePage();
+        } else {
+            page = buildFeedPage(index);
+        }
+        pages[index] = page;
+        return page;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private View buildFeedPage(int index) {
+        final int tab = index;
+        // fix-home P0：按 HomeTabs 内容页类型分发；全部 B 站请求经 HomeFetchGate
+        // （≥2s 串行风控闸，批次验收要求）。
+        final int pageKind = homeTabs.get(tab).page;
+        // pgcstruct-p1：页面视图（View）与控制器（PageController）双职责——
+        // addView/return 走 View，feedPages 缓存走 PageController（start/isAtTop）。
+        View feed;
+        if (pageKind == HomeTabs.PAGE_RCMD) {
+            // P0 核心：推荐 tab = 官方单列行卡（rv_list x=27，346x91 垂直滚动），
+            // 数据源不变 = rcmd（与网格卡同源，仅布局不同）。
+            feed = new FeedPage<Models.VideoCard>(this,
+                    (page, cb) -> HomeFetchGate.run(() -> BiliClient.fetchRcmd(page,
+                            new BiliClient.Callback<Models.RcmdData>() {
+                                @Override
+                                public void onSuccess(Models.RcmdData data) {
+                                    List<Models.VideoCard> items = data == null
+                                            ? null : data.item;
+                                    cb.onResult(items, items != null && !items.isEmpty());
+                                }
+
+                                @Override
+                                public void onError(String reason) {
+                                    cb.onError(reason);
+                                }
+                            })),
+                    cb -> new HomeRowAdapter(MainActivity.this, card -> playVideo(card)),
+                    card -> playVideo(card),
+                    true);
+        } else if (pageKind == HomeTabs.PAGE_FOLLOW) {
+            // pgcstruct-p1：在追页 = 左竖 tab（追更/追番/追剧/预约）+ 右侧内容。
+            // 我的常看 → HistoryActivity；登录卡 → LoginActivity；推荐卡 → 番剧索引接口；
+            // 追番/追剧/预约无可用 API → 官方空态。结构与数据映射见 FollowPage javadoc。
+            feed = new FollowPage(this,
+                    season -> playPgc(season),
+                    () -> startActivity(new Intent(MainActivity.this, HistoryActivity.class)),
+                    this::doLogin);
+        } else if (pageKind == HomeTabs.PAGE_PROMO) {
+            // 推广位 P0 占位：rcmd 网格（官方推广内容 = P1 GM-026），数据源保留。
+            feed = new FeedPage<Models.VideoCard>(this,
+                    (page, cb) -> HomeFetchGate.run(() -> BiliClient.fetchRcmd(page,
+                            new BiliClient.Callback<Models.RcmdData>() {
+                                @Override
+                                public void onSuccess(Models.RcmdData data) {
+                                    List<Models.VideoCard> items = data == null
+                                            ? null : data.item;
+                                    cb.onResult(items, items != null && !items.isEmpty());
+                                }
+
+                                @Override
+                                public void onError(String reason) {
+                                    cb.onError(reason);
+                                }
+                            })),
+                    cb -> new VideoGridAdapter(card -> playVideo(card)),
+                    card -> playVideo(card));
+        } else if (pageKind == HomeTabs.PAGE_CHANNEL) {
+            // pgcstruct-p1：频道页 = 左 chips 列（157x48 pitch 59）+ 右侧单列行卡（mCardListRv
+            // 388 固定宽）。官方频道内容无拉取 API → chips 承载结构/焦点/选中态 1:1，
+            // 右侧 = popular feed（与替换前占位同源）。详见 ChannelPage javadoc。
+            feed = new ChannelPage(this, card -> playVideo(card));
+        } else if (pageKind == HomeTabs.PAGE_JX) {
+            // jxpage-p1 R-01：精选页 = 官方 sections 纵向（双图行 llTwoPicture + 历史记录块 +
+            // 分区行卡），popular 6 列网格废弃。数据映射（现有接口，HomeFetchGate ≥2s 串行风控）：
+            // popular p1（前 2 条=双图行，其余=「为你推荐」行卡；触底加载 p2，分页 ≤2）
+            // + rcmd（「大家都在看」）；失败/空 → 官方空态（可点重试）。详见 JxPage javadoc。
+            JxPage jx = new JxPage(this, new JxPage.Callbacks() {
+                @Override
+                public void onPlayCard(Models.VideoCard card) {
+                    playVideo(card);
+                }
+
+                @Override
+                public void onOpenHistory() {
+                    startActivity(new Intent(MainActivity.this, HistoryActivity.class));
+                }
+
+                @Override
+                public void onNeedLogin() {
+                    doLogin();
+                }
+
+                @Override
+                public void onPlayHistory(Models.HistoryItem item) {
+                    playHistoryItem(item);
+                }
+            });
+            jxHistBlock = jx.getHistoryBlock();
+            feed = jx;
+        } else if (pageKind == HomeTabs.PAGE_PGC) {
+            // pgcstruct-p1：PGC 分区页 = 入口行（推荐/热播，焦点即选中切 sort）+
+            // 单列行卡（346x91）+ 右侧详情区（预览位+信息栏，焦点联动）。
+            // seasonType 来自 HomeTabs（官方分区映射）；详见 PgcPartitionPage javadoc。
+            final CategoryMeta catMeta = homeTabs.get(tab);
+            final int seasonType = catMeta.pgcType;
+            // gaps4-p1 G-12：分区展示名传入（榜单标签/竖排提示文案）
+            feed = new PgcPartitionPage(this, seasonType, catMeta.name,
+                    season -> playPgc(season));
+        } else {
+            // PAGE_POPULAR（影视/热门）：6 列网格，现有数据源
+            feed = new FeedPage<Models.VideoCard>(this,
+                    (page, cb) -> HomeFetchGate.run(() -> BiliClient.fetchPopular(page,
+                            new BiliClient.Callback<Models.PopularData>() {
+                                @Override
+                                public void onSuccess(Models.PopularData data) {
+                                    List<Models.VideoCard> items = data == null
+                                            ? null : data.list;
+                                    boolean hasNext = items != null && items.size() >= 20;
+                                    cb.onResult(items, hasNext);
+                                }
+
+                                @Override
+                                public void onError(String reason) {
+                                    cb.onError(reason);
+                                }
+                            })),
+                    cb -> new VideoGridAdapter(card -> playVideo(card)),
+                    card -> playVideo(card));
+        }
+        feedPages[index] = (PageController) feed;
+        // jxpage-p1：精选页历史块由 JxPage 内部持有（sections 纵向：双图行 → 历史块 → 分区行卡），
+        // selectTab 仍经 jxHistBlock 引用每次选中刷新（5min TTL + HomeFetchGate 风控）。
+        return feed;
+    }
+
+    // ---------------------------------------------------------------- 首页（马赛克）
+
+    private View buildHomePage() {
+        android.widget.FrameLayout wrapper = new android.widget.FrameLayout(this);
+        LayoutInflater inflater = LayoutInflater.from(this);
+
+        homeScroll = new ScrollView(this);
+        homeScroll.setId(View.generateViewId());
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        int margin = getResources().getDimensionPixelSize(R.dimen.home_margin);
+        column.setPadding(margin, 0, margin, 24);
+        homeScroll.addView(column, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int gapA = getResources().getDimensionPixelSize(R.dimen.home_gap_a);
+        int gapB = getResources().getDimensionPixelSize(R.dimen.home_gap_b);
+        int smallW = getResources().getDimensionPixelSize(R.dimen.home_small_w);
+        int smallH = getResources().getDimensionPixelSize(R.dimen.home_small_h);
+        int bigH = getResources().getDimensionPixelSize(R.dimen.home_big_h);
+
+        // 第一行：用户卡 + 大卡 + 右列两小卡
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        row1.setGravity(Gravity.CENTER_VERTICAL);
+        row1.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        View loginCard = inflater.inflate(R.layout.item_home_login, row1, false);
+        bindHomeLoginCard(loginCard);
+        row1.addView(loginCard);
+
+        homeBigCard = inflater.inflate(R.layout.item_home_big, row1, false);
+        int bigW = getResources().getDimensionPixelSize(R.dimen.home_big_w);
+        LinearLayout.LayoutParams bigLp = new LinearLayout.LayoutParams(bigW, bigH);
+        bigLp.leftMargin = gapA;
+        row1.addView(homeBigCard, bigLp);
+        homeBigCard.setOnClickListener(v -> onHomeCardActivated(0));
+
+        LinearLayout rightColumn = new LinearLayout(this);
+        rightColumn.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        colLp.leftMargin = gapB;
+        for (int i = 0; i < 2; i++) {
+            View small = inflater.inflate(R.layout.item_home_small, rightColumn, false);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(smallW, smallH);
+            if (i > 0) {
+                slp.topMargin = gapB;
+            }
+            rightColumn.addView(small, slp);
+            final int idx = i + 1;
+            small.setOnClickListener(v -> onHomeCardActivated(idx));
+            homeSmallCards[idx - 1] = small;
+        }
+        row1.addView(rightColumn, colLp);
+        column.addView(row1);
+
+        // 第二行：四小卡
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams row2Lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        row2Lp.topMargin = gapB;
+        for (int i = 0; i < 4; i++) {
+            View small = inflater.inflate(R.layout.item_home_small, row2, false);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(smallW, smallH);
+            if (i > 0) {
+                slp.leftMargin = gapB;
+            }
+            row2.addView(small, slp);
+            final int idx = i + 3;
+            small.setOnClickListener(v -> onHomeCardActivated(idx));
+            homeSmallCards[idx - 1] = small;
+        }
+        column.addView(row2, row2Lp);
+
+        // 区块标题：官方「会员影视榜奉上~精彩一键直达」(48,561)-(432,588)，
+        // 列 padding 43.2 + marginStart 4.8 对齐官方 x=48
+        TextView sectionTitle = new TextView(this);
+        sectionTitle.setText(R.string.home_section_title);
+        sectionTitle.setTextColor(androidx.core.content.ContextCompat.getColor(
+                this, R.color.white));
+        sectionTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.section_title));
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLp.topMargin = 24;
+        titleLp.setMarginStart(getResources().getDimensionPixelSize(R.dimen.card_pad));
+        column.addView(sectionTitle, titleLp);
+
+        // 排行行：官方 sub_content 横滑（43,602)-(1024,720)，每卡 = 序号区 92x111 +
+        // 竖版封面 125x111 + 角标 37x21，卡 pitch 238；数据源 popular 热门接口（rank=序）。
+        rankAdapter = new RankAdapter(card -> playVideo(card));
+        RecyclerView rankRow = new RecyclerView(this);
+        rankRow.setId(View.generateViewId());
+        rankRow.setLayoutManager(new LinearLayoutManager(
+                this, LinearLayoutManager.HORIZONTAL, false));
+        rankRow.setClipToPadding(false);
+        // 官方首卡 x=48：列 padding 43.2 + 行 padding 4.8
+        int rankPad = getResources().getDimensionPixelSize(R.dimen.card_pad);
+        rankRow.setPadding(rankPad, 0, rankPad, 0);
+        int rankRowH = getResources().getDimensionPixelSize(R.dimen.rank_card_h);
+        LinearLayout.LayoutParams popLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, rankRowH);
+        // 官方标题底 588 → 卡顶 604，间距 16px
+        popLp.topMargin = dp(10.67f);
+        rankRow.setAdapter(rankAdapter);
+        column.addView(rankRow, popLp);
+
+        // fix-home P0：官方首页组合 = 推荐马赛克头 + 区块标题 + 排行行 + 单列行卡 feed。
+        // 行卡（346x91 垂直单列）嵌在 homeScroll 内统一滚动，与马赛克/排行同源
+        // rcmd+popular，无额外请求。用手动 LinearLayout feed（RecyclerView
+        // wrap_content 嵌 ScrollView 会塌缩为 0 高），绑定逻辑与推荐 tab 行卡
+        // adapter 共用 HomeRowAdapter.bindRowView；数据在 bindHomeMosaic 填充。
+        homeRowFeed = new LinearLayout(this);
+        homeRowFeed.setId(View.generateViewId());
+        homeRowFeed.setOrientation(LinearLayout.VERTICAL);
+        int feedIndent = getResources().getDimensionPixelSize(R.dimen.feed_indent);
+        homeRowFeed.setPadding(feedIndent, 0, feedIndent, 0);
+        LinearLayout.LayoutParams rowFeedLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowFeedLp.topMargin = dp(16f); // 排行行与行卡区间距
+        column.addView(homeRowFeed, rowFeedLp);
+
+        wrapper.addView(homeScroll, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // 首页状态层（加载/失败重试）
+        inflater.inflate(R.layout.view_page_state, wrapper, true);
+        homeStateView = wrapper.findViewById(R.id.state_view);
+        homeStateProgress = wrapper.findViewById(R.id.state_progress);
+        homeStateText = wrapper.findViewById(R.id.state_text);
+        homeRetryButton = wrapper.findViewById(R.id.retry_button);
+        homeRetryButton.setOnClickListener(v -> loadHomeIfNeeded(true));
+
+        return wrapper;
+    }
+
+    private void bindHomeLoginCard(View card) {
+        homeLoginAvatar = card.findViewById(R.id.iv_avatar);
+        homeLoginUname = card.findViewById(R.id.tv_uname);
+        homeLoginVip = card.findViewById(R.id.tv_vip_status);
+        homeLoginButton = card.findViewById(R.id.btn_login);
+        homeLogoutButton = card.findViewById(R.id.btn_logout);
+        homeLoginButton.setOnClickListener(v -> doLogin());
+        homeLogoutButton.setOnClickListener(v -> doLogout());
+        card.setOnClickListener(v -> {
+            if (!AuthSession.isLogin()) {
+                doLogin();
+            }
+        });
+        // G-05：首页页懒构建（getOrCreatePage）晚于 onCreate/onResume 的
+        // refreshAccountAreas（彼时 homeLoginUname 尚 null，applyAccountTo 早退），
+        // 不在此补渲染则「未登录/登录后可观看大会员清晰度」两行文案全缺
+        // （self/s52_home_mosaic 仅剩头像+登录按钮）。官方 vip_header
+        // (48,126)-(266,391) 218x265 卡含该两行文案；卡片几何维持官方值。
+        refreshAccountAreas();
+    }
+
+    private void loadHomeIfNeeded(boolean retry) {
+        if (homeLoading || (homeLoaded && !retry)) {
+            return;
+        }
+        homeLoading = true;
+        homeStateView.setVisibility(View.VISIBLE);
+        homeStateProgress.setVisibility(View.VISIBLE);
+        homeStateText.setText(R.string.loading);
+        homeRetryButton.setVisibility(View.GONE);
+
+        // fix-home P0 风控：首页流请求经 HomeFetchGate（≥2s 串行）——冷启动
+        // rcmd+popular 自动拉开 2s，批次验收「B 站请求间隔 ≥2s」由闸兜底。
+        HomeFetchGate.run(() -> BiliClient.fetchRcmd(1, new BiliClient.Callback<Models.RcmdData>() {
+            @Override
+            public void onSuccess(Models.RcmdData data) {
+                homeLoading = false;
+                homeLoaded = true;
+                bindHomeMosaic(data == null ? null : data.item);
+                homeStateView.setVisibility(View.GONE);
+                // fix-focus P1：触发点③ 数据加载完成——冷启动窗口焦点早于本回调时
+                // 初始焦点曾竞争失败（focused NONE）；此处卡片已绑定，焦点缺失即补放。
+                ensureInitialFocus("home-data");
+            }
+
+            @Override
+            public void onError(String reason) {
+                homeLoading = false;
+                homeStateView.setVisibility(View.VISIBLE);
+                homeStateProgress.setVisibility(View.GONE);
+                homeStateText.setText(getString(R.string.load_failed,
+                        reason == null ? "未知错误" : reason));
+                homeRetryButton.setVisibility(View.VISIBLE);
+                // fix-focus P1：触摸模式感知——否则冷启动加载失败时重试按钮也拿不到焦点。
+                requestFocusForPlace(homeRetryButton);
+            }
+        }));
+        HomeFetchGate.run(() -> BiliClient.fetchPopular(1, new BiliClient.Callback<Models.PopularData>() {
+            @Override
+            public void onSuccess(Models.PopularData data) {
+                rankAdapter.setItems(data == null ? null : data.list);
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 排行行失败不阻塞首页主体，仅提示
+                Toast.makeText(MainActivity.this,
+                        getString(R.string.load_more_failed,
+                                reason == null ? "未知错误" : reason),
+                        Toast.LENGTH_SHORT).show();
+            }
+        }));
+    }
+
+    /** 马赛克绑定：items[0]=大卡，[1..2]=右列小卡，[3..6]=第二行小卡。
+     *  rcmd 流可能混入无 bvid 的特殊卡（广告/OGV/直播位），过滤后只保留可播视频卡，
+     *  避免大卡等槽位绑定到不可播条目（点击无响应）。 */
+    private void bindHomeMosaic(@Nullable List<Models.VideoCard> items) {
+        homeCards.clear();
+        if (items != null) {
+            for (Models.VideoCard c : items) {
+                // G-04：空卡禁入首页 feed/马赛克——除 bvid 外，标题与封面均空的卡
+                // 过滤（官方 home 列表每行均有 tv_title+tv_source，off_01_cold_start
+                // y122/213/…；空卡只显占位图且抢占焦点，self/s31_home_focus
+                // row_card_root[51,390] 空节点可聚焦）。
+                if (c != null && !TextUtils.isEmpty(c.bvid)
+                        && (!TextUtils.isEmpty(c.title) || !TextUtils.isEmpty(c.pic))) {
+                    homeCards.add(c);
+                }
+            }
+        }
+        for (int i = 0; i < 7; i++) {
+            View card = i == 0 ? homeBigCard : homeSmallCards[i - 1];
+            if (card == null || i >= homeCards.size()) {
+                if (card != null) {
+                    TextView title = card.findViewById(R.id.tv_title);
+                    if (title != null) {
+                        title.setText("");
+                    }
+                }
+                continue;
+            }
+            Models.VideoCard vc = homeCards.get(i);
+            ImageView cover = card.findViewById(R.id.iv_cover);
+            TextView title = card.findViewById(R.id.tv_title);
+            VideoGridAdapter.bindCover(card, cover, vc.pic, title, vc.title, vc.pic);
+        }
+
+        // fix-home P0：填充单列行卡 feed（官方首页 = 推荐马赛克头 + 排行行 + 行卡，
+        // 行卡与马赛克同源 rcmd 数据，bindHomeMosaic 一并填充，无额外请求）。
+        if (homeRowFeed != null) {
+            homeRowFeed.removeAllViews();
+            LayoutInflater fi = LayoutInflater.from(this);
+            int rowW = getResources().getDimensionPixelSize(R.dimen.row_card_w);
+            int rowH = getResources().getDimensionPixelSize(R.dimen.row_card_h);
+            int rowGap = getResources().getDimensionPixelSize(R.dimen.row_gap);
+            for (Models.VideoCard c : homeCards) {
+                View row = fi.inflate(R.layout.item_home_row, homeRowFeed, false);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(rowW, rowH);
+                rlp.bottomMargin = rowGap;
+                HomeRowAdapter.bindRowView(row, c, this, this::onHomeRowActivated);
+                homeRowFeed.addView(row, rlp);
+            }
+        }
+    }
+
+    private void onHomeCardActivated(int index) {
+        if (index >= homeCards.size()) {
+            Toast.makeText(this, "视频信息不完整，无法播放", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        playVideo(homeCards.get(index));
+    }
+
+    /** fix-home：首页单列行卡点击 → 播放（与马赛克卡一致）。 */
+    private void onHomeRowActivated(Models.VideoCard card) {
+        playVideo(card);
+    }
+
+    // ---------------------------------------------------------------- 覆盖页（搜索/我的）
+
+    /** fix-home P0：搜索覆盖页——气泡「搜索」CENTER 进入（官方搜索为独立入口，非 tab）。
+     *  返回：BACK 或选中任一内容 tab。 */
+    private void showSearchOverlay() {
+        if (searchPageView == null) {
+            searchPageView = buildSearchPage();
+        }
+        overlayPage = searchPageView;
+        contentRoot.removeAllViews();
+        contentRoot.addView(searchPageView);
+        syncTabRowVisibility();
+        if (!searchOverlayStarted && searchFeed != null) {
+            searchOverlayStarted = true;
+            searchFeed.showEmpty(getString(R.string.search_first));
+        }
+        if (keywordEdit != null) {
+            keywordEdit.requestFocus();
+        }
+    }
+
+    /** fix-home P0：我的覆盖页——气泡「账号」/「营销位」CENTER 进入。 */
+    private void showMineOverlay() {
+        if (minePageView == null) {
+            minePageView = buildMinePage();
+            minePageView.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        overlayPage = minePageView;
+        contentRoot.removeAllViews();
+        contentRoot.addView(minePageView);
+        syncTabRowVisibility();
+        refreshMine();
+        // fix-auth G3-10：账号页初始焦点——旧实现打开覆盖页后无任何焦点放置，
+        // dump 无 focused 节点（遥控「无焦点」观感），首个 DOWN 直接落最底部榜单卡。
+        // ensureInitialFocus 幂等收敛到覆盖页顶部首个可聚焦件（VIP 卡登录/开通按钮，
+        // 即官方顶部用户卡位），DOWN 按卡序遍历，不落底、不跳空。
+        ensureInitialFocus("mine-overlay");
+    }
+
+    // ---------------------------------------------------------------- 搜索页
+
+    private View buildSearchPage() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        // content_root 是 FrameLayout，子 View 用 FrameLayout.LayoutParams
+        container.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LayoutInflater.from(this).inflate(R.layout.search_bar, container, true);
+        keywordEdit = container.findViewById(R.id.keyword_edit);
+        Button searchButton = container.findViewById(R.id.search_button);
+
+        searchButton.setOnClickListener(v -> doSearch());
+        keywordEdit.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH
+                        || actionId == EditorInfo.IME_ACTION_DONE
+                        || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                    doSearch();
+                    return true;
+                }
+                return false;
+            }
+        });
+
+        searchFeed = new FeedPage<>(this,
+                (page, cb) -> BiliClient.search(lastKeyword, page,
+                        new BiliClient.Callback<Models.SearchData>() {
+                            @Override
+                            public void onSuccess(Models.SearchData data) {
+                                List<Models.VideoCard> cards = convertSearch(
+                                        data == null ? null : data.result);
+                                boolean hasNext = data != null
+                                        && data.page < data.numPages;
+                                cb.onResult(cards, hasNext);
+                            }
+
+                            @Override
+                            public void onError(String reason) {
+                                cb.onError(reason);
+                            }
+                        }),
+                cb -> new VideoGridAdapter(card -> playVideo(card)),
+                card -> playVideo(card));
+        searchFeed.setEmptyText(getString(R.string.search_empty));
+        LinearLayout.LayoutParams feedLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        feedLp.topMargin = dp(10);
+        container.addView(searchFeed, feedLp);
+        return container;
+    }
+
+    private void doSearch() {
+        String kw = keywordEdit.getText() == null
+                ? "" : keywordEdit.getText().toString().trim();
+        if (TextUtils.isEmpty(kw)) {
+            Toast.makeText(this, "请输入搜索关键词", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        lastKeyword = kw;
+        if (searchFeed != null) {
+            searchFeed.start();
+        }
+    }
+
+    /** 搜索结果 → VideoCard（标题去 <em> 标签与 HTML 实体）。 */
+    private List<Models.VideoCard> convertSearch(@Nullable List<Models.SearchResult> results) {
+        List<Models.VideoCard> cards = new ArrayList<>();
+        if (results == null) {
+            return cards;
+        }
+        for (Models.SearchResult r : results) {
+            if (r == null || !"video".equals(r.type) || TextUtils.isEmpty(r.bvid)) {
+                continue;
+            }
+            Models.VideoCard c = new Models.VideoCard();
+            c.bvid = r.bvid;
+            c.cid = 0; // 搜索接口不带 cid，播放前走 view 接口
+            c.pic = r.pic;
+            c.title = TextUtils.isEmpty(r.title) ? ""
+                    : Html.fromHtml(r.title).toString().trim();
+            c.duration = parseClock(r.duration);
+            c.owner = new Models.Owner();
+            c.owner.name = r.author == null ? "未知UP主" : r.author;
+            c.stat = new Models.Stat();
+            c.stat.view = r.play;
+            cards.add(c);
+        }
+        return cards;
+    }
+
+    /** "12:34" / "1:02:33" → 秒；解析失败返回 0。 */
+    private static long parseClock(@Nullable String clock) {
+        if (TextUtils.isEmpty(clock)) {
+            return 0;
+        }
+        String[] parts = clock.split(":");
+        long seconds = 0;
+        for (String p : parts) {
+            try {
+                seconds = seconds * 60 + Long.parseLong(p.trim());
+            } catch (NumberFormatException e) {
+                return 0;
+            }
+        }
+        return seconds;
+    }
+
+    // ---------------------------------------------------------------- 我的页
+
+    /** GM-033：我的覆盖页 = 官方 VIP 中心 1:1 复刻（off_08_home2.xml）。
+     *  VIP 卡（vip_name/vip_tip/login/我的资产/权益中心）+ 会员影视榜区（大卡位+title_big、
+     *  右列/第二行小卡位+title1..6、底部标题、sub_content 排行行）。
+     *  旧自研清晰度单选/登出按钮/版本号非官方页面结构，移除——清晰度在播放器设置面板设置，
+     *  登出保留在首页用户卡（applyAccountTo home 分支）。 */
+    private View buildMinePage() {
+        View page = LayoutInflater.from(this).inflate(R.layout.page_account, null);
+        mineScroll = page.findViewById(R.id.mine_scroll);
+
+        // VIP 卡控件（官方 id 原样保留，便于真机 XML dump 与官方对照断言）
+        mineVipName = page.findViewById(R.id.vip_name);
+        mineVipTip = page.findViewById(R.id.vip_tip);
+        mineLoginButton = page.findViewById(R.id.login);
+        mineLoginButton.setOnClickListener(v -> doLogin());
+        mineAssetButton = page.findViewById(R.id.vip_header_coupon_bt);
+        minePrivilegeButton = page.findViewById(R.id.vip_header_privilege_bt);
+        // 官方「我的资产」「权益中心」为 H5 入口（TV 端无对应页面），保持可聚焦、CENTER 无动作
+        // G5-02 修复：「直播广场」入口（官方个人中心 LiveJumpHelper → /livesquare）。
+        View liveSquareEntry = page.findViewById(R.id.live_square_entry);
+        if (liveSquareEntry != null) {
+            liveSquareEntry.setOnClickListener(v ->
+                    startActivity(new Intent(this, LiveSquareActivity.class)));
+        }
+
+        // 会员影视榜区：大卡位 + 6 小卡位（title_big/title1..6 + 封面），popular 数据填充
+        acctSlots = new View[]{
+                page.findViewById(R.id.image_big_layout),
+                page.findViewById(R.id.image_layout1),
+                page.findViewById(R.id.image_layout2),
+                page.findViewById(R.id.image_layout3),
+                page.findViewById(R.id.image_layout4),
+                page.findViewById(R.id.image_layout5),
+                page.findViewById(R.id.image_layout6)};
+        acctTitles = new TextView[]{
+                page.findViewById(R.id.title_big),
+                page.findViewById(R.id.title1),
+                page.findViewById(R.id.title2),
+                page.findViewById(R.id.title3),
+                page.findViewById(R.id.title4),
+                page.findViewById(R.id.title5),
+                page.findViewById(R.id.title6)};
+        acctCovers = new ImageView[]{
+                page.findViewById(R.id.iv_img_big),
+                page.findViewById(R.id.img1),
+                page.findViewById(R.id.img2),
+                page.findViewById(R.id.img3),
+                page.findViewById(R.id.img4),
+                page.findViewById(R.id.img5),
+                page.findViewById(R.id.img6)};
+
+        // sub_content 排行行：复用首页 RankAdapter（官方 main_left6 sub_content 复刻：
+        // 序号区 92 + 竖版封面 125 + 角标 37x21，卡 pitch 238）
+        acctRankAdapter = new RankAdapter(this::playVideo);
+        RecyclerView rankRow = page.findViewById(R.id.sub_content);
+        rankRow.setLayoutManager(new LinearLayoutManager(
+                this, LinearLayoutManager.HORIZONTAL, false));
+        rankRow.setAdapter(acctRankAdapter);
+
+        return page;
+    }
+
+    private void refreshMine() {
+        refreshAccountAreas();
+        clampQualityToVip();
+        refreshNavIfLogin();
+        loadAcctRankFeed();
+    }
+
+    // ---------------------------------------------------------------- 账号
+
+    private void doLogin() {
+        startActivityForResult(new Intent(this, LoginActivity.class), REQ_LOGIN);
+    }
+
+    private void doLogout() {
+        AuthSession.clear();
+        clampQualityToVip();
+        refreshAccountAreas();
+        // 焦点原在登出按钮（首页用户卡），其变 GONE 后显式锚回登录入口，避免焦点跳走
+        if (homeLoginButton != null && homeLoginButton.getVisibility() == View.VISIBLE) {
+            homeLoginButton.requestFocus();
+        }
+        if (mineLoginButton != null && mineLoginButton.getVisibility() == View.VISIBLE) {
+            mineLoginButton.requestFocus();
+        }
+        Toast.makeText(this, "已退出登录", Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_LOGIN && resultCode == RESULT_OK) {
+            refreshAccountAreas();
+            clampQualityToVip();
+            refreshNavIfLogin();
+            // 页面控件无可见性变化，焦点自然保留在登录按钮（官方两态按钮恒在）
+        }
+    }
+
+    /** 按登录态渲染所有账号区（首页用户卡 + 账号页 VIP 卡）。 */
+    private void refreshAccountAreas() {
+        applyAccountTo(homeLoginAvatar, homeLoginUname, homeLoginVip,
+                homeLoginButton, homeLogoutButton);
+        applyAccountPage();
+    }
+
+    /** GM-033 + fix-auth G3-01：账号页 VIP 卡按登录态三态渲染。
+     *  未登录（官方 home.png）：未登录 + 登录后可观看大会员清晰度 + 「登录」按钮；
+     *  已登录非大会员（官方 off_08_home2）：昵称 + 尚未开通 + 「开通超级大会员」；
+     *  已登录大会员：昵称 + vipLabel（到期日）+ 「开通超级大会员」。
+     *  旧实现未登录态复用已登录非会员默认文案（昵称空 + 尚未开通 + 开通超级大会员），
+     *  与官方不符——「尚未开通」仅属已登录非会员态。按钮点击恒走 doLogin()
+     *  （官方「开通超级大会员」为购买 H5，TV 端无对应页面）。 */
+    private void applyAccountPage() {
+        if (mineVipName == null) {
+            return; // 页面尚未构建
+        }
+        if (AuthSession.isLogin()) {
+            String name = AuthSession.uname();
+            mineVipName.setText(TextUtils.isEmpty(name)
+                    ? getString(R.string.account_login_done) : name);
+            mineVipTip.setText(AuthSession.isVip() ? AuthSession.vipLabel()
+                    : getString(R.string.home_vip_inactive));
+            mineLoginButton.setText(R.string.acct_login_open_vip);
+        } else {
+            mineVipName.setText(R.string.account_not_login);
+            mineVipTip.setText(R.string.home_login_tip);
+            mineLoginButton.setText(R.string.home_login_action);
+        }
+        // G5-09：「我的资产/权益中心」仅登录态出现（官方 home.png 未登录卡无此二钮，
+        // off_08_home2.xml 登录非 VIP 态才有）——未登录态隐藏，避免残留。
+        int assetVis = AuthSession.isLogin() ? View.VISIBLE : View.GONE;
+        if (mineAssetButton != null) {
+            mineAssetButton.setVisibility(assetVis);
+        }
+        if (minePrivilegeButton != null) {
+            minePrivilegeButton.setVisibility(assetVis);
+        }
+    }
+
+    private void applyAccountTo(@Nullable ImageView avatar, @Nullable TextView uname,
+                                @Nullable TextView vip, @Nullable Button loginB,
+                                @Nullable Button logoutB) {
+        if (uname == null) {
+            return; // 页面尚未构建
+        }
+        if (AuthSession.isLogin()) {
+            String name = AuthSession.uname();
+            uname.setText(TextUtils.isEmpty(name) ? getString(R.string.account_login_done) : name);
+            vip.setText(AuthSession.isVip() ? AuthSession.vipLabel()
+                    : getString(R.string.account_non_vip));
+            if (loginB != null) {
+                loginB.setVisibility(View.GONE);
+            }
+            if (logoutB != null) {
+                logoutB.setVisibility(View.VISIBLE);
+            }
+            if (avatar != null) {
+                String face = AuthSession.face();
+                if (!TextUtils.isEmpty(face)) {
+                    Glide.with(this).load(face).into((ImageView) avatar);
+                }
+            }
+        } else {
+            uname.setText(R.string.account_not_login);
+            vip.setText(R.string.home_login_tip);
+            if (loginB != null) {
+                loginB.setVisibility(View.VISIBLE);
+            }
+            if (logoutB != null) {
+                logoutB.setVisibility(View.GONE);
+            }
+            if (avatar != null) {
+                avatar.setImageDrawable(null);
+            }
+        }
+    }
+
+    /** 已登录时异步刷新 nav（大会员状态可能变化）。 */
+    private void refreshNavIfLogin() {
+        if (!AuthSession.isLogin() || navRefreshing) {
+            return;
+        }
+        navRefreshing = true;
+        BiliClient.fetchNav(new BiliClient.Callback<Models.NavData>() {
+            @Override
+            public void onSuccess(Models.NavData data) {
+                navRefreshing = false;
+                if (data != null && data.isLogin) {
+                    AuthSession.saveNavInfo(data.uname, data.face, data.vipStatus,
+                            data.vipType, data.vipDueDate);
+                    refreshAccountAreas();
+                    clampQualityToVip();
+                } else {
+                    // nav 正常返回但 isLogin=false：SESSDATA 已过期，降级为未登录
+                    AuthSession.clear();
+                    refreshAccountAreas();
+                    clampQualityToVip();
+                    Toast.makeText(MainActivity.this, "登录状态已过期，请重新登录",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                navRefreshing = false;
+                // 网络错误不改变登录态，静默
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- 清晰度 / 账号页榜单
+
+    /** 非大会员把清晰度钳回可用范围（账号态变化时调用；清晰度在播放器设置面板设置）。 */
+    private void clampQualityToVip() {
+        if (!AuthSession.isVip() && Prefs.getQuality() >= Prefs.QN_VIP_MIN) {
+            Prefs.setQuality(Prefs.QN_720);
+        }
+    }
+
+    /** GM-033：账号页「会员影视榜」数据（popular，经 HomeFetchGate ≥2s 节流）。
+     *  成功后缓存复用；失败不缓存，下次进页重试（不阻塞页面主体）。 */
+    private void loadAcctRankFeed() {
+        if (acctRankCards != null) {
+            applyAcctRankFeed();
+            return;
+        }
+        HomeFetchGate.run(() -> BiliClient.fetchPopular(1, new BiliClient.Callback<Models.PopularData>() {
+            @Override
+            public void onSuccess(Models.PopularData data) {
+                if (data != null && data.list != null && !data.list.isEmpty()) {
+                    acctRankCards = data.list;
+                }
+                applyAcctRankFeed();
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 榜单失败静默：槽位保持可聚焦（焦点描边可见），下次进页重试
+            }
+        }));
+    }
+
+    /** 把 popular 数据落到榜单行 + 大卡位/6 小卡位（title_big=第 1 条，title1..6=第 2..7 条）。 */
+    private void applyAcctRankFeed() {
+        if (acctRankAdapter == null || acctRankCards == null) {
+            return;
+        }
+        acctRankAdapter.setItems(acctRankCards);
+        fillAcctSlots(acctRankCards);
+    }
+
+    /** 填充 7 个卡位：标题（官方实测 title_big 与 title1..6 为不同条目）+ 封面 + 点击播放。
+     *  条目不足或失败时槽位无标题/封面无图，仍可聚焦（官方焦点描边），点击无动作。 */
+    private void fillAcctSlots(@Nullable List<Models.VideoCard> list) {
+        if (acctSlots == null || list == null) {
+            return;
+        }
+        for (int i = 0; i < acctSlots.length; i++) {
+            View slot = acctSlots[i];
+            TextView title = acctTitles[i];
+            ImageView cover = acctCovers[i];
+            if (slot == null || title == null || cover == null || i >= list.size()) {
+                continue;
+            }
+            final Models.VideoCard card = list.get(i);
+            if (card == null) {
+                continue;
+            }
+            title.setText(card.title);
+            String url = TextUtils.isEmpty(card.pic) ? "" : card.pic.replace("http://", "https://");
+            Glide.with(this).load(TextUtils.isEmpty(url) ? null : url)
+                    .placeholder(android.R.color.transparent)
+                    .into(cover);
+            final View slotFinal = slot;
+            slotFinal.setOnClickListener(v -> playVideo(card));
+        }
+    }
+
+    // ---------------------------------------------------------------- 播放入口
+
+    private void playVideo(@Nullable Models.VideoCard card) {
+        if (card == null || TextUtils.isEmpty(card.bvid)) {
+            Toast.makeText(this, "视频信息不完整，无法播放", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(PlayerActivity.EXTRA_BVID, card.bvid);
+        intent.putExtra(PlayerActivity.EXTRA_TITLE, card.title);
+        startActivity(intent);
+    }
+
+    /**
+     * GM-025：精选页历史块——观看历史续播（官方历史卡 CENTER 行为）。
+     * bvid/aid(oid)/cid 取 history 子对象（API.md §3：bvid 不在顶层）；
+     * progress=已看秒数经 EXTRA_PLAY_PROGRESS_SEC 传递（续播集成预留契约）。
+     */
+    private void playHistoryItem(@Nullable Models.HistoryItem item) {
+        if (item == null || item.history == null || TextUtils.isEmpty(item.history.bvid)) {
+            Toast.makeText(this, "视频信息不完整，无法播放", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(PlayerActivity.EXTRA_BVID, item.history.bvid);
+        intent.putExtra(PlayerActivity.EXTRA_TITLE, item.title);
+        intent.putExtra(PlayerActivity.EXTRA_AID, item.history.oid);
+        intent.putExtra(PlayerActivity.EXTRA_CID, item.history.cid);
+        intent.putExtra(EXTRA_PLAY_PROGRESS_SEC, item.progress);
+        startActivity(intent);
+    }
+
+    private void playPgc(@Nullable Season season) {
+        if (season == null) {
+            Toast.makeText(this, "节目信息不完整，无法播放", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long epId = season.first_ep == null ? 0 : season.first_ep.ep_id;
+        if (epId <= 0) {
+            Toast.makeText(this, "该节目暂无可播放剧集", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(PlayerActivity.EXTRA_EP_ID, epId);
+        intent.putExtra(PlayerActivity.EXTRA_TITLE, season.title);
+        startActivity(intent);
+    }
+
+    /** 直播入口：契约 EXTRA_LIVE_ROOM_ID（dev-player 在 PlayerActivity 实现直播分支）。 */
+    private void playLive(@Nullable LiveRoom room) {
+        if (room == null || room.roomid <= 0) {
+            Toast.makeText(this, "房间信息不完整，无法播放", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(EXTRA_LIVE_ROOM_ID, room.roomid);
+        intent.putExtra(PlayerActivity.EXTRA_TITLE, room.title);
+        startActivity(intent);
+    }
+
+    // ---------------------------------------------------------------- 沉浸式
+
+    // 用 Activity resources（densityDpi 已固定 240 设计基准）做 dp→px，
+    // 不能用 Resources.getSystem()（电视真实 density 会与设计基准不一致）。
+    private int dp(float value) {
+        return Math.round(android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP, value,
+                getResources().getDisplayMetrics()));
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            enterImmersive();
+            // fix-focus P1：触发点① 窗口获得焦点（ViewRootImpl 只在窗口焦点后分配
+            // 焦点）。焦点缺失/无效即补放（幂等），不再是一次性请求——冷启动竞态
+            // 失败后由本处/数据/布局触发点重试，杜绝 focused NONE。
+            ensureInitialFocus("window-focus");
+        }
+    }
+
+    private void enterImmersive() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+}
