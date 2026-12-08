@@ -92,6 +92,24 @@ public class LoginActivity extends ScaledActivityBase {
         cookieStatus = findViewById(R.id.tv_cookie_status);
         cookieLoginBtn = findViewById(R.id.btn_cookie_login);
 
+        // fix-auth G3-02：二维码按可用高度约束——300dp（画布 450px）超出 panel_qr
+        // 可用高度，1080p 下白框越过屏幕底部被裁切（位图下缘丢失）。首次有效布局后
+        // 收敛为 min(原始边长, panel 实测可用高, ≤55% 设计画布高)——官方 qr.png 白框
+        // ≈55% 画布高且四周留白完整。保持正方形；静区随位图等比缩放，
+        // 生成/轮询逻辑不变。画布未定尺寸（高=0）时等待下一次布局再收敛。
+        panelQr.getViewTreeObserver().addOnGlobalLayoutListener(
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        int avail = panelQr.getHeight();
+                        if (avail <= 0) {
+                            return; // ScaledLayout 画布尚未定尺寸，等下一次布局
+                        }
+                        panelQr.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                        fitQrToPanel(avail);
+                    }
+                });
+
         Button modeQr = findViewById(R.id.btn_mode_qr);
         Button modeCookie = findViewById(R.id.btn_mode_cookie);
         modeQr.setOnClickListener(new View.OnClickListener() {
@@ -340,6 +358,24 @@ public class LoginActivity extends ScaledActivityBase {
 
     /** ZXing 本地生成二维码位图（黑底白块反转：白底黑码更适合扫码）。 */
     @Nullable
+    /** fix-auth G3-02：二维码方形边长收敛——min(当前 300dp 边长, panel 可用高,
+     *  ≤55% 设计画布高)。官方 qr.png 白框 ≈55% 画布高、底部留白完整；55% 亦满足
+     *  「≤60% 屏高」审计建议。白底+8dp padding 与位图 MARGIN=4 静区不变。 */
+    private void fitQrToPanel(int availPx) {
+        if (qrImage == null) {
+            return;
+        }
+        int maxByDesign = (int) (UiScale.DESIGN_H_PX * 0.55f);
+        android.view.ViewGroup.LayoutParams lp = qrImage.getLayoutParams();
+        int cur = lp.height;
+        int side = Math.min(cur, Math.min(availPx, maxByDesign));
+        if (side > 0 && side != cur) {
+            lp.width = side;
+            lp.height = side;
+            qrImage.setLayoutParams(lp);
+        }
+    }
+
     private static Bitmap makeQrBitmap(String content, int sizePx) {
         try {
             Map<com.google.zxing.EncodeHintType, Object> hints =

@@ -1912,6 +1912,11 @@ public class MainActivity extends ScaledActivityBase {
         contentRoot.addView(minePageView);
         syncTabRowVisibility();
         refreshMine();
+        // fix-auth G3-10：账号页初始焦点——旧实现打开覆盖页后无任何焦点放置，
+        // dump 无 focused 节点（遥控「无焦点」观感），首个 DOWN 直接落最底部榜单卡。
+        // ensureInitialFocus 幂等收敛到覆盖页顶部首个可聚焦件（VIP 卡登录/开通按钮，
+        // 即官方顶部用户卡位），DOWN 按卡序遍历，不落底、不跳空。
+        ensureInitialFocus("mine-overlay");
     }
 
     // ---------------------------------------------------------------- 搜索页
@@ -2124,9 +2129,13 @@ public class MainActivity extends ScaledActivityBase {
         applyAccountPage();
     }
 
-    /** GM-033：账号页 VIP 卡按登录态渲染（官方 off_08_home2 两态）。
-     *  未登录：昵称空 + 尚未开通；已登录：昵称 + 大会员到期日（vipLabel）或尚未开通。
-     *  登录按钮恒为「开通超级大会员」→ LoginActivity（官方该按钮为购买 H5，TV 端无对应页面）。 */
+    /** GM-033 + fix-auth G3-01：账号页 VIP 卡按登录态三态渲染。
+     *  未登录（官方 home.png）：未登录 + 登录后可观看大会员清晰度 + 「登录」按钮；
+     *  已登录非大会员（官方 off_08_home2）：昵称 + 尚未开通 + 「开通超级大会员」；
+     *  已登录大会员：昵称 + vipLabel（到期日）+ 「开通超级大会员」。
+     *  旧实现未登录态复用已登录非会员默认文案（昵称空 + 尚未开通 + 开通超级大会员），
+     *  与官方不符——「尚未开通」仅属已登录非会员态。按钮点击恒走 doLogin()
+     *  （官方「开通超级大会员」为购买 H5，TV 端无对应页面）。 */
     private void applyAccountPage() {
         if (mineVipName == null) {
             return; // 页面尚未构建
@@ -2137,11 +2146,12 @@ public class MainActivity extends ScaledActivityBase {
                     ? getString(R.string.account_login_done) : name);
             mineVipTip.setText(AuthSession.isVip() ? AuthSession.vipLabel()
                     : getString(R.string.home_vip_inactive));
+            mineLoginButton.setText(R.string.acct_login_open_vip);
         } else {
-            mineVipName.setText("");
-            mineVipTip.setText(R.string.home_vip_inactive);
+            mineVipName.setText(R.string.account_not_login);
+            mineVipTip.setText(R.string.home_login_tip);
+            mineLoginButton.setText(R.string.home_login_action);
         }
-        mineLoginButton.setText(R.string.acct_login_open_vip);
     }
 
     private void applyAccountTo(@Nullable ImageView avatar, @Nullable TextView uname,
