@@ -220,9 +220,7 @@ public class PlayerActivity extends ScaledActivityBase {
     private TextView tvTabEpisodes;
     private TextView tvTabSeries;
     private TextView tvTabExtras;
-    private View vTabEpisodesUnderline;
-    private View vTabSeriesUnderline;
-    private View vTabExtrasUnderline;
+
     private View episodePanel;
     private View episodeScroll;
     private LinearLayout episodeList;
@@ -428,9 +426,7 @@ public class PlayerActivity extends ScaledActivityBase {
         tvTabEpisodes = findViewById(R.id.tv_tab_episodes);
         tvTabSeries = findViewById(R.id.tv_tab_series);
         tvTabExtras = findViewById(R.id.tv_tab_extras);
-        vTabEpisodesUnderline = findViewById(R.id.v_tab_episodes_underline);
-        vTabSeriesUnderline = findViewById(R.id.v_tab_series_underline);
-        vTabExtrasUnderline = findViewById(R.id.v_tab_extras_underline);
+
 
         episodePanel = findViewById(R.id.player_episode_panel);
         episodeScroll = findViewById(R.id.player_episode_scroll);
@@ -2335,7 +2331,7 @@ public class PlayerActivity extends ScaledActivityBase {
     private void showMenu() {
         menuVisible = true;
         updateMenuLabels();
-        updateTabUnderlines();
+        updateTabSelectedStates();
         if (bottomBar != null) {
             bottomBar.setVisibility(View.VISIBLE);
             bottomBar.setAlpha(1f);
@@ -2484,7 +2480,7 @@ public class PlayerActivity extends ScaledActivityBase {
         // tab 行改官方 selector 状态色（G-17：焦点灰药丸+深字/选中白字），见 syncTabTextStates
         focusTint(menuRowItems);
         syncTabTextStates();
-        updateTabUnderlines();
+        updateTabSelectedStates();
 
         updateMenuLabels();
     }
@@ -2646,7 +2642,7 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 剧集 tab（GM-059）：选集 OK 切选集面板；系列/花絮无数据时官方空态。 */
     private void onTabClicked(int tab) {
         selectedTab = tab;
-        updateTabUnderlines();
+        updateTabSelectedStates();
         if (tab == 0) {
             toggleEpisodePanel();
         } else {
@@ -2655,10 +2651,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    private void updateTabUnderlines() {
-        setUnderline(vTabEpisodesUnderline, selectedTab == 0);
-        setUnderline(vTabSeriesUnderline, selectedTab == 1);
-        setUnderline(vTabExtrasUnderline, selectedTab == 2);
+    private void updateTabSelectedStates() {
         syncTabTextStates();
     }
 
@@ -2676,11 +2669,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    private static void setUnderline(View v, boolean show) {
-        if (v != null) {
-            v.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
-        }
-    }
+
 
     /** 选集面板切换：无数据→空态；有数据→构建 P 芯片（当前集高亮）。 */
     private void toggleEpisodePanel() {

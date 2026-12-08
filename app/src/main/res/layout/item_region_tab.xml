@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iBiliTV 分区管理 tab（官方 0x7f0c03c8 精确复刻，spec.json layouts.key.region_category_tab）：
+     根 LinearLayout(horizontal, gravity=center_vertical, duplicateParentState, wrap x wrap)
+     ├ 前置分隔条 View：0.53x14.93px(0.35x9.96dp) #7FEEEEEE(grey_50)，marginStart/End 16px(10.67dp)
+     └ llRegionManageContainer：bg 0x7f08061b selector、padding 2.67px(1.78dp)、
+       minWidth 107.73px(71.82dp)、minHeight 32px(21.33dp)、marginEnd 11.73px(7.82dp)、duplicateParentState
+       ├ ImageView 16x16px src 0x7f08061a selector（focused tint 黑）
+       └ TextView tvTitle：14.93px(9.95sp)、色 ystui_main_tab_category_item_text_color_selector、
+         文案「分区管理」(setting_custom_tab)、marginStart 5.33px(3.56dp)、duplicateParentState
+     duplicateParentState 链：根(focusable)→容器→图标/文字，焦点态 selector 逐级生效（同官方）。
+     位置：tab 行末尾（官方位置）；图片 tab 不可聚焦，本 tab 可聚焦（官方为可点击入口）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/region_tab"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:background="@null"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <View
+        android:id="@+id/region_divider"
+        android:layout_width="@dimen/region_div_w"
+        android:layout_height="@dimen/region_div_h"
+        android:layout_marginStart="@dimen/region_div_margin"
+        android:layout_marginEnd="@dimen/region_div_margin"
+        android:background="@color/grey_50" />
+
+    <LinearLayout
+        android:id="@+id/ll_region_manage_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/region_margin_end"
+        android:background="@drawable/region_tab_bg"
+        android:duplicateParentState="true"
+        android:gravity="center"
+        android:minWidth="@dimen/region_min_w"
+        android:minHeight="@dimen/region_min_h"
+        android:orientation="horizontal"
+        android:padding="@dimen/region_pad">
+
+        <ImageView
+            android:id="@+id/iv_region_icon"
+            android:layout_width="@dimen/region_icon"
+            android:layout_height="@dimen/region_icon"
+            android:duplicateParentState="true"
+            android:contentDescription="@string/region_manage"
+            android:src="@drawable/region_tab_icon_selector" />
+
+        <TextView
+            android:id="@+id/tv_region_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/region_text_margin"
+            android:duplicateParentState="true"
+            android:maxLines="1"
+            android:text="@string/region_manage"
+            android:textColor="@color/region_tab_text_color"
+            android:textSize="@dimen/region_text" />
+    </LinearLayout>
+</LinearLayout>

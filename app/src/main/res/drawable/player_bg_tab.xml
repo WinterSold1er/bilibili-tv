@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 播放器选集/系列/花絮 tab 焦点底（G-17，官方 selector_multi_tab_bg 同构）：
- 焦点 = #eeeeee 实底圆角药丸（官方圆角 dimen px_28：1920 设计 28px × 0.667 = 18.67px = 12.44dp）；
- 非焦点透明。替代旧 player_bg_menu_key 的 20% 白矩形灰底（G-17 差异项）。 -->
+<!-- 播放器选集/系列/花絮 tab 焦点底（p3b-p1 G3-04）：官方 pd/pf 截图像素实证
+ 焦点 = #333333（51,51,51）实底小圆角矩形（截图圆角≈8px@1920→≈4dp），
+ 白字白图标叠于其上；非焦点透明。取代旧 #EEEEEE 白药丸（G-17 误判官方 selector_multi_tab_bg）。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#EEEEEE" />
-            <corners android:radius="13.33dp" />
+            <solid android:color="#333333" />
+            <corners android:radius="4dp" />
         </shape>
     </item>
     <item>

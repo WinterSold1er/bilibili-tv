@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 播放器选集/系列/花絮 tab 文字（G-17，官方 selector_multi_tab_text 同构）：
- 焦点 = #212121（灰药丸底上的深色字）；选中 = #eeeeee（white_text）；
- 默认 = #b3eeeeee（white_text_70）。顺序与官方 res/color/selector_multi_tab_text.xml 一致。 -->
+<!-- 播放器选集/系列/花絮 tab 文字（p3b-p1 G3-04）：官方 pd/pf 像素实证
+ 焦点/选中 = 白字（#EEEEEE，灰底 #333333 上），默认 = #B3EEEEEE。
+ 无粉色下划线（官方截图实证无下划线）。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="#212121" android:state_focused="true" />
+    <item android:color="#EEEEEE" android:state_focused="true" />
     <item android:color="#EEEEEE" android:state_selected="true" />
     <item android:color="#B3EEEEEE" />
 </selector>
