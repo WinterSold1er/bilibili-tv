@@ -102,4 +102,15 @@
          官方直播底栏其余项 40 开播提醒 / 51 用手机看 / 46 更多(14 线路、47 举报)
          本轮不做（需 TV 鉴权/手机端配合，见任务报告已知缺口）。 -->
     <string name="player_menu_live_square">直播广场</string>
+
+    <!-- impl-share：行1 末尾「分享」（官方菜单 type=44，note #474）。官方端点
+         /x/tv/share/detail 探测（2026-12-09，note #529）：无官方 access_key 恒
+         code=0+data=None → URL 本地推导（PlayerActivity.buildShareUrl）。
+         分享不需要登录（无登录门控）。 -->
+    <string name="player_menu_share">分享</string>
+    <string name="player_share_dialog_title">分享</string>
+    <string name="player_share_dialog_hint">用手机扫码打开</string>
+    <string name="player_share_dialog_close_hint">按【返回】键关闭</string>
+    <string name="player_share_qr_desc">分享二维码</string>
+    <string name="player_share_url_fail">无法生成分享链接</string>
 </resources>

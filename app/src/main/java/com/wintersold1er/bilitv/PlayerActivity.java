@@ -2,6 +2,8 @@ package com.wintersold1er.bilitv;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -47,6 +49,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -58,6 +61,11 @@ import org.json.JSONObject;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -235,6 +243,9 @@ public class PlayerActivity extends ScaledActivityBase {
     private View btnMenuTriple;
     /** OGV 批：菜单第 7 项「视频简介」（官方 action_id=56 → OgvDetailDialog 入口）。 */
     private View btnMenuDetail;
+    /** impl-share：行1 末尾「分享」（官方菜单 type=44，note #474）→ openShareDialog()；
+     *  仅 VOD/PGC 可见（applyMenuVisibilityForContent 与 detail 同置 !isLive）。 */
+    private View btnMenuShare;
     /** impl-live-menu：直播专属菜单项「直播广场」（官方 common_live_v2 type=41，note #474）
      *  → LiveSquareActivity；默认 GONE，仅直播形态置 VISIBLE（applyMenuVisibilityForContent）。 */
     private View btnMenuLiveSquare;
@@ -353,6 +364,22 @@ public class PlayerActivity extends ScaledActivityBase {
      * 不得把封面置回 VISIBLE，否则简介又被挤回 0）。每次 populateOgvDetail 复位。
      */
     private boolean ogvCoverSuppressed;
+
+    // impl-share「分享」播放器内居中面板（官方菜单 type=44 分享项的落地形态）：
+    // 行1「分享」OK → 半透明底 + 居中卡片（ZXing 二维码 + 分享 URL 文本 + 扫码提示）；
+    // BACK/MENU 关闭（焦点回「分享」菜单项）；打开不触碰播放态（同 OGV 浮层语义）。
+    // 官方 /x/tv/share/detail 端点探测（2026-12-09，note #529）：无官方 access_key
+    // 恒 code=0+data=None → URL 本地推导（buildShareUrl），二维码内容=该 URL，
+    // 面板如实展示、不伪造官方数据。布局 dialog_share.xml 由 onCreate 程序化 inflate
+    // 挂 root_player（同 OGV 浮层方式）。
+    private View shareOverlay;
+    private ImageView shareQrImage;
+    private TextView shareUrlView;
+    private boolean shareOpen;
+    /** 关闭面板后焦点回退的目标菜单项（打开时记录，官方关闭后焦点仍在菜单）。 */
+    private View shareReturnFocus;
+    /** 分享二维码位图边长（px，与 LoginActivity 扫码登录二维码同口径 640）。 */
+    private static final int SHARE_QR_SIZE_PX = 640;
 
     // P2-10 屏幕中央暂停反馈图标（暂停期间常驻，恢复/错误态收起）
     private View pauseCenterIcon;
@@ -615,6 +642,7 @@ public class PlayerActivity extends ScaledActivityBase {
         btnMenuSettings = findViewById(R.id.btn_menu_settings);
         btnMenuTriple = findViewById(R.id.btn_menu_triple);
         btnMenuDetail = findViewById(R.id.btn_menu_detail);
+        btnMenuShare = findViewById(R.id.btn_menu_share);
         btnMenuLiveSquare = findViewById(R.id.btn_menu_live_square);
         btnMenuLike = findViewById(R.id.btn_menu_like);
         tvMenuLikeLabel = findViewById(R.id.tv_menu_like_label);
@@ -700,6 +728,21 @@ public class PlayerActivity extends ScaledActivityBase {
                             adaptOgvDetailPanel();
                         }
                     });
+        }
+
+        // impl-share「分享」居中面板：dialog_share.xml 程序化 inflate 挂根容器
+        // （同 OGV 浮层方式，activity_player.xml 写范围仅菜单项），默认 GONE。
+        // 按键路由经 onKeyDown shareOpen 分支等价实现（官方独立 Dialog 语义）。
+        FrameLayout shareRoot = findViewById(R.id.root_player);
+        if (shareRoot != null) {
+            shareOverlay = LayoutInflater.from(this)
+                    .inflate(R.layout.dialog_share, shareRoot, false);
+            shareRoot.addView(shareOverlay, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            shareOverlay.setVisibility(View.GONE);
+            shareQrImage = shareOverlay.findViewById(R.id.share_qr_image);
+            shareUrlView = shareOverlay.findViewById(R.id.share_dialog_url);
         }
 
         // 点击/焦点接线（5 键菜单行 + 图标行 + 剧集 tab + 预览播放按钮）
@@ -2216,6 +2259,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (ogvDetailOpen) {
             return false; // OGV 简介浮层：模态，OK 不触发播/暂（onKeyDown 分支吞键）
         }
+        if (shareOpen) {
+            return false; // 分享面板：模态，OK 不触发播/暂（onKeyDown 分支吞键）
+        }
         if (optionPanelOpen) {
             return false; // 选项面板：焦点选项行消费 OK
         }
@@ -2261,6 +2307,23 @@ public class PlayerActivity extends ScaledActivityBase {
                     return true;
                 case KeyEvent.KEYCODE_MENU:
                     closeOgvDetailDialog();
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
+            }
+        }
+        // impl-share「分享」面板打开（模态，同 OGV 浮层键语义）：BACK/MENU 关闭
+        // （焦点回「分享」菜单项，closeShareDialog）；MENU 吞 UP 防误触弹幕开关
+        // （同选项面板/OGV 浮层语义）；其余键（OK/←→/媒体键）一律吞掉——面板期间
+        // 不暂停播放、不 seek、不触发播/暂。
+        if (shareOpen) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_BACK:
+                    closeShareDialog();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    closeShareDialog();
                     menuKeySwallowUp = true;
                     return true;
                 default:
@@ -2493,9 +2556,9 @@ public class PlayerActivity extends ScaledActivityBase {
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-            if (menuVisible || previewShowing || optionPanelOpen || ogvDetailOpen
+            if (menuVisible || previewShowing || optionPanelOpen || ogvDetailOpen || shareOpen
                     || (settingsPanel != null && settingsPanel.isOpen())) {
-                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/设置面板：DOWN 已被路由，UP 交回系统
+                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/设置面板：DOWN 已被路由，UP 交回系统
                 return super.onKeyUp(keyCode, event);
             }
             if (player != null) {
@@ -2735,6 +2798,15 @@ public class PlayerActivity extends ScaledActivityBase {
             ogvDetailReturnFocus = null;
             if (ogvDetailOverlay != null) {
                 ogvDetailOverlay.setVisibility(View.GONE);
+            }
+            clearActivityFocus();
+        }
+        // impl-share：切内容同步关闭分享面板（旧内容的分享 URL/二维码不得残留）
+        if (shareOpen) {
+            shareOpen = false;
+            shareReturnFocus = null;
+            if (shareOverlay != null) {
+                shareOverlay.setVisibility(View.GONE);
             }
             clearActivityFocus();
         }
@@ -3757,7 +3829,7 @@ public class PlayerActivity extends ScaledActivityBase {
     /**
      * 按内容形态应用底栏菜单项可见性（官方双形态架构：VOD/PGC = detail_common_v159_ogv/_ugc
      * 两行菜单；直播 = common_live_v2/_square，note #474）。
-     * - 直播：仅保留 弹幕/清晰度/设置/直播广场。点赞/投币/收藏/三连/视频简介（行1）与
+     * - 直播：仅保留 弹幕/清晰度/设置/直播广场。点赞/投币/收藏/三连/视频简介/分享（行1）与
      *   下一集/倍速（行2）GONE——官方直播底栏（35 弹幕/40 开播提醒/41 直播广场/8 清晰度/
      *   51 用手机看/46 更多）无任何互动项，此前直播下点击这些项只会触发 interactContentGate
      *   「当前内容暂不支持该操作」提示；GONE 项由既有焦点机制自动跳过（focusMenuButton/
@@ -3777,6 +3849,9 @@ public class PlayerActivity extends ScaledActivityBase {
         setMenuButtonVisible(btnMenuFav, !isLive);
         setMenuButtonVisible(btnMenuTriple, !isLive);
         setMenuButtonVisible(btnMenuDetail, !isLive);
+        // impl-share：分享（官方 type=44）与 detail 同形态门控——官方分享在 VOD/PGC
+        // 底栏（detail_common_v159），直播底栏（common_live_v2）无此项；直播下 GONE。
+        setMenuButtonVisible(btnMenuShare, !isLive);
         // 行2（播控行）：直播形态隐藏 下一集/倍速、显示 直播广场
         // （清晰度/设置两形态均可用，不动）。
         setMenuButtonVisible(btnMenuNext, !isLive);
@@ -4032,10 +4107,11 @@ public class PlayerActivity extends ScaledActivityBase {
         // 的 null 守卫 + recoverMenuFocus 兜底会跳过该行，不影响其余三行导航。
         progressRowItems = new View[]{seekBar};
         // audit-player-menu-parity P1：官方底栏两行菜单（line 字段）——行1 互动（下）
-        // 弹幕/点赞/投币/收藏/三连/视频简介；行2 播控（上，邻进度行）下一集/清晰度/倍速/设置。
+        // 弹幕/点赞/投币/收藏/三连/视频简介/分享（官方 type=44，impl-share 置行1 末尾）；
+        // 行2 播控（上，邻进度行）下一集/清晰度/倍速/设置。
         // 数组顺序 = 行内 LEFT/RIGHT 环形序 = XML nextFocus 链序，两者必须一致。
         menuRowItems = new View[]{btnMenuDanmaku, btnMenuLike, btnMenuCoin, btnMenuFav,
-                btnMenuTriple, btnMenuDetail};
+                btnMenuTriple, btnMenuDetail, btnMenuShare};
         // impl-live-menu：行2 追加「直播广场」（官方 common_live_v2 type=41；默认 GONE，
         // 仅直播形态 VISIBLE——applyMenuVisibilityForContent）。数组顺序 = XML nextFocus
         // 链序（设置→直播广场→回下一集）= focusMenuButton 行内环形序，三者一致；直播形态
@@ -4064,6 +4140,7 @@ public class PlayerActivity extends ScaledActivityBase {
         setClick(btnMenuSettings, MENU_SETTINGS);
         setClick(btnMenuTriple, MENU_TRIPLE);
         setClick(btnMenuDetail, MENU_DETAIL);
+        setClick(btnMenuShare, MENU_SHARE);
         setClick(btnMenuLiveSquare, MENU_LIVE_SQUARE);
 
         setClick(btnTabEpisodes, TAB_EPISODES);
@@ -4192,6 +4269,14 @@ public class PlayerActivity extends ScaledActivityBase {
         public void onClick(View v) {
             // OGV 批：官方 action_id=56「视频简介」项 → l.smali L0() isOGV → OgvDetailDialog
             openOgvDetailDialog();
+        }
+    };
+    private final View.OnClickListener MENU_SHARE = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            // impl-share：官方菜单 type=44「分享」项 → 居中二维码面板。
+            // 分享不需要登录（无登录门控）；直播形态本项 GONE 不可点击。
+            openShareDialog();
         }
     };
     private final View.OnClickListener MENU_LIVE_SQUARE = new View.OnClickListener() {
@@ -5931,6 +6016,155 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         ogvDetailReturnFocus = null;
         android.util.Log.i(TAG, "ogv detail dialog close");
+    }
+
+    // ---------------------------------------------------------------- impl-share「分享」面板
+
+    /**
+     * 打开「分享」居中面板（官方菜单 type=44 分享项的落地形态，note #474）。
+     * 菜单打开时先收菜单（官方全屏浮层与菜单互斥，同 OGV 浮层）；记录原焦点菜单项
+     * 供关闭时回退；打开不触碰播放态。分享不需要登录——无登录门控（任务契约）。
+     * URL 来源：官方 /x/tv/share/detail 探测不可用（note #529：无官方 access_key
+     * 恒 code=0+data=None）→ 本地推导链接（{@link #buildShareUrl}），面板如实展示。
+     */
+    private void openShareDialog() {
+        if (shareOverlay == null) {
+            return; // 布局损坏守卫：面板未挂载则静默（不阻塞其它菜单功能）
+        }
+        String url = buildShareUrl();
+        if (url == null) {
+            // 无可用链接（理论上不可达：分享项仅 VOD/PGC 可见，两形态均有 bvid/epId）：
+            // 如实提示，不打开空面板、不伪造链接。
+            showHint(getString(R.string.player_share_url_fail));
+            android.util.Log.w(TAG, "share dialog open aborted: no derivable url");
+            return;
+        }
+        shareReturnFocus = menuVisible ? getCurrentFocus() : null;
+        if (menuVisible) {
+            hideMenu();
+        }
+        populateShareDialog(url);
+        shareOpen = true;
+        shareOverlay.setVisibility(View.VISIBLE);
+        shareOverlay.bringToFront(); // z-order：浮在设置面板/评论面板之上（官方顶层 Dialog 语义）
+        // 焦点落面板容器（focusableInTouchMode，无子可聚焦项）：键事件经焦点分发后
+        // 冒泡到 Activity.onKeyDown shareOpen 分支（BACK/MENU 关闭、其余吞掉）。
+        View panel = shareOverlay.findViewById(R.id.share_dialog_panel);
+        if (panel != null) {
+            panel.requestFocus();
+        }
+        android.util.Log.i(TAG, "share dialog open: url=" + url);
+    }
+
+    /**
+     * 关闭「分享」面板（官方 FullScreenDialog BACK/MENU dismiss 语义）：
+     * 重新显示控制条并把焦点交回打开它的菜单项「分享」（官方关闭后焦点仍在菜单）。
+     */
+    private void closeShareDialog() {
+        if (!shareOpen) {
+            return;
+        }
+        shareOpen = false;
+        if (shareOverlay != null) {
+            shareOverlay.setVisibility(View.GONE);
+        }
+        clearActivityFocus();
+        showMenu();
+        if (shareReturnFocus != null && shareReturnFocus.isShown()) {
+            shareReturnFocus.requestFocus();
+        } else if (btnMenuShare != null) {
+            btnMenuShare.requestFocus(); // 兜底：原条目不可用（布局变化）时回分享项
+        }
+        shareReturnFocus = null;
+        android.util.Log.i(TAG, "share dialog close");
+    }
+
+    /**
+     * 分享链接构造（本地推导，非官方接口返回——官方 /x/tv/share/detail 探测结论
+     * note #529：无官方 access_key 恒 code=0+data=None，拿不到官方 share_url）。
+     * 链接格式 2026-12-09 实测可用：
+     * - PGC：epId&gt;0 → https://www.bilibili.com/bangumi/play/ep&lt;epId&gt;（实测 200）；
+     *   无 epId 有 seasonId → .../play/ss&lt;seasonId&gt;（实测 200）；
+     * - UGC：bvid 非空 → https://www.bilibili.com/video/&lt;bvid&gt;（实测 301→同 URL
+     *   加尾斜杠，正常重定向）；无 bvid 有 aid → .../video/av&lt;aid&gt;（实测 301 同上）。
+     * - 直播：无分享语义（菜单项已 GONE，双保险返回 null）。
+     */
+    @Nullable
+    private String buildShareUrl() {
+        if (isLive) {
+            return null;
+        }
+        if (epId > 0) {
+            return "https://www.bilibili.com/bangumi/play/ep" + epId;
+        }
+        if (seasonId > 0) {
+            return "https://www.bilibili.com/bangumi/play/ss" + seasonId;
+        }
+        if (!TextUtils.isEmpty(bvid)) {
+            return "https://www.bilibili.com/video/" + bvid;
+        }
+        if (resolvedAid > 0) {
+            return "https://www.bilibili.com/video/av" + resolvedAid;
+        }
+        return null;
+    }
+
+    /**
+     * 填充分享面板：URL 文本 + ZXing 本地生成二维码位图（同 LoginActivity 扫码登录
+     * 二维码口径：UTF-8、MARGIN=4 静区、纠错 M、640px）。生成失败（WriterException，
+     * 短 URL 理论上不可达）时二维码置 GONE、仅留 URL 文本——不伪造空帧。
+     */
+    private void populateShareDialog(String url) {
+        if (shareUrlView != null) {
+            shareUrlView.setText(url);
+        }
+        if (shareQrImage != null) {
+            Bitmap bmp = makeShareQrBitmap(url, SHARE_QR_SIZE_PX);
+            if (bmp != null) {
+                shareQrImage.setImageBitmap(bmp);
+                shareQrImage.setVisibility(View.VISIBLE);
+            } else {
+                shareQrImage.setVisibility(View.GONE);
+                android.util.Log.w(TAG, "share qr bitmap unavailable, url text only");
+            }
+        }
+    }
+
+    /**
+     * ZXing 本地生成二维码位图（LoginActivity.makeQrBitmap 同实现口径：白底黑码，
+     * 纠错 M 平衡扫码鲁棒性/密度；MARGIN=4 满足 QR 规范静区）。
+     *
+     * @return 位图；编码失败返回 null（调用方降级为仅 URL 文本）
+     */
+    @Nullable
+    private static Bitmap makeShareQrBitmap(String content, int sizePx) {
+        if (TextUtils.isEmpty(content) || sizePx <= 0) {
+            return null;
+        }
+        try {
+            Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
+            hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+            hints.put(EncodeHintType.MARGIN, 4);
+            hints.put(EncodeHintType.ERROR_CORRECTION,
+                    com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M);
+            BitMatrix matrix = new QRCodeWriter().encode(
+                    content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints);
+            int w = matrix.getWidth();
+            int h = matrix.getHeight();
+            int[] pixels = new int[w * h];
+            for (int y = 0; y < h; y++) {
+                int offset = y * w;
+                for (int x = 0; x < w; x++) {
+                    pixels[offset + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
+                }
+            }
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            bmp.setPixels(pixels, 0, w, 0, 0, w, h);
+            return bmp;
+        } catch (WriterException e) {
+            android.util.Log.w(TAG, "share qr bitmap failed", e);
+            return null;
+        }
     }
 
     /**

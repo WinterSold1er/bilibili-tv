@@ -571,7 +571,7 @@
 
             <LinearLayout
                 android:id="@+id/btn_menu_danmaku"
-                android:nextFocusLeft="@id/btn_menu_detail"
+                android:nextFocusLeft="@id/btn_menu_share"
                 android:nextFocusRight="@id/btn_menu_like"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -711,6 +711,40 @@
             <LinearLayout
                 android:id="@+id/btn_menu_detail"
                 android:nextFocusLeft="@id/btn_menu_triple"
+                android:nextFocusRight="@id/btn_menu_share"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_detail"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- impl-share：行1 末尾「分享」（官方菜单 type=44，note #474；官方行1 序
+                 弹幕/点赞/不感兴趣/收藏/投币/分享——本复刻既有行1 序为
+                 弹幕/点赞/投币/收藏/三连/视频简介，分享按任务要求置行1 末尾）。
+                 仅 VOD/PGC 可见（applyMenuVisibilityForContent 与 detail 同置 !isLive；
+                 直播形态 GONE——GONE 项被 focusMenuButton/moveMenuFocusVertical 跳过、
+                 框架 nextFocus 链不落在 GONE 视图，直播行1 布局不变）。
+                 点击 → MENU_SHARE → openShareDialog()（居中二维码面板，BACK 关闭、
+                 焦点回本项）。官方 /x/tv/share/detail 端点探测（2026-12-09，note #529）：
+                 无官方 access_key 恒 code=0+data=None → 分享 URL 本地推导
+                 （PlayerActivity.buildShareUrl，非官方接口返回）。
+                 纯文字条目同「三连/视频简介」形态；链序 = menuRowItems 数组序
+                 （…三连→视频简介→分享→回弹幕），与 focusMenuButton 行内环形序一致。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_share"
+                android:nextFocusLeft="@id/btn_menu_detail"
                 android:nextFocusRight="@id/btn_menu_danmaku"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -724,7 +758,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/player_menu_detail"
+                    android:text="@string/player_menu_share"
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>
