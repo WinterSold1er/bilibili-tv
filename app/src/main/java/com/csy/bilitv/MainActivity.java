@@ -1,6 +1,7 @@
 package com.csy.bilitv;
 
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -78,6 +79,10 @@ public class MainActivity extends ScaledActivityBase {
 
     private View[] tabViews;
     private int selectedTab = -1;
+
+    /** G-08 接线（integration12）：首页 BACK 退出确认弹窗（官方 lib_exit_app 语义：
+     *  首按提示、确认退出；弹窗内 BACK/取消仅关闭弹窗）。null = 未展示。 */
+    private ExitConfirmDialog exitDialog;
 
     /** 每个 tab 的内容页（懒加载缓存）。fix-home：onCreate 按 homeTabs.size() 分配。 */
     private View[] pages;
@@ -167,16 +172,18 @@ public class MainActivity extends ScaledActivityBase {
             }
         });
 
-        // fix-home P0 / R-05：tab 行数据源 = 官方服务端 CategoryMeta（region/list）。
-        // 10min 缓存命中 → 零网络直接按服务端顺序渲染；无缓存 → 先渲染官方实测
-        // 静态 14 项兜底，随后 refreshServerData() 异步抓取重建（失败保持兜底）。
+        // integration12 最终行为：tab 行恒以官方本地 14 项骨架为准（HomeTabs.load，
+        // 数量/顺序/命名/路由不变）。服务端 region/list 仅作「校对增强」
+        // （reconcileToOfficial：同名图片 tab 用服务端图）；服务端 17 项频道列表
+        // 不直接渲染（会 17 项错位 + 首页/精选不可达，fix-gaps1 实证）。
+        // 10min 缓存命中 → 零网络校对渲染；无缓存/失败 → 纯本地兜底。
         List<TvTabModels.RegionTab> cachedRegionTabs = ServerTabSource.cachedRegionTabs(this);
         List<CategoryMeta> initialTabs = null;
         if (cachedRegionTabs != null && !cachedRegionTabs.isEmpty()) {
             try {
-                initialTabs = ServerTabSource.mapTabs(cachedRegionTabs);
+                initialTabs = ServerTabSource.reconcileToOfficial(this, cachedRegionTabs);
             } catch (RuntimeException e) {
-                Log.w(TAG, "cached region map failed", e);
+                Log.w(TAG, "cached region reconcile failed", e);
             }
         }
         if (initialTabs != null && !initialTabs.isEmpty()) {
@@ -389,10 +396,11 @@ public class MainActivity extends ScaledActivityBase {
     }
 
     /**
-     * 服务端 tab 列表生效：与当前列表一致 → 跳过（防无谓重建）；否则按服务端
-     * 顺序整体重建 tab 行。选中态按「内容页类型」保持（重建前所在 page 在新
-     * 列表首个同 page 的索引；无则 defaultSelectedIndex）。页面缓存数组随
-     * tabCount 重建（旧页 View 随 selectTab 换页脱离视图树）。
+     * 服务端 tab 列表（fetchTabs 已按官方 14 项骨架校对，见
+     * {@link ServerTabSource#reconcileToOfficial}）生效：与当前列表一致 → 跳过
+     * （防无谓重建）；否则整体重建 tab 行。选中态按「内容页类型」保持（重建前
+     * 所在 page 在新列表首个同 page 的索引；无则 defaultSelectedIndex）。页面
+     * 缓存数组随 tabCount 重建（旧页 View 随 selectTab 换页脱离视图树）。
      */
     private void applyServerTabs(List<CategoryMeta> serverTabs) {
         if (serverTabs == null || serverTabs.isEmpty()) {
@@ -921,6 +929,9 @@ public class MainActivity extends ScaledActivityBase {
             jxHistBlock.refresh(false);
         }
         scrollTabIntoView(index);
+        // integration12：切页后焦点收敛——缓存页重挂时容器（rv）可能恢复持焦，
+        // isValidFocus 判无效后重放到内容区首个可见卡（幂等守卫：焦点已有效不抢占）。
+        ensureInitialFocus("page-switch");
     }
 
     private void scrollTabIntoView(int index) {
@@ -1085,13 +1096,52 @@ public class MainActivity extends ScaledActivityBase {
                 restoreTabFocus();
                 return true;
             }
-            // tab 行隐藏时 BACK 先恢复 tab 行，再按退出
+            // tab 行隐藏时 BACK 先恢复 tab 行，再按退出流程
             if (tabScroll.getVisibility() == View.GONE) {
                 restoreTabFocus();
                 return true;
             }
+            // G-08 接线（integration12）：首页/各页 BACK 退出 → 官方退出确认弹窗
+            // （首次提示、确认退出；弹窗内 BACK/取消仅关闭弹窗，确定才退出）。
+            // 播放页 double_back_exit_play（首按提示、窗口内再按退出）行为不变。
+            handleBackKeyExit();
+            return true;
         }
         return false;
+    }
+
+    /**
+     * G-08 接线（integration12）：首页 BACK 退出入口——官方退出确认弹窗
+     * （ExitConfirmDialog，lib_exit_app 同构：焦点默认「取消」安全侧，D-pad
+     * 左右切换，OK 确认 → finish()；取消/BACK 仅关闭弹窗不退出）。
+     * 弹窗展示期间重复 BACK 防御（独立窗口已消费按键，此处兜底）。
+     */
+    private void handleBackKeyExit() {
+        if (exitDialog != null && exitDialog.isShowing()) {
+            return;
+        }
+        exitDialog = new ExitConfirmDialog(this, new Runnable() {
+            @Override
+            public void run() {
+                finish();
+            }
+        });
+        exitDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                exitDialog = null;
+            }
+        });
+        exitDialog.show();
+    }
+
+    /**
+     * 系统返回路径兜底（Android 13+ predictive-back 回落等不经 onKeyDown 的
+     * 场景）：与 onKeyDown BACK 分支同语义——官方退出确认，不直接 finish。
+     */
+    @Override
+    public void onBackPressed() {
+        handleBackKeyExit();
     }
 
     /** 当前焦点是否位于 tab 行。 */
@@ -1340,6 +1390,12 @@ public class MainActivity extends ScaledActivityBase {
         }
         if (focused == contentRoot || focused == tabScroll || focused == homeScroll
                 || focused == mineScroll) {
+            return false;
+        }
+        // integration12：滚动容器（RecyclerView）自身持焦 = 无效——与 homeScroll/
+        // mineScroll 同语义（容器持焦时焦点分发/a11y 异常，需重放到具体卡片）；
+        // 精选页 rv 抢焦实证（5560：双图卡不可聚焦）。
+        if (focused instanceof RecyclerView) {
             return false;
         }
         View root = findViewById(R.id.root);

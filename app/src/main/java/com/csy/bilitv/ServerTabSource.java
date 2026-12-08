@@ -19,8 +19,9 @@ import java.util.List;
  *       本类不重试（失败回退静态数据，避免放大请求量触发风控）。</li>
  *   <li><b>缓存</b>：原始响应 JSON + 时间戳存 SharedPreferences（{@code tv_server_tabs}），
  *       TTL 10 分钟；命中缓存零网络请求。</li>
- *   <li><b>映射</b>：官方 CategoryMeta → 复刻 {@link CategoryMeta}（页面路由/图片宽度，
- *       见 {@link #mapTabs}）。失败/超时/无网络 → 调用方回退 {@link HomeTabs#load}
+ *   <li><b>映射</b>：服务端 region/list 条目 → 按官方 14 项骨架校对
+ *       （{@link #reconcileToOfficial}：数量/顺序/命名恒官方当前 14 项，同名图片
+ *       tab 以服务端图增强）。失败/超时/无网络 → 调用方回退 {@link HomeTabs#load}
  *       静态 14 tab + 静态气泡（接口不可用时的官方行为一致）。</li>
  * </ol>
  * 风控预算：每冷启动每接口 ≤1 请求（缓存命中 0），HomeFetchGate 保证两接口 ≥2s 间隔。</p>
@@ -126,15 +127,18 @@ public final class ServerTabSource {
             @Override
             public void onSuccess(List<TvTabModels.RegionTab> data) {
                 try {
-                    List<CategoryMeta> mapped = mapTabs(data);
+                    // integration12 最终行为：服务端条目按官方 14 项骨架校对
+                    // （reconcileToOfficial，恒官方顺序）；校对结果为空 → 视为不可用，回退本地。
+                    List<CategoryMeta> mapped = reconcileToOfficial(context, data);
                     if (mapped.isEmpty()) {
                         if (cb != null) {
-                            cb.onError("region/list data 为空");
+                            cb.onError("region/list 校对结果为空");
                         }
                         return;
                     }
                     cacheRegionTabs(context, data);
-                    Log.i(TAG, "region/list ok: " + mapped.size() + " tabs");
+                    Log.i(TAG, "region/list ok: " + mapped.size()
+                            + " tabs (reconciled to official skeleton)");
                     if (cb != null) {
                         cb.onSuccess(mapped);
                     }
@@ -189,97 +193,57 @@ public final class ServerTabSource {
     // ---------------------------------------------------------------- 映射
 
     /**
-     * 官方 CategoryMeta（服务端顺序，含追加 tab/图片 tab）→ 复刻 CategoryMeta。
+     * 服务端 region/list 条目 → 官方 tab 行校对（integration12 最终行为）。
      *
-     * <p>图片 tab 判定：image/image_selected_v2/image_focus_v2 任一非空 → TYPE_IMAGE
-     * （官方图片 tab 焦点搜索跳过 → focusable=false）；宽度按官方 image_size
-     * （imageType）映射：1 → img_tab_w_home(78px 档)、其他 → img_tab_w_promo(96px 档)
-     * ——官方 smali 未暴露 image_size→宽度换算，取真机实测两档官方宽度（fix-home2）
-     * 按规格值升序对应。</p>
+     * <p>实测（2026-12-08）：/x/tv/region/list 返回 17 项频道类条目（会员/番剧/
+     * 纪录片/电视剧/…/美食，会员重复两项），与官方 tab 行当前 14 项（首页图/在追/
+     * 蓝色星球3图推广/精选/推荐/影视/动画/TV专享/蓝色星球3/频道/番剧/国创/电影/
+     * 纪录片）不一致：缺 7 项、多 12 项频道、会员重复。直接渲染服务端列表 →
+     * 17 项错位，且首页/精选页不可达（fix-gaps1 COMPARISON.md 实证）。</p>
      *
-     * <p>页面路由（复刻无官方全部落地页，取最近似现有页）：名称优先
-     * （番剧/国创/纪录片/电视剧/电影 → PGC 对应 seasonType；影视 → 网格页；
-     * 会员/type=15 → 推广位页），其次 PGC 分区 region_tid，最后通用单列 feed
-     * （保证冷启动 defaultSelectedIndex 可命中 PAGE_RCMD）。</p>
+     * <p>校对语义：官方本地 14 项骨架（{@link HomeTabs#load}）恒为准——数量/顺序/
+     * 命名/路由不变；服务端条目仅做「同名增强」：图片 tab 命中且服务端有
+     * image/image_focus_v2 → 用服务端图（焦点图取 image_focus_v2，缺省回退
+     * image_selected_v2；路由/宽度保持本地官方语义，宽度按 image_size 映射：
+     * 1 → img_tab_w_home、其他 → img_tab_w_promo）；文字 tab 保持文字形态
+     * （官方文字 tab 无图）。同名重复条目（会员×2）取首条。结果恒官方 14 项序。</p>
+     *
+     * <p>服务端空/不可用 → 返回官方骨架（调用方据此渲染，等价纯本地兜底）。</p>
      */
-    public static List<CategoryMeta> mapTabs(List<TvTabModels.RegionTab> serverTabs) {
-        List<CategoryMeta> tabs = new ArrayList<CategoryMeta>();
-        if (serverTabs == null) {
-            return tabs;
+    public static List<CategoryMeta> reconcileToOfficial(Context context,
+                                                         List<TvTabModels.RegionTab> serverTabs) {
+        List<CategoryMeta> official = HomeTabs.load(context);
+        if (official.isEmpty() || serverTabs == null || serverTabs.isEmpty()) {
+            return official;
         }
-        for (int i = 0; i < serverTabs.size(); i++) {
-            TvTabModels.RegionTab t = serverTabs.get(i);
-            if (t == null) {
+        java.util.Map<String, TvTabModels.RegionTab> byName =
+                new java.util.HashMap<String, TvTabModels.RegionTab>();
+        for (TvTabModels.RegionTab t : serverTabs) {
+            if (t != null && t.name != null && !t.name.trim().isEmpty()) {
+                byName.put(t.name.trim(), t);
+            }
+        }
+        List<CategoryMeta> out = new ArrayList<CategoryMeta>(official.size());
+        for (CategoryMeta tab : official) {
+            TvTabModels.RegionTab match = byName.remove(tab.name);
+            if (match == null || !tab.isImage()) {
+                out.add(tab); // 无同名条目，或文字 tab（官方文字形态）→ 保持本地
                 continue;
             }
-            String name = t.name == null ? "" : t.name.trim();
-            if (name.isEmpty()) {
-                continue; // 无名项不渲染（官方 item 亦无文案可绘）
+            String image = match.image == null ? "" : match.image.trim();
+            String imageFocused = match.imageFocusV2 == null ? "" : match.imageFocusV2.trim();
+            if (imageFocused.isEmpty() && match.imageSelectedV2 != null) {
+                imageFocused = match.imageSelectedV2.trim();
             }
-            int[] route = routeTab(t, name);
-            String image = t.image == null ? "" : t.image;
-            String imageFocused = t.imageFocusV2 == null ? "" : t.imageFocusV2;
-            if (imageFocused.isEmpty() && t.imageSelectedV2 != null) {
-                imageFocused = t.imageSelectedV2;
+            if (image.isEmpty() && imageFocused.isEmpty()) {
+                out.add(tab); // 服务端条目无图 → 保持本地默认图（imageRes）
+                continue;
             }
-            boolean hasImage = !image.isEmpty() || !imageFocused.isEmpty();
-            if (hasImage) {
-                int widthRes = t.imageSize == 1 ? R.dimen.img_tab_w_home
-                        : R.dimen.img_tab_w_promo;
-                // 图片 tab 点击 → 选中自身页（targetTab=自身索引；官方图片 tab
-                // 点击进入对应页语义）
-                tabs.add(CategoryMeta.imageServer(name, image, imageFocused,
-                        widthRes, route[0], route[1], i));
-            } else {
-                tabs.add(CategoryMeta.text(name, route[0], route[1]));
-            }
+            int widthRes = match.imageSize == 1 ? R.dimen.img_tab_w_home
+                    : R.dimen.img_tab_w_promo;
+            out.add(CategoryMeta.imageServer(tab.name, image, imageFocused,
+                    widthRes, tab.page, tab.pgcType, tab.targetTab));
         }
-        return tabs;
-    }
-
-    /** 页面路由：{page, pgcType}（见 {@link #mapTabs} 注释）。 */
-    static int[] routeTab(TvTabModels.RegionTab t, String name) {
-        // 1) 名称映射（官方分区语义 → 复刻现有页）
-        if ("番剧".equals(name)) {
-            return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_ANIME};
-        }
-        if ("国创".equals(name)) {
-            return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_CHINESE_ANIME};
-        }
-        if ("纪录片".equals(name)) {
-            return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_DOCUMENTARY};
-        }
-        if ("电视剧".equals(name)) {
-            return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_TELEPLAY};
-        }
-        if ("电影".equals(name)) {
-            return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_MOVIE};
-        }
-        if ("影视".equals(name)) {
-            return new int[]{HomeTabs.PAGE_POPULAR, 0};
-        }
-        // 2) 会员（type=15 或名称）→ 推广位页（复刻无 VIP 落地页）
-        if (t.type == 15 || "会员".equals(name)) {
-            return new int[]{HomeTabs.PAGE_PROMO, 0};
-        }
-        // 3) PGC 分区 tid 兜底（region_type=1）
-        if (t.regionType == 1) {
-            switch (t.regionTid) {
-                case 1:
-                    return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_ANIME};
-                case 2:
-                    return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_MOVIE};
-                case 3:
-                    return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_DOCUMENTARY};
-                case 4:
-                    return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_CHINESE_ANIME};
-                case 5:
-                    return new int[]{HomeTabs.PAGE_PGC, BiliClient.PGC_SEASON_TELEPLAY};
-                default:
-                    break;
-            }
-        }
-        // 4) 通用单列 feed 兜底（综艺/音乐/游戏/知识/生活/时尚/电竞/美食…）
-        return new int[]{HomeTabs.PAGE_RCMD, 0};
+        return out;
     }
 }

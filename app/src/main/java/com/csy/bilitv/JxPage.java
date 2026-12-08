@@ -287,7 +287,11 @@ public class JxPage extends FrameLayout implements PageController {
                     return;
                 }
                 View focused = findFocus();
-                boolean vacant = focused == null || focused == getRootView();
+                // integration12：容器自身持焦（本页 RecyclerView 容器抢焦，5560 实测
+                // rv [0,210][1920,1008] focused=true 而卡片无焦）等价悬空——否则
+                // vacant 恒 false，双图卡永远拿不到焦点（G-06 白描边不可达）。
+                boolean vacant = focused == null || focused == getRootView()
+                        || focused == rv;
                 if (!vacant) {
                     return;
                 }

@@ -41,7 +41,7 @@ public final class CategoryMeta {
     public final int targetTab;
     /**
      * R-05 服务端驱动：图片 tab 宽度资源（官方 CategoryMeta.imageSize←{@code image_size}
-     * 映射，见 {@link ServerTabSource#mapTabs}）；0 = 未指定（按页面类型取
+     * 映射，见 {@link ServerTabSource#reconcileToOfficial}）；0 = 未指定（按页面类型取
      * img_tab_w_home / img_tab_w_promo，静态 14 tab 行为不变）。
      */
     public final int imageWidthRes;
