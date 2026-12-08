@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- regionpage-p1：分区管理页（官方 setting_custom_tab 入口 → HomeCategorySettingsFragment 复刻）。
+     官方解码取证：页面布局 ystui_fragment_settings_home_category_management（0x7f0c03c0）
+     = ConstraintLayout + rvCategoryManage 垂直分区列表（0x7f0907f4）；操作口径官方字符串
+     ystui_click_ok_to_adjust_and_back_to_save「点击【OK键】进入调整状态，按返回保存并退出状态」、
+     恢复项 setting_reverse_default「恢复默认配置」。
+     复刻画布 1024x576@240（dp=px/1.5，ScaledLayout）：页标题与 histfav 同口径
+     75.33x26dp @40.67,29.33；列表内容区左右边距 40.67dp；底部操作条右锚「恢复默认配置」。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/region_manage_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/root_black"
+    android:orientation="vertical">
+
+    <!-- 页标题：官方 setting_custom_tab「分区管理」（同 histfav tv_page_title 口径） -->
+    <TextView
+        android:id="@+id/tv_page_title"
+        android:layout_width="75.33dp"
+        android:layout_height="26dp"
+        android:layout_marginLeft="40.67dp"
+        android:layout_marginTop="29.33dp"
+        android:gravity="center"
+        android:text="@string/region_manage"
+        android:textColor="@color/histfav_tab_active"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <!-- 操作提示/调整态横幅：正常态=官方 ystui_click_ok_to_adjust_and_back_to_save（灰）；
+         调整态=本复刻按键说明（白粗）。文案由 Activity 按模式切换。 -->
+    <TextView
+        android:id="@+id/tv_region_mode"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="40.67dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/region_mode_normal"
+        android:textColor="@color/grey_50"
+        android:textSize="10sp" />
+
+    <!-- 列表内容区：官方 rvCategoryManage 垂直列表 + R-24 统一空态 -->
+    <FrameLayout
+        android:id="@+id/region_list_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginLeft="40.67dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginRight="40.67dp">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_region_manage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="6dp"
+            android:scrollbars="vertical" />
+
+        <!-- R-24 统一空态：图标(drawableTop) + 居中 + 灰字（同 activity_player 空态口径） -->
+        <TextView
+            android:id="@+id/tv_region_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:drawableTop="@drawable/ic_empty_hint"
+            android:drawablePadding="5.33dp"
+            android:gravity="center"
+            android:text="@string/region_empty"
+            android:textColor="@color/grey_50"
+            android:textSize="9.95sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- 底部操作条：右锚「恢复默认配置」（官方 setting_reverse_default） -->
+    <LinearLayout
+        android:id="@+id/region_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="40.67dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginRight="40.67dp"
+        android:layout_marginBottom="16dp"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btn_region_restore"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_acct_btn"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:paddingLeft="13.33dp"
+            android:paddingRight="13.33dp"
+            android:text="@string/region_restore_default"
+            android:textColor="@color/histfav_tab_active"
+            android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- regionpage-p1：分区管理行（官方 rvCategoryManage 列表项复刻：序号 + tab 名 + 启停状态；
+     焦点底用官方行 focus 高亮口径 bg_search_row_focus 粉描边+白10%填充）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/region_row"
+    android:layout_width="match_parent"
+    android:layout_height="40dp"
+    android:layout_marginBottom="4dp"
+    android:background="@drawable/bg_search_row_focus"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="10dp"
+    android:paddingRight="10dp">
+
+    <!-- 序号（当前顺序位；调整态即时反映重排结果） -->
+    <TextView
+        android:id="@+id/tv_region_order"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/histfav_tab_default"
+        android:textSize="11sp" />
+
+    <!-- tab 名（白色主文案） -->
+    <TextView
+        android:id="@+id/tv_region_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="8dp"
+        android:layout_weight="1"
+        android:textColor="@color/histfav_tab_active"
+        android:textSize="14sp" />
+
+    <!-- 启停状态：启用=白 / 停用=白40（histfav 同系灰） -->
+    <TextView
+        android:id="@+id/tv_region_state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/histfav_tab_active"
+        android:textSize="11sp" />
+</LinearLayout>

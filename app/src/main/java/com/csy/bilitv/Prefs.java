@@ -131,4 +131,32 @@ public final class Prefs {
         }
         return value;
     }
+
+    // ---- regionpage-p1：分区管理自定义（顺序/启停；JSON 数组，键为 tab 名） ----
+
+    /** 分区管理：用户自定义顺序（tab 名 JSON 数组；空串=未自定义）。 */
+    public static String getRegionOrderJson() {
+        return prefs().getString("region_order_json", "");
+    }
+
+    public static void setRegionOrderJson(String json) {
+        prefs().edit().putString("region_order_json", json == null ? "" : json).apply();
+    }
+
+    /** 分区管理：停用 tab 名（JSON 数组；空串=无停用）。 */
+    public static String getRegionDisabledJson() {
+        return prefs().getString("region_disabled_json", "");
+    }
+
+    public static void setRegionDisabledJson(String json) {
+        prefs().edit().putString("region_disabled_json", json == null ? "" : json).apply();
+    }
+
+    /** 分区管理：清除全部自定义（恢复默认配置）。 */
+    public static void clearRegionCustom() {
+        prefs().edit()
+                .remove("region_order_json")
+                .remove("region_disabled_json")
+                .apply();
+    }
 }
