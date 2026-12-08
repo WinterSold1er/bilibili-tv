@@ -244,12 +244,14 @@ public final class BiliClient {
                 }.getType(), null, cb);
     }
 
-    /** 推荐流：data.item[]，fresh_idx 从 1 起递增翻页。 */
+    /** 推荐流：data.item[]，fresh_idx 从 1 起递增翻页。
+     *  home-badge 实测（2026-12）：匿名时卡片 rcmd_reason（角标文案数据源）全 null，
+     *  携带 buvid3 Cookie 才返回（18/20 非 null）→ 与 search() 同口径必带 buvid3。 */
     public static void fetchRcmd(int freshIdx, Callback<Models.RcmdData> cb) {
         get(BASE + "/x/web-interface/index/top/feed/rcmd?ps=20&fresh_idx=" + freshIdx
                         + "&fresh_type=4&feed_version=V8",
                 new TypeToken<Models.Envelope<Models.RcmdData>>() {
-                }.getType(), null, cb);
+                }.getType(), "buvid3=" + Prefs.buvid3(), cb);
     }
 
     /** 视频详情：cid 取 data.cid，缺失时取 data.pages[0].cid。 */

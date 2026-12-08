@@ -976,6 +976,48 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- ===== 试看结束引导卡（官方 MediaPlayController：试看段播完 → pause → 购买引导；
+         官方 JumpHalfPayScreen 跳 /pay 半屏收银台，自研无会员半屏页 → 居中引导卡：
+         OK=受限提示+「去登录」入口（复用 btn_vip_login 路由），BACK 仅关引导。
+         z-order：在 center_state 之上、评论/选项面板与底部菜单之下——面板/菜单打开时
+         按键与视觉均优先面板。纯展示不抢焦点（OK/BACK 由 Activity 路由消费）。 ===== -->
+    <LinearLayout
+        android:id="@+id/preview_end_overlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/player_bg_panel"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingLeft="24dp"
+        android:paddingTop="16dp"
+        android:paddingRight="24dp"
+        android:paddingBottom="16dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tv_preview_end_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/player_preview_end_title"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_preview_end_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/player_preview_end_hint"
+            android:textColor="#99FFFFFF"
+            android:textSize="10sp" />
+    </LinearLayout>
+
     <!-- 屏幕提示（弹幕开关/清晰度切换等，居中胶囊，自动淡出） -->
     <TextView
         android:id="@+id/tv_player_hint"

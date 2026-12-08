@@ -187,6 +187,11 @@ public class PlayerActivity extends ScaledActivityBase {
     // 按【OK】键开通超级大会员 → 自研无会员半屏页，OK 触发受限提示+登录入口。
     private View vipPreviewOverlay;
     private boolean vipPreviewActive;
+    // 试看结束引导（官方 MediaPlayController：preview end complete → pause → 购买引导）：
+    // 试看段播完（STATE_ENDED 且试看态）收起底部试看条、居中显示开通会员引导卡；
+    // OK=受限提示+登录入口（复用既有 VIP 入口，不自造支付流程），BACK 仅关引导。
+    private View previewEndOverlay;
+    private boolean previewEndGuideShowing;
 
     // 底部控制区：图标行（官方 rv_top_menu 6×38x38 step54）
     private View btnIconNext;
@@ -418,6 +423,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
         // VIP 试看叠层（GM-043）：纯展示，不抢焦点（OK/BACK 仍由 Activity 派发）
         vipPreviewOverlay = findViewById(R.id.vip_preview_overlay);
+        // 试看结束引导卡：同上纯展示不抢焦点，OK/BACK 由 Activity 按键路由消费
+        previewEndOverlay = findViewById(R.id.preview_end_overlay);
 
         btnIconNext = findViewById(R.id.btn_icon_next);
         btnIconDanmaku = findViewById(R.id.btn_icon_danmaku);
@@ -617,6 +624,14 @@ public class PlayerActivity extends ScaledActivityBase {
                     scheduleOverlayHide();
                     // H-1（fix-live-follow-hist 整合）：真实起播/恢复播放即记录本地观看
                     recordLocalHistory();
+                    // 试看结束引导与播放互斥：任意路径恢复播放（回播试看段/音频焦点恢复）
+                    // 即收起引导；试看态下恢复底部试看提示条（官方试看期间提示条常驻）。
+                    if (previewEndGuideShowing) {
+                        hidePreviewEndGuide();
+                    }
+                    if (vipPreviewActive) {
+                        showVipPreviewOverlay();
+                    }
                 }
             }
 
@@ -634,10 +649,16 @@ public class PlayerActivity extends ScaledActivityBase {
                         + ", playWhenReady=" + player.getPlayWhenReady()
                         + ", buffered=" + player.getBufferedPosition()
                         + ", duration=" + player.getDuration());
+                // 试看结束判定（官方 MediaPlayController.progressRunnable：pos>=previewEndPosition
+                // → 日志 "preview end complete" → pause → 购买引导）。web playurl 响应仅有
+                // is_preview、无 preview_clip 字段（Models/BiliClient 不在本批写范围），而匿名
+                // 试看流 durl/DASH 只含试看段——播放自然触底即试看结束，以 STATE_ENDED+试看态判定。
                 // P2-11：起播/卡顿缓冲期间展示加载态（黑底 + spinner + 「加载中...」），
                 // 不暂停播放器（暂停会中断缓冲加载）；STATE_READY 且实际起播时隐藏。
                 // 预览页期间播放器未 prepare、不会触发 BUFFERING，仍加 previewShowing 防御。
-                if (playbackState == Player.STATE_BUFFERING && !previewShowing) {
+                if (playbackState == Player.STATE_ENDED && vipPreviewActive) {
+                    onPreviewEnded();
+                } else if (playbackState == Player.STATE_BUFFERING && !previewShowing) {
                     showLoadingOverlay(null);
                 } else if (playbackState == Player.STATE_READY && player.isPlaying()) {
                     hideState();
@@ -993,9 +1014,51 @@ public class PlayerActivity extends ScaledActivityBase {
     /** GM-043：收起 VIP 试看叠层并复位试看态（换内容/受限提示/错误态调用）。 */
     private void hideVipPreviewOverlay() {
         vipPreviewActive = false;
+        hidePreviewEndGuide();
         if (vipPreviewOverlay != null) {
             vipPreviewOverlay.setVisibility(View.GONE);
         }
+    }
+
+    /**
+     * 试看结束（官方 MediaPlayController 语义：progressRunnable 判定 pos>=previewEndPosition
+     * → 日志 "preview end complete" → pause() → 派发购买引导）。官方 UI 层
+     * JumpHalfPayScreen 跳 /pay 半屏收银台；自研无会员半屏页 → 收起底部试看条、
+     * 居中显示「试看结束」引导卡（OK=VIP 入口，BACK 关引导）。试看态保持
+     * （vipPreviewActive 不复位：内容仍会员专享，回播试看段时底部提示条可恢复）。
+     */
+    private void onPreviewEnded() {
+        android.util.Log.i(TAG, "preview end complete: ep=" + epId);
+        if (player != null) {
+            player.pause();
+        }
+        if (vipPreviewOverlay != null) {
+            vipPreviewOverlay.setVisibility(View.GONE);
+        }
+        previewEndGuideShowing = true;
+        if (previewEndOverlay != null) {
+            previewEndOverlay.setVisibility(View.VISIBLE);
+        }
+        updatePlayStateIcon(); // 引导卡显示期间收起中央暂停图标，避免叠影
+    }
+
+    /** 收起试看结束引导卡（BACK/OK 进受限态/换内容/恢复播放时调用；幂等）。 */
+    private void hidePreviewEndGuide() {
+        previewEndGuideShowing = false;
+        if (previewEndOverlay != null) {
+            previewEndOverlay.setVisibility(View.GONE);
+        }
+        updatePlayStateIcon();
+    }
+
+    /**
+     * 试看结束引导按 OK：跳转 VIP 开通入口——复用既有受限提示+「去登录」入口
+     * （btn_vip_login → LoginActivity；登录成功返回后 onActivityResult 重建播放器
+     * 重评 is_preview）。不自造支付流程。
+     */
+    private void openVipEntryFromPreviewEnd() {
+        hidePreviewEndGuide();
+        showVipRequired(getString(R.string.player_preview_end_vip_required));
     }
 
     // ---------------------------------------------------------------- DASH 选流
@@ -1298,7 +1361,7 @@ public class PlayerActivity extends ScaledActivityBase {
         if (pauseCenterIcon != null) {
             boolean showPauseIcon = player != null && !player.isPlaying()
                     && centerState != null && centerState.getVisibility() != View.VISIBLE
-                    && !previewShowing;
+                    && !previewShowing && !previewEndGuideShowing;
             pauseCenterIcon.setVisibility(showPauseIcon ? View.VISIBLE : View.GONE);
         }
     }
@@ -1525,6 +1588,12 @@ public class PlayerActivity extends ScaledActivityBase {
                     return super.onKeyDown(keyCode, event);
             }
         }
+        // 试看结束引导：BACK 仅关闭引导；退出播放器仍走下方既有双次 BACK 逻辑（行为不变）。
+        // 面板/菜单/预览/评论层的 BACK 已在上方逐层消费——面板打开时优先面板。
+        if (keyCode == KeyEvent.KEYCODE_BACK && previewEndGuideShowing) {
+            hidePreviewEndGuide();
+            return true;
+        }
         // G-08 官方「再次按返回键退出播放」：控制条隐藏时首按 BACK 出提示文案，
         // 窗口内再按才退出播放（回首页）；面板/预览/评论层的 BACK 已在上方逐层消费。
         if (keyCode == KeyEvent.KEYCODE_BACK) {
@@ -1634,6 +1703,13 @@ public class PlayerActivity extends ScaledActivityBase {
                 if (PlayerSettingsPanel.getLongPressOkEffect(this) != 1) {
                     requestOneKeyTriple();
                 }
+                return;
+            }
+            // 试看结束引导：短按 OK = 开通会员入口（受限提示+「去登录」；官方按【OK】
+            // 打开会员半屏页，自研无支付流程 → 复用既有 VIP 入口，不自造）。
+            // 置于 togglePlayPause 之前：引导期间禁止「播完按 OK 从头再播」复活试看段。
+            if (previewEndGuideShowing) {
+                openVipEntryFromPreviewEnd();
                 return;
             }
             // GM-043：试看态短按 OK =「开通超级大会员」提示（官方按【OK】键打开会员

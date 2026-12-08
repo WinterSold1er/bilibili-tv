@@ -27,6 +27,44 @@
             android:contentDescription="@string/cover_desc"
             android:scaleType="centerCrop" />
 
+        <!-- home-badge 服务端驱动角标（官方 BadgeView 语义，rcmd/popular rcmd_reason
+             数据源）：文字型 = tv_card_badge（rcmd_reason.content + 2dp 圆角背景由
+             VideoGridAdapter.bindHomeBadge 动态 GradientDrawable 构建，服务端不返回
+             颜色回退半透明黑）；图片型 = iv_card_badge（两接口普通视频卡实测无角标
+             图片字段，恒 GONE 防御保留）。两者默认 GONE：接口不返回就不显示（文案
+             100% 服务端驱动，严禁硬编码）；文字优先于图片，避免左上角叠层。绑定见
+             VideoGridAdapter.bindHomeBadge（!searchStyle 守卫，搜索卡角标走
+             bindSearchBadge，两套互斥）。 -->
+        <ImageView
+            android:id="@+id/iv_card_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="4dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="@null"
+            android:maxWidth="64dp"
+            android:maxHeight="18dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tv_card_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="4dp"
+            android:ellipsize="end"
+            android:maxWidth="96dp"
+            android:paddingLeft="4dp"
+            android:paddingTop="2dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="2dp"
+            android:singleLine="true"
+            android:textColor="@color/white"
+            android:textSize="8sp"
+            android:visibility="gone" />
+
         <View
             android:id="@+id/cover_gradient"
             android:layout_width="match_parent"

@@ -47,4 +47,11 @@
          player_longpress_none），FAIL#8 后该值实际触发一键三连，「无」已失实。
          替代字符串置于本文件（player_strings.xml 不在写范围），存储值 0/1 语义不变。 -->
     <string name="player_fix_longpress_ok_triple">一键三连</string>
+
+    <!-- 试看结束引导（官方 MediaPlayController preview end 语义：试看段播完 → pause →
+         购买引导；官方 JumpHalfPayScreen 跳 /pay 半屏收银台，自研无会员半屏页 →
+         OK 复用既有受限提示+登录入口，不自造支付流程） -->
+    <string name="player_preview_end_title">试看结束，开通会员观看正片</string>
+    <string name="player_preview_end_hint">按【OK】开通会员 · 按【BACK】返回</string>
+    <string name="player_preview_end_vip_required">试看已结束，该内容为大会员专享，请登录大会员账号后观看正片</string>
 </resources>

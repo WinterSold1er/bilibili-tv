@@ -39,6 +39,38 @@ public final class Models {
         public long duration; // 秒
         public Owner owner;
         public Stat stat;
+        /** 首页服务端驱动角标（rcmd_reason，官方 BadgeView cornerText 语义数据源）。
+         *  接口不返回 → null → 角标 GONE（严禁硬编码文案），详见 {@link RcmdReason}。 */
+        @SerializedName("rcmd_reason")
+        public RcmdReason rcmdReason;
+    }
+
+    /**
+     * 首页 rcmd/popular 服务端驱动角标（rcmd_reason）。⚠️ web 接口实测（2026-12，
+     * 匿名 + buvid3 各复测）键口径与官方 TV BadgeContent（corner_text/corner_image/…）
+     * 不同，不能复用 {@link SearchBadge}，两接口分述：
+     * <ul>
+     *   <li>popular：data.list[].rcmd_reason = {content, corner_mark} 恒在；
+     *       content=角标文案（实测 7/20 非空，如「百万播放」「6万点赞」「人气飙升」）；
+     *       corner_mark 实测 0/1，与 content 是否非空无相关性，显示判定不使用。</li>
+     *   <li>rcmd：data.item[].rcmd_reason = {content?, reason_type}——匿名全 null，
+     *       带 buvid3 Cookie 才返回（实测 18/20 非 null、4/20 content 非空，
+     *       reason_type=3）；故 BiliClient.fetchRcmd 必须携带 buvid3（同 search()）。</li>
+     * </ul>
+     * 两接口普通视频卡均不返回角标图片/颜色/bold → 图片角标恒 GONE，
+     * bold 无数据源（绑定按缺省字重），背景色回退半透明黑。
+     * ⚠️ 文案 100% 服务端驱动：接口不返回 content 就不显示，严禁客户端硬编码
+     * 「会员/付费」等文案。
+     */
+    public static class RcmdReason {
+        /** 角标文案（服务端驱动；空/null → 角标 GONE）。 */
+        public String content;
+        /** popular 实测 0/1（rcmd 无此键 → null）。独立标志位，显示判定不使用。 */
+        @SerializedName("corner_mark")
+        public Integer cornerMark;
+        /** rcmd 实测原因类型编号（popular 无此键 → null）。显示判定不使用。 */
+        @SerializedName("reason_type")
+        public Integer reasonType;
     }
 
     /** popular（热门）接口 data。 */
