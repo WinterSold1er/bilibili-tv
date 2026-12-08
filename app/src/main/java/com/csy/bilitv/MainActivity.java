@@ -2073,6 +2073,12 @@ public class MainActivity extends ScaledActivityBase {
         mineLoginButton = page.findViewById(R.id.login);
         mineLoginButton.setOnClickListener(v -> doLogin());
         // 官方「我的资产」「权益中心」为 H5 入口（TV 端无对应页面），保持可聚焦、CENTER 无动作
+        // G5-02 修复：「直播广场」入口（官方个人中心 LiveJumpHelper → /livesquare）。
+        View liveSquareEntry = page.findViewById(R.id.live_square_entry);
+        if (liveSquareEntry != null) {
+            liveSquareEntry.setOnClickListener(v ->
+                    startActivity(new Intent(this, LiveSquareActivity.class)));
+        }
 
         // 会员影视榜区：大卡位 + 6 小卡位（title_big/title1..6 + 封面），popular 数据填充
         acctSlots = new View[]{

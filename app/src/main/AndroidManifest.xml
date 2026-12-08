@@ -75,6 +75,13 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
         </activity>
         <activity
+            android:name=".LiveSquareActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
+        <activity
             android:name=".SearchActivity"
             android:theme="@style/Theme.BiliTV.Fullscreen"
             android:exported="false"

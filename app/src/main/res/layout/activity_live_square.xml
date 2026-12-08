@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播广场页（LiveSquareActivity，G5-02 修复）：顶栏（返回 + 标题「直播广场」）
+     + 直播房间网格（FeedPage 运行时挂载，6 列卡：封面/标题/UP/在线数）。
+     官方对照：LiveSquareActivity topLayer —— pageTitleTv「直播广场」(bold)
+     + mCardListRv 卡片列表（res/layout/APKTOOL_RENAMED_0x7f0c00ea.xml，官方解码）。
+     数据：BiliClient.fetchLiveRooms（匿名 area/getRoomList，按在线人气排序）；
+     卡片 CENTER → PlayerActivity live_room_id（现有直播播放分支）。
+     空态/失败态由 FeedPage 内建 state 覆盖层处理（重试按钮可聚焦）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/root_black">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="16dp"
+            android:paddingTop="6dp">
+
+            <TextView
+                android:id="@+id/btn_live_back"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_focus"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingLeft="10.67dp"
+                android:paddingTop="4dp"
+                android:paddingRight="10.67dp"
+                android:paddingBottom="4dp"
+                android:text="@string/back"
+                android:textColor="@color/white"
+                android:textSize="11.66sp" />
+
+            <TextView
+                android:id="@+id/live_square_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:text="@string/live_square_title"
+                android:textColor="@color/white"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/live_square_body"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </LinearLayout>
+</FrameLayout>

@@ -110,6 +110,29 @@
                 android:textSize="@dimen/acct_btn_text"
                 android:textStyle="bold" />
 
+            <!-- G5-02 修复：「直播广场」入口（官方个人中心 MainMyFragment →
+                 LiveJumpHelper.jumpLiveSquareCompat → /livesquare，代码级证据见
+                 replica-audit5 REMAINING-GAPS4.md）。置于 VIP 卡内空带：
+                 资产/权益按钮底 y=152px，banner 圆点 y=245px（x130-184），
+                 本按钮 x=16px y=180px 起 85.33x32px，与官方元素零重叠。 -->
+            <TextView
+                android:id="@+id/live_square_entry"
+                android:layout_width="@dimen/acct_asset_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="10.67dp"
+                android:layout_marginTop="120dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/live_square_title"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text"
+                android:textStyle="bold" />
+
             <!-- banner 指示圆点：官方 4 个 6x6 @130/146/162/178,371（卡内 y=245，组居中）。
                  官方 bannerViewPager 为网络促销轮播（素材不可得），此处仅复刻指示器。 -->
             <LinearLayout
