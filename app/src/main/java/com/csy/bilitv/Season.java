@@ -19,6 +19,16 @@ public class Season {
      */
     public JsonElement badge;
     public int badge_type;
+    /**
+     * 角标信息（gaps4-p1 G-12）：官方 fl_tags 标签 chips 的数据源
+     * （列表接口实测含 badge_info {bg_color, text}，如出品/大会员）。
+     */
+    public BadgeInfo badge_info;
+
+    public static class BadgeInfo {
+        public String bg_color;
+        public String text;
+    }
     /** 首话信息（ep_id + 封面）。 */
     public FirstEp first_ep;
     /** 如"更新至第X话"/"全13话"。 */

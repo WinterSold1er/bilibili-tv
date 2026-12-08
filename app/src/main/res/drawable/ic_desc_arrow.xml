@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- gaps4-p1 G-12：官方 desc 条目 iv_right_icon（右侧箭头）复刻矢量。
+     官方为服务端图（decoded res 无素材），replica 用 grey_70 右向 chevron 近似。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="7dp"
+    android:height="12dp"
+    android:viewportWidth="7"
+    android:viewportHeight="12">
+    <path
+        android:pathData="M1,1 L6,6 L1,11"
+        android:strokeColor="#B2EEEEEE"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+</vector>

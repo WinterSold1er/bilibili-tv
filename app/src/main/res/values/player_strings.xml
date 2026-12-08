@@ -104,6 +104,7 @@
     <string name="player_empty_extras">暂无花絮</string>
     <!-- 封面预览页（GM-038：bg_cover + v_title_bg 1184x160@y560 + 标题两行 21px） -->
     <string name="player_preview_play">播放</string>
+    <string name="player_preview_up_fmt">UP: %1$s</string>      <!-- gaps4-p1 G-18：预览页 UP 行（官方 dump 无 UP 节点，文案复刻自定，对照表记录） -->
     <!-- 设置面板（官方 rv_first_menu 869,68 268x270；行 268x43 step54） -->
     <string name="player_settings_title">设置</string>
     <string name="player_settings_hint">↑↓ 选行 · ←→ 调整 · OK 确认 · 返回 关闭</string>

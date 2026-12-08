@@ -16,11 +16,15 @@
         android:layout_height="match_parent"
         android:paddingTop="@dimen/content_top" />
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/top_bar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
         <!-- 气泡行：高 51px(34dp)；左侧气泡列表 + 右侧时间/品牌区 -->
         <LinearLayout
@@ -46,10 +50,12 @@
                  备案行 70.27x11 @1157.84,40.2（右锚同品牌行）。
                  品牌内容保持 BiliTV 自有素材（不恢复官方 YST 商标/备案号），
                  几何/尺寸/字号完全按官方换算值。 -->
+            <!-- gaps4-p1 G-14：row1 仅剩时钟+分隔线（logo/字标移入覆盖行），
+                 右缘回官方分隔线位（canvas 875）保持官方 row1 几何。 -->
             <LinearLayout
-                android:layout_width="@dimen/top_right_w"
+                android:layout_width="wrap_content"
                 android:layout_height="@dimen/top_right_h"
-                android:layout_marginEnd="@dimen/top_right_margin_end"
+                android:layout_marginEnd="@dimen/brand_row1_me"
                 android:layout_marginTop="12.67dp"
                 android:orientation="vertical">
 
@@ -85,43 +91,11 @@
                         android:layout_marginStart="@dimen/top_divider_ms"
                         android:background="@color/grey_50" />
 
-                    <!-- BiliTV logo：官方 ivYstLogo 19x16 @1044,20 → 20.54x16 @1128.65,20；
-                         fitXY 按换算盒填充（自有素材横比 4% 拉伸，肉眼不可辨） -->
-                    <ImageView
-                        android:id="@+id/iv_logo"
-                        android:layout_width="@dimen/brand_logo_w"
-                        android:layout_height="@dimen/brand_logo_h"
-                        android:layout_marginStart="@dimen/top_divider_ms"
-                        android:contentDescription="@string/app_name"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/bilitv_logo" />
-
-                    <!-- BiliTV 字标：官方 ivYstTextBrand 71x10 @1065,23 → 76.76x10 @1151.35,23 -->
-                    <ImageView
-                        android:id="@+id/iv_brand"
-                        android:layout_width="@dimen/brand_text_w"
-                        android:layout_height="@dimen/brand_text_h"
-                        android:layout_marginStart="@dimen/brand_text_ms"
-                        android:contentDescription="@string/app_subtitle"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/bilitv_brand_text" />
+                    <!-- gaps4-p1 G-14：iv_logo/iv_brand 双图拼接移除——品牌区改顶栏
+                         FrameLayout 上的单图 lockup 覆盖行（官方 logo_img_for_absolute 几何）。 -->
                 </LinearLayout>
 
-                <!-- 备案行：官方 tvPublishNo 65x11 @1071,40（约 7.5px 字）；
-                     R-21：盒几何沿用官方 dump（off_01/08/09/12/cov1 一致）；文案按用户要求改为「BiliTV · 学习项目」（不恢复官方商标/备案号）；
-                     wrap_content 让文本盒贴合官方 65x11（固定 65px 盒会截断 66px 文本） -->
-                <TextView
-                    android:id="@+id/tv_publish_no"
-                    android:layout_width="wrap_content"
-                    android:layout_height="@dimen/publish_h"
-                    android:layout_gravity="end"
-                    android:layout_marginTop="2.13dp"
-                    android:ellipsize="end"
-                    android:gravity="end"
-                    android:maxLines="1"
-                    android:text="@string/publish_no"
-                    android:textColor="@color/white_30"
-                    android:textSize="@dimen/publish_text" />
+                <!-- gaps4-p1 G-14：备案行不再落第二行——与单图 logo 同行（覆盖行内右侧）。 -->
             </LinearLayout>
         </LinearLayout>
 
@@ -142,5 +116,40 @@
                 android:layout_gravity="center_vertical"
                 android:orientation="horizontal" />
         </HorizontalScrollView>
-    </LinearLayout>
+        </LinearLayout>
+
+        <!-- gaps4-p1 G-14：顶栏品牌区官方几何（off_live0 实测）：
+             单图 logo 126x40 @y38（logo_img_for_absolute；replica 用 lockup 单 drawable）
+             + tvPublishNo 同行右锚、右边距 48；备案文案保持「BiliTV · 学习项目」。 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_marginEnd="@dimen/brand_lockup_me"
+            android:layout_marginTop="@dimen/brand_lockup_mt"
+            android:gravity="top"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/iv_logo"
+                android:layout_width="@dimen/brand_lockup_w"
+                android:layout_height="@dimen/brand_lockup_h"
+                android:contentDescription="@string/app_name"
+                android:scaleType="fitXY"
+                android:src="@drawable/bilitv_logo_lockup" />
+
+            <TextView
+                android:id="@+id/tv_publish_no"
+                android:layout_width="@dimen/brand_publish_w"
+                android:layout_height="@dimen/publish_h"
+                android:layout_marginStart="@dimen/brand_lockup_ms"
+                android:layout_marginTop="@dimen/brand_publish_mt"
+                android:ellipsize="end"
+                android:gravity="end"
+                android:maxLines="1"
+                android:text="@string/publish_no"
+                android:textColor="@color/white_30"
+                android:textSize="@dimen/publish_text" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

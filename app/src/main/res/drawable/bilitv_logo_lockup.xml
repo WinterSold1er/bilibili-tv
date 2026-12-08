@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- gaps4-p1 G-14：顶栏品牌区单图 logo（官方 logo_img_for_absolute 126x40 @y38 的复刻锁版）。
+     官方为单张服务端/内置图（decoded res 无该素材），replica 用 layer-list 将自有
+     icon（111x90，等比 49.33x40px）与字标（409x57，等比 71.75x10px）按 126x40 画布
+     组合为单 drawable：icon 居左满高，字标左缘 54px（icon 右缘 49.33 + 间隔 ~5）、
+     垂直居中。布局侧单个 ImageView 引用，满足「单图 logo」几何要求。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="0dp"
+        android:drawable="@drawable/bilitv_logo"
+        android:left="0dp"
+        android:right="51.11dp"
+        android:top="0dp" />
+    <item
+        android:bottom="10dp"
+        android:drawable="@drawable/bilitv_brand_text"
+        android:left="36dp"
+        android:right="0.17dp"
+        android:top="10dp" />
+</layer-list>

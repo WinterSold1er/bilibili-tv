@@ -8,7 +8,9 @@
          行1 tvScore 41x22 + dividerPgcType 9x1 + tvPgcType 136x22（y630..652）
          行2 tvDescV2 407x24（y664..688，行距 12px）
      官方差异（记录于 REPORT 对照表）：预览位用封面图替代官方播放器容器；
-     fl_tags（服务端标签图）/ iv_left_icon（榜单图标）/ mPlayALlButton（追剧按钮，无 follow API）不复刻；
+     gaps4-p1 G-12/G-16：补 fl_tags chips（badge_info 渲染）、tv_desc_content 榜单标签
+     （rank 接口位序）、iv_right_icon 箭头、mIndexPageName 竖排提示、dividerPgcType
+     官方不可见间隔；iv_left_icon（服务端图）/ mPlayALlButton（无 follow API）仍不复刻；
      信息栏宽度 760→600（画布 1184→1024 压缩）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pgc_page_root"
@@ -69,36 +71,100 @@
                 android:textSize="@dimen/row_title_text"
                 android:visibility="gone" />
 
+            <!-- G-16：官方 dividerPgcType = 8.53x0.53px 不可见间隔（decoded 布局无 background，
+                 smali 仅按类型文案非空切 visibility）；移除短下划线底色与额外 margin。 -->
             <View
                 android:id="@+id/divider_pgc_type"
                 android:layout_width="@dimen/pgc_detail_divider_w"
                 android:layout_height="@dimen/pgc_detail_divider_h"
                 android:layout_gravity="bottom"
-                android:layout_marginStart="@dimen/pgc_detail_divider_w"
-                android:background="@color/white_text_40"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tv_pgc_type"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/pgc_detail_divider_w"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/white_70"
                 android:textSize="@dimen/row_title_text" />
+
+            <!-- G-12：fl_tags 标签 chips 容器（官方 FlexboxLayout row/wrap @610,633；
+                 官方 chip 为服务端图，replica 以 badge_info{bg_color,text} 渲染同几何 chip）。 -->
+            <LinearLayout
+                android:id="@+id/fl_tags"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/pgc_tags_ms"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tv_desc"
+        <!-- G-12：行2 官方 tvDescV2 条目（0x7f0c0136：iv_left_icon + desc_blank_left +
+             tv_desc_content + desc_blank_right + iv_right_icon）。iv_left_icon 无素材默认 gone。 -->
+        <LinearLayout
+            android:id="@+id/pgc_desc_row"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/pgc_desc_row_h"
             android:layout_marginTop="@dimen/pgc_detail_row_gap"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/white_70"
-            android:textSize="@dimen/row_source_text" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/iv_rank_icon"
+                android:layout_width="@dimen/pgc_desc_icon_w"
+                android:layout_height="@dimen/pgc_desc_icon_h"
+                android:contentDescription="@null"
+                android:visibility="gone" />
+
+            <View
+                android:id="@+id/desc_blank_left"
+                android:layout_width="@dimen/pgc_desc_blank"
+                android:layout_height="@dimen/pgc_desc_blank" />
+
+            <!-- 官方条目 iv_right_icon 紧跟 tv_desc_content（wrap 序），故 content 不加
+                 weight（weight 会把箭头推到行尾）；maxWidth 保长文案行内省略。 -->
+            <TextView
+                android:id="@+id/tv_desc_content"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="360dp"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/pgc_desc_text" />
+
+            <View
+                android:id="@+id/desc_blank_right"
+                android:layout_width="@dimen/pgc_desc_blank"
+                android:layout_height="@dimen/pgc_desc_blank" />
+
+            <ImageView
+                android:id="@+id/iv_desc_arrow"
+                android:layout_width="@dimen/pgc_arrow_w"
+                android:layout_height="@dimen/pgc_arrow_h"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_desc_arrow"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
+
+    <!-- G-12：官方 mIndexPageTIpsLl/mIndexPageName 左侧竖排提示（「查看全部纪录片」，
+         ems=1 单字列）。icon_rectangle/icon_arrow_left 无素材不复刻；
+         官方点击跳全量索引页（replica 无该页），故仅作信息提示不聚焦。 -->
+    <TextView
+        android:id="@+id/m_index_page_name"
+        android:layout_width="@dimen/pgc_index_w"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/pgc_index_w"
+        android:layout_marginTop="@dimen/pgc_index_mt"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:lineSpacingExtra="@dimen/pgc_index_ls"
+        android:maxLines="8"
+        android:textColor="@color/white_70"
+        android:textSize="@dimen/pgc_index_text"
+        android:visibility="gone" />
 
     <!-- 加载/错误/空态（与 FeedPage 同构；代码控制显隐） -->
     <include

@@ -38,14 +38,31 @@ import java.util.List;
  * <p>焦点语义（与官方/replica 顶 tab 一致）：入口行焦点即选中，切换重载列表 sort；
  * 行卡焦点即选中，联动右侧详情区（官方详情跟随选中项）。CENTER 播放走 activateCallback。</p>
  *
- * <p>不复刻（无数据源/无素材，记录于对照表）：fl_tags（服务端标签图）、iv_left_icon（榜单图标）、
- * mPlayALlButton 追剧按钮（无 follow API）、mIndexPageName 竖排提示。</p>
+ * <p>gaps4-p1 G-12/G-16 补右侧详情缺项：tvPgcType 分类前缀（season detail styles，
+ * 「医疗 已完结 | 全10集」式）、tv_desc_content 榜单标签（pgc/season/rank/list 实测位序；
+ * 榜单名服务端配置不可得，replica 用「热门{分区名}榜」实测近似）、fl_tags chips
+ * （badge_info{bg_color,text} 渲染官方同几何 chip）、iv_right_icon 右侧箭头、
+ * mIndexPageName 竖排提示（信息态，官方点击跳全量索引页 replica 无该页）、
+ * dividerPgcType 改官方不可见间隔（G-16，非短下划线）。</p>
+ *
+ * <p>仍不复刻（无数据源/无素材，记录于对照表）：iv_left_icon（榜单图标服务端图）、
+ * mPlayALlButton 追剧按钮（无 follow API）。</p>
  */
 public class PgcPartitionPage extends FrameLayout implements PageController {
 
     private final Context context;
     private final int seasonType;
+    /** gaps4-p1 G-12：分区展示名（榜单标签/竖排提示文案用，MainActivity tab title 传入）。 */
+    private final String categoryLabel;
     private final FeedPage.ItemCallback<Season> activateCallback;
+
+    /** gaps4-p1 G-12：榜单缓存（每分区一次；null=未取，失败保持空态隐藏榜单标签）。 */
+    private List<Models.PgcRankData.RankItem> rankCache;
+    private boolean rankFetching;
+    /** gaps4-p1 G-12：详情缓存（styles 分类前缀 + evaluate 简介）。 */
+    private final java.util.Map<Long, Models.PgcSeasonDetail> detailCache = new java.util.HashMap<>();
+    private final java.util.Set<Long> detailInFlight = new java.util.HashSet<>();
+    private Season currentSeason;
 
     private LinearLayout entryRow;
     private RecyclerView list;
@@ -56,7 +73,11 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
     private TextView scoreView;
     private View dividerType;
     private TextView typeView;
-    private TextView descView;
+    private LinearLayout tagsRow;
+    private View descRow;
+    private TextView descContent;
+    private ImageView descArrow;
+    private TextView indexHint;
 
     private View stateView;
     private View stateProgress;
@@ -70,11 +91,12 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
     private boolean hasNext = false;
     private final List<Season> accumulated = new ArrayList<>();
 
-    public PgcPartitionPage(Context context, int seasonType,
+    public PgcPartitionPage(Context context, int seasonType, String categoryLabel,
                             FeedPage.ItemCallback<Season> activateCallback) {
         super(context);
         this.context = context;
         this.seasonType = seasonType;
+        this.categoryLabel = categoryLabel == null ? "" : categoryLabel;
         this.activateCallback = activateCallback;
         LayoutInflater.from(context).inflate(R.layout.view_pgc_page, this, true);
 
@@ -84,7 +106,11 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
         scoreView = findViewById(R.id.tv_score);
         dividerType = findViewById(R.id.divider_pgc_type);
         typeView = findViewById(R.id.tv_pgc_type);
-        descView = findViewById(R.id.tv_desc);
+        tagsRow = findViewById(R.id.fl_tags);
+        descRow = findViewById(R.id.pgc_desc_row);
+        descContent = findViewById(R.id.tv_desc_content);
+        descArrow = findViewById(R.id.iv_desc_arrow);
+        indexHint = findViewById(R.id.m_index_page_name);
         stateView = findViewById(R.id.state_view);
         stateProgress = findViewById(R.id.state_progress);
         stateText = findViewById(R.id.state_text);
@@ -239,6 +265,8 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
                                     hideState();
                                     // 官方默认详情 = 首项（焦点未落入列表时信息栏非空）
                                     updateDetail(accumulated.get(0));
+                                    updateIndexHint(accumulated.size());
+                                    requestRankList();
                                 } else {
                                     accumulated.addAll(data.list);
                                     adapter.addItems(data.list);
@@ -271,27 +299,187 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
                 .transform(new RoundedCorners(radius))
                 .into(detailCover);
 
-        // 行1：评分 + 分隔线 + 类型（官方 tvScore「9.6分」/ tvPgcType「已完结 | 全10集」；
-        // 官方含分区名前缀（如「医疗」），列表接口无 area 字段 → 省略，记录对照表）
+        currentSeason = season;
+
+        // 行1：评分 + 分隔线 + 类型（官方 tvScore「9.6分」/ tvPgcType「医疗 已完结 | 全10集」）。
+        // G-12 分类前缀 = season detail styles（「医疗」类 genre 标签）；详情异步到达后回填。
         double score = season.scoreValue();
         if (score > 0) {
             scoreView.setVisibility(View.VISIBLE);
             scoreView.setText(context.getString(R.string.pgc_detail_score_fmt, season.score));
-            dividerType.setVisibility(View.VISIBLE);
         } else {
             scoreView.setVisibility(View.GONE);
-            dividerType.setVisibility(View.GONE);
         }
         String status = season.is_finish == 1
                 ? context.getString(R.string.pgc_detail_status_finish)
                 : context.getString(R.string.pgc_detail_status_ongoing);
         String indexShow = season.index_show == null ? "" : season.index_show.trim();
-        typeView.setText(indexShow.isEmpty()
+        String baseType = indexShow.isEmpty()
                 ? status
-                : context.getString(R.string.pgc_detail_type_fmt, status, indexShow));
+                : context.getString(R.string.pgc_detail_type_fmt, status, indexShow);
+        String prefix = stylePrefix(detailCache.get(season.season_id));
+        typeView.setText(prefix.isEmpty()
+                ? baseType
+                : context.getString(R.string.pgc_detail_type_prefix_fmt, prefix, baseType));
+        // G-16：divider 显隐跟随官方 smali——类型文案非空才显示；官方为不可见间隔（无底色）。
+        dividerType.setVisibility(TextUtils.isEmpty(typeView.getText())
+                ? View.GONE : View.VISIBLE);
+        buildChips(season);
+        updateDescRow(season);
+        requestDetailFor(season);
+    }
 
-        // 行2：简介（官方 tvDescV2 为榜单文案服务端下发；replica 用 season.subTitle tagline）
-        descView.setText(season.subTitle == null ? "" : season.subTitle);
+    /** G-12：styles 分类前缀（官方 tvPgcType 前缀「医疗」；多样式按官方占位「热血/战斗/科幻」以 / 连接）。 */
+    private static String stylePrefix(Models.PgcSeasonDetail detail) {
+        if (detail == null || detail.styles == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String s : detail.styles) {
+            if (s == null || s.trim().isEmpty()) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append('/');
+            }
+            sb.append(s.trim());
+        }
+        return sb.toString();
+    }
+
+    /** G-12：行2 desc（官方 tvDescV2 条目：榜单标签优先，其次 evaluate 简介，最后 subTitle）。 */
+    private void updateDescRow(Season season) {
+        String text = "";
+        boolean ranked = false;
+        Models.PgcRankData.RankItem rankItem = findRank(season.season_id);
+        if (rankItem != null && rankItem.rank > 0) {
+            text = context.getString(R.string.pgc_detail_rank_fmt, categoryLabel, rankItem.rank);
+            ranked = true;
+        } else {
+            Models.PgcSeasonDetail detail = detailCache.get(season.season_id);
+            if (detail != null && !TextUtils.isEmpty(detail.evaluate)) {
+                text = detail.evaluate;
+            } else if (season.subTitle != null) {
+                text = season.subTitle;
+            }
+        }
+        descContent.setText(text);
+        descRow.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        descArrow.setVisibility(ranked ? View.VISIBLE : View.GONE);
+    }
+
+    private Models.PgcRankData.RankItem findRank(long seasonId) {
+        if (rankCache == null) {
+            return null;
+        }
+        for (Models.PgcRankData.RankItem it : rankCache) {
+            if (it != null && it.season_id == seasonId) {
+                return it;
+            }
+        }
+        return null;
+    }
+
+    /** G-12：榜单列表每分区取一次（HomeFetchGate ≥2s 串行闸；失败保持空态=榜单标签隐藏）。 */
+    private void requestRankList() {
+        if (rankCache != null || rankFetching) {
+            return;
+        }
+        rankFetching = true;
+        HomeFetchGate.run(() -> BiliClient.fetchPgcRankList(seasonType,
+                new BiliClient.Callback<Models.PgcRankData>() {
+                    @Override
+                    public void onSuccess(Models.PgcRankData data) {
+                        rankFetching = false;
+                        rankCache = data == null || data.list == null
+                                ? new ArrayList<>() : data.list;
+                        if (currentSeason != null) {
+                            updateDetail(currentSeason);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        rankFetching = false;
+                    }
+                }));
+    }
+
+    /** G-12：season 详情（styles 前缀 + evaluate）按 season_id 缓存去重，同样过风控闸。 */
+    private void requestDetailFor(Season season) {
+        if (season == null || season.season_id <= 0
+                || detailCache.containsKey(season.season_id)
+                || detailInFlight.contains(season.season_id)) {
+            return;
+        }
+        detailInFlight.add(season.season_id);
+        final long sid = season.season_id;
+        HomeFetchGate.run(() -> BiliClient.fetchPgcSeasonDetail(sid,
+                new BiliClient.Callback<Models.PgcSeasonDetail>() {
+                    @Override
+                    public void onSuccess(Models.PgcSeasonDetail data) {
+                        detailInFlight.remove(sid);
+                        if (data != null) {
+                            detailCache.put(sid, data);
+                        }
+                        if (currentSeason != null && currentSeason.season_id == sid) {
+                            updateDetail(currentSeason);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        detailInFlight.remove(sid);
+                    }
+                }));
+    }
+
+    /** G-12：fl_tags chips（官方服务端标签图；replica 以 badge_info{bg_color,text} 同几何 chip 渲染）。 */
+    private void buildChips(Season season) {
+        tagsRow.removeAllViews();
+        Season.BadgeInfo info = season == null ? null : season.badge_info;
+        int color = info == null || info.bg_color == null ? -1 : parseColor(info.bg_color);
+        if (info == null || TextUtils.isEmpty(info.text) || color == -1) {
+            tagsRow.setVisibility(View.GONE);
+            return;
+        }
+        tagsRow.setVisibility(View.VISIBLE);
+        TextView chip = new TextView(context);
+        chip.setText(info.text);
+        chip.setTextColor(0xFFFFFFFF);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8f);
+        chip.setGravity(android.view.Gravity.CENTER);
+        int pad = getResources().getDimensionPixelSize(R.dimen.pgc_chip_pad_h);
+        chip.setPadding(pad, 0, pad, 0);
+        chip.setHeight(getResources().getDimensionPixelSize(R.dimen.pgc_chip_h));
+        android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(getResources().getDisplayMetrics().density * 2f);
+        chip.setBackground(bg);
+        tagsRow.addView(chip);
+    }
+
+    private static int parseColor(String spec) {
+        try {
+            return android.graphics.Color.parseColor(spec);
+        } catch (IllegalArgumentException e) {
+            return -1;
+        }
+    }
+
+    /** G-12：mIndexPageName 竖排提示（列表非空时显示「查看全部{分区名}」）。 */
+    private void updateIndexHint(int itemCount) {
+        if (indexHint == null) {
+            return;
+        }
+        if (itemCount > 0) {
+            indexHint.setText(context.getString(
+                    R.string.pgc_index_view_all_fmt, categoryLabel));
+            indexHint.setVisibility(View.VISIBLE);
+        } else {
+            indexHint.setVisibility(View.GONE);
+        }
     }
 
     // ==================== 状态视图 ====================

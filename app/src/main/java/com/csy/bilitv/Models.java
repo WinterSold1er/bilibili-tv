@@ -243,6 +243,22 @@ public final class Models {
      * pgc/view/web/season 的 result（⚠️ 业务数据在 result 键，data 为空）。
      * episodes[].cid 供弹幕 seg.so；episodes[].id（ep_id）供 fetchPgcPlayUrl。
      */
+    /**
+     * pgc/season/rank/list 的 data（gaps4-p1 G-12 榜单标签数据源）：
+     * 分区榜单列表，rank 为 1 起榜位；note 为服务端排名说明（非榜单名）。
+     */
+    public static class PgcRankData {
+        public List<RankItem> list;
+        public String note;
+        public int season_type;
+
+        public static class RankItem {
+            public long season_id;
+            public String title;
+            public int rank;
+        }
+    }
+
     public static class PgcSeasonDetail {
         public long season_id;
         public long media_id;
