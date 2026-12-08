@@ -934,6 +934,14 @@ public class MainActivity extends ScaledActivityBase {
         ensureInitialFocus("page-switch");
     }
 
+    /** fix-tabscroll：仅当目标 tab 实际被裁切时才滚动 tab 行。
+     *  官方 off_01_cold_start dump 实证：冷启动 tab 行保持初始偏移（RecyclerView
+     *  [37,70][1153,107]，scrollX≈0），「推荐」selected=true 但不滚动进视野；左侧
+     *  首页(图片tab)/在追完整可见。旧实现 selectTab(推荐) 无条件 smoothScrollTo，
+     *  冷启动即预滚动 tab 行、左侧 tab 被裁切。现规则：
+     *  ① 目标 tab 完全可见 → 不滚动（冷启动 scrollX 保持 0，左侧 tab 不被裁切）；
+     *  ② 目标 tab 被裁切（用户 RIGHT/LEFT 移动焦点、切到远处 tab、返回时远处 tab）
+     *    → 滚动至左 padding 对齐。滚动只在用户聚焦/移动或切页裁切时发生。 */
     private void scrollTabIntoView(int index) {
         final View tab = tabViews[index];
         if (tab == null || !(tabScroll instanceof android.widget.HorizontalScrollView)) {
@@ -942,10 +950,21 @@ public class MainActivity extends ScaledActivityBase {
         tabScroll.post(new Runnable() {
             @Override
             public void run() {
+                android.widget.HorizontalScrollView hsv =
+                        (android.widget.HorizontalScrollView) tabScroll;
+                int width = hsv.getWidth();
+                if (width <= 0) {
+                    return; // 尚未布局：跳过本次滚动，后续焦点/切页事件会再触发
+                }
+                int scrollX = hsv.getScrollX();
+                int left = tab.getLeft() - scrollX;
+                int right = tab.getRight() - scrollX;
+                if (left >= 0 && right <= width) {
+                    return; // 目标 tab 完全可见——不滚动（冷启动保持 scrollX=0）
+                }
                 int target = Math.max(0, tab.getLeft() - getResources()
                         .getDimensionPixelSize(R.dimen.tab_scroll_pad_l));
-                ((android.widget.HorizontalScrollView) tabScroll)
-                        .smoothScrollTo(target, 0);
+                hsv.smoothScrollTo(target, 0);
             }
         });
     }
