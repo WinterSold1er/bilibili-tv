@@ -68,8 +68,21 @@ public class FeedPage<T> extends FrameLayout implements PageController {
      * fix-live-follow-hist：数据代际。start()/reload() 递增；异步回调携带发出时
      * 的代际，回灌时代际不一致即丢弃——直播广场切换分区（reload）时在途旧分区
      * 回调不得串入新分区列表。首页现有 start() 单飞流不受影响（无并发 reload）。
+     *
+     * <p>fix-home-tab-refresh：{@link #refreshOnReclick()} 同样递增代际——
+     * 静默刷新在途时的旧分页追加回调一律丢弃，防旧数据串入。</p>
      */
     private int fetchGen;
+
+    /**
+     * fix-home-tab-refresh：静默刷新在途去重标志。连点当前 Tab 时仅首个点击
+     * 发出刷新请求（风控另由 HomeFetchGate ≥2s 串行保证，双闸防请求放大）。
+     *
+     * <p>复位归属：仅当前代际的刷新回调（过 fetchGen 守卫后）或 {@link #start()}
+     * 可清此标志——过期回调不得触碰，否则会把新一次刷新的标志提前清掉，破坏
+     * 连点去重与 fetch() 分页门控。</p>
+     */
+    private boolean refreshInFlight;
 
     public FeedPage(Context context, Loader<T> loader, AdapterFactory<T> adapterFactory,
                     ItemCallback<T> activateCallback) {
@@ -144,6 +157,8 @@ public class FeedPage<T> extends FrameLayout implements PageController {
     /** 重置并加载第 1 页。 */
     public void start() {
         fetchGen++;
+        // fix-home-tab-refresh：全量重载优先于在途静默刷新（其回调随后被代际守卫丢弃）
+        refreshInFlight = false;
         // 显式重载语义：在途旧请求的回调已被代际守卫丢弃，loading 复位保证
         // 新第 1 页请求立即发出（原 loading 门控会让 start-while-loading 空转）。
         loading = false;
@@ -162,8 +177,155 @@ public class FeedPage<T> extends FrameLayout implements PageController {
         start();
     }
 
+    /**
+     * fix-home-tab-refresh：重复点击当前 Tab 的内容刷新（显式点击语义）。
+     *
+     * <p>官方 TV 端重复点击当前 Tab 不刷新；用户期望「点当前 Tab 应刷新该页内容」。
+     * 二者以「不破坏滚动位置的静默刷新」调和：显式点击重拉第 1 页，但不清空列表、
+     * 不显示加载态、不重置滚动位置与焦点——误触不产生跳顶/焦点丢失体验。</p>
+     *
+     * <p>两级语义：</p>
+     * <ul>
+     *   <li>列表为空（空态/上次加载失败）→ 全量重载 {@link #start()}（加载态/失败
+     *       重试按钮同语义）；加载中/刷新在途则不重复发请求（当前结果即最新数据，
+     *       防连点请求放大）；</li>
+     *   <li>列表非空 → 后台重拉第 1 页：成功原位替换（滚动锚点还原、分页游标复位）；
+     *       失败/返回空（风控/数据异常）保留旧内容仅轻提示——瞬时异常不清空用户
+     *       正在浏览的列表，也不用空态掩盖底层故障。</li>
+     * </ul>
+     *
+     * <p>并发正确性：复用 {@link #fetchGen} 代际守卫——静默刷新递增代际，在途旧
+     * 回调（含分页追加）到达即丢弃，防旧数据串入；{@link #refreshInFlight} 对
+     * 在途刷新去重；请求经注入 Loader 内的 HomeFetchGate 串行（≥2s）。</p>
+     *
+     * <p>回调内字段复位顺序（fix-feed-refresh-flag）：与 {@link #fetch(int)} 回调
+     * 一致——先过代际守卫、后动状态位（refreshInFlight/loading/items/page/done）。
+     * 过期回调若先行清 refreshInFlight，会把期间新发起的一次刷新的标志提前清掉，
+     * 导致连点去重失效、fetch() 分页门控放开而与刷新并发（竞态）。</p>
+     */
+    public void refreshOnReclick() {
+        if (items.isEmpty()) {
+            if (loading || refreshInFlight) {
+                // 加载/刷新在途：不重复发请求，等待当前结果
+                return;
+            }
+            // 空态/上次失败：全量重载（含加载态，失败可重试）
+            start();
+            return;
+        }
+        if (refreshInFlight) {
+            // 静默刷新在途：连点去重
+            return;
+        }
+        refreshInFlight = true;
+        // 递增代际：作废在途旧回调（含分页追加），防旧数据串入新列表
+        fetchGen++;
+        final int gen = fetchGen;
+        final int[] anchor = captureScrollAnchor();
+        // 绕过 fetch() 的 loading 门控：分页在途不阻塞显式刷新；
+        // 时序正确性由代际守卫保证（旧分页回调到达即丢弃）
+        try {
+            loader.fetch(1, new PageCallback<T>() {
+                @Override
+                public void onResult(List<T> result, boolean hasNext) {
+                    // 代际守卫先行（与 fetch() 回调同序）：过期回调不得触碰本次
+                    // 刷新的任何状态——等待期间发生 start()/reload() 或新一次刷新时，
+                    // 在此清 refreshInFlight 会让过期回调污染新刷新的在途去重与
+                    // fetch() 分页门控（并发刷新/分页竞态）。
+                    if (gen != fetchGen) {
+                        return; // 过期回调（期间发生 start/reload/新刷新）：丢弃
+                    }
+                    refreshInFlight = false;
+                    loading = false;
+                    if (result == null || result.isEmpty()) {
+                        // 刷新返回空（风控/数据异常）：按失败处置——保留旧内容，
+                        // 轻提示，不清空列表
+                        Toast.makeText(getContext(),
+                                getResources().getString(R.string.load_failed,
+                                        getResources().getString(R.string.empty)),
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    // 成功：原位替换（第 1 页语义）——先清后写，防 addAll 追加旧列表产生重复
+                    items.clear();
+                    items.addAll(result);
+                    page = 1; // 分页游标复位：后续翻页自第 2 页续接
+                    done = !hasNext;
+                    adapter.setItems(items);
+                    hideState();
+                    // 静默刷新不破坏滚动位置：还原锚点（新列表缩短时由
+                    // LinearLayoutManager 钳制到末屏，不回跳顶部）
+                    restoreScrollAnchor(anchor);
+                }
+
+                @Override
+                public void onError(String reason) {
+                    // 同 onResult：守卫先行，过期回调不清新一次刷新的 refreshInFlight
+                    if (gen != fetchGen) {
+                        return;
+                    }
+                    refreshInFlight = false;
+                    loading = false;
+                    // 静默刷新失败：保留旧内容（不清空列表、不弹错误态），仅轻提示
+                    Toast.makeText(getContext(),
+                            getResources().getString(R.string.load_more_failed,
+                                    reason == null ? "未知错误" : reason),
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        } catch (RuntimeException e) {
+            // 同步异常防御：loader 在调度请求前抛出 → 回调永不到达，在此复位标志，
+            // 防 refreshInFlight 卡死 true（静默刷新与 fetch() 分页门控被永久锁死）；
+            // 复位后原样上抛，不吞异常。
+            refreshInFlight = false;
+            throw e;
+        }
+    }
+
+    /**
+     * fix-home-tab-refresh：捕获滚动锚点（首个可见 item 位置 + 其顶边到列表顶边
+     * 距离），供静默刷新原位替换后还原滚动位置。无可见项时返回 null（还原退化为
+     * no-op）。
+     */
+    private int[] captureScrollAnchor() {
+        RecyclerView.LayoutManager lm = grid.getLayoutManager();
+        if (!(lm instanceof LinearLayoutManager)) {
+            return null;
+        }
+        LinearLayoutManager lmm = (LinearLayoutManager) lm;
+        int pos = lmm.findFirstVisibleItemPosition();
+        if (pos == RecyclerView.NO_POSITION) {
+            return null;
+        }
+        View first = lm.findViewByPosition(pos);
+        return new int[]{pos, first == null ? 0 : first.getTop()};
+    }
+
+    /**
+     * fix-home-tab-refresh：静默刷新后还原滚动锚点。新列表缩短时位置钳制到末项
+     * （scrollToPositionWithOffset 语义），不回跳顶部。
+     */
+    private void restoreScrollAnchor(int[] anchor) {
+        if (anchor == null || items.isEmpty()) {
+            return;
+        }
+        RecyclerView.LayoutManager lm = grid.getLayoutManager();
+        if (!(lm instanceof LinearLayoutManager)) {
+            return;
+        }
+        int pos = Math.min(anchor[0], items.size() - 1);
+        ((LinearLayoutManager) lm).scrollToPositionWithOffset(pos, anchor[1]);
+    }
+
     private void fetch(int p) {
         if (loading) {
+            return;
+        }
+        // fix-home-tab-refresh：静默刷新在途时不发起新的分页拉取——刷新将以第 1 页
+        // 数据整体替换列表，若此间并发分页请求（与刷新回调同代际），刷新替换后其
+        // 追加会把旧分页数据拼进新列表（page 游标失配，下次翻页重复条目）。刷新
+        // 完成后滚动事件会重新触发 maybeLoadMore，不丢翻页能力。
+        if (refreshInFlight) {
             return;
         }
         loading = true;

@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaCodecInfo;
+import android.media.MediaCodecList;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,6 +30,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.C;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -372,6 +375,25 @@ public class PlayerActivity extends ScaledActivityBase {
     private long epId;
     /** 本次请求的目标清晰度（用于 DASH 选流与回退提示）。 */
     private int requestedQn;
+    // ---- 设备硬解能力（DASH 选流过滤，见 pickDashVideo）----
+    /** 能力位扫描失败哨兵值：选流完全不过滤，保持旧行为。 */
+    private static final int HW_CAPS_UNKNOWN = -1;
+    private static final int HW_CAP_AVC = 0x1;  // video/avc 硬解
+    private static final int HW_CAP_HEVC = 0x2; // video/hevc 硬解
+    private static final int HW_CAP_AV01 = 0x4; // video/av01 硬解
+    /** 懒加载缓存：设备视频硬解能力位集合（一次性构建，见 scanHwVideoCaps）。 */
+    private int hwVideoCapsCache = HW_CAPS_UNKNOWN;
+    /**
+     * playurl 请求代际守卫：每次发起 playurl 请求（含 durl 回调创建，创建即发起）自增；
+     * 回调执行时 gen != playUrlGen 直接丢弃——多次请求交错（快速切清晰度/切集/停滞重拉）时，
+     * 旧请求的迟到回调不得覆盖新请求的状态，也不得误置 fetching。
+     * DASH 选流副作用（降档/软解回退）改由 {@link DashPickResult} 随调用返回，不再有实例字段。
+     */
+    private long playUrlGen;
+    /** 起播后一次性格式日志：代际计数 + 待执行回调（防切档后旧日志迟到）。 */
+    private long formatLogGen;
+    @Nullable
+    private Runnable pendingFormatLog;
     private boolean fetching;
 
     // CDN 停滞检测：主地址长时间无进度/持续缓冲时切备用地址
@@ -873,20 +895,40 @@ public class PlayerActivity extends ScaledActivityBase {
         int qn = effectiveQuality();
         requestedQn = qn;
         if (qn >= Prefs.QN_VIP_MIN) {
+            final long gen = ++playUrlGen; // 代际守卫：发起时自增，回调按代丢弃旧请求
             BiliClient.fetchPlayUrlDash(bvid, cid, qn, new BiliClient.Callback<Models.PlayurlData>() {
                 @Override
                 public void onSuccess(Models.PlayurlData playData) {
+                    if (gen != playUrlGen) {
+                        android.util.Log.i(TAG, "playurl callback discarded: stale gen "
+                                + gen + " != " + playUrlGen);
+                        return; // 已有更新的请求发起：旧回调不得覆盖新状态（fetching 归新请求所有）
+                    }
                     fetching = false;
-                    if (playData != null && pickDashVideo(playData.dash) != null
+                    if (playData == null) {
+                        fallbackToDurl(cid, "该清晰度未返回 DASH 流");
+                        return;
+                    }
+                    DashPickResult pick = playData.dash != null
+                            ? pickDashVideo(playData.dash) : null;
+                    if (pick != null && pick.video != null
                             && pickDashAudio(playData.dash) != null) {
-                        prepareDash(playData);
+                        // pick.rejected = 候选轨全都不可硬解：照常软解播放 legacyBest
+                        // + 提示（prepareDash 处理），不强行降档 durl——设备本无硬解时
+                        // 降档毫无收益且 html5 durl 常被钳到 480/720P。
+                        prepareDash(playData, pick);
                     } else {
+                        // 仅无任何可播 DASH 视频轨（无候选/缺音频轨）才回退 durl
                         fallbackToDurl(cid, "该清晰度未返回 DASH 流");
                     }
                 }
 
                 @Override
                 public void onError(String reason) {
+                    if (gen != playUrlGen) {
+                        android.util.Log.i(TAG, "playurl error callback discarded: stale gen");
+                        return;
+                    }
                     fetching = false;
                     if (isVipRequiredReason(reason)) {
                         showVipRequired("该内容需要大会员，请登录大会员账号后观看");
@@ -900,12 +942,18 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    /** durl 路径回调（≤720P 或 DASH 回退）。 */
+    /** durl 路径回调（≤720P 或 DASH 回退）。创建即发起请求：代际守卫在此自增。 */
     private BiliClient.Callback<Models.PlayurlData> durlCallback(final long cid,
                                                                  final boolean isFallback) {
+        final long gen = ++playUrlGen;
         return new BiliClient.Callback<Models.PlayurlData>() {
             @Override
             public void onSuccess(Models.PlayurlData playData) {
+                if (gen != playUrlGen) {
+                    android.util.Log.i(TAG, "durl playurl callback discarded: stale gen "
+                            + gen + " != " + playUrlGen);
+                    return; // 已有更新的请求发起：旧回调不得覆盖新状态
+                }
                 fetching = false;
                 String url = firstPlayableUrl(playData);
                 if (url == null) {
@@ -928,6 +976,10 @@ public class PlayerActivity extends ScaledActivityBase {
 
             @Override
             public void onError(String reason) {
+                if (gen != playUrlGen) {
+                    android.util.Log.i(TAG, "durl playurl error callback discarded: stale gen");
+                    return;
+                }
                 fetching = false;
                 if (isVipRequiredReason(reason)) {
                     showVipRequired("该内容需要大会员，请登录大会员账号后观看");
@@ -944,22 +996,34 @@ public class PlayerActivity extends ScaledActivityBase {
         hideVipPreviewOverlay();
         int qn = effectiveQuality();
         requestedQn = qn;
+        final long gen = ++playUrlGen; // 代际守卫：发起时自增，回调按代丢弃旧请求
         BiliClient.fetchPgcPlayUrl(epId, qn, new BiliClient.Callback<Models.PlayurlData>() {
             @Override
             public void onSuccess(Models.PlayurlData data) {
+                if (gen != playUrlGen) {
+                    android.util.Log.i(TAG, "pgc playurl callback discarded: stale gen "
+                            + gen + " != " + playUrlGen);
+                    return; // 已有更新的请求发起：旧回调不得覆盖新状态
+                }
                 fetching = false;
                 // GM-043：会员专享试看——不再拦截为受限提示，而是播放试看段
                 // 并显示底部 VIP 提示叠层（官方 preview_tip2：按【OK】键开通超级大会员）。
                 if (data.is_preview == 1) {
                     vipPreviewActive = true;
                 }
-                if (data.dash != null && pickDashVideo(data.dash) != null
-                        && pickDashAudio(data.dash) != null) {
-                    prepareDash(data);
-                    if (vipPreviewActive) {
-                        showVipPreviewOverlay();
+                if (data.dash != null) {
+                    DashPickResult pick = pickDashVideo(data.dash);
+                    if (pick.video != null && pickDashAudio(data.dash) != null) {
+                        // pick.rejected = 候选轨全都不可硬解：照常软解播放 legacyBest
+                        // + 提示（prepareDash 处理）——不再降 720 durl（DASH 响应 durl
+                        // 常为 null，降档后仍无地址 → showError，会员试看全失效）。
+                        // 仅 pick.video == null（无任何候选轨）才落到下方 durl 回退。
+                        prepareDash(data, pick);
+                        if (vipPreviewActive) {
+                            showVipPreviewOverlay();
+                        }
+                        return;
                     }
-                    return;
                 }
                 String url = firstPlayableUrl(data);
                 if (url == null) {
@@ -993,6 +1057,10 @@ public class PlayerActivity extends ScaledActivityBase {
 
             @Override
             public void onError(String reason) {
+                if (gen != playUrlGen) {
+                    android.util.Log.i(TAG, "pgc playurl error callback discarded: stale gen");
+                    return;
+                }
                 fetching = false;
                 if (isVipRequiredReason(reason)) {
                     showVipRequired("该内容需要大会员，请登录大会员账号后观看");
@@ -1003,11 +1071,17 @@ public class PlayerActivity extends ScaledActivityBase {
         });
     }
 
-    /** pgc 降清晰度回退时的 durl 回调。 */
+    /** pgc 降清晰度回退时的 durl 回调。创建即发起请求：代际守卫在此自增。 */
     private BiliClient.Callback<Models.PlayurlData> pgcDurlCallback() {
+        final long gen = ++playUrlGen;
         return new BiliClient.Callback<Models.PlayurlData>() {
             @Override
             public void onSuccess(Models.PlayurlData data) {
+                if (gen != playUrlGen) {
+                    android.util.Log.i(TAG, "pgc durl callback discarded: stale gen "
+                            + gen + " != " + playUrlGen);
+                    return; // 已有更新的请求发起：旧回调不得覆盖新状态
+                }
                 fetching = false;
                 // GM-043：降清晰度回退路径同样支持试看叠层
                 if (data.is_preview == 1) {
@@ -1037,6 +1111,10 @@ public class PlayerActivity extends ScaledActivityBase {
 
             @Override
             public void onError(String reason) {
+                if (gen != playUrlGen) {
+                    android.util.Log.i(TAG, "pgc durl error callback discarded: stale gen");
+                    return;
+                }
                 fetching = false;
                 if (isVipRequiredReason(reason)) {
                     showVipRequired("该内容需要大会员，请登录大会员账号后观看");
@@ -1172,16 +1250,188 @@ public class PlayerActivity extends ScaledActivityBase {
 
     // ---------------------------------------------------------------- DASH 选流
 
+    // ---- 设备硬解能力集合（一次性懒加载，供选流过滤）----
+
+    /**
+     * 设备视频硬解能力位集合（懒加载、缓存到 {@link #hwVideoCapsCache}）。
+     * 构建失败返回 {@link #HW_CAPS_UNKNOWN}，选流完全不过滤（保持旧行为）。
+     */
+    private int hwVideoCaps() {
+        if (hwVideoCapsCache != HW_CAPS_UNKNOWN) {
+            return hwVideoCapsCache;
+        }
+        int caps = scanHwVideoCaps();
+        if (caps == 0) {
+            // 一个视频硬解组件都没检出（如 redroid 只有 OMX.google.* 软解实现）：
+            // 此时若按 caps=0 启用硬解过滤，会跳过全部候选轨（含 avc1）→ 所有 DASH
+            // 不可播（best==null 但 hwFilter=true 的回归）。归一化为 UNKNOWN：
+            // 选流完全不过滤，保持旧行为（ExoPlayer 照常软解，降档毫无收益）。
+            android.util.Log.w(TAG, "no video hw decoder component detected;"
+                    + " hw filter disabled (caps treated as unknown)");
+            caps = HW_CAPS_UNKNOWN;
+        }
+        hwVideoCapsCache = caps;
+        return caps;
+    }
+
+    /**
+     * 遍历 {@link MediaCodecList} 收集设备视频硬解能力位。
+     * API 29+：用 {@link MediaCodecInfo#isHardwareAccelerated()} 精确判定；
+     * API 21–28 无该 API，按组件名兜底：以 OMX./c2. 开头且非
+     * OMX.google./c2.android.（Google 软解实现）视为硬解组件。
+     * 个别 ROM 的 MediaCodecList 可能抛 RuntimeException：不吞异常，
+     * Log.w 记录后返回 UNKNOWN（降级为不过滤）。
+     */
+    private static int scanHwVideoCaps() {
+        int caps = 0;
+        try {
+            MediaCodecList list = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
+            boolean exactHw = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+            for (MediaCodecInfo info : list.getCodecInfos()) {
+                if (info.isEncoder()) {
+                    continue; // 只关心解码器
+                }
+                boolean hw;
+                if (exactHw) {
+                    hw = info.isHardwareAccelerated(); // API 29+
+                } else {
+                    String name = info.getName();
+                    hw = (name.startsWith("OMX.") || name.startsWith("c2."))
+                            && !name.startsWith("OMX.google.")
+                            && !name.startsWith("c2.android.");
+                }
+                if (!hw) {
+                    continue;
+                }
+                for (String type : info.getSupportedTypes()) {
+                    if ("video/avc".equals(type)) {
+                        caps |= HW_CAP_AVC;
+                    } else if ("video/hevc".equals(type)) {
+                        caps |= HW_CAP_HEVC;
+                    } else if ("video/av01".equals(type)) {
+                        caps |= HW_CAP_AV01;
+                    }
+                }
+            }
+            android.util.Log.i(TAG, "hw caps scanned: " + hwCapsDesc(caps)
+                    + " (exactHw=" + exactHw + ")");
+        } catch (RuntimeException e) {
+            android.util.Log.w(TAG, "MediaCodecList scan failed, hw filter disabled", e);
+            return HW_CAPS_UNKNOWN;
+        }
+        return caps;
+    }
+
+    /** 日志用：能力位描述，如 "avc=1,hevc=0,av01=0"；UNKNOWN 时为 "unknown"。 */
+    private static String hwCapsDesc(int caps) {
+        if (caps == HW_CAPS_UNKNOWN) {
+            return "unknown";
+        }
+        return "avc=" + ((caps & HW_CAP_AVC) != 0 ? 1 : 0)
+                + ",hevc=" + ((caps & HW_CAP_HEVC) != 0 ? 1 : 0)
+                + ",av01=" + ((caps & HW_CAP_AV01) != 0 ? 1 : 0);
+    }
+
+    /**
+     * codec 字符串 → 硬解能力位；无法识别返回 0。
+     * B 站 DASH 视频轨编码仅 avc1/hvc1/hev1/av01 四类，覆盖完整。
+     */
+    private static int capBitOfCodec(@Nullable String codecs) {
+        if (codecs != null) {
+            if (codecs.startsWith("avc1")) {
+                return HW_CAP_AVC;
+            }
+            if (codecs.startsWith("hvc1") || codecs.startsWith("hev1")) {
+                return HW_CAP_HEVC;
+            }
+            if (codecs.startsWith("av01")) {
+                return HW_CAP_AV01;
+            }
+        }
+        return 0;
+    }
+
+    /** DASH 视频轨 → 硬解能力位：codecs 字符串优先，codecid 兜底（7/12/13/16）。 */
+    private static int capBitOfVideo(Models.DashVideo v) {
+        int bit = capBitOfCodec(v.codecs);
+        if (bit != 0) {
+            return bit;
+        }
+        switch (v.codecid) {
+            case 7:
+                return HW_CAP_AVC;
+            case 12: // HEVC
+            case 13:
+                return HW_CAP_HEVC;
+            case 16:
+                return HW_CAP_AV01;
+            default:
+                return 0;
+        }
+    }
+
+    /** 该能力位的轨/格式设备是否可硬解（能力位 0=无法识别 → 不可硬解）。 */
+    private static boolean isHwSupported(int capBit, int caps) {
+        return capBit != 0 && (caps & capBit) != 0;
+    }
+
+    /** 日志用：某 codec 字符串在设备上的硬解判定：yes/no/unknown/n-a。 */
+    private static String hwFlagOfCodec(@Nullable String codecs, int caps) {
+        if (caps == HW_CAPS_UNKNOWN) {
+            return "unknown";
+        }
+        int bit = capBitOfCodec(codecs);
+        if (bit == 0) {
+            return "n/a";
+        }
+        return (caps & bit) != 0 ? "yes" : "no";
+    }
+
+    /**
+     * 起播后一次性打印 ExoPlayer 实际解析出的视频格式（约 2s 后），
+     * 供 TV 侧一次 logcat 定性硬解是否生效：
+     * codecs 为设备可硬解编码且 hwSupported=yes 即硬解路径在用。
+     * 切档/重播时旧回调经代际计数作废。
+     */
+    private void scheduleSelectedFormatLog() {
+        if (pendingFormatLog != null) {
+            handler.removeCallbacks(pendingFormatLog);
+        }
+        final long gen = ++formatLogGen;
+        pendingFormatLog = new Runnable() {
+            @Override
+            public void run() {
+                pendingFormatLog = null;
+                if (gen != formatLogGen || player == null) {
+                    return; // 已被新的起播/切档取代
+                }
+                Format fmt = player.getVideoFormat();
+                if (fmt == null) {
+                    android.util.Log.i(TAG, "hw-check: video format not resolved yet");
+                    return;
+                }
+                android.util.Log.i(TAG, "hw-check video format: codecs=" + fmt.codecs
+                        + " bitrate=" + fmt.bitrate
+                        + " " + fmt.width + "x" + fmt.height
+                        + " hwSupported=" + hwFlagOfCodec(fmt.codecs, hwVideoCapsCache));
+            }
+        };
+        handler.postDelayed(pendingFormatLog, 2_000L);
+    }
+
     /**
      * DASH 合并播放：视频轨 + 音频轨 → MergingMediaSource。
      * 选流规则：视频取不高于请求清晰度的最高档，同档优先 avc1（codecId=7，
      * TV 硬解兼容最好，hvc1/av01 部分设备不支持）；音频取码率最高。
+     *
+     * @param pick 调用方 {@link #pickDashVideo} 的结果（只选流一次、复用同一结果，
+     *             不再重复调用 pickDashVideo——交错请求下两次选流可能不一致）。
      */
-    private void prepareDash(Models.PlayurlData data) {
+    private void prepareDash(Models.PlayurlData data, DashPickResult pick) {
         if (player == null || dataSourceFactory == null || data == null) {
             return;
         }
-        Models.DashVideo v = pickDashVideo(data.dash);
+        Models.DashVideo v = pick != null ? pick.video : null;
         Models.DashAudio a = pickDashAudio(data.dash);
         if (v == null || a == null) {
             // 理论上调用前已检查，双保险：回退 durl
@@ -1197,9 +1447,26 @@ public class PlayerActivity extends ScaledActivityBase {
         lastPosition = -1;
         currentUrl = v.base_url;
         fallbackUrl = null; // DASH 无备用切换，停滞时走重新拉取
+        boolean downgraded = pick != null && pick.downgraded;
+        boolean rejected = pick != null && pick.rejected;
         android.util.Log.i(TAG, "prepare DASH requestedQn=" + requestedQn
                 + " actual=" + data.quality + " video(id=" + v.id + ",codecid=" + v.codecid
-                + ",codecs=" + v.codecs + ") audio(id=" + a.id + ",codecs=" + a.codecs + ")");
+                + ",codecs=" + v.codecs + ") audio(id=" + a.id + ",codecs=" + a.codecs + ")"
+                + " hwCaps=" + hwCapsDesc(hwVideoCapsCache)
+                + " hwDowngrade=" + downgraded + " hwSoftwareFallback=" + rejected);
+        if (rejected) {
+            // 候选 DASH 轨全都不可硬解：照常软解播放 legacyBest（不回退 durl——
+            // 设备本无硬解时降档毫无收益），胶囊提示原因。
+            // 注：strings_player.xml 不在本批写范围、不新增资源，复用既有
+            // player_fix_quality_dash_fallback（语义可接受：%s 为原因位；
+            // 文案尾缀「已回退 720P」对本场景不准确，属既有文案复用的已知局限）。
+            showCenterHint(getString(R.string.player_fix_quality_dash_fallback,
+                    "设备不支持该编码硬解，已使用软解播放"));
+        } else if (downgraded) {
+            // 因设备无硬解能力降档：复用既有回退胶囊提示（字符串含 %s 原因位）。
+            showCenterHint(getString(R.string.player_fix_quality_dash_fallback,
+                    "设备不支持该编码硬解"));
+        }
         ProgressiveMediaSource videoSource =
                 new ProgressiveMediaSource.Factory(dataSourceFactory)
                         .createMediaSource(MediaItem.fromUri(v.base_url));
@@ -1209,6 +1476,7 @@ public class PlayerActivity extends ScaledActivityBase {
         player.setMediaSource(new MergingMediaSource(videoSource, audioSource));
         player.prepare();
         player.setPlayWhenReady(true);
+        scheduleSelectedFormatLog(); // 一次性打印实际解析格式，TV 侧定性硬解
         int actual = data.quality > 0 ? data.quality : requestedQn;
         qualityView.setText(Prefs.qualityLabel(actual));
         hideState();
@@ -1216,13 +1484,46 @@ public class PlayerActivity extends ScaledActivityBase {
         scheduleVodOnlineFetch();
     }
 
-    /** 选视频轨：不高于请求清晰度的最高档；同档优先 avc1，再比码率。 */
-    @Nullable
-    private Models.DashVideo pickDashVideo(@Nullable Models.Dash dash) {
-        if (dash == null || dash.video == null || dash.video.isEmpty()) {
-            return null;
+    /**
+     * pickDashVideo 的返回值：选中轨 + 硬解过滤副作用。
+     * 取代旧跨实例字段 lastPickHwDowngraded/lastPickHwRejected——多次 playurl 请求
+     * 交错时实例字段会被后发请求覆写，先发的回调读到错误状态（状态串味）；
+     * 返回值对象随调用链传递，天然按请求隔离。
+     */
+    private static final class DashPickResult {
+        /** 选中视频轨（含软解回退轨）；null = 无任何候选轨，调用方回退 durl。 */
+        @Nullable
+        final Models.DashVideo video;
+        /** true = 旧选择不可硬解、被过滤降到更低档（供 prepareDash 胶囊提示）。 */
+        final boolean downgraded;
+        /** true = 候选轨全都不可硬解：video 为 legacyBest 软解轨，调用方照常播放并提示。 */
+        final boolean rejected;
+
+        DashPickResult(@Nullable Models.DashVideo video, boolean downgraded, boolean rejected) {
+            this.video = video;
+            this.downgraded = downgraded;
+            this.rejected = rejected;
         }
-        Models.DashVideo best = null;
+    }
+
+    /**
+     * 选视频轨：不高于请求清晰度的最高档；同档优先 avc1，再比码率。
+     * 设备硬解过滤（能力集合构建失败、或一个硬解组件都没检出 → 完全不过滤=旧行为，
+     * caps=0 已在 {@link #hwVideoCaps()} 归一化为 UNKNOWN）：
+     * 仅当 caps != 0 时跳过设备不可硬解的轨（高清晰度档常见仅 hevc/av01），
+     * 改选设备可硬解的最高档；若候选轨全都不可硬解，返回 legacyBest（可软解）
+     * 并置 rejected=true——调用方照常软解播放 + 提示，不让视频变成不可播
+     * （设备本无硬解时降档 durl 毫无收益）；只有无任何候选轨才返回 video=null，
+     * 由调用方回退 durl。
+     */
+    private DashPickResult pickDashVideo(@Nullable Models.Dash dash) {
+        if (dash == null || dash.video == null || dash.video.isEmpty()) {
+            return new DashPickResult(null, false, false);
+        }
+        int caps = hwVideoCaps();
+        boolean hwFilter = caps != HW_CAPS_UNKNOWN; // caps=0 已归一化为 UNKNOWN → 不过滤
+        Models.DashVideo best = null;       // 设备可硬解的最优轨
+        Models.DashVideo legacyBest = null; // 不过滤时的最优轨（判定降档/软解回退基准）
         for (Models.DashVideo v : dash.video) {
             if (v == null || TextUtils.isEmpty(v.base_url)) {
                 continue;
@@ -1230,11 +1531,32 @@ public class PlayerActivity extends ScaledActivityBase {
             if (v.id > requestedQn) {
                 continue; // 不超请求清晰度
             }
+            if (legacyBest == null || betterVideo(v, legacyBest)) {
+                legacyBest = v;
+            }
+            if (hwFilter && !isHwSupported(capBitOfVideo(v), caps)) {
+                continue; // 设备无硬解能力：跳过（仅 caps != 0 时才会走到这里）
+            }
             if (best == null || betterVideo(v, best)) {
                 best = v;
             }
         }
-        return best;
+        if (best == null) {
+            if (legacyBest != null) {
+                // hwFilter 必为 true（hwFilter=false 时候选轨同时进 best/legacyBest，
+                // best==null 则 legacyBest 必为 null）：有候选轨但全都不可硬解。
+                // 返回 legacyBest 软解播放 + rejected=true 供提示，不让视频不可播。
+                android.util.Log.w(TAG, "DASH hw filter: no hardware-decodable video track,"
+                        + " play via software decode; requestedQn=" + requestedQn
+                        + " caps=" + hwCapsDesc(caps));
+                return new DashPickResult(legacyBest, false, true);
+            }
+            return new DashPickResult(null, false, false);
+        }
+        // 旧选择不可硬解、被过滤降到更低档（best ⊆ 候选，legacyBest 为候选最优，
+        // best.id 更小即真实降档；同档 codec 替换不提示）
+        boolean downgraded = legacyBest != null && best.id < legacyBest.id;
+        return new DashPickResult(best, downgraded, false);
     }
 
     private static boolean betterVideo(Models.DashVideo a, Models.DashVideo b) {
@@ -1319,6 +1641,12 @@ public class PlayerActivity extends ScaledActivityBase {
         if (player == null || dataSourceFactory == null) {
             return;
         }
+        // 作废待执行的 hw-check 格式日志：DASH 起播 2s 内切到 durl/直播时，
+        // 旧回调若不作废会对新源打出一次过期的 hw-check 日志（误导硬解定性）。
+        if (pendingFormatLog != null) {
+            handler.removeCallbacks(pendingFormatLog);
+        }
+        ++formatLogGen;
         currentUrl = url;
         fallbackUrl = backupUrl;
         stallTicks = 0;
@@ -1682,12 +2010,20 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             return super.onKeyDown(keyCode, event);
         }
-        // 控制条可见：BACK 关闭；UP/DOWN 切行（图标行↔菜单行↔tab 行）；LEFT/RIGHT 行内移动；
-        // OK 由焦点条目消费（点击执行动作）；MENU 直接关闭
+        // 控制条可见：BACK 关闭；UP/DOWN 切行（图标行↔进度行↔菜单行↔tab 行）；LEFT/RIGHT 行内移动；
+        // OK 由焦点条目消费（点击执行动作；进度条的 OK=播/暂、LEFT/RIGHT=快进快退，由其
+        // OnKeyListener 先行消费、不会到达此处，见 wireSeekBarFocusKeys）；MENU 直接关闭
         if (menuVisible) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_BACK:
+                    // G-08 修复（控制条可见时 BACK 需 3 次才退出）：控制条可见时 BACK = 收控制条
+                    // + 启动双次 BACK 退出流程（收条+提示一次完成）。旧行为用一次 BACK 只收控制条
+                    // （不出提示、不计退出），再按才出提示、再按才退出——合计 3 次，被实测报告点名
+                    // 「多了一次」。官方 ExitToastService 的退出流程是自包含的（提示→退出，无收菜单
+                    // 步骤），控制条是非模态 HUD；无模态层打开时 BACK 的首要职责就是喂退出流程。
+                    // 同一次按键收控制条既保留「BACK 收控制条」语义，又不额外吃掉一次退出按键。
                     hideMenu();
+                    handleExitBackKey();
                     return true;
                 case KeyEvent.KEYCODE_DPAD_UP:
                     moveMenuFocusVertical(-1);
@@ -1718,14 +2054,9 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // G-08 官方「再次按返回键退出播放」：控制条隐藏时首按 BACK 出提示文案，
         // 窗口内再按才退出播放（回首页）；面板/预览/评论层的 BACK 已在上方逐层消费。
+        // 提示→退出判定收敛到 handleExitBackKey()，与「控制条可见时 BACK 收条+提示」共用同一窗口计时。
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            long now = SystemClock.uptimeMillis();
-            if (now - lastExitBackHintAt <= EXIT_BACK_HINT_WINDOW_MS) {
-                finish();
-                return true;
-            }
-            lastExitBackHintAt = now;
-            showHint(getString(R.string.player_exit_back_hint));
+            handleExitBackKey();
             return true;
         }
         if (player == null) {
@@ -2808,13 +3139,36 @@ public class PlayerActivity extends ScaledActivityBase {
         android.util.Log.i(TAG, "menu hidden");
     }
 
-    // ---------------------------------------------------------------- 控制条焦点导航（图标行↔菜单行↔tab行）
+    /**
+     * G-08 官方「再次按返回键退出播放」判定：首按 BACK 出提示文案并记录时间戳，
+     * 窗口（{@link #EXIT_BACK_HINT_WINDOW_MS}）内再按 BACK 才退出播放（回首页）。
+     * 由两处共用：① 控制条隐藏时的裸 BACK；② 控制条可见时的 BACK（先收控制条再走本判定），
+     * 保证「收控制条」与「退出提示」共用同一窗口计时——从控制条可见状态退出最多两次有效按键。
+     */
+    private void handleExitBackKey() {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastExitBackHintAt <= EXIT_BACK_HINT_WINDOW_MS) {
+            finish();
+            return;
+        }
+        lastExitBackHintAt = now;
+        showHint(getString(R.string.player_exit_back_hint));
+    }
 
+    // ---------------------------------------------------------------- 控制条焦点导航（图标行↔进度行↔菜单行↔tab行）
+
+    // fix-player-seekbar-focus：行序 = 官方底栏几何序（官方 dump y：图标行 521 → 进度行 582
+    // → 菜单行 634 → 剧集 tab 713）。进度行（单个 player_seek_bar，官方 unite_progress_bar
+    // focusable=true）插入图标行与菜单行之间，UP/DOWN 四行循环；进度行的 LEFT/RIGHT 由
+    // seekbar 自身 OnKeyListener 消费为快进/快退（见 wireSeekBarFocusKeys），不进入行内移动。
     private static final int ROW_ICON = 0;
-    private static final int ROW_MENU = 1;
-    private static final int ROW_TAB = 2;
+    private static final int ROW_PROGRESS = 1;
+    private static final int ROW_MENU = 2;
+    private static final int ROW_TAB = 3;
+    private static final int ROW_COUNT = 4;
 
     private View[] iconRowItems;
+    private View[] progressRowItems;
     private View[] menuRowItems;
     private View[] tabRowItems;
 
@@ -2822,6 +3176,8 @@ public class PlayerActivity extends ScaledActivityBase {
         switch (row) {
             case ROW_ICON:
                 return iconRowItems;
+            case ROW_PROGRESS:
+                return progressRowItems;
             case ROW_MENU:
                 return menuRowItems;
             default:
@@ -2829,25 +3185,47 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    /** 行内焦点移动（LEFT/RIGHT；跳过隐藏项，最多绕行一圈）。 */
+    /**
+     * 行内焦点移动（LEFT/RIGHT；跳过隐藏项，最多绕行一圈）。
+     * fix-player-seekbar-focus：锚点识别覆盖四行（含进度行）。进度行只有单个 seekbar 且
+     * 其 LEFT/RIGHT 由自身 OnKeyListener 消费为快进/快退、正常不会以进度行为锚点进入本
+     * 方法；即便进入，单项行的「移动」即对自身 requestFocus（幂等 no-op），行为安全。
+     *
+     * 失败安全（修复「菜单行 LEFT/RIGHT 在 btn_menu_speed 附近偶发按不动」）：
+     * 旧实现直接 {@code items[next].requestFocus()} 并忽略返回值——一旦目标项 requestFocus
+     * 失败（焦点被晚到数据抢到隐藏芯片/淡出叠层下仍持焦的菜单按钮等残留态），按键仍被
+     * onKeyDown 消费（return true）但焦点纹丝不动，表现为「按 LEFT/RIGHT 不动」。
+     * 现在：① 残留焦点守卫——getCurrentFocus() 返回隐藏视图（!isShown()）时不作为行列锚点；
+     * ② 校验 requestFocus() 返回值，失败则继续找下一可见项，绝不静默吞键；
+     * ③ 行内全部失败时用框架几何 focusSearch 兜底，保证焦点必定移动。
+     */
     private void focusMenuButton(int direction) {
         View focused = getCurrentFocus();
+        // 残留焦点守卫：晚到的 PGC 数据会向隐藏面板补芯片并抢焦点（requestFocus 不校验祖先
+        // 可见性，见 hideMenu 注释），淡出叠层下菜单按钮也可能残留焦点。隐藏视图 !isShown()，
+        // 不能作合法行列锚点——视为「无可用焦点」，走恢复分支把焦点收回可见控制条。
+        boolean focusedUsable = focused != null && focused.isShown();
         int row = -1;
         int col = 0;
-        for (int r = 0; r < 3; r++) {
-            View[] items = rowItems(r);
-            if (items == null) {
-                continue;
-            }
-            for (int c = 0; c < items.length; c++) {
-                if (items[c] == focused) {
-                    row = r;
-                    col = c;
+        if (focusedUsable) {
+            for (int r = 0; r < ROW_COUNT; r++) {
+                View[] items = rowItems(r);
+                if (items == null) {
+                    continue;
+                }
+                for (int c = 0; c < items.length; c++) {
+                    if (items[c] == focused) {
+                        row = r;
+                        col = c;
+                    }
                 }
             }
         }
         if (row < 0) {
-            row = ROW_MENU;
+            // 无可用锚点（残留焦点/焦点不在控制条各行内）：恢复焦点到可见菜单项，
+            // 下一次 LEFT/RIGHT 即可从可见控制条正常导航，而不是静默原地不动。
+            recoverMenuFocus();
+            return;
         }
         View[] items = rowItems(row);
         if (items == null || items.length == 0) {
@@ -2855,35 +3233,71 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         int next = (col + direction + items.length) % items.length;
         for (int guard = 0; guard < items.length; guard++) {
-            if (items[next] != null && items[next].getVisibility() == View.VISIBLE) {
-                items[next].requestFocus();
+            // 校验 requestFocus() 返回值：失败说明该目标项此刻无法持焦（瞬时焦点冲突），
+            // 继续绕行下一可见项，绝不静默吞键导致「按了不动」。
+            if (items[next] != null && items[next].getVisibility() == View.VISIBLE
+                    && items[next].requestFocus()) {
                 return;
             }
             next = (next + direction + items.length) % items.length;
         }
+        // 兜底：行内所有候选 requestFocus 均失败，用框架几何焦点搜索保证焦点移动。
+        if (focusedUsable) {
+            View target = focused.focusSearch(
+                    direction < 0 ? View.FOCUS_LEFT : View.FOCUS_RIGHT);
+            if (target != null && target != focused && target.isShown()) {
+                target.requestFocus();
+            }
+        }
     }
 
-    /** 焦点行切换（UP/DOWN：图标行↔菜单行↔剧集tab行，循环；尽量保持列）。 */
+    /**
+     * 残留焦点恢复：把焦点收回可见控制条菜单行（首个可见菜单项）。用于 getCurrentFocus()
+     * 返回隐藏/不可用视图时——避免 LEFT/RIGHT 因锚点失效而原地不动或乱跳。菜单行全部
+     * 不可用时清除残留焦点，防止后续 OK/导航被隐藏控件截获（同 P1-1 治理思路）。
+     */
+    private void recoverMenuFocus() {
+        View[] items = rowItems(ROW_MENU);
+        if (items != null) {
+            for (View item : items) {
+                if (item != null && item.isShown() && item.requestFocus()) {
+                    return;
+                }
+            }
+        }
+        clearActivityFocus();
+    }
+
+    /**
+     * 焦点行切换（UP/DOWN：图标行↔进度行↔菜单行↔剧集tab行，四行循环；尽量保持列）。
+     * fix-player-seekbar-focus：进度行（player_seek_bar）按官方几何序插入图标行与菜单行
+     * 之间——菜单行按 UP 即达进度条（验收路径：DOWN 唤菜单 → UP 选到播放条 → OK 暂停）。
+     * 与 focusMenuButton 同套失败安全：残留焦点守卫 + requestFocus 返回值校验 + 兜底恢复。
+     */
     private void moveMenuFocusVertical(int direction) {
         View focused = getCurrentFocus();
+        boolean focusedUsable = focused != null && focused.isShown();
         int row = -1;
         int col = 0;
-        for (int r = 0; r < 3; r++) {
-            View[] items = rowItems(r);
-            if (items == null) {
-                continue;
-            }
-            for (int c = 0; c < items.length; c++) {
-                if (items[c] == focused) {
-                    row = r;
-                    col = c;
+        if (focusedUsable) {
+            for (int r = 0; r < ROW_COUNT; r++) {
+                View[] items = rowItems(r);
+                if (items == null) {
+                    continue;
+                }
+                for (int c = 0; c < items.length; c++) {
+                    if (items[c] == focused) {
+                        row = r;
+                        col = c;
+                    }
                 }
             }
         }
         if (row < 0) {
-            row = ROW_MENU;
+            recoverMenuFocus();
+            return;
         }
-        int nextRow = (row + direction + 3) % 3;
+        int nextRow = (row + direction + ROW_COUNT) % ROW_COUNT;
         View[] items = rowItems(nextRow);
         if (items == null || items.length == 0) {
             return;
@@ -2891,12 +3305,14 @@ public class PlayerActivity extends ScaledActivityBase {
         // 进入剧集 tab 行默认定位「选集」（col 0，主 tab）——验收：DOWN→选集
         int col2 = (nextRow == ROW_TAB) ? 0 : Math.min(col, items.length - 1);
         for (int guard = 0; guard < items.length; guard++) {
-            if (items[col2] != null && items[col2].getVisibility() == View.VISIBLE) {
-                items[col2].requestFocus();
+            if (items[col2] != null && items[col2].getVisibility() == View.VISIBLE
+                    && items[col2].requestFocus()) {
                 return;
             }
             col2 = (col2 + 1) % items.length;
         }
+        // 兜底：目标行全部 requestFocus 失败，回退到菜单行默认可见项。
+        recoverMenuFocus();
     }
 
     // ---------------------------------------------------------------- 控制条接线与动作（player-p0）
@@ -2905,9 +3321,15 @@ public class PlayerActivity extends ScaledActivityBase {
     private void wireMenuControls() {
         iconRowItems = new View[]{btnIconNext, btnIconDanmaku, btnIconQuality,
                 btnIconSpeed, btnIconSettings, btnIconComment, btnIconChatlist};
+        // fix-player-seekbar-focus：进度行 = 单个可聚焦进度条（官方 unite_progress_bar
+        // focusable=true）。seekBar 为 null（布局损坏）时数组含 null 元素，moveMenuFocusVertical
+        // 的 null 守卫 + recoverMenuFocus 兜底会跳过该行，不影响其余三行导航。
+        progressRowItems = new View[]{seekBar};
         menuRowItems = new View[]{btnMenuNext, btnMenuDanmaku, btnMenuQuality,
                 btnMenuSpeed, btnMenuSettings, btnMenuTriple};
         tabRowItems = new View[]{btnTabEpisodes, btnTabSeries, btnTabExtras};
+
+        wireSeekBarFocusKeys();
 
         setClick(btnIconNext, MENU_NEXT);
         setClick(btnIconDanmaku, MENU_DANMAKU);
@@ -2937,6 +3359,70 @@ public class PlayerActivity extends ScaledActivityBase {
         updateTabSelectedStates();
 
         updateMenuLabels();
+    }
+
+    /**
+     * fix-player-seekbar-focus：进度条聚焦时的按键路由（官方语义：unite_progress_bar
+     * focusable=true + focusableInTouchMode=true，官方提示「按OK键或者松开按键完成快进快退」）。
+     *
+     * 为什么必须用 OnKeyListener 接管：聚焦 SeekBar 的左右键会被框架 AbsSeekBar.onKeyDown
+     * 先行消费，按 keyProgressIncrement 裸改 progress（max=1000 → 每键 5% 时长：非时间步进、
+     * 无弹幕 hardSync、无叠层反馈），消费后按键根本到不了 Activity.onKeyDown 的 seekRelative
+     * 路由。View 派发 OnKeyListener 先于 View.onKeyDown，此处是唯一确定的拦截点。五键语义：
+     * - LEFT/RIGHT = ∓10s 时间 seek（与菜单隐藏时的官方快进/快退同语义，复用 seekRelative）；
+     * - UP/DOWN   = 控制条行切换（委托 moveMenuFocusVertical，进度行参与四行循环）；
+     * - OK(UP)    = 播/暂切换（验收「3 步内暂停」的第三步；菜单可见时 dispatchKeyEvent 的
+     *   OK 严格路由不拦截——isOkRoutedToActivity 对 menuVisible 返回 false——与「焦点条目
+     *   消费 OK」既有契约一致，长按 OK 的二倍速/三连语义在菜单可见时本就不生效）。
+     * 所有已处理键的 DOWN/UP 均返回 true（成对消费，防 unpaired key）；BACK/MENU 等放行
+     * 冒泡给 Activity（menuVisible 分支的收条/退出逻辑不变）。
+     * 隐藏态守卫（fix-hw-regression 缺陷2）：menuVisible==false 时 onKey 直接返回 false
+     * 让按键正常冒泡——enterPlayback() 会在菜单隐藏态把 bottomBar 置 VISIBLE（3s 后
+     * hideOverlay 只淡出 alpha 不置 GONE 时），focusable 的 player_seek_bar 可能持焦，
+     * 无守卫则 DPAD_DOWN 被 moveMenuFocusVertical 消费、showMenu 永不触发（唤不出控制条）。
+     * 与 hideOverlay 结束时的 GONE+clearFocus 构成双保险。
+     */
+    private void wireSeekBarFocusKeys() {
+        if (seekBar == null) {
+            return;
+        }
+        seekBar.setOnKeyListener(new View.OnKeyListener() {
+            @Override
+            public boolean onKey(View v, int keyCode, KeyEvent event) {
+                if (!menuVisible) {
+                    return false; // 菜单隐藏：不消费，冒泡给 Activity（DPAD_DOWN → showMenu）
+                }
+                switch (keyCode) {
+                    case KeyEvent.KEYCODE_DPAD_LEFT:
+                    case KeyEvent.KEYCODE_DPAD_RIGHT:
+                        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                            seekRelative(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                                    ? SEEK_STEP_MS : -SEEK_STEP_MS);
+                            showOverlay();
+                            scheduleOverlayHide();
+                        }
+                        return true; // 拦住 AbsSeekBar 的裸 progress 步进
+                    case KeyEvent.KEYCODE_DPAD_UP:
+                        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                            moveMenuFocusVertical(-1);
+                        }
+                        return true;
+                    case KeyEvent.KEYCODE_DPAD_DOWN:
+                        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                            moveMenuFocusVertical(1);
+                        }
+                        return true;
+                    case KeyEvent.KEYCODE_DPAD_CENTER:
+                    case KeyEvent.KEYCODE_ENTER:
+                        if (event.getAction() == KeyEvent.ACTION_UP) {
+                            togglePlayPause(); // 进度条上 OK = 播/暂（官方焦点进度条语义）
+                        }
+                        return true;
+                    default:
+                        return false; // 其它键冒泡：BACK/MENU 等走 Activity menuVisible 分支
+                }
+            }
+        });
     }
 
     private final View.OnClickListener MENU_NEXT = new View.OnClickListener() {
@@ -4090,7 +4576,19 @@ public class PlayerActivity extends ScaledActivityBase {
             topBar.animate().alpha(0f).setDuration(300).start();
         }
         if (bottomBar != null) {
-            bottomBar.animate().alpha(0f).setDuration(300).start();
+            bottomBar.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() {
+                @Override
+                public void run() {
+                    // fix-hw-regression 缺陷2：菜单隐藏时置 GONE + 清焦（与 hideMenu 一致），
+                    // 彻底消除 alpha=0 底栏「不可见但可聚焦」态——player_seek_bar
+                    // focusable=true，隐藏态持焦会被 wireSeekBarFocusKeys 消费 DPAD_DOWN，
+                    // showMenu 永不触发（唤不出控制条）。listener 守卫 + 此处 GONE 双保险。
+                    if (!menuVisible) {
+                        bottomBar.setVisibility(View.GONE);
+                        bottomBar.clearFocus();
+                    }
+                }
+            }).start();
         }
     }
 

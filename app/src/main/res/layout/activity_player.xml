@@ -345,14 +345,25 @@
 
             <!-- P2-4：B 站粉进度条——底槽 #33FFFFFF / 缓冲 #66FFFFFF / 主进度 #FB7299
                  + 粉色滑块圆点（player_seekbar.xml layer-list + player_seekbar_thumb）；
-                 track 细条由 layer top/bottom inset 在 21.33dp 行内收窄为 4dp。 -->
+                 track 细条由 layer top/bottom inset 在 21.33dp 行内收窄为 4dp。
+                 fix-player-seekbar-focus：官方语义进度条可聚焦——官方 APK 全部 6 份控制条
+                 布局（0x7f0c021a/021b/021c/021d/0245/0268）中 unite_progress_bar
+                 （PlayerUniteSeekBar）均为 focusable="true" + focusableInTouchMode="true"，
+                 且官方提示「按OK键或者松开按键完成快进快退」。旧 focusable="false" 导致
+                 遥控器永远选不到进度条、无法左右快进/拖动。焦点高亮复用 player_bg_menu_key
+                 selector（默认态透明、聚焦态 20% 白圆角，与图标/菜单行同一焦点语言）。
+                 聚焦后的按键路由（左右=±10s seek、OK=播/暂、上下=行切换）见
+                 PlayerActivity.wireSeekBarFocusKeys——必须代码接管：AbsSeekBar.onKeyDown
+                 会消费左右键按 keyProgressIncrement 裸改 progress（非时间步进）。 -->
             <SeekBar
                 android:id="@+id/player_seek_bar"
                 android:layout_width="0dp"
                 android:layout_height="21.33dp"
                 android:layout_marginStart="10.67dp"
                 android:layout_weight="1"
-                android:focusable="false"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
                 android:max="1000"
                 android:progressDrawable="@drawable/player_seekbar"
                 android:splitTrack="false"
@@ -373,6 +384,8 @@
 
             <LinearLayout
                 android:id="@+id/btn_menu_next"
+                android:nextFocusLeft="@id/btn_menu_triple"
+                android:nextFocusRight="@id/btn_menu_danmaku"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -393,6 +406,8 @@
 
             <LinearLayout
                 android:id="@+id/btn_menu_danmaku"
+                android:nextFocusLeft="@id/btn_menu_next"
+                android:nextFocusRight="@id/btn_menu_quality"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -423,6 +438,8 @@
 
             <LinearLayout
                 android:id="@+id/btn_menu_quality"
+                android:nextFocusLeft="@id/btn_menu_danmaku"
+                android:nextFocusRight="@id/btn_menu_speed"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -444,6 +461,8 @@
 
             <LinearLayout
                 android:id="@+id/btn_menu_speed"
+                android:nextFocusLeft="@id/btn_menu_quality"
+                android:nextFocusRight="@id/btn_menu_settings"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -465,6 +484,8 @@
 
             <LinearLayout
                 android:id="@+id/btn_menu_settings"
+                android:nextFocusLeft="@id/btn_menu_speed"
+                android:nextFocusRight="@id/btn_menu_triple"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -495,6 +516,8 @@
                  点击 → PlayerActivity.requestOneKeyTriple()（未登录提示不发请求） -->
             <LinearLayout
                 android:id="@+id/btn_menu_triple"
+                android:nextFocusLeft="@id/btn_menu_settings"
+                android:nextFocusRight="@id/btn_menu_next"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:background="@drawable/player_bg_menu_key"

@@ -294,7 +294,9 @@ public class MainActivity extends ScaledActivityBase {
         addBubble(getString(R.string.bubble_reco_default), new Runnable() {
             @Override
             public void run() {
-                selectTab(HomeTabs.defaultSelectedIndex(homeTabs));
+                // fix-home-tab-refresh：推荐位气泡与 Tab 点击同一语义——已在推荐
+                // tab 时点击 = 刷新该页；否则切页。
+                onTabActivated(HomeTabs.defaultSelectedIndex(homeTabs));
             }
         });
         addBubble(getString(R.string.bubble_history_fav), new Runnable() {
@@ -839,7 +841,10 @@ public class MainActivity extends ScaledActivityBase {
             tab.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    selectTab(index);
+                    // fix-home-tab-refresh：显式点击统一入口——重复点击当前 Tab 走
+                    // 刷新语义（onTabActivated），切换 Tab 仍走 selectTab。
+                    // 注意：焦点路径（onFocusChange 焦点即选中）绝不触发刷新。
+                    onTabActivated(index);
                 }
             });
             // iBiliTV MainTitleRecyclerAdapter：焦点即选中切页
@@ -935,8 +940,10 @@ public class MainActivity extends ScaledActivityBase {
         view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                // fix-home-tab-refresh：显式点击统一入口（图片 tab 不可聚焦，
+                // 仅触摸点击可达；与文字 tab 同一刷新语义）。
                 if (target >= 0 && target < homeTabs.size()) {
-                    selectTab(target);
+                    onTabActivated(target);
                 }
             }
         });
@@ -1063,6 +1070,85 @@ public class MainActivity extends ScaledActivityBase {
                 .setDuration(220)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator())
                 .start();
+    }
+
+    /**
+     * fix-home-tab-refresh：Tab 显式点击（onClick——遥控器 CENTER/ENTER 或触摸）
+     * 统一入口。
+     *
+     * <p>与「焦点即选中」焦点路径（onFocusChange → selectTab）严格区分：焦点路径
+     * 是导航行为，绝不触发刷新（否则 UP 回 tab 行 / 焦点重放都会重拉数据）；只有
+     * 显式点击已选中的 Tab 才是用户「刷新本页」的意图表达。</p>
+     *
+     * <p>语义：</p>
+     * <ul>
+     *   <li>目标非当前 Tab → {@link #selectTab(int)} 切页（首次进入加载，缓存命中
+     *       直接展示缓存内容——切页不重复拉取）；</li>
+     *   <li>目标为当前 Tab 且无覆盖页打开 → {@link #refreshCurrentTab()} 刷新当前页
+     *       内容（空/失败 → 全量重载；非空 → 静默刷新，滚动位置不破坏）；</li>
+     *   <li>目标为当前 Tab 但覆盖页（搜索/我的）打开 → {@link #selectTab(int)} 关闭
+     *       覆盖页返回内容页。</li>
+     * </ul>
+     */
+    private void onTabActivated(int index) {
+        if (index >= 0 && index < homeTabs.size()
+                && index == selectedTab && overlayPage == null) {
+            refreshCurrentTab();
+            return;
+        }
+        selectTab(index);
+    }
+
+    /**
+     * fix-home-tab-refresh：重复点击当前 Tab 的内容刷新（显式点击语义）。官方 TV 端
+     * 重复点击当前 Tab 不刷新；用户期望「点当前 Tab 应刷新该页内容」——本实现采用
+     * 「不破坏滚动位置的静默刷新」调和：误触不跳顶、不丢焦点、不放大请求。
+     *
+     * <p>不销毁重建页面、不重置滚动位置；按页面类型分派：</p>
+     * <ul>
+     *   <li>首页（PAGE_HOME）：{@link #loadHomeIfNeeded(boolean)} 强制重载（加载态/
+     *       失败重试，既有路径）；</li>
+     *   <li>FeedPage 系（推荐/影视/推广位等）：列表空（空态/上次失败）→ start() 全量
+     *       重载；非空 → {@link FeedPage#refreshOnReclick()} 静默刷新（后台重拉第 1
+     *       页、成功原位替换、滚动锚点还原；失败/空返回保留旧内容仅轻提示）；</li>
+     *   <li>其他 PageController（在追/精选/频道/PGC 分区）：start()——接口契约「每
+     *       次 tab 选中即重置并加载第 1 页，幂等可重复调用」（PgcPartitionPage/
+     *       ChannelPage 内部已有「加载保留旧数据、静默替换」语义）。</li>
+     * </ul>
+     *
+     * <p>请求风控统一由 HomeFetchGate 串行（≥2s）；FeedPage 侧另有在途去重
+     * （refreshInFlight），连点不放大请求。</p>
+     */
+    private void refreshCurrentTab() {
+        int index = selectedTab;
+        if (index < 0 || index >= homeTabs.size()) {
+            return;
+        }
+        int pageKind = homeTabs.get(index).page;
+        if (pageKind == HomeTabs.PAGE_HOME) {
+            loadHomeIfNeeded(true);
+            return;
+        }
+        PageController feed = feedPages[index];
+        if (feed == null) {
+            // 防御：当前 Tab 页面未构建（理论上不发生；发生则补建后加载）
+            getOrCreatePage(index);
+            feed = feedPages[index];
+            if (feed == null) {
+                return;
+            }
+            feed.start();
+            return;
+        }
+        if (feed instanceof FeedPage) {
+            ((FeedPage<?>) feed).refreshOnReclick();
+        } else {
+            feed.start();
+        }
+        // GM-025：精选页历史块同步刷新（与 selectTab 同口径；5min TTL + HomeFetchGate 风控）。
+        if (pageKind == HomeTabs.PAGE_JX && jxHistBlock != null) {
+            jxHistBlock.refresh(false);
+        }
     }
 
     private void selectTab(int index) {
