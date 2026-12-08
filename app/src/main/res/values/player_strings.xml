@@ -129,6 +129,13 @@
     <string name="player_hint_line_switched">线路：%1$s</string>
     <string name="player_hint_play_mode">播放方式：%1$s</string>
     <string name="player_hint_quality_vip">该清晰度需要大会员</string>
+    <!-- G-07：设置面板对齐官方 off_setting2 五键行（播放方式/弹幕设置/线路/全屏长按/更多） -->
+    <string name="player_settings_more">更多</string>
+    <!-- G-08：官方退出文案（strings.xml lib_exit_app / double_back_exit_play 同文） -->
+    <string name="player_exit_back_hint">再次按返回键退出播放</string>
+    <string name="player_exit_dialog_title">确定退出云视听小电视?</string>
+    <string name="player_exit_dialog_cancel">取消</string>
+    <string name="player_exit_dialog_confirm">确定</string>
 
     <!-- VIP 试看叠层（官方 GM-043 preview_tip2：tv_guide_weak 92x26@48,659 +
          tv_guide_btn 137x32@157,656；文案取自官方 XML dump off_play2.xml） -->

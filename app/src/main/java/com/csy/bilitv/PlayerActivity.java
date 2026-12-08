@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -124,6 +125,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     private static final String TAG = "BiliTV.Player";
     private static final long SEEK_STEP_MS = 10_000L;
+    /** G-08：官方 double_back_exit_play 二次返回窗口（首按提示后 N 秒内再按=退出播放）。 */
+    private static final long EXIT_BACK_HINT_WINDOW_MS = 3_000L;
 
     private PlayerView playerView;
     private ExoPlayer player;
@@ -159,6 +162,8 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 弹幕开关（MENU 短按切换；默认开，会话内记忆）。 */
     private boolean danmakuEnabled = true;
     private boolean menuVisible;
+    /** G-08：首按 BACK 提示时刻（uptimeMillis），3s 内再按退出播放。 */
+    private long lastExitBackHintAt;
     private boolean menuLongPressFired;
     /** 控制条可见时 MENU DOWN 直接关菜单并吞掉对应 UP，避免 UP 误触发短按逻辑 */
     private boolean menuKeySwallowUp;
@@ -1350,6 +1355,18 @@ public class PlayerActivity extends ScaledActivityBase {
                     return super.onKeyDown(keyCode, event);
             }
         }
+        // G-08 官方「再次按返回键退出播放」：控制条隐藏时首按 BACK 出提示文案，
+        // 窗口内再按才退出播放（回首页）；面板/预览/评论层的 BACK 已在上方逐层消费。
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastExitBackHintAt <= EXIT_BACK_HINT_WINDOW_MS) {
+                finish();
+                return true;
+            }
+            lastExitBackHintAt = now;
+            showHint(getString(R.string.player_exit_back_hint));
+            return true;
+        }
         if (player == null) {
             return super.onKeyDown(keyCode, event);
         }
@@ -2065,26 +2082,8 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 设置面板回调：应用变更并持久化（弹幕项走 Prefs，播放键走 PlayerSettingsPanel 独立 SP）。 */
     private final PlayerSettingsPanel.Listener settingsListener =
             new PlayerSettingsPanel.Listener() {
-                @Override
-                public void onQualityChanged(int qn) {
-                    qualityView.setText(Prefs.qualityLabel(qn));
-                    updateMenuQualityLabel();
-                    showHint(getString(R.string.player_quality_changed, Prefs.qualityLabel(qn)));
-                    if (!isLive && !previewShowing && currentCid > 0) {
-                        // 播放中改清晰度：重取播放地址（VIP 限制由播放流内部判定）
-                        restartPlayback();
-                    }
-                }
-
-                @Override
-                public void onSpeedChanged(float speed) {
-                    if (player != null) {
-                        player.setPlaybackSpeed(speed);
-                    }
-                    updateMenuSpeedLabel();
-                    showHint(getString(R.string.player_hint_speed_restored,
-                            PlayerSettingsPanel.speedLabel(speed)));
-                }
+                // G-07：清晰度/倍速行已从设置面板移除（官方在底栏五键菜单直接可调），
+                // 面板不再回调 onQualityChanged/onSpeedChanged；底栏 cycleQuality/cycleSpeed 自含提示。
 
                 @Override
                 public void onPlayModeChanged(boolean autoNext) {
