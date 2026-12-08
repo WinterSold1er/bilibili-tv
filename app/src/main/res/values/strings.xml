@@ -100,7 +100,13 @@
     <string name="tab_has_update">有更新</string>
     <string name="region_manage">分区管理</string>
     <string name="image_tab_desc">图片标签</string>
-    <string name="region_manage_pending">分区管理页面待接入（官方 setting_custom_tab 入口）</string>
+    <!-- regionpage-p1：分区管理页（官方 setting_custom_tab → HomeCategorySettingsFragment 复刻） -->
+    <string name="region_mode_normal">点击【OK键】进入调整状态，按返回保存并退出状态</string>
+    <string name="region_mode_adjusting">调整状态：上下键移动分区 · OK 启停 · 右键置顶 · 返回保存退出</string>
+    <string name="region_state_enabled">已启用</string>
+    <string name="region_state_disabled">已停用</string>
+    <string name="region_restore_default">恢复默认配置</string>
+    <string name="region_empty">暂无可管理分区</string>
 
     <!-- fix-home P0：服务端样式 tab 行（官方 CategoryMeta 下发，接口不可用时保持官方
          实测顺序）。12 个文字 tab 文案可用 home_tab_titles 数组按序覆盖；图片 tab

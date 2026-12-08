@@ -66,6 +66,9 @@ public class MainActivity extends ScaledActivityBase {
     // （官方 rvTopBubbles），搜索/我的变为内容区覆盖页（气泡 CENTER 进入，BACK 返回）。
     // homeTabs 在 onCreate 加载（字段初始化期 Activity 尚未 attach，不可取 resources）。
     private final List<CategoryMeta> homeTabs = new ArrayList<>();
+    /** regionpage-p1：分区管理基准骨架（未经启停过滤的完整列表；服务端列表生效后
+     *  同步更新）。onResume 据此把分区管理自定义重新应用到 tab 行（applyManagedTabs）。 */
+    private final List<CategoryMeta> baseTabs = new ArrayList<>();
 
     private static final int REQ_LOGIN = 0x1001;
 
@@ -191,6 +194,13 @@ public class MainActivity extends ScaledActivityBase {
         } else {
             homeTabs.addAll(HomeTabs.load(this));
         }
+        // regionpage-p1 G5-01：分区管理自定义生效（官方 setting_custom_tab 入口页
+        // HomeCategorySettingsFragment 复刻）：baseTabs 记完整骨架，tab 行按
+        // 用户顺序/启停应用（图片 tab 锚点不参与，见 RegionStore）。
+        baseTabs.addAll(homeTabs);
+        List<CategoryMeta> managedTabs = RegionStore.managedTabs(this, homeTabs);
+        homeTabs.clear();
+        homeTabs.addAll(managedTabs);
         int tabCount = homeTabs.size();
         tabViews = new View[tabCount];
         pages = new View[tabCount];
@@ -238,6 +248,8 @@ public class MainActivity extends ScaledActivityBase {
         super.onResume();
         updateTime();
         clockHandler.postDelayed(clockTick, 10_000);
+        // regionpage-p1：分区管理页返回后按持久化结果刷新 tab 行（一致则跳过）
+        applyManagedTabs();
         // 回到前台刷新登录态（可能刚登录/登出返回）
         refreshAccountAreas();
     }
@@ -413,6 +425,36 @@ public class MainActivity extends ScaledActivityBase {
                 ? homeTabs.get(selectedTab).page : -1;
         homeTabs.clear();
         homeTabs.addAll(serverTabs);
+        // regionpage-p1：服务端列表生效后同步基准骨架并重新叠加分区管理自定义
+        // （顺序/启停以 tab 名为键，reconcileToOfficial 同名骨架下对服务端列表同样成立）
+        baseTabs.clear();
+        baseTabs.addAll(serverTabs);
+        homeTabs.clear();
+        homeTabs.addAll(RegionStore.managedTabs(this, serverTabs));
+        rebuildTabRow(keepPage);
+    }
+
+    /**
+     * regionpage-p1：分区管理页返回后按持久化结果刷新 tab 行（onResume 触发）。
+     * 基准 = baseTabs（完整骨架）；与当前行一致 → 跳过（防无谓重建）。
+     */
+    private void applyManagedTabs() {
+        if (baseTabs.isEmpty()) {
+            return;
+        }
+        List<CategoryMeta> managed = RegionStore.managedTabs(this, baseTabs);
+        if (isSameTabs(homeTabs, managed)) {
+            return;
+        }
+        int keepPage = selectedTab >= 0 && selectedTab < homeTabs.size()
+                ? homeTabs.get(selectedTab).page : -1;
+        homeTabs.clear();
+        homeTabs.addAll(managed);
+        rebuildTabRow(keepPage);
+    }
+
+    /** 重建 tab 行：调用方已把目标列表置入 homeTabs 并算好 keepPage（-1/无匹配→默认页）。 */
+    private void rebuildTabRow(int keepPage) {
         int n = homeTabs.size();
         tabViews = new View[n];
         pages = new View[n];
@@ -770,16 +812,15 @@ public class MainActivity extends ScaledActivityBase {
         // ---- p3b-p1 G3-05：分区管理入口恢复（官方 tab1/rec/home 截图右端「✎ 分区管理」；
         // 252945c R-20 误删——旧 dump 判据有误，replica-audit4 截图实证官方存在）。
         // 可聚焦入口（selector 三态样式按官方：底 #26eeeeee/#eeeeee、图标 focused 染黑、
-        // 文字 #b3ffffff/#212121）。官方点击打开分区管理页（setting_custom_tab），该页面
-        // 不在本批范围：点击给出明确提示（不做假跳转、不留空处理器）。
+        // 文字 #b3ffffff/#212121）。
+        // regionpage-p1 G5-01：官方 setting_custom_tab 入口接真实分区管理页
+        // （HomeCategorySettingsFragment 复刻 RegionManageActivity），替换原「待接入」Toast。
         // 分区管理非内容 tab：聚焦不切页（不触发 selectTab）。
         View regionTab = inflater.inflate(R.layout.item_region_tab, tabRow, false);
         regionTab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Toast.makeText(MainActivity.this,
-                        getString(R.string.region_manage_pending),
-                        Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(MainActivity.this, RegionManageActivity.class));
             }
         });
         regionTab.setOnFocusChangeListener(new View.OnFocusChangeListener() {
