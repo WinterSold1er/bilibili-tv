@@ -23,9 +23,10 @@ import java.util.Locale;
  * 画布 1280x720@240：面板宽 268px、右边距 48px → x=964；标题 y48、行自 y79 起。
  *
  * 两级结构：
- *  L0 主面板（6 行）：清晰度 / 倍速 / 播放方式 / 弹幕设置 / 线路 / 全屏长按【OK】效果
- *     —— 官方一级菜单行（播放方式/弹幕设置/线路/全屏长按【OK】效果）+ 本批要求（清晰度/倍速）。
- *     官方「更多」行无目标页定义（dump 无下级内容），为避免空占位行未实现（见 REPORT.md）。
+ *  L0 主面板（5 行，G-07 对齐官方 off_setting2 rv_first_menu）：
+ *     播放方式 / 弹幕设置 / 线路 / 全屏长按【OK】效果 / 更多
+ *     —— 清晰度/倍速官方在底栏 unite_menu_layout 五键菜单直接可调，面板不再重复；
+ *     官方「更多」行 dump 无子页定义，此处按官方复刻行项（label+arrow），OK 无附加动作。
  *  L1 弹幕子菜单（9 行）：开关 / 不透明度 / 字号 / 显示区域 / 速度 / 滚动 / 顶部 / 底部 / 彩色
  *     —— 迁移自原 DanmakuSettingsPanel（该类已删除），Prefs 键完全不变。
  *
@@ -40,8 +41,6 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     /** 值变更回调（PlayerActivity 实现：应用/持久化/重启播放流等）。 */
     public interface Listener {
-        void onQualityChanged(int qn);
-        void onSpeedChanged(float speed);
         void onPlayModeChanged(boolean autoNext);
         void onLineChanged(int line);
         void onLongPressOkChanged(int effect);
@@ -50,14 +49,11 @@ public class PlayerSettingsPanel extends FrameLayout {
     }
 
     private static final String SP_NAME = "player_settings";
-    /** 清晰度循环（与 Prefs.QN_* 及 cycleQuality 既有顺序一致）。 */
-    private static final int[] QUALITY_CYCLE = {
-            Prefs.QN_360, Prefs.QN_480, Prefs.QN_720, Prefs.QN_1080, Prefs.QN_1080P, Prefs.QN_4K};
-    private static final float[] SPEED_CYCLE = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
     /** 不透明度候选（沿用原 DanmakuSettingsPanel）。 */
     private static final int[] OPACITY_OPTIONS = {100, 80, 60, 40};
 
-    private static final int MAIN_ROWS = 6;
+    /** G-07：官方 off_setting2 一级菜单 5 行（播放方式/弹幕设置/线路/全屏长按/更多）。 */
+    private static final int MAIN_ROWS = 5;
     private static final int DM_ROWS = 9;
 
     private final Listener listener;
@@ -76,8 +72,6 @@ public class PlayerSettingsPanel extends FrameLayout {
     private final ImageView[] rowArrows = new ImageView[DM_ROWS];
 
     // 当前值（打开面板时从持久化/会话加载）
-    private int qualityQn;
-    private float speed;
     private boolean autoNext;
     private int line;          // 0=主线路 1=备用线路
     private int longPressOk;   // 0=无 1=二倍速
@@ -150,8 +144,6 @@ public class PlayerSettingsPanel extends FrameLayout {
     }
 
     private void loadValues() {
-        qualityQn = Prefs.getQuality();
-        speed = getPlaybackSpeed(getContext());
         autoNext = getAutoNext(getContext());
         line = getLineIndex(getContext());
         longPressOk = getLongPressOkEffect(getContext());
@@ -215,15 +207,15 @@ public class PlayerSettingsPanel extends FrameLayout {
     /** OK：主面板「弹幕设置」行→子菜单；子菜单任意行→返回主面板。 */
     private void onConfirm() {
         if (level == 0) {
-            if (selectedRow == 3) { // 弹幕设置
+            if (selectedRow == 1) { // 弹幕设置（G-07 行序：播放方式0/弹幕设置1/线路2/全屏长按3/更多4）
                 level = 1;
                 selectedRow = 0;
                 rebuildRows();
             }
-            // 其余行值已在 LEFT/RIGHT 即时生效，OK 无附加动作
+            // 其余行值已在 LEFT/RIGHT 即时生效；「更多」官方无子页，OK 无附加动作
         } else {
             level = 0;
-            selectedRow = 3;
+            selectedRow = 1; // 返回主面板落回「弹幕设置」行（进入子菜单的来源行）
             rebuildRows();
         }
     }
@@ -233,25 +225,7 @@ public class PlayerSettingsPanel extends FrameLayout {
         Context ctx = getContext();
         if (level == 0) {
             switch (selectedRow) {
-                case 0: { // 清晰度
-                    int idx = indexOf(QUALITY_CYCLE, qualityQn);
-                    qualityQn = QUALITY_CYCLE[(idx + direction + QUALITY_CYCLE.length) % QUALITY_CYCLE.length];
-                    Prefs.setQuality(qualityQn);
-                    if (listener != null) {
-                        listener.onQualityChanged(qualityQn);
-                    }
-                    break;
-                }
-                case 1: { // 倍速
-                    int idx = indexOfFloat(SPEED_CYCLE, speed);
-                    speed = SPEED_CYCLE[(idx + direction + SPEED_CYCLE.length) % SPEED_CYCLE.length];
-                    setPlaybackSpeed(ctx, speed);
-                    if (listener != null) {
-                        listener.onSpeedChanged(speed);
-                    }
-                    break;
-                }
-                case 2: { // 播放方式
+                case 0: { // 播放方式
                     autoNext = !autoNext;
                     setAutoNext(ctx, autoNext);
                     if (listener != null) {
@@ -259,9 +233,9 @@ public class PlayerSettingsPanel extends FrameLayout {
                     }
                     break;
                 }
-                case 3: // 弹幕设置：左右无值可调（OK 进入子菜单）
+                case 1: // 弹幕设置：左右无值可调（OK 进入子菜单）
                     break;
-                case 4: { // 线路
+                case 2: { // 线路
                     line = (line + direction + 2) % 2;
                     setLineIndex(ctx, line);
                     if (listener != null) {
@@ -269,7 +243,7 @@ public class PlayerSettingsPanel extends FrameLayout {
                     }
                     break;
                 }
-                case 5: { // 全屏长按【OK】效果
+                case 3: { // 全屏长按【OK】效果
                     longPressOk = (longPressOk + direction + 2) % 2;
                     setLongPressOkEffect(ctx, longPressOk);
                     if (listener != null) {
@@ -277,6 +251,8 @@ public class PlayerSettingsPanel extends FrameLayout {
                     }
                     break;
                 }
+                case 4: // 更多：官方 dump 无子页定义，无值可调（OK 亦无附加动作）
+                    break;
                 default:
                     break;
             }
@@ -359,13 +335,13 @@ public class PlayerSettingsPanel extends FrameLayout {
 
         String[] labels;
         if (level == 0) {
+            // G-07：官方 off_setting2 行序 播放方式→弹幕设置→线路→全屏长按【OK】效果→更多
             labels = new String[]{
-                    ctx.getString(R.string.player_menu_quality),
-                    ctx.getString(R.string.player_speed_label),
                     ctx.getString(R.string.player_play_mode),
                     ctx.getString(R.string.player_menu_danmaku_settings),
                     ctx.getString(R.string.player_line),
-                    ctx.getString(R.string.player_longpress_ok)};
+                    ctx.getString(R.string.player_longpress_ok),
+                    ctx.getString(R.string.player_settings_more)};
         } else {
             labels = new String[]{
                     ctx.getString(R.string.player_dm_switch),
@@ -430,16 +406,16 @@ public class PlayerSettingsPanel extends FrameLayout {
         Context ctx = getContext();
         String[] values;
         if (level == 0) {
+            // G-07 官方空态：弹幕设置/更多行无值（仅行尾 icon）；全屏长按默认二倍速
             values = new String[]{
-                    Prefs.qualityLabel(qualityQn),
-                    speedLabel(speed),
                     autoNext ? ctx.getString(R.string.player_play_mode_auto)
                             : ctx.getString(R.string.player_play_mode_single),
                     "",
                     line == 0 ? ctx.getString(R.string.player_line_main)
                             : ctx.getString(R.string.player_line_backup),
                     longPressOk == 1 ? ctx.getString(R.string.player_longpress_2x)
-                            : ctx.getString(R.string.player_longpress_none)};
+                            : ctx.getString(R.string.player_longpress_none),
+                    ""};
         } else {
             values = new String[]{
                     dmEnabled ? ctx.getString(R.string.player_switch_on)
@@ -545,14 +521,7 @@ public class PlayerSettingsPanel extends FrameLayout {
         return indexOf(arr, v);
     }
 
-    private static int indexOfFloat(float[] arr, float v) {
-        for (int i = 0; i < arr.length; i++) {
-            if (Math.abs(arr[i] - v) < 0.001f) {
-                return i;
-            }
-        }
-        return 2; // 默认 1.0x
-    }
+
 
     // ---------------------------------------------------------------- 持久化（新增播放键，独立 SP）
 
@@ -587,10 +556,10 @@ public class PlayerSettingsPanel extends FrameLayout {
                 .edit().putInt("line_index", v).apply();
     }
 
-    /** 0=无 1=二倍速。 */
+    /** 0=无 1=二倍速；默认 1（G-07：官方 off_setting2 该行默认值「二倍速」）。 */
     public static int getLongPressOkEffect(Context c) {
         return c.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE)
-                .getInt("longpress_ok_effect", 0);
+                .getInt("longpress_ok_effect", 1);
     }
 
     public static void setLongPressOkEffect(Context c, int v) {
