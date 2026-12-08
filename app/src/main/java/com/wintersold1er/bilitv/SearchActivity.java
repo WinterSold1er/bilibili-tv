@@ -940,7 +940,9 @@ public class SearchActivity extends ScaledActivityBase {
         rebuildSuggestRows();
     }
 
-    /** 硬件键盘接管：字符输入/退格/回车搜索（屏幕键盘无搜索键，官方亦然）。 */
+    /** 硬件键盘接管：字符输入/退格/回车搜索（屏幕键盘无搜索键，官方亦然）。
+     *  fix-search-uppercase：字符按原始大小写追加，不再强制大写——BV 号大小写敏感
+     *  （BV1xx...），全大写 BV 号必然搜不到结果。 */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
@@ -955,7 +957,11 @@ public class SearchActivity extends ScaledActivityBase {
             }
             char c = (char) event.getUnicodeChar();
             if (Character.isLetterOrDigit(c)) {
-                appendChar(Character.toUpperCase(c));
+                // fix-search-uppercase：原样保留 getUnicodeChar 的大小写（Shift 组合键仍可打出大写）。
+                // 旧实现 Character.toUpperCase(c) 是为对齐自绘键盘的全大写视觉，但 BV 号大小写
+                // 敏感 → 大写 BV 号搜索必败；中英关键词搜索对大小写不敏感，原样追加行为不变。
+                // 显示与请求同源（keyword 单一真源），输入框所见即所搜。
+                appendChar(c);
                 return true;
             }
         }

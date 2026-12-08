@@ -111,21 +111,28 @@ public class PlayerActivity extends ScaledActivityBase {
     private static final long DANMAKU_SEG_SEC = 360L;
 
     /**
-     * long extra 读取：优先 getLongExtra；`am start --ei` 只支持 int32，
-     * 64 位 aid/cid 经 shell 测试时用 --es 传字符串，这里回退解析。
+     * long extra 读取：一次取原始值按类型分派，不走类型化 getter。
+     * 背景（fix-aid-and-uploader 顺带项）：AOSP BaseBundle 的类型化 getter
+     * （getLongExtra/getStringExtra 等）在「键存在但值类型不符」时抛
+     * ClassCastException 并打 W 级 typeWarning（"Key X expected Long but value
+     * was a java.lang.String..."，API 34 源码核实）；旧实现 getLongExtra →
+     * getStringExtra 回退链在 shell 测试路径（`am start --ei` 只支持 int32，
+     * 64 位 aid/cid 用 --es 传字符串）必中该告警（onNewIntent 一次切换即触发
+     * 6 处读取）。改为 Bundle.get 原始值分派后零告警，语义不变且更稳：数值
+     * （Long/Integer 等）→ longValue；数字串 → 解析；其余 → 0。
      */
     private static long longExtra(@Nullable Intent intent, String key) {
         if (intent == null) {
             return 0L;
         }
-        long v = intent.getLongExtra(key, 0L);
-        if (v != 0L) {
-            return v;
+        Bundle extras = intent.getExtras();
+        Object v = extras == null ? null : extras.get(key);
+        if (v instanceof Number) {
+            return ((Number) v).longValue();
         }
-        String s = intent.getStringExtra(key);
-        if (s != null) {
+        if (v instanceof String) {
             try {
-                return Long.parseLong(s.trim());
+                return Long.parseLong(((String) v).trim());
             } catch (NumberFormatException ignored) {
                 // 非法数字串按未提供处理
             }
@@ -246,11 +253,46 @@ public class PlayerActivity extends ScaledActivityBase {
     private int coinHad = -1;
     /** 已拉取互动状态的 aid（防 showMenu 每次重复拉取；换内容/动作后置 -1 强刷）。 */
     private long interactStateAid = -1;
+    /**
+     * fix-coin-stale-refresh：互动状态校正刷新代际计数（与 playUrlGen/formatLogGen 同口径：
+     * 主线程读写、每次校正重拉发起前自增、回调校验 gen==interactRefreshGen 才应用）。
+     * 换内容（onNewIntent）同步自增并移除待执行校正任务，旧内容的在途校正响应整体作废。
+     * 背景：投币成功后服务端副本更新滞后于动作响应（verify-v25 实测：成功后 119ms
+     * 强拉 relation 读回 coin=0 stale），过期代际的迟到响应不得覆盖乐观值或新一代结果。
+     */
+    private long interactRefreshGen;
+    /** fix-coin-stale-refresh：投币成功后两次延迟校正重拉的延时（ms，见 scheduleCoinCorrectionRefresh）。 */
+    private static final long COIN_CORRECTION_DELAY_1_MS = 800L;
+    private static final long COIN_CORRECTION_DELAY_2_MS = 2000L;
+    /**
+     * fix-coin-stale-refresh：投币成功后的延迟校正任务（800ms/2000ms 各 post 一次，同一 Runnable）。
+     * 再次投币先 removeCallbacks 再重新排期（同一时刻至多两个待执行任务，不叠加）；
+     * 换内容时 onNewIntent 移除；onDestroy 的 removeCallbacksAndMessages(null) 兜底清理。
+     */
+    private final Runnable coinCorrectionRefreshTask = new Runnable() {
+        @Override
+        public void run() {
+            issueCoinCorrectionRefresh();
+        }
+    };
     private boolean likeInProgress;
     private boolean coinInProgress;
     private boolean favInProgress;
     /** UP主 mid（like_cancel/coin/add 必填；ensureAid 的 view 请求顺带解析，-1=未知）。 */
     private volatile long resolvedUpperMid = -1;
+    /**
+     * fix-aid-and-uploader 缺陷1：upperMid 补齐请求在途标志（EXTRA_AID 短路路径防重入，
+     * 仅主线程读写，与 aidResolving 同口径）。onNewIntent 换内容复位；补齐完成回调按
+     * aid 过期守卫（见 fillUpperMidByAid）。
+     */
+    private boolean upperMidFilling;
+    /**
+     * fix-aid-and-uploader 缺陷1要求2：upperMid 补齐进行中的提示文案。本任务写范围锁定
+     * 资源文件（不得改 strings.xml），故内联于此——与本文件既有硬编码提示（如
+     * 「缺少 bvid/ep_id 参数」「一键三连失败：响应为空」）同惯例；后续如开放资源
+     * 写范围可平移为 string resource。
+     */
+    private static final String HINT_UPPER_MID_FILLING = "正在获取视频信息…";
     /** 一键三连进行中（防重入：菜单项与长按 OK 手势共用此闸门，结果回调后复位）。 */
     private boolean tripleInProgress;
     // 分段计时（官方 time 03:11 + /46:32）
@@ -899,10 +941,21 @@ public class PlayerActivity extends ScaledActivityBase {
         fetching = true;
         showLoading(getString(R.string.player_loading));
 
+        // fix-aid-and-uploader 缺陷1（优化项）：发起请求时的 bvid 快照，回调内做过期守卫
+        final String fetchBvid = bvid;
         BiliClient.fetchView(bvid, new BiliClient.Callback<Models.ViewData>() {
             @Override
             public void onSuccess(Models.ViewData data) {
                 fetching = false;
+                // fix-aid-and-uploader 缺陷1：主 view 数据已含 owner.mid——EXTRA_AID
+                // 短路路径（历史卡播放）在此顺带补齐 resolvedUpperMid，首次互动/弹幕
+                // 加载无需再发 view?aid= 补齐请求（ensureAid 的补齐分支退为兜底：
+                // view 数据未达/无 owner 时仍会触发）。过期守卫：换内容后旧 bvid 的
+                // 晚到响应不写 mid（防污染新内容的互动参数）。
+                if (fetchBvid != null && fetchBvid.equals(bvid)
+                        && data != null && data.owner != null && data.owner.mid > 0) {
+                    resolvedUpperMid = data.owner.mid;
+                }
                 long cid = data.cid;
                 if (cid <= 0 && data.pages != null && !data.pages.isEmpty()) {
                     cid = data.pages.get(0).cid;
@@ -2661,6 +2714,10 @@ public class PlayerActivity extends ScaledActivityBase {
         favState = -1;
         coinHad = -1;
         interactStateAid = -1;
+        // fix-coin-stale-refresh：换内容自增代际并移除待执行的投币延迟校正任务——
+        // 旧内容排期的校正与在途校正响应（代际校验失败）整体作废，不污染新内容状态。
+        interactRefreshGen++;
+        handler.removeCallbacks(coinCorrectionRefreshTask);
         resolvedUpperMid = -1;
         if (ogvDetailOpen) {
             ogvDetailOpen = false;
@@ -2677,6 +2734,9 @@ public class PlayerActivity extends ScaledActivityBase {
         resolvedAid = aidExtra > 0 ? aidExtra : -1;
         aidWaiters.clear();
         aidResolving = false;
+        // fix-aid-and-uploader 缺陷1：upperMid 补齐在途标志一并复位（旧补齐的晚到响应
+        // 由 fillUpperMidByAid 的 aid 过期守卫整体丢弃，不会误清新内容的在途标志）
+        upperMidFilling = false;
         liveFlvAttempted = false;
         liveFlvBackupTried = false;
         liveHlsAttempted = false;
@@ -2688,6 +2748,25 @@ public class PlayerActivity extends ScaledActivityBase {
         if (tvPlayerOnline != null) {
             tvPlayerOnline.setVisibility(View.GONE);
         }
+        // fix-aid-and-uploader 缺陷2：切内容立即清空顶栏信息行各字段。旧实现只在新
+        // 数据到达时更新（updateTopInfo/updateTopInfoPgc），UGC→PGC 切换时顶栏 UP 行
+        // （tvPlayerUp，VOD 专属）残留上一个视频的 UP 名——PGC 路径从不调 updateTopInfo，
+        // updateTopInfoPgc 也不清它。此处清空后由新内容数据到达按类型填充（VOD：集数/
+        // 评分/UP 名；PGC：集数/评分，UP 行恒隐藏，见 updateTopInfoPgc），加载窗口期
+        // 顶栏显官方空态（整行隐藏，updateSubTitleVisibility 判定）。
+        if (tvPlayerUp != null) {
+            tvPlayerUp.setText("");
+            tvPlayerUp.setVisibility(View.GONE);
+        }
+        if (tvPlayerEpisode != null) {
+            tvPlayerEpisode.setText("");
+            tvPlayerEpisode.setVisibility(View.GONE);
+        }
+        if (tvPlayerScore != null) {
+            tvPlayerScore.setText("");
+            tvPlayerScore.setVisibility(View.GONE);
+        }
+        updateSubTitleVisibility();
         if (commentPanel != null && commentPanel.isOpen()) {
             commentPanel.close();
         }
@@ -3103,10 +3182,28 @@ public class PlayerActivity extends ScaledActivityBase {
      * 确保 aid 可用（弹幕/评论依赖）。intent 带 aid 直接用；否则解析
      * /x/web-interface/view?bvid= 的 data.aid（ViewData 无 aid 字段，BiliClient 不在本任务改动范围）。
      * 结果缓存并通知所有等待者；回调统一切主线程。
+     * fix-aid-and-uploader 缺陷1：aid 已知（EXTRA_AID 短路路径）但 resolvedUpperMid
+     * 未补齐时不再直接放行——先入等待队列并异步补拉一次 view 补 owner.mid
+     * （见 fillUpperMidByAid），补齐完成统一通知。
      */
     private void ensureAid(final BiliClient.Callback<Long> cb) {
         if (resolvedAid > 0) {
-            cb.onSuccess(resolvedAid);
+            if (resolvedUpperMid > 0) {
+                cb.onSuccess(resolvedAid);
+                return;
+            }
+            // fix-aid-and-uploader 缺陷1：旧实现「aid 已知」直接短路，view 解析
+            // （owner.mid 唯一来源）从不执行 → resolvedUpperMid 恒 -1，取消点赞/
+            // 投币被 BiliClient「缺少 UP 主信息」拦截（历史卡播放必中）。此处调用方
+            // 入等待队列并触发一次异步补齐；补齐完成（无论成败）按 resolvedAid 通知
+            // 等待者——失败时取消点赞/投币回落到 BiliClient 内部「缺少 UP 主信息」
+            // 拦截文案（要求3：仅补齐失败才回落），下次调用重试补齐。
+            aidWaiters.add(cb);
+            if (upperMidFilling) {
+                return; // 已有补齐在途：仅排队，不重复发请求
+            }
+            upperMidFilling = true;
+            fillUpperMidByAid();
             return;
         }
         aidWaiters.add(cb);
@@ -3190,6 +3287,91 @@ public class PlayerActivity extends ScaledActivityBase {
             w.onError(reason == null ? "失败" : reason);
         }
         android.util.Log.w(TAG, "aid resolve failed: " + reason);
+    }
+
+    /**
+     * fix-aid-and-uploader 缺陷1：异步补齐 resolvedUpperMid（顺带缺时补齐 bvid）。
+     * GET /x/web-interface/view?aid=&lt;resolvedAid&gt; → data.owner.mid / data.bvid，
+     * 与 ensureAid 的 bvid 解析路径同 auxHttp 通道、同解析口径。后台线程发请求，
+     * 完成切主线程写回并通知 aidWaiters。
+     * 过期守卫（与 schedulePgcEpisodeFetch 的季号判定同口径）：onNewIntent 换内容后
+     * resolvedAid 已变，旧视频的晚到响应整体丢弃——不写 resolvedUpperMid（防污染新
+     * 内容的互动参数）、不动 upperMidFilling（防误清新内容的在途标志）、不通知等待者。
+     * 补齐失败（HTTP 错/响应无 owner.mid/网络异常）同样按成功通知等待者：取消点赞/
+     * 投币回落到 BiliClient「缺少 UP 主信息」拦截（要求3：仅补齐失败才回落该文案），
+     * 而非在 aid 层报错；upperMidFilling 复位，下次互动重试补齐。
+     */
+    private void fillUpperMidByAid() {
+        final long targetAid = resolvedAid;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                long umid = -1;
+                String vbvid = null;
+                String err = null;
+                Request req = new Request.Builder()
+                        .url("https://api.bilibili.com/x/web-interface/view?aid=" + targetAid)
+                        .header("User-Agent", BiliClient.UA)
+                        .header("Referer", BiliClient.REFERER)
+                        .get().build();
+                Response resp = null;
+                try {
+                    resp = auxHttp().newCall(req).execute();
+                    if (!resp.isSuccessful() || resp.body() == null) {
+                        err = "HTTP " + resp.code();
+                    } else {
+                        JSONObject root = new JSONObject(resp.body().string());
+                        JSONObject data = root.optJSONObject("data");
+                        if (data == null) {
+                            err = "响应无 data";
+                        } else {
+                            vbvid = data.optString("bvid", null);
+                            JSONObject owner = data.optJSONObject("owner");
+                            umid = owner == null ? -1 : owner.optLong("mid", -1);
+                            if (umid <= 0) {
+                                err = "响应无 owner.mid";
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                } finally {
+                    if (resp != null) {
+                        resp.close();
+                    }
+                }
+                final long fUmid = umid;
+                final String fBvid = vbvid;
+                final String fErr = err;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || targetAid != resolvedAid) {
+                            return; // 换内容/Activity 结束：过期响应整体丢弃（标志与等待者均不动）
+                        }
+                        upperMidFilling = false;
+                        if (fUmid > 0) {
+                            resolvedUpperMid = fUmid;
+                            android.util.Log.i(TAG, "upperMid filled: " + fUmid
+                                    + " (aid=" + targetAid + ")");
+                        } else {
+                            android.util.Log.w(TAG, "upperMid fill failed (aid=" + targetAid
+                                    + "): " + (fErr == null ? "未知错误" : fErr));
+                        }
+                        if (TextUtils.isEmpty(bvid) && !TextUtils.isEmpty(fBvid)) {
+                            bvid = fBvid; // 顺带补齐 bvid（纯 aid 入口；互动状态刷新等门槛依赖）
+                        }
+                        List<BiliClient.Callback<Long>> waiters = new ArrayList<>(aidWaiters);
+                        aidWaiters.clear();
+                        for (BiliClient.Callback<Long> w : waiters) {
+                            // 成败均按成功通知：失败时取消点赞/投币由 BiliClient 回落
+                            // 「缺少 UP 主信息」拦截（要求3），不在 aid 层另报错
+                            w.onSuccess(resolvedAid);
+                        }
+                    }
+                });
+            }
+        }, "uppermid-fill").start();
     }
 
     private synchronized OkHttpClient auxHttp() {
@@ -4064,6 +4246,10 @@ public class PlayerActivity extends ScaledActivityBase {
             showCenterHint(getString(R.string.player_triple_unsupported));
             return;
         }
+        // fix-aid-and-uploader 缺陷1要求2：upperMid 待补齐时提示覆盖为「正在获取视频
+        // 信息…」（三连请求已入 ensureAid 队列，补齐完成自动执行；「三连中」提示被
+        // 更具体的补齐提示覆盖，语义不冲突）
+        final boolean upperMidFillHint = upperMidFillPending();
         tripleInProgress = true;
         showCenterHint(getString(R.string.player_triple_pending));
         ensureAid(new BiliClient.Callback<Long>() {
@@ -4084,6 +4270,9 @@ public class PlayerActivity extends ScaledActivityBase {
                         reason == null ? "未知错误" : reason));
             }
         });
+        if (upperMidFillHint) {
+            showCenterHint(HINT_UPPER_MID_FILLING);
+        }
     }
 
     /**
@@ -4141,6 +4330,17 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
+     * fix-aid-and-uploader 缺陷1要求2：upperMid 是否待补齐（EXTRA_AID 短路路径：aid
+     * 已知但 owner.mid 未补齐）。为 true 时互动请求在 ensureAid 入队、补齐完成后自动
+     * 执行；点击当时应给出「正在获取视频信息…」提示（{@link #HINT_UPPER_MID_FILLING}），
+     * 让用户知道系统在补齐，而非误报「缺少 UP 主信息」（补齐失败才回落该拦截文案）。
+     * 常规 bvid 路径（resolvedAid&lt;=0）不受影响：aid 解析本就走等待队列。
+     */
+    private boolean upperMidFillPending() {
+        return resolvedAid > 0 && resolvedUpperMid <= 0;
+    }
+
+    /**
      * 点赞切换（官方菜单 type=26「点赞」；注意官方 26 是点赞而非三连，note #475 更正）：
      * - 未登录 → 「登录后才能点赞哦」，不发请求（与三连同口径，BiliClient 内另有双保险）；
      * - 状态未知（likeState=-1）按未点赞处理 → 发 like；已点赞(1) → 发 like_cancel
@@ -4160,6 +4360,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (!interactContentGate()) {
             return;
         }
+        // fix-aid-and-uploader 缺陷1要求2：upperMid 待补齐时先提示「正在获取视频信息…」
+        // （请求已入 ensureAid 队列，补齐完成自动执行；补齐失败才回落「缺少 UP 主信息」）
+        final boolean upperMidFillHint = upperMidFillPending();
         likeInProgress = true;
         ensureAid(new BiliClient.Callback<Long>() {
             @Override
@@ -4184,6 +4387,9 @@ public class PlayerActivity extends ScaledActivityBase {
                         reason == null ? "未知错误" : reason));
             }
         });
+        if (upperMidFillHint) {
+            showCenterHint(HINT_UPPER_MID_FILLING);
+        }
     }
 
     /** 点赞/取消点赞结果回调：成功置位 likeState 并刷新文案；失败透传原因（BiliClient 已映射）。 */
@@ -4212,7 +4418,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * 投 1 枚硬币（官方菜单 type=27「投币」）：硬币不可退；余额不足/达上限时服务端
      * 官方文案透传展示（2026-12-09 实测余额 0 → 34005「超过投币上限啦~」，经
      * friendlyInteractError 拼「投币失败：<官方文案>」）；coinInProgress 防重入；
-     * 成功后静默刷新投币状态（had_coin→「投币(已投N)」+ 官方钱包文案）。
+     * 成功后乐观置 coinHad+1 立即刷「投币(已投N)」，再由 800ms/2000ms 代际守卫延迟
+     * 校正用服务端真值覆盖（见 coinResultCallback / fix-coin-stale-refresh）。
      */
     private void requestCoinAdd() {
         if (coinInProgress) {
@@ -4226,6 +4433,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (!interactContentGate()) {
             return;
         }
+        // fix-aid-and-uploader 缺陷1要求2：upperMid 待补齐时先提示「正在获取视频信息…」
+        // （请求已入 ensureAid 队列，补齐完成自动执行；补齐失败才回落「缺少 UP 主信息」）
+        final boolean upperMidFillHint = upperMidFillPending();
         coinInProgress = true;
         ensureAid(new BiliClient.Callback<Long>() {
             @Override
@@ -4246,15 +4456,26 @@ public class PlayerActivity extends ScaledActivityBase {
                         reason == null ? "未知错误" : reason));
             }
         });
+        if (upperMidFillHint) {
+            showCenterHint(HINT_UPPER_MID_FILLING);
+        }
     }
 
     /**
      * 投币结果回调：成功提示并刷新投币状态；失败透传服务端官方文案（不静默吞）。
-     * fix-coin-label-and-menu-focus O2：成功后先置 interactStateAid=-1——字段注释约定
-     * 「换内容/动作后置 -1 强刷」此前只在换内容（onNewIntent）落地、动作成功未落地；
-     * 缺复位时若 refreshCoinState 的直接刷新失败（aid 解析失败/relation 拉取失败），
-     * 同一 aid 去重会让后续 showMenu 永远跳过刷新、标签停在旧态。复位后下次打开菜单
-     * refreshInteractionState(false) 可重拉自愈（直接刷新成功时其内部会重新置位 aid）。
+     * fix-coin-stale-refresh（O2 残留）：投币成功后服务端副本更新滞后于动作响应——
+     * verify-v25 实测成功后 119ms 强拉 relation 读回 coin=0（stale），旧实现的立即
+     * refreshCoinState 把标签打回旧「投币」态；且该刷新置回 interactStateAid=aid 后
+     * 去重挡住后续 showMenu 重拉，标签停在旧态直到冷启动。组合修复：
+     * ① 乐观本地更新：coinHad+1（-1=未知视作已投 1 枚）立即刷标签，用户马上看到
+     *    「投币(已投N)」；
+     * ② 800ms/2000ms 两次代际守卫的延迟校正重拉（scheduleCoinCorrectionRefresh →
+     *    refreshCoinStateGuarded）：服务端真值到达即覆盖乐观值，过期代际响应整体丢弃；
+     * ③ 不再立即强拉（stale 源头）；interactStateAid=-1 保留「动作成功=强刷」约定——
+     *    校正全部失败时保留乐观值（仅记 W、不提示用户），下次菜单打开可重拉自愈；
+     * ④ 校正重拉不查 interactStateAid 去重，两次校正不会被防重挡住。
+     * 点赞/收藏无同类竞态：likeResultCallback/favResultCallback 成功时按动作目标态
+     * 本地置位 likeState/favState 并刷文案，不发重拉，标签不依赖重拉结果。
      */
     private final BiliClient.Callback<com.google.gson.JsonElement> coinResultCallback =
             new BiliClient.Callback<com.google.gson.JsonElement>() {
@@ -4262,8 +4483,12 @@ public class PlayerActivity extends ScaledActivityBase {
                 public void onSuccess(com.google.gson.JsonElement data) {
                     coinInProgress = false;
                     showCenterHint(getString(R.string.player_coin_success));
-                    interactStateAid = -1; // 动作成功=强刷约定：允许下次菜单打开重拉状态
-                    refreshCoinState(); // 静默刷新「投币(已投N)」与官方钱包文案
+                    // ① 乐观本地更新：标签立即「投币(已投N)」（-1=未知视作已投 1 枚）
+                    coinHad = coinHad < 0 ? 1 : coinHad + 1;
+                    updateInteractionLabels();
+                    interactStateAid = -1; // 动作成功=强刷约定：校正失败后下次菜单打开可重拉自愈
+                    // ② 800ms/2000ms 代际守卫延迟校正：服务端真值覆盖乐观值；全失败→保留乐观值
+                    scheduleCoinCorrectionRefresh();
                 }
 
                 @Override
@@ -4293,6 +4518,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (!interactContentGate()) {
             return;
         }
+        // fix-aid-and-uploader 缺陷1要求2：upperMid 待补齐时先提示「正在获取视频信息…」
+        // （请求已入 ensureAid 队列，补齐完成自动执行；补齐失败才回落「缺少 UP 主信息」）
+        final boolean upperMidFillHint = upperMidFillPending();
         favInProgress = true;
         ensureAid(new BiliClient.Callback<Long>() {
             @Override
@@ -4331,6 +4559,9 @@ public class PlayerActivity extends ScaledActivityBase {
                         reason == null ? "未知错误" : reason));
             }
         });
+        if (upperMidFillHint) {
+            showCenterHint(HINT_UPPER_MID_FILLING);
+        }
     }
 
     /** 收藏/取消收藏结果回调：成功置位 favState 并刷新文案；失败透传原因。 */
@@ -4358,13 +4589,15 @@ public class PlayerActivity extends ScaledActivityBase {
     /**
      * 互动状态初始化/刷新（登录且 UGC 内容才发）：relation（like/favorite/coin 一次拿全）。
      * force=false 时同一 aid 只拉一次（showMenu 每次打开调用，防重复请求）；动作成功/
-     * 换内容后强刷（coinResultCallback 成功置 interactStateAid=-1 + refreshCoinState
-     * 走 force=true，见 fix-coin-label-and-menu-focus O2）。
+     * 换内容后置 interactStateAid=-1（见 coinResultCallback），下次菜单打开可重拉自愈。
+     * 投币成功后的状态同步不走本方法的立即刷新——服务端副本更新滞后会读回 stale
+     * coin=0（verify-v25 实测），改由 800ms/2000ms 代际守卫延迟校正承接
+     * （refreshCoinStateGuarded，不查本方法去重，见 fix-coin-stale-refresh）。
      * fix-coin-label-and-menu-focus O2：本方法只达 UGC 内容（epId&gt;0 已在下方早退），
      * UGC 投币状态以 relation.coin 为唯一可靠来源——不再无条件附带 fetchPgcCoin：
      * pgc/coin 对 UGC aid 不可靠（verify-round23 实测投币成功后标签不更新），且其
      * had_coin 与 relation.coin 竞争写同一 coinHad，晚到的旧值会覆盖正确值。
-     * pgc/coin 现仅用于 PGC 投币状态（refreshCoinState 非 UGC 分支）。
+     * pgc/coin 现仅用于 PGC/直播投币状态（refreshCoinStateGuarded 非 UGC 分支）。
      * 状态拉取失败静默（保持默认「未点赞/未收藏」展示，不打扰播放）——与官方
      * 「状态未知按未做展示、首次交互后刷新」的容错口径一致。
      */
@@ -4389,7 +4622,7 @@ public class PlayerActivity extends ScaledActivityBase {
                 // 一次拿全，coinHad=data.coin 为投币标签唯一来源）。旧实现此处无条件
                 // 附带 fetchPgcCoin——pgc/coin 对 UGC aid 不可靠（round23 实测），且与
                 // relation.coin 竞争写 coinHad：晚到响应携带旧值（如 0）会覆盖正确值，
-                // 「投币(已投N)」标签停旧态。PGC 投币状态仍走 pgc/coin（refreshCoinState）。
+                // 「投币(已投N)」标签停旧态。PGC 投币状态仍走 pgc/coin（refreshCoinStateGuarded）。
                 BiliClient.fetchRelation(aid, relationCallback);
             }
 
@@ -4401,34 +4634,168 @@ public class PlayerActivity extends ScaledActivityBase {
         });
     }
 
+    // ---- fix-coin-stale-refresh：投币成功后的乐观更新 + 代际守卫延迟校正 ----
+
     /**
-     * 投币成功后静默刷新投币状态，不影响播放。
-     * fix-coin-label-and-menu-focus O2：按内容类型路由可靠来源——pgc/coin 对 UGC aid
-     * 不可靠（verify-round23 实测：投币成功后服务端 relation.coin=1，但「投币(已投N)」
-     * 标签不更新）：UGC（!isLive && epId==0 && bvid 非空）走 relation.coin（复用
-     * refreshInteractionState(true) 强刷，顺带对齐 like/favorite）；PGC 仍走 pgc/coin
-     * （had_coin + 官方钱包文案 coin_msg_buttom）。守卫条件与 refreshInteractionState
-     * 的 UGC 门槛一致，两条路径的「UGC」定义不会漂移。
+     * fix-coin-stale-refresh：排期两次延迟校正重拉（800ms/2000ms）。先移除旧的待执行
+     * 任务再排期：再次投币时校正窗口随最近一次动作重排，同一时刻至多两个待执行任务。
      */
-    private void refreshCoinState() {
+    private void scheduleCoinCorrectionRefresh() {
+        handler.removeCallbacks(coinCorrectionRefreshTask);
+        handler.postDelayed(coinCorrectionRefreshTask, COIN_CORRECTION_DELAY_1_MS);
+        handler.postDelayed(coinCorrectionRefreshTask, COIN_CORRECTION_DELAY_2_MS);
+    }
+
+    /** fix-coin-stale-refresh：发起一次校正重拉。每次重拉前自增代际——更早代际的
+     * 在途/迟到响应由回调的 gen 校验整体丢弃（含上一代校正与旧内容的晚到响应）。 */
+    private void issueCoinCorrectionRefresh() {
+        final long gen = ++interactRefreshGen;
+        refreshCoinStateGuarded(gen);
+    }
+
+    /**
+     * fix-coin-stale-refresh：代际守卫的投币状态校正重拉（800ms/2000ms 延迟校正专用）。
+     * 路由与原 refreshCoinState 一致：UGC（!isLive && epId==0 && bvid 非空）走 relation
+     * （coinHad 唯一可靠来源；旧实现成功后立即重拉会撞上服务端副本更新滞后读回 stale
+     * coin=0，verify-v25 实测），其余（PGC/直播）走 pgc/coin（had_coin）。与旧立即刷新的差异：
+     * ① 校正重拉不查 interactStateAid 去重——两次校正不会被防重挡住（成功侧的
+     *    interactStateAid=-1 约定保留，供校正全失败后菜单打开自愈）；
+     * ② 回调校验代际，过期响应整体丢弃；服务端真值到达后覆盖乐观值；
+     * ③ 失败仅记 W、保留乐观值（不回滚），不向用户提示失败。
+     */
+    private void refreshCoinStateGuarded(final long gen) {
+        if (gen != interactRefreshGen) {
+            return; // 发起即过期（换内容/更新的校正已推进代际）：不请求
+        }
         if (!isLive && epId == 0 && !TextUtils.isEmpty(bvid)) {
-            // UGC：force=true 绕过 interactStateAid 去重，动作成功后必重拉一次
-            refreshInteractionState(true);
+            refreshInteractionStateGuarded(gen);
             return;
         }
         ensureAid(new BiliClient.Callback<Long>() {
             @Override
             public void onSuccess(Long aid) {
-                if (aid != null && aid > 0) {
-                    BiliClient.fetchPgcCoin(aid, pgcCoinCallback);
+                if (aid == null || aid <= 0) {
+                    return;
                 }
+                if (gen != interactRefreshGen) {
+                    return; // 过期代际：丢弃，不请求
+                }
+                BiliClient.fetchPgcCoin(aid, guardedPgcCoinCallback(gen));
             }
 
             @Override
             public void onError(String reason) {
-                // 静默
+                // 校正失败：保留乐观值，仅记 W，不提示用户（不吞异常——落日志可查）
+                android.util.Log.w(TAG, "coin correction pgc aid resolve failed (keep optimistic coinHad): "
+                        + reason);
             }
         });
+    }
+
+    /**
+     * fix-coin-stale-refresh：代际守卫的 UGC 互动状态校正重拉（relation，like/favorite/coin
+     * 一次拿全）。UGC 门槛与 refreshInteractionState 一致；不查 interactStateAid 去重
+     * （校正请求必达），发起时置位 interactStateAid=aid，后续 showMenu 的 force=false
+     * 刷新照常防重。
+     */
+    private void refreshInteractionStateGuarded(final long gen) {
+        if (!AuthSession.isLogin()) {
+            return;
+        }
+        if (isLive || epId > 0 || TextUtils.isEmpty(bvid)) {
+            return;
+        }
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(Long aid) {
+                if (aid == null || aid <= 0) {
+                    return;
+                }
+                if (gen != interactRefreshGen) {
+                    return; // 过期代际（换内容/更新的校正已发起）：丢弃，不请求
+                }
+                interactStateAid = aid;
+                BiliClient.fetchRelation(aid, guardedRelationCallback(gen));
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 校正失败：保留乐观值，仅记 W，不提示用户
+                android.util.Log.w(TAG, "coin correction relation aid resolve failed (keep optimistic coinHad): "
+                        + reason);
+            }
+        });
+    }
+
+    /**
+     * fix-coin-stale-refresh：代际守卫的 relation 校正回调。gen != interactRefreshGen
+     * （更新的校正已发起/已换内容）时，响应可能携带旧副本 stale 值（如 coin=0），整体
+     * 丢弃，不覆盖乐观值与新一代结果；代际有效时服务端真值覆盖乐观值。失败仅记 W +
+     * 回滚防重标记（fix-interact-state-reset 同口径：下次菜单打开可重拉自愈），
+     * 保留乐观值、不提示用户。
+     */
+    private BiliClient.Callback<BiliClient.RelationData> guardedRelationCallback(final long gen) {
+        return new BiliClient.Callback<BiliClient.RelationData>() {
+            @Override
+            public void onSuccess(BiliClient.RelationData data) {
+                if (data == null) {
+                    return;
+                }
+                if (gen != interactRefreshGen) {
+                    // 代际守卫：丢弃过期响应（旧副本 stale 值不得覆盖乐观值/新一代结果）
+                    android.util.Log.i(TAG, "coin correction relation response dropped (stale gen "
+                            + gen + " < " + interactRefreshGen + ")");
+                    return;
+                }
+                likeState = data.like ? 1 : 0;
+                favState = data.favorite ? 1 : 0;
+                coinHad = data.coin; // 服务端真值覆盖乐观值
+                updateInteractionLabels();
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 校正失败：保留乐观值（不回滚），仅记 W，不提示用户
+                android.util.Log.w(TAG, "coin correction relation refresh failed (keep optimistic coinHad): "
+                        + reason);
+                if (gen == interactRefreshGen) {
+                    // 回滚防重标记：下次菜单打开 refreshInteractionState(false) 可再拉自愈
+                    interactStateAid = -1;
+                }
+            }
+        };
+    }
+
+    /**
+     * fix-coin-stale-refresh：代际守卫的 pgc/coin 校正回调（PGC/直播分支）。
+     * 代际语义与 guardedRelationCallback 相同：过期丢弃、真值覆盖乐观值、失败保留。
+     */
+    private BiliClient.Callback<BiliClient.PgcCoinData> guardedPgcCoinCallback(final long gen) {
+        return new BiliClient.Callback<BiliClient.PgcCoinData>() {
+            @Override
+            public void onSuccess(BiliClient.PgcCoinData data) {
+                if (data == null) {
+                    return;
+                }
+                if (gen != interactRefreshGen) {
+                    android.util.Log.i(TAG, "coin correction pgc response dropped (stale gen "
+                            + gen + " < " + interactRefreshGen + ")");
+                    return;
+                }
+                coinHad = data.had_coin; // 服务端真值覆盖乐观值
+                updateInteractionLabels();
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 校正失败：保留乐观值（不回滚），仅记 W，不提示用户
+                android.util.Log.w(TAG, "coin correction pgc coin refresh failed (keep optimistic coinHad): "
+                        + reason);
+                if (gen == interactRefreshGen) {
+                    interactStateAid = -1;
+                }
+            }
+        };
     }
 
     private final BiliClient.Callback<BiliClient.RelationData> relationCallback =
@@ -4453,26 +4820,9 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
             };
 
-    private final BiliClient.Callback<BiliClient.PgcCoinData> pgcCoinCallback =
-            new BiliClient.Callback<BiliClient.PgcCoinData>() {
-                @Override
-                public void onSuccess(BiliClient.PgcCoinData data) {
-                    if (data == null) {
-                        return;
-                    }
-                    coinHad = data.had_coin;
-                    // 官方钱包文案（「还可投N枚硬币」）：存下供投币入口提示；
-                    // 当前仅静默用于标签刷新，不额外弹提示（避免与动作提示叠播）。
-                    updateInteractionLabels();
-                }
-
-                @Override
-                public void onError(String reason) {
-                    android.util.Log.w(TAG, "pgc coin state failed: " + reason);
-                    // fix-interact-state-reset：同上，投币状态拉取失败也回滚防重标记。
-                    interactStateAid = -1;
-                }
-            };
+    // fix-coin-stale-refresh：原 pgcCoinCallback 随 refreshCoinState（唯一调用方）移除——
+    // PGC/直播投币校正改走 guardedPgcCoinCallback（代际守卫 + 失败保留乐观值，
+    // 防重标记回滚语义与 fix-interact-state-reset 一致）。
 
     /**
      * 按互动状态刷新行1 三个互动项文案（官方两态切换形态）：
@@ -5063,6 +5413,13 @@ public class PlayerActivity extends ScaledActivityBase {
         // score_text 的兜底数据源（季详情 rating 缺失时复用，不另发请求）
         if (score > 0) {
             pgcTopScore = score;
+        }
+        // fix-aid-and-uploader 缺陷2：PGC 顶栏无 UP 主行（官方 sub_title：集数 | 评分 |
+        // 在线人数，无 UP 名）——即使存在旧 UGC UP 名残留路径（如未经 onNewIntent 复位
+        // 的切换），也在此确保隐藏：PGC 顶栏只展示季/剧集相关信息。
+        if (tvPlayerUp != null) {
+            tvPlayerUp.setText("");
+            tvPlayerUp.setVisibility(View.GONE);
         }
         updateSubTitleVisibility();
     }
