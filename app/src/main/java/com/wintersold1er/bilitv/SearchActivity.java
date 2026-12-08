@@ -1167,6 +1167,8 @@ public class SearchActivity extends ScaledActivityBase {
                 }
                 Intent intent = new Intent(SearchActivity.this, PlayerActivity.class);
                 intent.putExtra(PlayerActivity.EXTRA_EP_ID, eps.get(0).id);
+                // GM-059：PGC 季编号透传（seasonId=card.cid，long）→ 选集面板数据源。
+                intent.putExtra(PlayerActivity.EXTRA_SEASON_ID, seasonId);
                 intent.putExtra(PlayerActivity.EXTRA_TITLE, title);
                 startActivity(intent);
             }

@@ -74,6 +74,8 @@ public class PlayerActivity extends ScaledActivityBase {
     public static final String EXTRA_TITLE = "title";
     /** 会员专享内容（番剧/课程等）：传 ep_id 走 pgc 播放接口。 */
     public static final String EXTRA_EP_ID = "ep_id";
+    /** PGC 季编号（可选）：fetchPgcSeasonDetail 拉剧集列表填选集面板；缺失=面板空态。 */
+    public static final String EXTRA_SEASON_ID = "season_id";
     /** “去登录”跳 LoginActivity 的请求码（与 MainActivity 的 0x1001 区分）。 */
     private static final int REQ_LOGIN = 0x1002;
 
@@ -258,6 +260,17 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 剧集列表（VOD 多 P = pages；单 P/PGC/直播为空 → 官方空态）。 */
     private List<Models.Page> episodePages;
     private int currentEpisodeIndex = -1;
+
+    // PGC 选集（GM-059 扩展）：season_id → fetchPgcSeasonDetail → episodes，
+    // 与 VOD episodePages 并行的数据源（选集面板复用同一套 UI，切集走 PGC 播放路径）。
+    /** PGC 季编号（EXTRA_SEASON_ID；<=0 = 无选集数据源 → 面板空态，不拉取）。 */
+    private long seasonId;
+    /** PGC 剧集列表（按需拉取；空/未拉取 → 面板空态，不阻塞播放）。 */
+    private List<Episode> pgcEpisodes;
+    /** 已加载剧集列表的季编号（0=未加载；切集/切清晰度重启播放时防重复拉取）。 */
+    private long pgcEpisodesLoadedSeason;
+    /** 剧集列表请求在途（防重入）。 */
+    private boolean pgcEpisodesFetching;
 
     // 封面预览页（GM-038：仅 VOD；OK 进入播放、BACK 返回）
     private View previewOverlay;
@@ -505,6 +518,7 @@ public class PlayerActivity extends ScaledActivityBase {
         Intent intent = getIntent();
         bvid = intent == null ? null : intent.getStringExtra(EXTRA_BVID);
         epId = longExtra(intent, EXTRA_EP_ID);
+        seasonId = longExtra(intent, EXTRA_SEASON_ID);
         // 直播入口：dev-ui 契约 live_room_id（>0 即直播）；兼容 room_id / type=live
         String type = intent == null ? null : intent.getStringExtra(EXTRA_TYPE);
         long liveRoomId = longExtra(intent, EXTRA_LIVE_ROOM_ID);
@@ -739,6 +753,8 @@ public class PlayerActivity extends ScaledActivityBase {
         // 顶栏信息行（官方 sub_title：全N集 | N.N分）：PGC 走 season 接口拉集数/区评；
         // 失败静默显官方空态（隐藏），不影响播放主流程。
         fetchPgcTopInfo();
+        // 选集面板数据源：按 season_id 拉剧集列表（失败/空/缺 season_id → 面板空态，不阻塞播放）。
+        schedulePgcEpisodeFetch();
         requestPgcPlaybackUrl();
     }
 
@@ -753,6 +769,99 @@ public class PlayerActivity extends ScaledActivityBase {
                 updateTopInfoPgc(episodeCount, score);
             }
         });
+    }
+
+    /**
+     * PGC 剧集列表拉取：season_id → fetchPgcSeasonDetail → episodes 填选集面板数据源。
+     * - 跳过条件：直播/非 PGC、season_id 缺失、本季已加载、请求在途（切集/切清晰度复用同一列表）；
+     * - episodes 为空/接口失败/season_id 缺失 → 面板保持空态（官方空态），不崩溃、不阻塞播放；
+     * - 回调主线程（BiliClient 保证）；onNewIntent 切内容后季号不符的旧响应丢弃。
+     */
+    private void schedulePgcEpisodeFetch() {
+        if (isLive || epId <= 0 || seasonId <= 0) {
+            return;
+        }
+        if (pgcEpisodesLoadedSeason == seasonId || pgcEpisodesFetching) {
+            return;
+        }
+        final long fetchSeason = seasonId;
+        pgcEpisodesFetching = true;
+        BiliClient.fetchPgcSeasonDetail(fetchSeason,
+                new BiliClient.Callback<Models.PgcSeasonDetail>() {
+                    @Override
+                    public void onSuccess(Models.PgcSeasonDetail data) {
+                        // 过期判断前置：已切内容/Activity 结束→旧季响应直接丢弃，且不动任何标志——
+                        // 否则会把新季的在途标志（pgcEpisodesFetching）误清成 false，
+                        // 新季在途期间 restartPlayback（如切清晰度）会再发一次重复请求。
+                        if (isFinishing() || fetchSeason != seasonId) {
+                            return; // 已切内容：丢弃旧季响应
+                        }
+                        pgcEpisodesFetching = false;
+                        List<Episode> eps = data == null ? null : data.episodes;
+                        if (eps == null || eps.isEmpty()) {
+                            // 空态：面板显「暂无选集」，不影响播放
+                            android.util.Log.w(TAG, "pgc episodes empty: season=" + fetchSeason);
+                            return;
+                        }
+                        pgcEpisodes = eps;
+                        pgcEpisodesLoadedSeason = fetchSeason;
+                        currentEpisodeIndex = locatePgcEpisode(eps);
+                        android.util.Log.i(TAG, "pgc episodes loaded: season=" + fetchSeason
+                                + " count=" + eps.size() + " current=" + currentEpisodeIndex);
+                        // 仅在选集 tab（selectedTab==0）时构建/刷新芯片：buildPgcEpisodeChips 会
+                        // 清列表并隐藏空态文案（tvEpisodeEmpty），晚到数据否则会用剧集芯片覆盖
+                        // 「系列/花絮」空态（纯视觉错位）。跳过时数据已缓存 pgcEpisodes，
+                        // 用户切回选集 tab 时由 toggleEpisodePanel 打开分支重建并复用同一数据源。
+                        // focusPgcEpisodeChip 必须只在控制条可见且选集面板真实展示时调用：
+                        // requestFocus 不校验祖先可见性，晚到数据会把焦点抢到隐藏芯片上
+                        // （bottomBar/面板被收后 episodePanel.getVisibility() 仍为 VISIBLE），
+                        // 导致 isEpisodePanelFocusInside 误判、全屏按键（LEFT/RIGHT 快进快退、
+                        // DOWN 唤控制条、BACK 退出）被吞。selectedTab==0 门控保留：
+                        // 用户已在系列/花絮 tab 时不强行弹面板、不抢焦点。
+                        if (selectedTab == 0) {
+                            buildPgcEpisodeChips();
+                        }
+                        if (menuVisible && episodePanel != null
+                                && episodePanel.isShown() && selectedTab == 0) {
+                            focusPgcEpisodeChip();
+                        }
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        // 过期判断前置：已切内容/Activity 结束→旧季错误直接丢弃，不动在途标志
+                        // （与 onSuccess 同理——否则误清新季在途标志，造成重复请求）。
+                        if (isFinishing() || fetchSeason != seasonId) {
+                            return;
+                        }
+                        pgcEpisodesFetching = false;
+                        // 失败静默：选集面板保持空态（官方空态），不打断播放主流程
+                        android.util.Log.w(TAG, "pgc episode fetch failed: season="
+                                + fetchSeason + " (" + reason + ")");
+                    }
+                });
+    }
+
+    /**
+     * PGC 列表内定位当前集：先按 ep_id 匹配（Episode.id 即 ep_id），
+     * 再按 cid 兼容匹配（官方 id/ep_id 口径可能不同；均未命中返回 -1 = 不高亮）。
+     */
+    private int locatePgcEpisode(List<Episode> eps) {
+        for (int i = 0; i < eps.size(); i++) {
+            Episode ep = eps.get(i);
+            if (ep != null && ep.id > 0 && ep.id == epId) {
+                return i;
+            }
+        }
+        if (currentCid > 0) {
+            for (int i = 0; i < eps.size(); i++) {
+                Episode ep = eps.get(i);
+                if (ep != null && ep.cid > 0 && ep.cid == currentCid) {
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 
     /**
@@ -1560,6 +1669,19 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             return super.onKeyDown(keyCode, event);
         }
+        // 选集面板焦点内（PGC 芯片可聚焦）：D-pad 移动交默认焦点搜索（左右在集间移动、
+        // 上下离开面板回控制条）、OK 由焦点芯片消费（点击切集）；BACK 仅关面板、
+        // 焦点回「选集」tab。VOD 芯片不可聚焦，此分支不触发——VOD 选集按键行为零改动。
+        if (isEpisodePanelFocusInside()) {
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                episodePanel.setVisibility(View.GONE);
+                if (btnTabEpisodes != null) {
+                    btnTabEpisodes.requestFocus();
+                }
+                return true;
+            }
+            return super.onKeyDown(keyCode, event);
+        }
         // 控制条可见：BACK 关闭；UP/DOWN 切行（图标行↔菜单行↔tab 行）；LEFT/RIGHT 行内移动；
         // OK 由焦点条目消费（点击执行动作）；MENU 直接关闭
         if (menuVisible) {
@@ -1838,6 +1960,7 @@ public class PlayerActivity extends ScaledActivityBase {
         String newType = intent.getStringExtra(EXTRA_TYPE);
         String newBvid = intent.getStringExtra(EXTRA_BVID);
         long newEpId = longExtra(intent, EXTRA_EP_ID);
+        long newSeasonId = longExtra(intent, EXTRA_SEASON_ID);
         long newLiveRoomId = longExtra(intent, EXTRA_LIVE_ROOM_ID);
         if (newLiveRoomId <= 0) {
             newLiveRoomId = longExtra(intent, EXTRA_ROOM_ID);
@@ -1856,6 +1979,14 @@ public class PlayerActivity extends ScaledActivityBase {
         roomId = newLiveRoomId;
         bvid = newBvid;
         epId = newEpId;
+        // PGC 选集复位：清旧季剧集列表、收起面板（新内容由 startPlaybackFlow 按新 season_id 重拉）
+        seasonId = newSeasonId;
+        pgcEpisodes = null;
+        pgcEpisodesLoadedSeason = 0;
+        pgcEpisodesFetching = false;
+        if (episodePanel != null) {
+            episodePanel.setVisibility(View.GONE);
+        }
         long aidExtra = longExtra(intent, EXTRA_AID);
         resolvedAid = aidExtra > 0 ? aidExtra : -1;
         aidWaiters.clear();
@@ -2665,6 +2796,13 @@ public class PlayerActivity extends ScaledActivityBase {
             bottomBar.setVisibility(View.GONE);
             bottomBar.clearFocus();
         }
+        // 同步收起选集面板：控制条隐藏后面板不得残留 VISIBLE——否则晚到的 PGC 数据
+        // 会向隐藏面板补芯片并抢焦点（requestFocus 不校验祖先可见性）。
+        // 「BACK 只关面板、焦点回 btnTabEpisodes」路径（onKeyDown 焦点在面板内分支）
+        // 自行置 GONE 且不经此处，行为保持不变。
+        if (episodePanel != null) {
+            episodePanel.setVisibility(View.GONE);
+        }
         clearActivityFocus(); // 确保后续 OK 不被焦点条目截获、能到 Activity（播/暂）
         scheduleOverlayHide();
         android.util.Log.i(TAG, "menu hidden");
@@ -2911,8 +3049,23 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    /** 下一集（5键菜单/图标行「下一集」）：切下一 P；无则提示。 */
+    /** 下一集（5键菜单/图标行「下一集」）：PGC 按剧集列表顺序切集；VOD 切下一 P；无则提示。 */
     private void onMenuNext() {
+        // PGC：按剧集列表顺序切到下一集；已在最后一集给明确提示（不误用 VOD-only 文案）
+        if (epId > 0) {
+            if (pgcEpisodes == null || pgcEpisodes.isEmpty()) {
+                // 剧集列表未就绪（season_id 缺失/拉取失败/为空）：显空态提示，不阻塞播放
+                showHint(getString(R.string.player_empty_episodes));
+                return;
+            }
+            int next = currentEpisodeIndex < 0 ? 0 : currentEpisodeIndex + 1;
+            if (next >= pgcEpisodes.size()) {
+                showHint("已经是最后一集");
+                return;
+            }
+            switchToPgcEpisode(next);
+            return;
+        }
         if (episodePages == null || episodePages.isEmpty()
                 || currentEpisodeIndex < 0 || currentEpisodeIndex >= episodePages.size() - 1) {
             showHint(getString(R.string.player_hint_no_next));
@@ -3028,6 +3181,36 @@ public class PlayerActivity extends ScaledActivityBase {
         android.util.Log.i(TAG, "episode switched: P" + page.page + " cid=" + page.cid);
     }
 
+    /**
+     * PGC 切集：更新 ep_id/标题/时长 → restartPlayback 按 epId>0 路由 startPgcFlow
+     * 重取播放地址（switchToEpisode 的 PGC 等价路径；GM-043 试看态随新集重新评估）。
+     */
+    private void switchToPgcEpisode(int index) {
+        if (pgcEpisodes == null || index < 0 || index >= pgcEpisodes.size()) {
+            return;
+        }
+        Episode ep = pgcEpisodes.get(index);
+        if (ep == null || ep.id <= 0) {
+            return; // 无效集不切（与 VOD 越界静默防御一致）
+        }
+        currentEpisodeIndex = index;
+        epId = ep.id;
+        if (ep.cid > 0) {
+            currentCid = ep.cid;
+        }
+        if (ep.duration > 0) {
+            videoDurationSec = ep.duration / 1000; // episodes.duration 单位毫秒
+        }
+        String epTitle = !TextUtils.isEmpty(ep.title) ? ep.title : ep.long_title;
+        if (!TextUtils.isEmpty(epTitle)) {
+            titleView.setText(epTitle);
+        }
+        updatePgcEpisodeHighlight();
+        restartPlayback();
+        showHint("已切换到第" + (index + 1) + "集");
+        android.util.Log.i(TAG, "pgc episode switched: ep=" + ep.id + " index=" + index);
+    }
+
     /** 倍速循环：0.5→0.75→1.0→1.25→1.5→2.0→0.5；持久化+应用+菜单标签同步。 */
     /**
      * P1-3 倍速选择面板（官方 PlayerMenuSecondView 二级面板形态）：
@@ -3097,13 +3280,29 @@ public class PlayerActivity extends ScaledActivityBase {
 
 
 
-    /** 选集面板切换：无数据→空态；有数据→构建 P 芯片（当前集高亮）。 */
+    /** 选集面板切换：PGC 用 pgcEpisodes 数据源、VOD 用 episodePages；无数据→官方空态。 */
     private void toggleEpisodePanel() {
         if (episodePanel == null) {
             return;
         }
         if (episodePanel.getVisibility() == View.VISIBLE) {
+            boolean focusInside = isEpisodePanelFocusInside();
             episodePanel.setVisibility(View.GONE);
+            // PGC 芯片可聚焦：收起时焦点回「选集」tab（VOD 芯片不可聚焦，此分支不触发）
+            if (focusInside && btnTabEpisodes != null) {
+                btnTabEpisodes.requestFocus();
+            }
+            return;
+        }
+        // PGC：剧集列表来自 fetchPgcSeasonDetail；未拉取/空 → 官方空态（不崩溃、不阻塞播放）
+        if (epId > 0) {
+            if (pgcEpisodes == null || pgcEpisodes.isEmpty()) {
+                showEpisodeEmpty(R.string.player_empty_episodes);
+                return;
+            }
+            buildPgcEpisodeChips();
+            episodePanel.setVisibility(View.VISIBLE);
+            focusPgcEpisodeChip();
             return;
         }
         if (episodePages == null || episodePages.isEmpty()) {
@@ -3169,6 +3368,144 @@ public class PlayerActivity extends ScaledActivityBase {
         for (int i = 0; i < episodeList.getChildCount(); i++) {
             episodeList.getChildAt(i).setSelected(i == currentEpisodeIndex);
         }
+    }
+
+    // ---------------------------------------------------------------- PGC 选集芯片（fetchPgcSeasonDetail 数据源）
+
+    /**
+     * 构建 PGC 剧集芯片：序号 + 标题 + 时长；badge 非空追加角标
+     * （文案经 Episode.badgeLabel() → BadgeText 归一，不硬编码「会员/付费」）。
+     * 芯片可聚焦：D-pad 左右经默认焦点搜索在集间移动、OK 切集；
+     * 当前播放集高亮（selected + 全不透明，见 updatePgcEpisodeHighlight）。
+     */
+    private void buildPgcEpisodeChips() {
+        if (episodeList == null || pgcEpisodes == null || pgcEpisodes.isEmpty()) {
+            return;
+        }
+        episodeList.removeAllViews();
+        if (tvEpisodeEmpty != null) {
+            tvEpisodeEmpty.setVisibility(View.GONE);
+        }
+        for (int i = 0; i < pgcEpisodes.size(); i++) {
+            Episode ep = pgcEpisodes.get(i);
+            if (ep == null) {
+                continue;
+            }
+            final int index = i;
+            TextView chip = new TextView(this);
+            chip.setTag(index);
+            chip.setText(buildPgcEpisodeLabel(index, ep));
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
+            chip.setTextColor(0xFFFFFFFF);
+            chip.setGravity(Gravity.CENTER);
+            chip.setBackgroundResource(R.drawable.player_bg_episode_chip);
+            chip.setPadding(canvasPx(16), canvasPx(8), canvasPx(16), canvasPx(8));
+            chip.setFocusable(true);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    switchToPgcEpisode(index);
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, canvasPx(8), 0);
+            episodeList.addView(chip, lp);
+        }
+        updatePgcEpisodeHighlight();
+    }
+
+    /** PGC 芯片文案：序号 + 标题 + 时长；badge 非空追加角标（BadgeText 归一文案）。 */
+    private static String buildPgcEpisodeLabel(int index, Episode ep) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(index + 1);
+        String title = !TextUtils.isEmpty(ep.title) ? ep.title : ep.long_title;
+        if (!TextUtils.isEmpty(title)) {
+            sb.append(' ').append(title.trim());
+        }
+        if (ep.duration > 0) {
+            sb.append(' ').append(formatPgcDuration(ep.duration));
+        }
+        String badge = ep.badgeLabel();
+        if (!TextUtils.isEmpty(badge)) {
+            sb.append(' ').append("〔").append(badge).append("〕");
+        }
+        return sb.toString();
+    }
+
+    /** 毫秒 → h:mm:ss / mm:ss（选集芯片时长展示）。 */
+    private static String formatPgcDuration(long millis) {
+        long totalSec = millis / 1000;
+        long h = totalSec / 3600;
+        long m = (totalSec % 3600) / 60;
+        long s = totalSec % 60;
+        if (h > 0) {
+            return String.format(Locale.US, "%d:%02d:%02d", h, m, s);
+        }
+        return String.format(Locale.US, "%02d:%02d", m, s);
+    }
+
+    /**
+     * PGC 当前集高亮：selected + 全不透明；非当前集 60% 透明度
+     * （player_bg_episode_chip 无 selected 态，用透明度区分当前集）。
+     */
+    private void updatePgcEpisodeHighlight() {
+        if (episodeList == null) {
+            return;
+        }
+        for (int i = 0; i < episodeList.getChildCount(); i++) {
+            View child = episodeList.getChildAt(i);
+            Object tag = child.getTag();
+            boolean selected = tag instanceof Integer && (Integer) tag == currentEpisodeIndex;
+            child.setSelected(selected);
+            child.setAlpha(selected ? 1f : 0.6f);
+        }
+    }
+
+    /**
+     * D-pad 入口：焦点落在当前集芯片（HorizontalScrollView 自动跟随滚动）；
+     * 当前集未定位（id/cid 均未命中）时聚焦首个芯片作为导航入口。
+     */
+    private void focusPgcEpisodeChip() {
+        if (episodeList == null) {
+            return;
+        }
+        View target = null;
+        for (int i = 0; i < episodeList.getChildCount(); i++) {
+            View child = episodeList.getChildAt(i);
+            Object tag = child.getTag();
+            if (tag instanceof Integer && (Integer) tag == currentEpisodeIndex) {
+                target = child;
+                break;
+            }
+            if (currentEpisodeIndex < 0 && target == null) {
+                target = child;
+            }
+        }
+        if (target != null) {
+            target.requestFocus();
+        }
+    }
+
+    /**
+     * 当前焦点是否在选集面板内（PGC 芯片导航分支用；VOD 芯片不可聚焦，恒为 false）。
+     * 可见链门控：必须 menuVisible 为真、面板非空且 isShown()——isShown() 校验整条祖先链，
+     * bottomBar 被 hideMenu 收起时即使面板自身 visibility 仍为 VISIBLE 也视为未展示。
+     * 防止晚到数据把焦点抢到隐藏芯片后本方法误判为「焦点在面板内」而吞掉全屏按键。
+     */
+    private boolean isEpisodePanelFocusInside() {
+        if (!menuVisible || episodePanel == null || !episodePanel.isShown()) {
+            return false;
+        }
+        View node = getCurrentFocus();
+        while (node != null) {
+            if (node == episodePanel) {
+                return true;
+            }
+            android.view.ViewParent parent = node.getParent();
+            node = parent instanceof View ? (View) parent : null;
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- 封面预览页（GM-038）

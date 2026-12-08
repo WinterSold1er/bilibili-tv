@@ -2592,6 +2592,9 @@ public class MainActivity extends ScaledActivityBase {
         }
         Intent intent = new Intent(this, PlayerActivity.class);
         intent.putExtra(PlayerActivity.EXTRA_EP_ID, epId);
+        // GM-059：PGC 季编号透传（Season.season_id，long）→ PlayerActivity
+        // fetchPgcSeasonDetail 异步拉剧集列表填充选集面板；缺失=面板空态。
+        intent.putExtra(PlayerActivity.EXTRA_SEASON_ID, season.season_id);
         intent.putExtra(PlayerActivity.EXTRA_TITLE, season.title);
         startActivity(intent);
     }
