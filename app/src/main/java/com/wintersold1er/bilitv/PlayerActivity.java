@@ -406,6 +406,15 @@ public class PlayerActivity extends ScaledActivityBase {
     private int stallRetries;
     private long currentCid;
     private long lastPosition = -1;
+    /**
+     * fix-stall-respect-pause：用户意图暂停标志。仅 togglePlayPause 手动暂停置位、
+     * 手动播放清零；用户显式重新起播的入口（startPlaybackFlow / restartPlayback /
+     * enterPlayback）复位——换内容/切集/切清晰度是新起播意图，不得沿用旧暂停。
+     * 系统侧 pause 一律不置位（showLoading 加载、showError/showVipRequired 错误与受限、
+     * onPreviewEnded 试看结束、pauseForLifecycle 退后台、pauseForFocus 音频焦点、
+     * 停滞重试耗尽）——它们不是用户意图，停滞自愈重取后仍须照常自动续播。
+     */
+    private boolean userPaused;
     private static final int STALL_TICKS_THRESHOLD = 12;
     private static final int BUFFERING_TICKS_THRESHOLD = 15;
 
@@ -752,6 +761,9 @@ public class PlayerActivity extends ScaledActivityBase {
      * 会员专享 ep_id → pgc 播放接口。
      */
     private void startPlaybackFlow() {
+        // fix-stall-respect-pause：新内容起播=新的播放意图，复位用户暂停标志
+        // （否则上一内容的暂停会错误压制新内容的自动起播）
+        userPaused = false;
         // GM-043：新内容入口复位试看态并收起叠层（会员专享内容重新评估 is_preview）
         hideVipPreviewOverlay();
         if (fetching) {
@@ -1521,7 +1533,15 @@ public class PlayerActivity extends ScaledActivityBase {
                         .createMediaSource(MediaItem.fromUri(a.base_url));
         player.setMediaSource(new MergingMediaSource(videoSource, audioSource));
         player.prepare();
-        player.setPlayWhenReady(true);
+        // fix-stall-respect-pause：与 prepareSource 同语义——DASH/PGC 停滞重取路径
+        // 落在本方法，用户手动暂停后同样不得自动续播；未暂停则照旧起播（自愈不变）。
+        if (userPaused) {
+            player.setPlayWhenReady(false);
+            android.util.Log.i(TAG, "prepareDash: user paused, keeping paused after "
+                    + "source (re)load");
+        } else {
+            player.setPlayWhenReady(true);
+        }
         scheduleSelectedFormatLog(); // 一次性打印实际解析格式，TV 侧定性硬解
         int actual = data.quality > 0 ? data.quality : requestedQn;
         qualityView.setText(Prefs.qualityLabel(actual));
@@ -1711,7 +1731,16 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         player.setMediaSource(source);
         player.prepare();
-        player.setPlayWhenReady(true);
+        // fix-stall-respect-pause：用户已手动暂停时，停滞重取/换源落地不得自动续播——
+        // 保持暂停等待用户再按播放键；非用户暂停（首启/切集/切清晰度/自愈重取时未暂停）
+        // 照旧自动起播，停滞自愈行为不变。
+        if (userPaused) {
+            player.setPlayWhenReady(false);
+            android.util.Log.i(TAG, "prepareSource: user paused, keeping paused after "
+                    + "source (re)load");
+        } else {
+            player.setPlayWhenReady(true);
+        }
     }
 
     /** 直播 HLS 地址判定：B 站直播 HLS 流均为 .m3u8（可带查询参数）。 */
@@ -2299,6 +2328,9 @@ public class PlayerActivity extends ScaledActivityBase {
         boolean playIntent = player.getPlayWhenReady()
                 && player.getPlaybackState() != Player.STATE_ENDED;
         if (player.isPlaying() || playIntent) {
+            // fix-stall-respect-pause：手动暂停记录用户意图——停滞重取（prepareSource/
+            // prepareDash）落地时保持暂停，不得自动续播覆盖用户操作
+            userPaused = true;
             player.pause();
         } else {
             long dur = player.getDuration();
@@ -2306,6 +2338,8 @@ public class PlayerActivity extends ScaledActivityBase {
                     && player.getCurrentPosition() >= dur - 500) {
                 player.seekTo(0); // 播完后按 OK 从头再播
             }
+            // fix-stall-respect-pause：手动播放清除暂停意图（含播完重播路径）
+            userPaused = false;
             player.play();
         }
         updatePlayStateIcon();
@@ -4151,6 +4185,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 预览页进入播放：隐藏预览 → 显示控制区 → 拉播放地址起播（含弹幕段）。 */
     private void enterPlayback() {
+        // fix-stall-respect-pause：预览页按播放=显式起播意图，复位暂停标志
+        userPaused = false;
         if (previewData == null) {
             startPlaybackFlow();
             return;
@@ -4342,6 +4378,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 重取播放地址并起播（清晰度/线路变更、切集后；不走预览页）。 */
     private void restartPlayback() {
+        // fix-stall-respect-pause：切清晰度/切集=用户显式重新起播，复位暂停意图
+        userPaused = false;
         if (isLive) {
             startLiveFlow();
             return;
