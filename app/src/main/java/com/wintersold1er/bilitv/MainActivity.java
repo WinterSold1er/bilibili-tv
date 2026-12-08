@@ -1288,6 +1288,43 @@ public class MainActivity extends ScaledActivityBase {
         return feed == null || feed.isAtTop();
     }
 
+    /**
+     * fix-round18-D1：「登出钮 UP → 回用户卡根」的确定性拦截。
+     *
+     * <p>根因（verify-round18 实测：btn_logout → UP 落右列小卡根 [936,140][1220,305]，
+     * handleDirectionKey 内的显式分支运行时不生效）：按键进入 Activity 后视图层默认
+     * 焦点分发先行（持焦视图 onKeyDown → focusSearch 几何搜索）。焦点在 btn_logout 时
+     * UP 直接落进框架焦点搜索并被其消费——落点即确定性几何搜索结果（右列小卡），
+     * onKeyDown 链里的显式分支排不到执行（死代码）。与 PlayerActivity P1-1（OK 被残留
+     * 焦点吞掉）同根因：显式按键路由必须放在 dispatchKeyEvent——最早且确定的拦截点
+     * （dispatchKeyEvent 先于焦点分发，见 PlayerActivity P1-1 注释）。</p>
+     *
+     * <p>语义：焦点在登出钮（登录态卡内唯一可聚焦控件；isViewInContainer 判定覆盖
+     * 子 View 持焦的假想情形）+ UP → 触摸感知落位回用户卡根并消费按键。严格限定登出钮：
+     * 卡根/其它卡片/tab 行的 UP 不命中本分支，既有行为不变（卡根 UP 仍走内容区顶部
+     * 回 tab 行）。落位失败（理论不发生：卡根 focusable+clickable）不吞键，交回默认
+     * 焦点分发；onKeyDown 内的显式分支保留为冗余兜底。</p>
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN
+                && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP
+                && homeLogoutButton != null
+                && homeLoginCardRoot != null
+                && isViewInContainer(getCurrentFocus(), homeLogoutButton)) {
+            // 与 onKeyDown 同口径：标记用户导航，防数据晚到收敛抢占焦点。
+            userNavigatedFocus = true;
+            if (requestFocusForPlace(homeLoginCardRoot)) {
+                Log.i(TAG, "logoutUp→loginCardRoot focused=" + describeFocus());
+                // 与 onKeyDown 同款 post（tab 行显隐同步，幂等）。
+                tabScroll.post(this::syncTabRowVisibility);
+                return true;
+            }
+            // 落位失败：不吞键，交回默认焦点分发。
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         // fix-coldstart-focus：任意按键 = 用户交互——置位用户导航标志。此后数据晚到

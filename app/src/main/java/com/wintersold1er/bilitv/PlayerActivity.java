@@ -2200,6 +2200,21 @@ public class PlayerActivity extends ScaledActivityBase {
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 return super.onKeyDown(keyCode, event); // 不吞键不唤条：焦点搜索无其它落点→保持
             }
+            // fix-round18-D5：错误/受限态 BACK 显式路由——首按 BACK 同一次按键收状态叠层
+            // （hideState：loading_scrim + center_state 收起，重试/登录按钮随之不可见）
+            // 并喂退出窗口（handleExitBackKey 出退出提示并起窗，与常规态同一计时源）；
+            // 窗口内二按 BACK 退出——此时 centerState 已收 → isStateActionButtonVisible
+            // 转假 → 落下方通用 BACK 分支 finish()。合计 2 次有效退出按键，与常规态
+            // 「首按提示、二按退出」语义一致，消除 verify-round18 报告的「首个 BACK 被
+            // 错误叠层吃掉」路径（首按必有可见效果：叠层收起 + 提示）。
+            // 菜单打开时错误态：menuVisible 分支 BACK 先行（收条 + 同款提示），二按落
+            // 本分支 hideState + 窗口内退出——合计同样 2 次。加载态两按钮 GONE 不命中
+            // 本分支，「缓冲中 DOWN/MENU 唤出控制条」官方语义不变。
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                hideState();
+                handleExitBackKey();
+                return true;
+            }
         }
         // G-08 官方「再次按返回键退出播放」：控制条隐藏时首按 BACK 出提示文案，
         // 窗口内再按才退出播放（回首页）；面板/预览/评论层的 BACK 已在上方逐层消费。
@@ -3998,6 +4013,13 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         buildEpisodeChips();
         episodePanel.setVisibility(View.VISIBLE);
+        // fix-round18-D2：对齐 PGC 分支（focusPgcEpisodeChip）——面板展开后自动聚焦
+        // 「当前集」芯片（tag==currentEpisodeIndex，VOD 芯片 buildEpisodeChips 打集序
+        // tag）；当前集未定位/芯片缺失时退首个可聚焦芯片（focusEpisodeChipEntry，与
+        // tab 行 DOWN 进面板入口同源语义）。空态走 showEpisodeEmpty 提前返回、不触及
+        // 此处——不抢焦点。既有入口不变：tab 行 DOWN 进面板（onKeyDown menuVisible
+        // 分支）、面板内 LEFT/RIGHT/OK/UP/BACK 路由均不受影响。
+        focusEpisodeChipEntry();
     }
 
     private void showEpisodeEmpty(int emptyRes) {
