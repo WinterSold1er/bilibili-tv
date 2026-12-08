@@ -160,6 +160,29 @@ public final class Models {
         public T result;
     }
 
+    /**
+     * 服务端驱动角标（FAIL#7；官方 TV 端 BadgeView/CornermarkView 语义）：封面左上角
+     * 圆角小标签，文字型 = corner_text + badge_color 背景，图片型 = corner_image。
+     * JSON 键为官方 BadgeContent 口径（corner_text/corner_image/badge_type/
+     * badge_color/badge_color_night/bold）。⚠️ 文案 100% 服务端驱动：接口不返回
+     * 就不显示，严禁客户端硬编码「会员专享/付费」等文案。
+     * web search/type 实测（匿名 120+ 样例，2026-12）：无嵌套 badge 对象，逐条仅
+     * 平面 corner 字符串（实测多为空）→ 搜索页解析以 corner 作 cornerText 兜底。
+     */
+    public static class SearchBadge {
+        @SerializedName("corner_text")
+        public String cornerText;
+        @SerializedName("corner_image")
+        public String cornerImage;
+        @SerializedName("badge_type")
+        public Integer badgeType;
+        @SerializedName("badge_color")
+        public String badgeColor;
+        @SerializedName("badge_color_night")
+        public String badgeColorNight;
+        public Boolean bold;
+    }
+
     /** search/type 单条结果：title 含 &lt;em class="keyword"&gt; 标签，展示前需去标签。 */
     public static class SearchResult {
         public String type; // "video" 等
@@ -169,6 +192,11 @@ public final class Models {
         public String pic;
         public long play;
         public String duration; // "12:34" 或 "1:02:33"
+        /** 官方角标嵌套对象（官方 TV 接口 BadgeContent 口径；web search/type 实测无此键 → null）。 */
+        @SerializedName("badge")
+        public SearchBadge badge;
+        /** web search/type 实测平面角标字符串（服务端驱动；匿名实测多为空 → 不显示角标）。 */
+        public String corner;
     }
 
     /** search/type 接口 data。 */
@@ -256,6 +284,10 @@ public final class Models {
             public long season_id;
             public String title;
             public int rank;
+            /** 封面（fix-rank-cover 实测三分区榜单全项在，形如
+             *  http://i0.hdslb.com/bfs/bangumi/image/….png；消费侧经
+             *  PgcAdapter.normalizeCoverUrl 归一 https 后交 Glide）。 */
+            public String cover;
         }
     }
 

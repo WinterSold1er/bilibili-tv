@@ -199,7 +199,7 @@ public class PlayerActivity extends ScaledActivityBase {
     // 进度行（官方 iv_play_state + SeekBar unite_progress_bar）
     private ImageView playStateButton;
     private SeekBar seekBar;
-    // 5 键菜单行（官方 unite_menu_layout：下一集/弹幕/清晰度/倍速/设置）
+    // 6 键菜单行（官方 unite_menu_layout：下一集/弹幕/清晰度/倍速/设置/三连[FAIL#8 type=26]）
     private View btnMenuNext;
     private View btnMenuDanmaku;
     private ImageView ivMenuDmIcon;
@@ -209,6 +209,9 @@ public class PlayerActivity extends ScaledActivityBase {
     private View btnMenuSpeed;
     private TextView tvMenuSpeedLabel;
     private View btnMenuSettings;
+    private View btnMenuTriple;
+    /** 一键三连进行中（防重入：菜单项与长按 OK 手势共用此闸门，结果回调后复位）。 */
+    private boolean tripleInProgress;
     // 分段计时（官方 time 03:11 + /46:32）
     private TextView tvTimeCurrent;
     private TextView tvTimeTotal;
@@ -436,6 +439,7 @@ public class PlayerActivity extends ScaledActivityBase {
         btnMenuSpeed = findViewById(R.id.btn_menu_speed);
         tvMenuSpeedLabel = findViewById(R.id.tv_menu_speed_label);
         btnMenuSettings = findViewById(R.id.btn_menu_settings);
+        btnMenuTriple = findViewById(R.id.btn_menu_triple);
 
         tvTimeCurrent = findViewById(R.id.tv_time_current);
         tvTimeTotal = findViewById(R.id.tv_time_total);
@@ -1597,7 +1601,7 @@ public class PlayerActivity extends ScaledActivityBase {
     /**
      * OK 键短按/长按判定（与 MENU 键同款双通道：系统 FLAG_LONG_PRESS + 计时兜底）。
      * 短按=播/暂；长按且设置面板「全屏长按【OK】效果=二倍速」→ 按住期间二倍速，UP 恢复原速；
-     * 长按且效果=无 → 吞掉（不触发播/暂）。
+     * 长按且效果=无 → 一键三连（FAIL#8 官方长按手势），不触发播/暂。
      */
     private void handleOkKey(KeyEvent event) {
         final int action = event.getAction();
@@ -1617,11 +1621,20 @@ public class PlayerActivity extends ScaledActivityBase {
         } else if (action == KeyEvent.ACTION_UP) {
             handler.removeCallbacks(okLongPressRunnable);
             if (okLongPressFired) {
-                restorePlaybackSpeed();
+                // 仅当长按确实触发过二倍速才恢复倍速并提示；长按三连（设置=无）
+                // 不走倍速恢复，避免弹出无关的「倍速已恢复」提示（FAIL#8 适配）。
+                if (okSpeedBurst) {
+                    restorePlaybackSpeed();
+                }
                 return;
             }
             if (System.currentTimeMillis() - okPressTime >= MENU_LONG_PRESS_MS) {
-                return; // 按住≥阈值但效果=无：吞掉
+                // 按住≥阈值但双通道长按判定均漏判（系统标志与计时兜底都未触发）：
+                // 效果=无 → 仍按长按意图触发三连；效果=二倍速 → 吞掉（与原行为一致）。
+                if (PlayerSettingsPanel.getLongPressOkEffect(this) != 1) {
+                    requestOneKeyTriple();
+                }
+                return;
             }
             // GM-043：试看态短按 OK =「开通超级大会员」提示（官方按【OK】键打开会员
             // 半屏页；自研无会员页 → 显示受限提示+登录入口，登录成功返回后续播）。
@@ -1635,15 +1648,24 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    /** 长按 OK 触发：效果=二倍速且正在播放 → 临时二倍速。 */
+    /**
+     * 长按 OK 触发（FAIL#8 官方长按手势「可以一键三连」）：
+     * - 设置「全屏长按【OK】效果=二倍速」（默认）→ 保持原行为：按住期间临时二倍速，
+     *   用户显式选择优先，不触发三连；
+     * - 设置=无（原长按为空操作）→ 一键三连。
+     * 菜单/面板可见时 OK 由焦点条目消费，不会走到这里（dispatchKeyEvent 严格路由不变）。
+     */
     private void triggerOkLongPress() {
-        if (PlayerSettingsPanel.getLongPressOkEffect(this) != 1
-                || player == null || !player.isPlaying()) {
+        if (PlayerSettingsPanel.getLongPressOkEffect(this) == 1) {
+            if (player == null || !player.isPlaying()) {
+                return;
+            }
+            okSpeedBurst = true;
+            player.setPlaybackSpeed(2.0f);
+            showHint(getString(R.string.player_hint_longpress_2x));
             return;
         }
-        okSpeedBurst = true;
-        player.setPlaybackSpeed(2.0f);
-        showHint(getString(R.string.player_hint_longpress_2x));
+        requestOneKeyTriple();
     }
 
     /** 恢复设置面板持久化的倍速（长按二倍速结束后）。 */
@@ -2320,8 +2342,10 @@ public class PlayerActivity extends ScaledActivityBase {
 
                 @Override
                 public void onLongPressOkChanged(int effect) {
+                    // FAIL#8：效果=无 时长按 OK 不再是「无效果」，而是触发一键三连；
+                    // 提示文案随之更新（二倍速提示不变）。
                     showHint(getString(effect == 1 ? R.string.player_longpress_2x
-                            : R.string.player_longpress_none));
+                            : R.string.player_triple_longpress_hint));
                 }
 
                 @Override
@@ -2542,7 +2566,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    /** 显示底部控制条（官方 GM-040）：图标行+进度行+5键菜单行+分段计时+按键提示+剧集tab。 */
+    /** 显示底部控制条（官方 GM-040）：图标行+进度行+6键菜单行（含「三连」FAIL#8）+分段计时+按键提示+剧集tab。 */
     private void showMenu() {
         menuVisible = true;
         updateMenuLabels();
@@ -2668,7 +2692,7 @@ public class PlayerActivity extends ScaledActivityBase {
         iconRowItems = new View[]{btnIconNext, btnIconDanmaku, btnIconQuality,
                 btnIconSpeed, btnIconSettings, btnIconComment, btnIconChatlist};
         menuRowItems = new View[]{btnMenuNext, btnMenuDanmaku, btnMenuQuality,
-                btnMenuSpeed, btnMenuSettings};
+                btnMenuSpeed, btnMenuSettings, btnMenuTriple};
         tabRowItems = new View[]{btnTabEpisodes, btnTabSeries, btnTabExtras};
 
         setClick(btnIconNext, MENU_NEXT);
@@ -2684,6 +2708,7 @@ public class PlayerActivity extends ScaledActivityBase {
         setClick(btnMenuQuality, MENU_QUALITY);
         setClick(btnMenuSpeed, MENU_SPEED);
         setClick(btnMenuSettings, MENU_SETTINGS);
+        setClick(btnMenuTriple, MENU_TRIPLE);
 
         setClick(btnTabEpisodes, TAB_EPISODES);
         setClick(btnTabSeries, TAB_SERIES);
@@ -2730,6 +2755,13 @@ public class PlayerActivity extends ScaledActivityBase {
         @Override
         public void onClick(View v) {
             openSettingsPanel();
+        }
+    };
+    private final View.OnClickListener MENU_TRIPLE = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            // FAIL#8 官方菜单 type=26「三连」项 → showTripleConnect 等价入口
+            requestOneKeyTriple();
         }
     };
     private final View.OnClickListener MENU_COMMENT = new View.OnClickListener() {
@@ -2812,6 +2844,91 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         switchToEpisode(currentEpisodeIndex + 1);
     }
+
+    // ---------------------------------------------------------------- 一键三连（FAIL#8）
+
+    /**
+     * 一键三连（官方单一动作，非三个独立按钮）：底栏菜单「三连」项（官方 type=26
+     * → TripleConnectData → showTripleConnect）与长按 OK 手势（官方引导文案
+     * unite_guide_long_press_sanlian「可以一键三连」）共用此入口。
+     * - 未登录 → showCenterHint「登录后才能一键三连哦」，不发请求
+     *   （BiliClient.oneKeyTripleConnect 内另有同款拦截，双保险）；
+     * - 直播/PGC 无 UGC aid → 提示不支持（官方三连项亦不出现在此类内容）；
+     * - 已登录 → ensureAid 解析 aid → 官方单请求端点三连；
+     * - tripleInProgress 防重入，结果回调后复位；失败透传具体原因，不留半状态。
+     */
+    private void requestOneKeyTriple() {
+        if (tripleInProgress) {
+            showCenterHint(getString(R.string.player_triple_in_progress));
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            showCenterHint(getString(R.string.player_triple_need_login));
+            return;
+        }
+        if (isLive || TextUtils.isEmpty(bvid)) {
+            showCenterHint(getString(R.string.player_triple_unsupported));
+            return;
+        }
+        tripleInProgress = true;
+        showCenterHint(getString(R.string.player_triple_pending));
+        ensureAid(new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(Long aid) {
+                if (aid == null || aid <= 0) {
+                    tripleInProgress = false;
+                    showCenterHint(getString(R.string.player_triple_aid_fail, "aid 无效"));
+                    return;
+                }
+                BiliClient.oneKeyTripleConnect(aid, tripleCallback);
+            }
+
+            @Override
+            public void onError(String reason) {
+                tripleInProgress = false;
+                showCenterHint(getString(R.string.player_triple_aid_fail,
+                        reason == null ? "未知错误" : reason));
+            }
+        });
+    }
+
+    /**
+     * 一键三连结果回调（主线程；BiliClient 已把错误映射为中文原因）：
+     * repeat_toast（服务端「已经完成三连」）→ 全成功 → 「已成功一键三连」；
+     * 部分失败按三个子状态如实拼「点赞成功/失败、投币…、收藏…」，不留半状态。
+     */
+    private final BiliClient.Callback<BiliClient.TripleData> tripleCallback =
+            new BiliClient.Callback<BiliClient.TripleData>() {
+                @Override
+                public void onSuccess(BiliClient.TripleData data) {
+                    tripleInProgress = false;
+                    if (data == null) {
+                        showCenterHint("一键三连失败：响应为空");
+                        return;
+                    }
+                    if (data.repeat_toast != null && !data.repeat_toast.isEmpty()) {
+                        showCenterHint(data.repeat_toast); // 官方重复三连文案，服务端下发
+                        return;
+                    }
+                    if (data.like && data.coin && data.fav) {
+                        showCenterHint(getString(R.string.player_triple_success));
+                        return;
+                    }
+                    String ok = getString(R.string.player_triple_step_ok);
+                    String fail = getString(R.string.player_triple_step_fail);
+                    showCenterHint(getString(R.string.player_triple_partial,
+                            data.like ? ok : fail,
+                            data.coin ? ok : fail,
+                            data.fav ? ok : fail));
+                }
+
+                @Override
+                public void onError(String reason) {
+                    tripleInProgress = false;
+                    showCenterHint(reason == null || reason.isEmpty()
+                            ? "一键三连失败，请稍后再试" : reason);
+                }
+            };
 
     /** 切集：更新 cid/标题 → 重取播放地址（不走预览页）。 */
     private void switchToEpisode(int index) {

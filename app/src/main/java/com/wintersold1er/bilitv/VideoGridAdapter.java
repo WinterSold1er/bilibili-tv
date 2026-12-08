@@ -1,5 +1,8 @@
 package com.wintersold1er.bilitv;
 
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -40,6 +43,13 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
     /** S-4 tv_info 数据源：bvid（或 PGC 榜单 "cid:"+seasonId）→ 已格式化日期文案。 */
     private final HashMap<String, String> searchInfoByBvid = new HashMap<>();
 
+    /** FAIL#7 角标数据源：bvid → 服务端驱动角标（SearchActivity.convertSearch 注入；
+     *  无条目 = 接口未返回角标 → 卡片角标 GONE，严禁硬编码文案）。 */
+    private final HashMap<String, Models.SearchBadge> searchBadgeByBvid = new HashMap<>();
+
+    /** FAIL#7 badge_color 缺失/非法时的角标背景回退色（半透明黑）。 */
+    private static final int BADGE_COLOR_FALLBACK = 0x99000000;
+
     public VideoGridAdapter(FeedPage.ItemCallback<Models.VideoCard> callback) {
         this(callback, false);
     }
@@ -61,9 +71,23 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
         }
     }
 
-    /** S-4：清空 tv_info 注入（每次整页替换结果前调用，防跨页残留）。 */
+    /** S-4：清空 tv_info 注入（每次整页替换结果前调用，防跨页残留）。
+     *  FAIL#7：角标注入同生命周期，一并清空。 */
     public void clearSearchInfo() {
         searchInfoByBvid.clear();
+        searchBadgeByBvid.clear();
+    }
+
+    /** FAIL#7：注入搜索卡服务端驱动角标（key 与绑定侧一致：bvid；badge=null 移除条目）。 */
+    public void setSearchBadge(String key, @Nullable Models.SearchBadge badge) {
+        if (TextUtils.isEmpty(key)) {
+            return;
+        }
+        if (badge == null) {
+            searchBadgeByBvid.remove(key);
+        } else {
+            searchBadgeByBvid.put(key, badge);
+        }
     }
 
     static class Holder extends RecyclerView.ViewHolder {
@@ -75,6 +99,9 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
         final TextView duration;
         final TextView subtitle;
         final TextView info;
+        /** FAIL#7 搜索卡专用服务端驱动角标（首页卡无这些 id → null，绑定处判空）。 */
+        final TextView badge;
+        final ImageView badgeImage;
 
         Holder(@NonNull View v) {
             super(v);
@@ -85,6 +112,8 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
             duration = v.findViewById(R.id.tv_duration);
             subtitle = v.findViewById(R.id.tv_subtitle);
             info = v.findViewById(R.id.tv_info);
+            badge = v.findViewById(R.id.tv_search_badge);
+            badgeImage = v.findViewById(R.id.iv_search_badge);
         }
     }
 
@@ -112,19 +141,13 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
             bindSearchMeta(h, card, itemView);
         }
 
-        // 封面归一：协议相对 URL（//i0.hdslb.com/...）补 https:；http:// 升 https://
-        // （app 禁 cleartext；不归一则 Glide 当本地文件路径 ENOENT）。
-        String url = card.pic == null ? "" : card.pic;
-        if (url.startsWith("//")) {
-            url = "https:" + url;
-        } else {
-            url = url.replace("http://", "https://");
-        }
+        // fix-rank-cover：封面归一/加载复用 PgcAdapter 统一入口，不再内联造轮子——
+        // normalizeCoverUrl（trim；// → https:；http → https；空/null → null）+
+        // loadCover（placeholder 透明露出容器 ph_cover_bg 占位底、圆角、失败 1.2s 重试一次）。
+        // 旧内联实现 replace("http://",…) 会误伤 URL 内嵌 http 子串且无重试。
+        String url = PgcAdapter.normalizeCoverUrl(card.pic);
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(h.cover);
+        PgcAdapter.loadCover(itemView, h.cover, url, radius);
 
         applyFocusScale(itemView, h.coverFrame);
         itemView.setOnClickListener(new View.OnClickListener() {
@@ -158,6 +181,66 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
             String info = searchInfoByBvid.get(key);
             h.info.setText(info == null ? "" : info);
         }
+        // FAIL#7 服务端驱动角标（封面左上角；接口不返回 → GONE，严禁硬编码文案）。
+        bindSearchBadge(h, card);
+    }
+
+    /**
+     * FAIL#7 角标绑定（官方 BadgeView/CornermarkView 语义）：
+     * 有 cornerText 才显示文字角标（badge_color 背景 + bold），否则 GONE；
+     * 有 cornerImage 且无 cornerText 时 Glide 加载图片角标（文字优先，避免左上角叠层）；
+     * 两者皆无 → 全 GONE（降级 = 不显示，与官方「接口不返回就不显示」一致）。
+     */
+    private void bindSearchBadge(Holder h, Models.VideoCard card) {
+        String key = TextUtils.isEmpty(card.bvid) ? "cid:" + card.cid : card.bvid;
+        Models.SearchBadge badge = searchBadgeByBvid.get(key);
+        boolean hasText = badge != null && !TextUtils.isEmpty(badge.cornerText);
+        boolean hasImage = badge != null && !TextUtils.isEmpty(badge.cornerImage);
+        if (h.badge != null) {
+            if (hasText) {
+                h.badge.setVisibility(View.VISIBLE);
+                h.badge.setText(badge.cornerText);
+                h.badge.setTypeface(badge.bold != null && badge.bold
+                        ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                float density = h.root.getResources().getDisplayMetrics().density;
+                h.badge.setBackground(makeBadgeBackground(parseBadgeColor(badge.badgeColor), density));
+            } else {
+                h.badge.setVisibility(View.GONE);
+                h.badge.setText("");
+            }
+        }
+        if (h.badgeImage != null) {
+            if (hasImage && !hasText) {
+                h.badgeImage.setVisibility(View.VISIBLE);
+                String url = PgcAdapter.normalizeCoverUrl(badge.cornerImage);
+                Glide.with(h.root.getContext()).load(TextUtils.isEmpty(url) ? null : url)
+                        .placeholder(android.R.color.transparent)
+                        .into(h.badgeImage);
+            } else {
+                h.badgeImage.setVisibility(View.GONE);
+                Glide.with(h.root.getContext()).clear(h.badgeImage);
+            }
+        }
+    }
+
+    /** badge_color 解析：支持 #RRGGBB/#AARRGGBB（Color.parseColor 口径）；空/非法回退半透明黑。 */
+    private static int parseBadgeColor(@Nullable String raw) {
+        if (TextUtils.isEmpty(raw)) {
+            return BADGE_COLOR_FALLBACK;
+        }
+        try {
+            return Color.parseColor(raw.trim());
+        } catch (IllegalArgumentException e) {
+            return BADGE_COLOR_FALLBACK;
+        }
+    }
+
+    /** 角标背景：2dp 圆角实色（官方角标圆角口径；颜色运行时来自 badge_color）。 */
+    private static GradientDrawable makeBadgeBackground(int color, float density) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(2f * density);
+        bg.setColor(color);
+        return bg;
     }
 
     /** 播放数文案：≥1万 → x.x万（复用 row_wan_suffix/row_view_fmt 既有口径）；0 → 空串。 */

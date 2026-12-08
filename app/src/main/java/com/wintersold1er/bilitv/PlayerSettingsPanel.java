@@ -74,7 +74,7 @@ public class PlayerSettingsPanel extends FrameLayout {
     // 当前值（打开面板时从持久化/会话加载）
     private boolean autoNext;
     private int line;          // 0=主线路 1=备用线路
-    private int longPressOk;   // 0=无 1=二倍速
+    private int longPressOk;   // 0=一键三连 1=二倍速
     private boolean dmEnabled;
     private int opacityPercent;
     private int fontStep;      // 0小 1中 2大
@@ -414,7 +414,7 @@ public class PlayerSettingsPanel extends FrameLayout {
                     line == 0 ? ctx.getString(R.string.player_line_main)
                             : ctx.getString(R.string.player_line_backup),
                     longPressOk == 1 ? ctx.getString(R.string.player_longpress_2x)
-                            : ctx.getString(R.string.player_longpress_none),
+                            : ctx.getString(R.string.player_fix_longpress_ok_triple),
                     ""};
         } else {
             values = new String[]{
@@ -556,7 +556,7 @@ public class PlayerSettingsPanel extends FrameLayout {
                 .edit().putInt("line_index", v).apply();
     }
 
-    /** 0=无 1=二倍速；默认 1（G-07：官方 off_setting2 该行默认值「二倍速」）。 */
+    /** 0=一键三连（FAIL#8：原显示「无」，实际长按触发一键三连）1=二倍速；默认 1（G-07：官方 off_setting2 该行默认值「二倍速」）。存储值仍为 0/1，无迁移。 */
     public static int getLongPressOkEffect(Context c) {
         return c.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE)
                 .getInt("longpress_ok_effect", 1);

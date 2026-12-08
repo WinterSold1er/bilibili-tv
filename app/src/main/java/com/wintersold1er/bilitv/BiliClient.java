@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 import okhttp3.Call;
+import okhttp3.FormBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -104,78 +105,121 @@ public final class BiliClient {
         }
         Request request = builder.get().build();
         Log.d(TAG, "GET " + url);
-        HTTP.newCall(request).enqueue(new okhttp3.Callback() {
-            @Override
-            public void onFailure(Call call, IOException e) {
-                try {
-                    Log.w(TAG, "request failed: " + url, e);
-                    String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-                    postError(cb, "网络请求失败：" + detail);
-                } catch (RuntimeException re) {
-                    Log.e(TAG, "onFailure handling crashed: " + url, re);
-                    postError(cb, "网络请求处理异常：" + safeMsg(re));
-                }
-            }
+        // FAIL#8 三连改造：响应处理抽为 JsonCallback（逻辑逐行不变），GET/POST 共用。
+        HTTP.newCall(request).enqueue(new JsonCallback<T>(url, envelopeType, cb));
+    }
 
-            @Override
-            public void onResponse(Call call, Response response) {
-                try {
-                    ResponseBody body = response.body();
-                    String text = body == null ? "" : body.string();
-                    if (!response.isSuccessful()) {
-                        postError(cb, "HTTP " + response.code());
-                        return;
-                    }
-                    // gaps4-p1：PgcEnvelope（result 键）与 Envelope（data 键）非继承关系，
-                    // 直接强转 Envelope 会对 fetchPgcSeasonDetail 等必 CCE；统一归一为 Envelope。
-                    Object parsed = GSON.fromJson(text, envelopeType);
-                    Models.Envelope<T> env;
-                    if (parsed instanceof Models.PgcEnvelope) {
-                        Models.PgcEnvelope<T> pe = (Models.PgcEnvelope<T>) parsed;
-                        env = new Models.Envelope<>();
-                        env.code = pe.code;
-                        env.message = pe.message;
-                        env.data = pe.result;
-                    } else {
-                        env = (Models.Envelope<T>) parsed;
-                    }
-                    if (env == null) {
-                        postError(cb, "响应解析为空");
-                    } else if (env.code != 0) {
-                        postError(cb, "接口返回 code=" + env.code
-                                + (env.message == null || env.message.isEmpty() ? "" : " " + env.message));
-                    } else if (env.data == null) {
-                        postError(cb, "接口数据为空");
-                    } else {
-                        final T data = env.data;
-                        MAIN.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                try {
-                                    cb.onSuccess(data);
-                                } catch (RuntimeException re) {
-                                    // 业务回调自身异常也兜底，避免击穿主线程
-                                    Log.e(TAG, "onSuccess callback crashed", re);
-                                    postError(cb, "数据处理异常：" + safeMsg(re));
-                                }
-                            }
-                        });
-                    }
-                } catch (JsonSyntaxException e) {
-                    Log.w(TAG, "json parse failed: " + url, e);
-                    postError(cb, "响应解析失败");
-                } catch (IOException e) {
-                    Log.w(TAG, "read body failed: " + url, e);
-                    postError(cb, "响应读取失败：" + e.getMessage());
-                } catch (RuntimeException re) {
-                    // 兜底：解析/处理链路中未捕获的 RuntimeException 不得击穿 OkHttp 线程
-                    Log.e(TAG, "response handling crashed: " + url, re);
-                    postError(cb, "响应处理异常：" + safeMsg(re));
-                } finally {
-                    response.close();
-                }
+    /**
+     * 统一 JSON 响应回调：Envelope/PgcEnvelope 解析 + code!=0/HTTP 非 2xx/解析失败走
+     * onError（中文原因）+ 成功切主线程 + RuntimeException 兜底。GET 与表单 POST 共用，
+     * 保证两条通道错误语义一致（不静默吞错）。
+     */
+    private static class JsonCallback<T> implements okhttp3.Callback {
+        private final String url;
+        private final Type envelopeType;
+        private final Callback<T> cb;
+
+        JsonCallback(String url, Type envelopeType, Callback<T> cb) {
+            this.url = url;
+            this.envelopeType = envelopeType;
+            this.cb = cb;
+        }
+
+        @Override
+        public void onFailure(Call call, IOException e) {
+            try {
+                Log.w(TAG, "request failed: " + url, e);
+                String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                postError(cb, "网络请求失败：" + detail);
+            } catch (RuntimeException re) {
+                Log.e(TAG, "onFailure handling crashed: " + url, re);
+                postError(cb, "网络请求处理异常：" + safeMsg(re));
             }
-        });
+        }
+
+        @Override
+        public void onResponse(Call call, Response response) {
+            try {
+                ResponseBody body = response.body();
+                String text = body == null ? "" : body.string();
+                if (!response.isSuccessful()) {
+                    postError(cb, "HTTP " + response.code());
+                    return;
+                }
+                // gaps4-p1：PgcEnvelope（result 键）与 Envelope（data 键）非继承关系，
+                // 直接强转 Envelope 会对 fetchPgcSeasonDetail 等必 CCE；统一归一为 Envelope。
+                Object parsed = GSON.fromJson(text, envelopeType);
+                Models.Envelope<T> env;
+                if (parsed instanceof Models.PgcEnvelope) {
+                    Models.PgcEnvelope<T> pe = (Models.PgcEnvelope<T>) parsed;
+                    env = new Models.Envelope<>();
+                    env.code = pe.code;
+                    env.message = pe.message;
+                    env.data = pe.result;
+                } else {
+                    env = (Models.Envelope<T>) parsed;
+                }
+                if (env == null) {
+                    postError(cb, "响应解析为空");
+                } else if (env.code != 0) {
+                    postError(cb, "接口返回 code=" + env.code
+                            + (env.message == null || env.message.isEmpty() ? "" : " " + env.message));
+                } else if (env.data == null) {
+                    postError(cb, "接口数据为空");
+                } else {
+                    final T data = env.data;
+                    MAIN.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                cb.onSuccess(data);
+                            } catch (RuntimeException re) {
+                                // 业务回调自身异常也兜底，避免击穿主线程
+                                Log.e(TAG, "onSuccess callback crashed", re);
+                                postError(cb, "数据处理异常：" + safeMsg(re));
+                            }
+                        }
+                    });
+                }
+            } catch (JsonSyntaxException e) {
+                Log.w(TAG, "json parse failed: " + url, e);
+                postError(cb, "响应解析失败");
+            } catch (IOException e) {
+                Log.w(TAG, "read body failed: " + url, e);
+                postError(cb, "响应读取失败：" + e.getMessage());
+            } catch (RuntimeException re) {
+                // 兜底：解析/处理链路中未捕获的 RuntimeException 不得击穿 OkHttp 线程
+                Log.e(TAG, "response handling crashed: " + url, re);
+                postError(cb, "响应处理异常：" + safeMsg(re));
+            } finally {
+                response.close();
+            }
+        }
+    }
+
+    /**
+     * 异步表单 POST（登录态自动携带 AuthSession Cookie；一键三连等写接口用）。
+     * 响应处理与 get() 完全一致（JsonCallback）：code!=0 / HTTP 非 2xx / 解析失败
+     * 一律 onError 携带中文原因，不静默吞掉；成功/失败均切主线程。
+     */
+    private static <T> void postForm(String url, Map<String, String> fields,
+                                     Type envelopeType, final Callback<T> cb) {
+        FormBody.Builder fb = new FormBody.Builder();
+        if (fields != null) {
+            for (Map.Entry<String, String> e : fields.entrySet()) {
+                fb.add(e.getKey(), e.getValue() == null ? "" : e.getValue());
+            }
+        }
+        Request.Builder builder = base(url);
+        // 写接口必须带登录 Cookie（SESSDATA 鉴权）；未登录时 oneKeyTripleConnect 已拦截，
+        // 此处兜底：无 Cookie 仍发出会被服务端 -101 拒绝并如实走 onError。
+        String authCookie = AuthSession.getCookieHeader();
+        if (authCookie != null && !authCookie.isEmpty()) {
+            builder.header("Cookie", authCookie);
+        }
+        Request request = builder.post(fb.build()).build();
+        Log.d(TAG, "POST " + url);
+        HTTP.newCall(request).enqueue(new JsonCallback<T>(url, envelopeType, cb));
     }
 
     private static <T> void postError(final Callback<T> cb, final String reason) {
@@ -1329,6 +1373,107 @@ public final class BiliClient {
         gatedGet("fav/list", url,
                 new TypeToken<Models.Envelope<Models.FavListData>>() {
                 }.getType(), cb);
+    }
+
+    // ---------------------------------------------------------------- 一键三连（FAIL#8）
+
+    /** 未登录触发三连的统一提示（官方 triple_connect_logout_toast 文案）。 */
+    public static final String TRIPLE_NEED_LOGIN = "登录后才能一键三连哦";
+
+    /**
+     * 一键三连结果（官方 /x/tv/thumbup/like/triple 响应 data 字段）。
+     * like/coin/fav 为三个子动作的最终状态（幂等语义：true=已处于该状态，
+     * 无论本次新做还是之前已做）；repeat_toast 非空表示「已经三连」的服务端文案
+     * （实测「已经完成三连」）；coin_stat 为投币统计（如 "(1/1)"）。
+     */
+    public static class TripleData {
+        public boolean like;
+        public boolean coin;
+        public boolean fav;
+        public int multiply;
+        public String repeat_toast;
+        public String coin_stat;
+    }
+
+    /**
+     * 一键三连（官方单请求端点，非三个独立请求）：
+     * POST /x/tv/thumbup/like/triple（官方 TV 端 oneKeyTripleConnect 对应端点，
+     * BiliApiApiService.smali:3883；2026-12-08 实测 web Cookie(SESSDATA)+csrf(bili_jct)
+     * 可直接调用，单请求完成点赞+投币+收藏，自动加入默认收藏夹）。
+     * - 未登录（无 Cookie 或缺 bili_jct）：不发请求，直接 onError(TRIPLE_NEED_LOGIN)；
+     * - 服务端 code!=0（-101 未登录/登录态失效、-111 csrf 失败、-509 风控等）：
+     *   onError 映射为中文原因，其余 code 透传原始原因，不静默吞掉；
+     * - code=0：onSuccess(TripleData)；repeat_toast 非空=已经三连（调用方直接展示）。
+     *
+     * @param aid 视频 aid（PlayerActivity.ensureAid 解析；bvid 不能替代）
+     */
+    public static void oneKeyTripleConnect(final long aid, final Callback<TripleData> cb) {
+        if (cb == null) {
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            postError(cb, TRIPLE_NEED_LOGIN);
+            return;
+        }
+        String csrf = cookieValue(AuthSession.getCookieHeader(), "bili_jct");
+        if (csrf == null || csrf.isEmpty()) {
+            postError(cb, "登录信息不完整（缺少 bili_jct），请重新登录");
+            return;
+        }
+        Map<String, String> fields = new HashMap<String, String>();
+        fields.put("aid", String.valueOf(aid));
+        fields.put("csrf", csrf);
+        postForm(BASE + "/x/tv/thumbup/like/triple", fields,
+                new TypeToken<Models.Envelope<TripleData>>() {
+                }.getType(), new Callback<TripleData>() {
+                    @Override
+                    public void onSuccess(TripleData data) {
+                        deliverSuccess(cb, data);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        deliverError(cb, friendlyTripleError(reason));
+                    }
+                });
+    }
+
+    /** 从 "k=v; k=v" Cookie 串提取单个值；缺失返回 null（bili_jct→csrf 用）。 */
+    private static String cookieValue(String cookie, String key) {
+        if (cookie == null || key == null) {
+            return null;
+        }
+        for (String part : cookie.split(";")) {
+            String p = part.trim();
+            if (p.startsWith(key + "=")) {
+                return p.substring(key.length() + 1);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 一键三连错误原因映射：常见 code 转用户可读中文；其余透传原始 reason
+     * （格式 "接口返回 code=N message" / "HTTP N" / "网络请求失败：…"），不静默吞掉。
+     * 实测：无效 csrf 在本端点返回 -101（与未登录同码），故 -101 统一提示登录。
+     */
+    private static String friendlyTripleError(String reason) {
+        if (reason == null || reason.isEmpty()) {
+            return "一键三连失败，请稍后再试";
+        }
+        if (reason.contains("code=-101")) {
+            return TRIPLE_NEED_LOGIN;
+        }
+        if (reason.contains("code=-111")) {
+            return "登录状态校验失败（csrf），请重新登录后再试";
+        }
+        if (reason.contains("code=-509")) {
+            return "操作过于频繁，请稍后再试";
+        }
+        if (reason.startsWith("接口返回 code=")) {
+            return "一键三连失败：" + reason.substring("接口返回 code=".length());
+        }
+        return "一键三连失败：" + reason;
     }
 
     /**

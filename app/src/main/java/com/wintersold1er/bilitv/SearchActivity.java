@@ -581,7 +581,10 @@ public class SearchActivity extends ScaledActivityBase {
                     Models.VideoCard c = new Models.VideoCard();
                     c.bvid = "";          // PGC 季非 UGC 视频 → 播放走 ep_id 分支（playPgcSeason）
                     c.cid = it.season_id; // 榜单态 cid 承载 season_id（仅 MODE_RANK_PGC 读取）
-                    c.pic = null;         // rank/list 映射无封面字段（Models 禁改）→ 占位底
+                    // fix-rank-cover：pgc/season/rank/list 实测全项带 cover
+                    // （http://…bangumi/image/….png）。归一化（// → https:、http → https）
+                    // 后交 adapter 加载真实封面；字段真缺时 null → 占位底（官方口径）。
+                    c.pic = PgcAdapter.normalizeCoverUrl(it.cover);
                     c.title = String.format(Locale.CHINA, "%d. %s",
                             it.rank, it.title == null ? "" : it.title);
                     c.duration = 0;
@@ -980,6 +983,10 @@ public class SearchActivity extends ScaledActivityBase {
             long play;
             String duration;
             long pubdate;
+            /** FAIL#7 角标：官方嵌套 badge 对象（BadgeContent 口径；web 接口实测无此键 → null）。 */
+            Models.SearchBadge badge;
+            /** FAIL#7 角标：web search/type 实测平面 corner 字符串（服务端驱动，多为空）。 */
+            String corner;
         }
     }
 
@@ -1078,6 +1085,19 @@ public class SearchActivity extends ScaledActivityBase {
             if (r.pubdate > 0) {
                 adapter.setSearchInfo(r.bvid,
                         DATE_FMT.format(new java.util.Date(r.pubdate * 1000L)));
+            }
+            // FAIL#7 服务端驱动角标（官方 BadgeView/CornermarkView 语义）：官方嵌套 badge
+            // 对象优先；缺失时以 web search/type 实测平面 corner 字符串作 cornerText 兜底
+            // （两者均为接口返回值，接口不返回 → 不注入 → 卡片角标 GONE，严禁硬编码文案）。
+            Models.SearchBadge badge = r.badge;
+            if ((badge == null || TextUtils.isEmpty(badge.cornerText))
+                    && !TextUtils.isEmpty(r.corner)) {
+                badge = new Models.SearchBadge();
+                badge.cornerText = r.corner;
+            }
+            if (badge != null
+                    && (!TextUtils.isEmpty(badge.cornerText) || !TextUtils.isEmpty(badge.cornerImage))) {
+                adapter.setSearchBadge(r.bvid, badge);
             }
         }
         return out;

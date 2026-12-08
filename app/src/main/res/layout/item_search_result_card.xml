@@ -31,6 +31,45 @@
             android:contentDescription="@string/cover_desc"
             android:scaleType="centerCrop" />
 
+        <!-- FAIL#7 服务端驱动角标（官方 BadgeView/CornermarkView：封面左上角圆角小标签）：
+             图片型 = iv_search_badge（corner_image 交 Glide），文字型 = tv_search_badge
+             （corner_text + badge_color 背景 + bold；圆角 2dp 背景由 VideoGridAdapter
+             动态 GradientDrawable 构建，解析失败回退半透明黑）。两者默认 GONE：
+             接口不返回就不显示（文案 100% 服务端驱动，严禁硬编码）；文字优先于图片
+             （badge_type 二选一语义，避免左上角叠层）。绑定见 VideoGridAdapter
+             bindSearchBadge（searchStyle 守卫，首页卡不受影响）。 -->
+        <ImageView
+            android:id="@+id/iv_search_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="4dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="@null"
+            android:maxWidth="64dp"
+            android:maxHeight="18dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <!-- 文字角标：官方 10-12px 字级按 1.5 缩放口径 → 8sp；内边距 2dp/4dp、
+             文字白色；背景色运行时取自 badge_color（回退 #99000000）。 -->
+        <TextView
+            android:id="@+id/tv_search_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="4dp"
+            android:ellipsize="end"
+            android:maxWidth="96dp"
+            android:paddingLeft="4dp"
+            android:paddingTop="2dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="2dp"
+            android:singleLine="true"
+            android:textColor="@color/white"
+            android:textSize="8sp"
+            android:visibility="gone" />
+
         <!-- 时长角标：官方 tv_duration 封面右下角（距右/下缘 10px=6.67dp；此处 4dp 与
              item_video 角标范式一致，文字 wrap_content） -->
         <TextView

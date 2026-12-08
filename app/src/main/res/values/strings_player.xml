@@ -27,4 +27,24 @@
     <!-- contentDescription -->
     <string name="player_fix_top_logo_desc">bilibili TV</string>
     <string name="player_fix_pause_icon_desc">已暂停</string>
+
+    <!-- FAIL#8 修复：一键三连（官方底栏菜单 type=26「三连」项 + 长按 OK 手势，
+         单一动作三连；官方文案 triple_connect_logout_toast / tv_assistant_triple_success） -->
+    <string name="player_triple_menu">三连</string>
+    <string name="player_triple_need_login">登录后才能一键三连哦</string>
+    <string name="player_triple_success">已成功一键三连</string>
+    <string name="player_triple_pending">一键三连中...</string>
+    <string name="player_triple_in_progress">三连进行中，请稍候</string>
+    <string name="player_triple_unsupported">当前内容暂不支持一键三连</string>
+    <string name="player_triple_aid_fail">获取视频信息失败，三连未完成（%1$s）</string>
+    <string name="player_triple_partial">一键三连部分完成：点赞%1$s、投币%2$s、收藏%3$s</string>
+    <string name="player_triple_step_ok">成功</string>
+    <string name="player_triple_step_fail">失败</string>
+    <!-- 设置面板「全屏长按【OK】效果」切到 无 时的提示：FAIL#8 后该值=长按触发一键三连（非无效果） -->
+    <string name="player_triple_longpress_hint">长按【OK】：一键三连</string>
+
+    <!-- 设置面板「全屏长按【OK】效果」选项文案：值 0 原显示「无」（player_strings.xml
+         player_longpress_none），FAIL#8 后该值实际触发一键三连，「无」已失实。
+         替代字符串置于本文件（player_strings.xml 不在写范围），存储值 0/1 语义不变。 -->
+    <string name="player_fix_longpress_ok_triple">一键三连</string>
 </resources>

@@ -359,8 +359,9 @@
                 android:thumb="@drawable/player_seekbar_thumb" />
         </LinearLayout>
 
-        <!-- 5 键菜单行（官方 unite_menu_layout 48,634 533x38：下一集/弹幕/清晰度/倍速/设置，
-             条目间距 16px；焦点项 icon+text，设置项恒显 icon） -->
+        <!-- 6 键菜单行（官方 unite_menu_layout 48,634 533x38：下一集/弹幕/清晰度/倍速/设置/三连，
+             条目间距 16px；焦点项 icon+text，设置项恒显 icon；
+             FAIL#8：官方 type=26「三连」项，单一动作一键三连，见 PlayerActivity.requestOneKeyTriple） -->
         <LinearLayout
             android:id="@+id/player_menu_row"
             android:layout_width="wrap_content"
@@ -466,6 +467,7 @@
                 android:id="@+id/btn_menu_settings"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
                 android:background="@drawable/player_bg_menu_key"
                 android:focusable="true"
                 android:gravity="center_vertical"
@@ -484,6 +486,28 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/player_menu_settings"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- FAIL#8「三连」项（官方菜单 type=26 → TripleConnectData → showTripleConnect）：
+                 纯文字条目（与 下一集/清晰度/倍速 同形态），不新增 drawable（写范围限制）；
+                 点击 → PlayerActivity.requestOneKeyTriple()（未登录提示不发请求） -->
+            <LinearLayout
+                android:id="@+id/btn_menu_triple"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_triple_menu"
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>
