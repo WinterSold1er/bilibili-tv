@@ -77,7 +77,6 @@ public class SearchActivity extends ScaledActivityBase {
     private SuggestAdapter suggestAdapter;
     private final List<String> guessWords = new ArrayList<>();
     private final List<String> hotWords = new ArrayList<>();
-    private boolean hotFetched;
     private int currentTab = 1; // 默认=视频（与官方 off_search.xml dump 状态一致：label 视频 + 排序 chips）
     private int currentSort;    // 0=默认排序
     private String currentOrder = SORT_ORDERS[0];
@@ -149,9 +148,10 @@ public class SearchActivity extends ScaledActivityBase {
         suggestRv.setAdapter(suggestAdapter);
         suggestAdapter.setOnSuggestClickListener(this::onSuggestClick);
         rebuildSuggestRows();
-        fetchTrending(); // 热门搜索：门控请求；失败/不可用按空态（复审⑧授权口径）
+        fetchTrending(); // G-10 热门搜索：门控请求 trending 接口；不可用/空 → 仅保留列头（说明行隐藏，不常驻文案）
 
-        adapter = new VideoGridAdapter(this::playVideo);
+        // G-11：搜索结果卡样式（216px 满宽/cover 126px，两列右缘贴边/右边距 0）。
+        adapter = new VideoGridAdapter(this::playVideo, true);
         results.setLayoutManager(new GridLayoutManager(this, GRID_SPAN));
         results.setAdapter(adapter);
         results.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -290,24 +290,21 @@ public class SearchActivity extends ScaledActivityBase {
 
     /** 重建猜你想搜/热门搜索列：guessWords 来自搜索结果 suggest_keyword；
      *  hotWords 来自 trending 接口（失败/不可用 → 空态提示，复审⑧授权）。 */
+    /**
+     * G-10：猜你想搜/热门搜索列重建。词条来自 suggest_keyword（搜索结果）/
+     * trending 接口（{@link #fetchTrending}）；接口不可用/空时**只保留列头，
+     * 不展示常驻说明文案**（审计 REMAINING-GAPS2 G-10：隐藏说明行）。
+     * 词条行经 {@link SuggestAdapter.Row#item} 保持可聚焦可点。
+     */
     private void rebuildSuggestRows() {
         List<SuggestAdapter.Row> rows = new ArrayList<>();
         rows.add(SuggestAdapter.Row.header(getString(R.string.search_guess_title)));
-        if (guessWords.isEmpty()) {
-            rows.add(SuggestAdapter.Row.hint(getString(R.string.search_suggest_hint)));
-        } else {
-            for (String w : guessWords) {
-                rows.add(SuggestAdapter.Row.item(w));
-            }
+        for (String w : guessWords) {
+            rows.add(SuggestAdapter.Row.item(w));
         }
         rows.add(SuggestAdapter.Row.header(getString(R.string.search_hot_title)));
-        if (hotWords.isEmpty()) {
-            rows.add(SuggestAdapter.Row.hint(getString(hotFetched
-                    ? R.string.search_hot_empty : R.string.search_hot_loading)));
-        } else {
-            for (String w : hotWords) {
-                rows.add(SuggestAdapter.Row.item(w));
-            }
+        for (String w : hotWords) {
+            rows.add(SuggestAdapter.Row.item(w));
         }
         suggestAdapter.setRows(rows);
     }
@@ -338,14 +335,13 @@ public class SearchActivity extends ScaledActivityBase {
                         }
                     }
                 }
-                hotFetched = true;
                 rebuildSuggestRows();
             }
 
             @Override
             public void onError(String reason) {
                 android.util.Log.w("SearchActivity", "trending unavailable: " + reason);
-                hotFetched = true; // 失败按空态提示（复审⑧：不可用按空态）
+                // G-10：接口不可用 → 热门搜索仅保留列头，说明行隐藏（不常驻文案）。
                 rebuildSuggestRows();
             }
         }));

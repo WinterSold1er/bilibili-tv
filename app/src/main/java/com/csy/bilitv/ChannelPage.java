@@ -2,6 +2,7 @@ package com.csy.bilitv;
 
 import android.content.Context;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -80,6 +81,60 @@ public class ChannelPage extends FrameLayout implements PageController {
                 loadPage(1);
             }
         });
+    }
+
+    /**
+     * G-13 焦点入口：MainActivity.handleDirectionKey 对单列行卡消费 LEFT/RIGHT
+     * （integrator10 单列 feed 规则，首页语义）——频道页左侧存在 chips 列，行卡上
+     * LEFT 不应被消费。View 层级 dispatch 先于 Activity onKeyDown 兜底 → 在此拦截
+     * LEFT：把焦点移到垂直方向最近的 chip（焦点即选中约定随 onFocusChange 生效）。
+     * chip 上 RIGHT 不命中单列规则 → 默认焦点搜索回到行卡，列间双向可达。
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN
+                && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
+            View focused = findFocus();
+            if (focused != null && focused != chipRv && !isChip(focused)
+                    && focusNearestChip(focused)) {
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private static boolean isChip(View v) {
+        return v.getId() == R.id.channel_chip_root
+                || (v.getParent() instanceof View
+                && ((View) v.getParent()).getId() == R.id.channel_chip_root);
+    }
+
+    /** 把焦点移到与 {@code anchor} 垂直中心最近的可见 chip；成功返回 true。 */
+    private boolean focusNearestChip(View anchor) {
+        if (chipRv == null || anchor == null) {
+            return false;
+        }
+        android.graphics.Rect ab = new android.graphics.Rect();
+        anchor.getGlobalVisibleRect(ab);
+        int anchorCy = ab.centerY();
+        View best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (int i = 0; i < chipRv.getChildCount(); i++) {
+            View child = chipRv.getChildAt(i);
+            if (child == null || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            android.graphics.Rect r = new android.graphics.Rect();
+            if (!child.getGlobalVisibleRect(r)) {
+                continue;
+            }
+            int dist = Math.abs(r.centerY() - anchorCy);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = child;
+            }
+        }
+        return best != null && best.requestFocus();
     }
 
     // ==================== 左 chips 列 ====================

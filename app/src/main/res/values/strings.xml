@@ -170,9 +170,8 @@
     <string name="search_sort_default">默认排序</string>
     <string name="search_sort_new">新发布</string>
     <string name="search_sort_play">播放多</string>
-    <string name="search_suggest_hint">输入关键字后展示推荐词</string>
-    <string name="search_hot_loading">获取热搜中…</string>
-    <string name="search_hot_empty">暂无热搜数据</string>
+    <!-- G-10：猜你想搜/热搜接口不可用时隐藏说明行（原 search_suggest_hint/
+         search_hot_loading/search_hot_empty 常驻文案已移除，空态仅保留列头） -->
     <string name="search_phone_hint">手机搜索暂未开放，请使用系统搜索输入</string>
     <!-- GM-032 官方极简状态层（#loading 5x26 竖条指示；空/错误沿用同层） -->
     <string name="search_state_empty">暂无内容</string>

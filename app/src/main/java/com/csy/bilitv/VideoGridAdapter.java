@@ -24,8 +24,16 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
 
     private final FeedPage.ItemCallback<Models.VideoCard> callback;
 
+    /** G-11：搜索结果卡样式（216px 满宽/cover 126px/右缘贴边）；false = 首页卡（181px）。 */
+    private final boolean searchStyle;
+
     public VideoGridAdapter(FeedPage.ItemCallback<Models.VideoCard> callback) {
+        this(callback, false);
+    }
+
+    public VideoGridAdapter(FeedPage.ItemCallback<Models.VideoCard> callback, boolean searchStyle) {
         this.callback = callback;
+        this.searchStyle = searchStyle;
     }
 
     static class Holder extends RecyclerView.ViewHolder {
@@ -47,10 +55,11 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_video_card, parent, false);
-        // item 宽度固定为官方卡组宽 180.27px（item_video_card.xml video_card_w），
-        // 6 列 pitch 190 由 FeedPage 网格 padding 保证；本适配器仅用于垂直网格，
-        // 不再需要横向列表的列宽覆写（首页排行行已改用 RankAdapter）。
+                .inflate(searchStyle ? R.layout.item_search_result_card : R.layout.item_video_card,
+                        parent, false);
+        // item 宽度由布局决定：首页卡 181px（item_video_card video_card_w，6 列 pitch 190
+        // 由 FeedPage 网格 padding 保证）；G-11 搜索卡 216px（item_search_result_card
+        // search_card_w，GridLayoutManager 2 列满宽 432px → 右缘贴边/右边距 0）。
         return new Holder(v);
     }
 

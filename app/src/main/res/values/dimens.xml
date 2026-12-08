@@ -358,12 +358,31 @@
     <dimen name="follow_section_text">12.67sp</dimen>          <!-- 19px（标题 1017x29） -->
 
     <!-- 频道页：左 chips 列（mGroupRv 0,120,162,720；tvName 157x48 pitch 59）+ 右侧单列（mCardListRv 147,115,535,720 388 宽） -->
-    <dimen name="channel_col_w">108dp</dimen>                  <!-- 162px -->
+    <!-- G-13：chip 列宽 ≥ chip 总宽 166.6（tvName 157 + margin 5.33 + indicator 4.27）。
+         官方 dump mGroupRv=162 与布局资源 198.93@1024 自相矛盾（162 容不下官方 chip
+         结构 tvName+indicator）；取 172 保证胶囊可见且不与内容卡列（x=168）抢焦点。 -->
+    <dimen name="channel_col_w">114.67dp</dimen>              <!-- 172px -->
     <dimen name="channel_chip_margin_top">8.67dp</dimen>       <!-- 13px（125-112） -->
     <dimen name="channel_chip_w">104.67dp</dimen>              <!-- 157px -->
     <dimen name="channel_chip_h">32dp</dimen>                  <!-- 48px -->
     <dimen name="channel_chip_gap">7.33dp</dimen>              <!-- 11px（pitch 59） -->
     <dimen name="channel_chip_text">12sp</dimen>               <!-- 估 18px（tvName 满格 157x48，dump 无字号证据） -->
+    <!-- G-13 chip 结构（官方 0x7f0c01e5）：tvName 157 + indicator marginStart 5.33
+         + indicator 4.27 = 166.6px（< 内容卡列 x=168，D-pad 左移可达 chips）。 -->
+    <dimen name="channel_chip_item_w">111.07dp</dimen>         <!-- 166.6px（tvName+indicator 总宽） -->
+    <dimen name="channel_chip_text_pad_right">3.55dp</dimen>   <!-- 5.33px 官方 0x7f0701b6 -->
+    <dimen name="channel_chip_indicator_w">2.85dp</dimen>      <!-- 4.27px 官方 0x7f0704c5（radius=宽=胶囊） -->
+    <dimen name="channel_chip_indicator_h">12.8dp</dimen>      <!-- 19.2px 官方 0x7f0702dd -->
+    <!-- G-13：官方 marginStart 10.67(0x7f07022c) 会使 chip 右缘 171.94 压过内容卡列
+         x=168（官方 dump 同构重叠）→ D-pad 左移 FocusFinder 无"完全左侧"候选、焦点
+         到不了 chips。压缩为 5.33px：chip 右缘 166.6 < 168，胶囊仍在 tvName 右侧
+         （文字右缘 151.67 → 胶囊间隙 10.66 与官方观感一致）。 -->
+    <dimen name="channel_chip_indicator_margin_start">3.55dp</dimen> <!-- 5.33px（官方 10.67 压缩，见上） -->
+    <!-- G-11 搜索结果卡：官方结果区 [592,1184] 两列 cover 227x132；画布 1024 右缘截断 →
+         结果区 432px，2×227+间距不可行 → 两列满宽 216px（最接近设计 227，Δ4.8%），
+         右缘贴边/右边距 0；cover 高按官方比例 216×132/227≈126px。 -->
+    <dimen name="search_card_w">144dp</dimen>                  <!-- 216px -->
+    <dimen name="search_cover_h">84dp</dimen>                  <!-- 126px（官方 227x132 比例） -->
     <dimen name="channel_list_margin_start">98dp</dimen>       <!-- 147px mCardListRv x -->
     <dimen name="channel_list_margin_top">2dp</dimen>          <!-- 3px（115-112） -->
     <dimen name="channel_list_w">258.67dp</dimen>              <!-- 388px（官方固定宽，右侧留黑=官方同构） -->

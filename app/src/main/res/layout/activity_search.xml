@@ -303,15 +303,15 @@
             android:layout_marginTop="70.67dp"
             android:background="@color/bili_pink" />
 
+        <!-- G-11：水平 padding 移除 → 内容区 = 结果区 432px，2 列 span=216px
+             与卡宽相等 → 精确平铺：列1 [592,808]、列2 [808,1024]，右缘贴边/右边距 0。 -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/search_results"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_marginTop="73.33dp"
             android:clipToPadding="false"
-            android:paddingLeft="21.33dp"
             android:paddingTop="7.33dp"
-            android:paddingRight="21.33dp"
             android:scrollbars="none" />
 
         <!-- GM-032 状态层：空/错误/手机搜索提示极简文案（居中于结果列；加载态用 root 级 #loading 竖条） -->
