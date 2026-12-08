@@ -168,6 +168,16 @@ public class PlayerActivity extends ScaledActivityBase {
 
     private DanmakuView danmakuView;
     private CommentPanel commentPanel;
+    /**
+     * fix-modal-focus-returns：评论面板从菜单打开时记录的来源焦点与「从菜单打开」标志
+     * （hideMenu() 清焦点之前取值，同 optionPanelReturnFocus/shareReturnFocus 口径）。
+     * 关闭时 closeCommentPanel() 据此重新显示控制条并把焦点交回打开它的来源项
+     * （btn_icon_comment）；来源不可用（布局变化/已隐藏）时兜底菜单行1首项
+     * btnMenuDanmaku（showMenu 默认焦点，各内容形态首个可见项）。非菜单打开不记录 →
+     * 关闭只收面板、清焦点，不强弹控制条。
+     */
+    private View commentReturnFocus;
+    private boolean commentOpenedFromMenu;
     private TextView hintView;
     private TextView liveBadge;
 
@@ -2387,10 +2397,11 @@ public class PlayerActivity extends ScaledActivityBase {
                     return super.onKeyDown(keyCode, event);
             }
         }
-        // 评论面板打开：BACK 关闭面板；其余按键交给面板 RecyclerView 焦点导航
+        // 评论面板打开：BACK 关闭面板（焦点回来源菜单项，closeCommentPanel——
+        // fix-modal-focus-returns）；其余按键交给面板 RecyclerView 焦点导航
         if (commentPanel != null && commentPanel.isOpen()) {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
-                commentPanel.close();
+                closeCommentPanel();
                 return true;
             }
             return super.onKeyDown(keyCode, event);
@@ -2462,6 +2473,15 @@ public class PlayerActivity extends ScaledActivityBase {
         // 面板/菜单/预览/评论层的 BACK 已在上方逐层消费——面板打开时优先面板。
         if (keyCode == KeyEvent.KEYCODE_BACK && previewEndGuideShowing) {
             hidePreviewEndGuide();
+            // fix-modal-focus-returns：试看结束引导是「终端态」纯展示卡——布局
+            // focusable=false、onPreviewEnded 不抢焦点（XML 注释「纯展示不抢焦点」），
+            // 引导自身从不持焦，关闭不产生「焦点随 GONE 悬空」；且本分支仅在
+            // menuVisible=false 时可达（menuVisible 分支的 BACK 已先行消费），此处
+            // showMenu() 将是无条件的强弹控制条，违反「BACK 仅关闭引导」既定语义
+            // （引导为试看结束终端态：用户只能 OK 去开通或继续 BACK 退出，无菜单语境）。
+            // 故只做清焦兜底：确保关闭后无残留焦点持有者（不指向任何已 GONE 视图）；
+            // 用户随后 DOWN/MENU/UP 唤出控制条时由既有 showMenu() 路径落焦 btnMenuDanmaku。
+            clearActivityFocus();
             return true;
         }
         // P2-⑧：错误/受限态（center_state 可见且重试/登录按钮可见）按键路由。
@@ -2853,6 +2873,10 @@ public class PlayerActivity extends ScaledActivityBase {
         if (commentPanel != null && commentPanel.isOpen()) {
             commentPanel.close();
         }
+        // fix-modal-focus-returns：切内容作废评论面板来源焦点记录——切内容的收焦由下方
+        // hideMenu/清焦路径处理，旧内容的菜单项不可信，不做来源回退。
+        commentOpenedFromMenu = false;
+        commentReturnFocus = null;
         if (danmakuView != null) {
             danmakuView.setItems(null);
         }
@@ -5765,9 +5789,13 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         if (commentPanel.isOpen()) {
-            commentPanel.close();
+            closeCommentPanel(); // fix-modal-focus-returns：toggle 关闭同 BACK 关闭——焦点回来源项
             return;
         }
+        // fix-modal-focus-returns：hideMenu() 清焦点之前记录来源焦点与「从菜单打开」标志
+        // （同 openShareDialog/openOptionPanel 口径）——关闭时 closeCommentPanel() 据此回退焦点。
+        commentOpenedFromMenu = menuVisible;
+        commentReturnFocus = menuVisible ? getCurrentFocus() : null;
         hideMenu();
         ensureAid(new BiliClient.Callback<Long>() {
             @Override
@@ -5797,6 +5825,39 @@ public class PlayerActivity extends ScaledActivityBase {
                 });
             }
         });
+    }
+
+    /**
+     * 关闭评论面板并把焦点交回打开它的来源项（fix-modal-focus-returns；同
+     * closeShareDialog/closeOgvDetailDialog 结构）：打开时控制条已被 hideMenu() 收起
+     * 并清焦，关闭时先 showMenu() 重新显示控制条，再把焦点交回打开时记录的来源菜单项
+     * （btn_icon_comment）；来源不可用（布局变化/已隐藏）时兜底菜单行1首项
+     * btnMenuDanmaku（showMenu 默认焦点、各内容形态首个可见项——btnIconChatlist 为
+     * 直播专属项，VOD/PGC 下 GONE，故不作兜底）。非菜单打开（无记录）时只收面板、
+     * 清焦点，不强弹控制条。
+     */
+    private void closeCommentPanel() {
+        if (commentPanel == null || !commentPanel.isOpen()) {
+            return;
+        }
+        boolean fromMenu = commentOpenedFromMenu;
+        View source = commentReturnFocus;
+        commentPanel.close();
+        commentOpenedFromMenu = false;
+        commentReturnFocus = null;
+        if (!fromMenu) {
+            clearActivityFocus(); // 非菜单打开：只收面板，确保无残留焦点持有者
+            android.util.Log.i(TAG, "comment panel close: not from menu");
+            return;
+        }
+        clearActivityFocus();
+        showMenu();
+        if (source != null && source.isShown()) {
+            source.requestFocus(); // 焦点回打开它的来源项
+        } else if (btnMenuDanmaku != null && btnMenuDanmaku.isShown()) {
+            btnMenuDanmaku.requestFocus(); // 兜底：菜单行1首项（isShown 校验，不抢 GONE 项）
+        }
+        android.util.Log.i(TAG, "comment panel close: focus returned to source");
     }
 
     /** 清晰度循环切换：360→480→720→1080→1080P+→4K→360；切换后重取播放地址（不走预览页）。 */
