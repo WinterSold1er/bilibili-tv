@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- jxpage-p1 精选页双图行（官方 off_12_jx.xml llTwoPicture [43,120][980,386] 937x266 复刻）。
-     双图卡 458x260（iv_cover x46..504 / x519..977，卡间距 15）；叠层 view_title 渐变 53px
-     （y330..383，左右各内缩 2px）+ tv_cover_title（x58，字宽推定 13px）；
-     cmv_tag 角标 76x21（x426..502，y130..151，卡右上）；tvCardVideoDurationLeft 33x16
-     （x937..970，y353..369，卡2 右下）。画布换算（calib-p1）：dump px=画布 px ×1.0，dp=dump÷1.5。
-     焦点 = 全站 bg_card_focus 白描边 + 封面 1.05（同 HomeRowAdapter 约定）。 -->
+     G-06 官方几何修正：卡根 464x266（[43,120][507,386] / [516,120][980,386]，根间距 9px），
+     封面 458x260 内缩 3px（iv_cover x46..504 / x519..977）——3px 留位=官方卡 padding
+     给白描边留位（SPEC §3.1：焦点白描边 2.67px #eeeeee 圆角 6.4 + 封面 1.05）。
+     叠层 view_title 渐变 53px（y330..383，左右各内缩 2px）+ tv_cover_title（x58）；
+     cmv_tag 角标 76x21（x426..502，y130..151）；tvCardVideoDurationLeft 33x16
+     （x937..970，y353..369）。画布换算（calib-p1）：dump px=画布 px ×1.0，dp=dump÷1.5。
+     焦点 = bg_card_focus 白描边（内缩裁剪框使描边可见）+ 封面 1.05（框内裁剪，
+     同首页行卡 row_cover_frame 约定）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/jx_banner_root"
     android:layout_width="@dimen/jx_banner_row_w"
@@ -13,7 +16,7 @@
     android:layout_marginTop="@dimen/jx_banner_row_top"
     android:orientation="horizontal">
 
-    <!-- 图卡 1（官方 iv_cover x46..504；相对行内缩 3px） -->
+    <!-- 图卡 1 根（官方 [43,120][507,386] 464x266；封面内缩 3px → x46..504） -->
     <FrameLayout
         android:id="@+id/jx_banner_card1"
         android:layout_width="@dimen/jx_banner_card_w"
@@ -24,19 +27,30 @@
         android:clickable="true"
         android:focusable="true">
 
-        <ImageView
-            android:id="@+id/jx_banner_cover1"
+        <!-- G-06：封面包内缩裁剪框（距卡缘 3px = 官方卡 padding 描边留位 0x7f070534），
+             根背景白描边在留位带可见；封面 1.05 缩放在框内裁剪（同首页行卡
+             row_cover_frame 模式，官方 SPEC §3.1：白描边 2.67px + 封面 1.05）。 -->
+        <FrameLayout
+            android:id="@+id/jx_banner_cover_frame1"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/ph_cover"
-            android:contentDescription="@string/cover_desc"
-            android:scaleType="centerCrop" />
+            android:layout_margin="@dimen/jx_banner_card_pad">
+
+            <ImageView
+                android:id="@+id/jx_banner_cover1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/ph_cover"
+                android:contentDescription="@string/cover_desc"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
 
         <View
             android:id="@+id/jx_banner_scrim1"
             android:layout_width="match_parent"
             android:layout_height="@dimen/jx_banner_scrim_h"
             android:layout_gravity="bottom"
+            android:layout_marginBottom="@dimen/jx_banner_card_pad"
             android:layout_marginLeft="@dimen/jx_banner_inset_s"
             android:layout_marginRight="@dimen/jx_banner_inset_s"
             android:background="@drawable/bg_card_gradient" />
@@ -46,6 +60,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|start"
+            android:layout_marginBottom="@dimen/jx_banner_card_pad"
             android:layout_marginLeft="@dimen/jx_banner_title_inset_l"
             android:layout_marginRight="@dimen/jx_banner_title_inset_r"
             android:ellipsize="end"
@@ -87,7 +102,7 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- 图卡 2（官方 iv_cover x519..977；与卡1 间距 15px） -->
+    <!-- 图卡 2 根（官方 [516,120][980,386] 464x266；封面 x519..977；根间距 9px） -->
     <FrameLayout
         android:id="@+id/jx_banner_card2"
         android:layout_width="@dimen/jx_banner_card_w"
@@ -98,19 +113,28 @@
         android:clickable="true"
         android:focusable="true">
 
-        <ImageView
-            android:id="@+id/jx_banner_cover2"
+        <!-- G-06：同卡1——内缩裁剪框让白描边可见，1.05 缩放框内裁剪。 -->
+        <FrameLayout
+            android:id="@+id/jx_banner_cover_frame2"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/ph_cover"
-            android:contentDescription="@string/cover_desc"
-            android:scaleType="centerCrop" />
+            android:layout_margin="@dimen/jx_banner_card_pad">
+
+            <ImageView
+                android:id="@+id/jx_banner_cover2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/ph_cover"
+                android:contentDescription="@string/cover_desc"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
 
         <View
             android:id="@+id/jx_banner_scrim2"
             android:layout_width="match_parent"
             android:layout_height="@dimen/jx_banner_scrim_h"
             android:layout_gravity="bottom"
+            android:layout_marginBottom="@dimen/jx_banner_card_pad"
             android:layout_marginLeft="@dimen/jx_banner_inset_s"
             android:layout_marginRight="@dimen/jx_banner_inset_s"
             android:background="@drawable/bg_card_gradient" />
@@ -120,6 +144,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|start"
+            android:layout_marginBottom="@dimen/jx_banner_card_pad"
             android:layout_marginLeft="@dimen/jx_banner_title_inset_l"
             android:layout_marginRight="@dimen/jx_banner_title_inset_r"
             android:ellipsize="end"

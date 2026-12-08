@@ -61,14 +61,20 @@
                     android:orientation="horizontal">
 
                     <!-- 时钟：官方 29x18 @996,19，dump px=画布 px ×1.0（calib-p1，bc11c52 重校）；
-                         DIN-Medium bold 11.73px(7.82sp)，灰 #7FEEEEEE(grey_50) -->
+                         DIN-Medium bold 11.73px(7.82sp)，灰 #7FEEEEEE(grey_50)。
+                         G-03：本地 DIN 字宽超官方（实测 4 字≈29px，"23:42" 折两行）——
+                         maxLines=1 禁止折行 + textScaleX 0.75 横压（5 字 ≤29px 恒单行），
+                         gravity center 保持盒内居中，几何 29x18 不动。 -->
                     <TextView
                         android:id="@+id/tv_time"
                         android:layout_width="@dimen/clock_w"
                         android:layout_height="@dimen/clock_h"
                         android:fontFamily="@font/din_medium"
+                        android:gravity="center"
+                        android:maxLines="1"
                         android:textColor="@color/grey_50"
                         android:textSize="@dimen/clock_text"
+                        android:textScaleX="0.75"
                         android:textStyle="bold" />
 
                     <!-- 分隔线：官方 viewDivider 1x9 @1034,23 → 1.08x9 @1117.84,23 -->

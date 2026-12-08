@@ -836,10 +836,10 @@ public class MainActivity extends ScaledActivityBase {
         }
     }
 
-    /** tab 三态视觉（官方 SPEC §1.4 MainTitleRecyclerAdapter 代码取证 + fix-home2
-     *  lead 裁决的官方药丸组合）：
-     *  焦点（优先）= 白色药丸底（bg_tab_focus_pill selector，官方 0x7f0805e0 模式）
-     *  + #212121 bold（官方 onFocusChange 代码字面量）+ red_line 下划线；
+    /** tab 三态视觉（官方 SPEC §1.4/§3.2 + decoded 树取证，G-02 修正）：
+     *  焦点（优先）= 白字 + bold + red_line 下划线，无背景（官方焦点无缩放无背景；
+     *  白药丸 bg_tab_focus_pill 系误用已删除——药丸 selector 0x7f0802d9 官方仅
+     *  气泡/优惠券布局引用，tab 布局 item_main_title 0x7f0c012f 无药丸）；
      *  选中（未聚焦）= 白字 #ffffffff + red_line 下划线（常规字重）；
      *  默认 = white_70 #b3ffffff 无下划线。
      *  官方焦点即选中切页（setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。 */
@@ -862,15 +862,16 @@ public class MainActivity extends ScaledActivityBase {
             boolean focused = tab.hasFocus();
             boolean imageTab = i < homeTabs.size() && homeTabs.get(i).isImage();
             if (focused) {
-                // fix-home2 焦点态（lead 裁决 + 官方代码取证）：白色药丸底（item_tab 根
-                // bg_tab_focus_pill selector：state_focused → 白色实心圆角 16px，官方
-                // 药丸模式 0x7f0805e0/0x7f07029b）+ 文字 #212121 bold（官方
-                // MainTitleRecyclerAdapter.onFocusChange 代码字面量
-                // Color.parseColor("#212121") + TextViewUtilKt.boldStyle）+ red_line 下划线。
-                // 白药丸底使深字可见（解决 SPEC §1.4 未决点）。焦点优先于选中：官方
-                // 焦点即切页（setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。
+                // G-02 官方三态（SPEC §1.4/§3.2 + decoded 树取证）：焦点 = 白字 + bold
+                // + red_line 下划线，无背景。白药丸 bg_tab_focus_pill 系误用（已删除）：
+                // 官方药丸 selector 0x7f0802d9 仅被气泡/优惠券布局引用（0x7f0c03d5~d9、
+                // 0x7f0c0094），tab 布局 item_main_title（0x7f0c012f）无药丸；0x7f0805e0
+                // 属儿童锁 chip 布局（0x7f0c0398）。官方 #212121 焦点文字分支无浅色底
+                // 支撑（SPEC §1.4 未决点），按保守复刻：白字 + bold（官方 bold 分支一致），
+                // 下划线与选中态同粉渐变。焦点优先于选中：官方焦点即切页
+                // （setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。
                 title.setTextColor(androidx.core.content.ContextCompat.getColor(
-                        this, R.color.focus_ink));
+                        this, R.color.white));
                 title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 underline.setVisibility(imageTab ? View.GONE : View.VISIBLE);
             } else if (selected) {
@@ -938,14 +939,12 @@ public class MainActivity extends ScaledActivityBase {
         });
     }
 
-    /** tab 行显隐（iBiliTV：焦点进内容区 tab 行消失，UP 恢复；气泡行始终可见）。 */
+    /** tab 行显隐（G-01：官方 off_live0 dump 实证内容卡持焦（focused [43,213][389,304]）
+     *  时 tab 行 title_container [0,51][1184,112] 仍同屏常显——取消「焦点隐藏」，
+     *  tab 行恒显；气泡行恒显）。 */
     private void syncTabRowVisibility() {
-        if (tabScroll.hasFocus()) {
-            if (tabScroll.getVisibility() != View.VISIBLE) {
-                tabScroll.setVisibility(View.VISIBLE);
-            }
-        } else if (contentRoot.hasFocus()) {
-            tabScroll.setVisibility(View.GONE);
+        if (tabScroll.getVisibility() != View.VISIBLE) {
+            tabScroll.setVisibility(View.VISIBLE);
         }
     }
 
@@ -1676,6 +1675,12 @@ public class MainActivity extends ScaledActivityBase {
                 doLogin();
             }
         });
+        // G-05：首页页懒构建（getOrCreatePage）晚于 onCreate/onResume 的
+        // refreshAccountAreas（彼时 homeLoginUname 尚 null，applyAccountTo 早退），
+        // 不在此补渲染则「未登录/登录后可观看大会员清晰度」两行文案全缺
+        // （self/s52_home_mosaic 仅剩头像+登录按钮）。官方 vip_header
+        // (48,126)-(266,391) 218x265 卡含该两行文案；卡片几何维持官方值。
+        refreshAccountAreas();
     }
 
     private void loadHomeIfNeeded(boolean retry) {
@@ -1738,7 +1743,12 @@ public class MainActivity extends ScaledActivityBase {
         homeCards.clear();
         if (items != null) {
             for (Models.VideoCard c : items) {
-                if (c != null && !TextUtils.isEmpty(c.bvid)) {
+                // G-04：空卡禁入首页 feed/马赛克——除 bvid 外，标题与封面均空的卡
+                // 过滤（官方 home 列表每行均有 tv_title+tv_source，off_01_cold_start
+                // y122/213/…；空卡只显占位图且抢占焦点，self/s31_home_focus
+                // row_card_root[51,390] 空节点可聚焦）。
+                if (c != null && !TextUtils.isEmpty(c.bvid)
+                        && (!TextUtils.isEmpty(c.title) || !TextUtils.isEmpty(c.pic))) {
                     homeCards.add(c);
                 }
             }

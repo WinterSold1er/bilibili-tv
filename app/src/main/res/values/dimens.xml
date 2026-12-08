@@ -239,24 +239,25 @@
     <dimen name="jx_banner_row_top">5.33dp</dimen><!-- 8px 行顶距（tab 行底 112→y120） -->
     <dimen name="jx_banner_row_h">177.33dp</dimen><!-- 266px 双图行高（y120..386） -->
     <dimen name="jx_banner_pad_l">28.67dp</dimen><!-- 43px 行左距（llTwoPicture x43） -->
-    <dimen name="jx_banner_card_inset">2dp</dimen><!-- 3px 卡内缩（x46 vs 行 x43） -->
-    <dimen name="jx_banner_card_w">305.33dp</dimen><!-- 458px 图卡宽（x46..504） -->
-    <dimen name="jx_banner_card_h">173.33dp</dimen><!-- 260px 图卡高（y123..383） -->
-    <dimen name="jx_banner_gap">10dp</dimen><!-- 15px 卡间距（x504→519） -->
-    <dimen name="jx_banner_inset_s">1.33dp</dimen><!-- 2px 小内缩 -->
+    <dimen name="jx_banner_card_inset">0dp</dimen><!-- G-06 官方卡根贴行缘（[43,120] = 行原点） -->
+    <dimen name="jx_banner_card_w">309.33dp</dimen><!-- G-06 官方卡根 464px [43,120][507,386]（含 3px 描边留位） -->
+    <dimen name="jx_banner_card_h">177.33dp</dimen><!-- G-06 官方卡根 266px（y120..386） -->
+    <dimen name="jx_banner_card_pad">2dp</dimen><!-- G-06 3px 封面内缩=官方卡 padding 描边留位（0x7f070534） -->
+    <dimen name="jx_banner_gap">6dp</dimen><!-- G-06 官方卡根间距 9px（x507→516） -->
+    <dimen name="jx_banner_inset_s">3.33dp</dimen><!-- G-06 5px scrim 左右内缩（x48 vs 根 x43） -->
     <dimen name="jx_banner_scrim_h">35.33dp</dimen><!-- 53px 标题叠层高（view_title y330..383） -->
     <dimen name="jx_banner_title_text">8.67sp</dimen><!-- 13px 标题字（tv_cover_title h22 推定） -->
-    <dimen name="jx_banner_title_inset_l">8dp</dimen><!-- 12px 标题左内缩（x58 vs 卡 x46） -->
-    <dimen name="jx_banner_title_inset_r">20dp</dimen><!-- 30px 标题右内缩（避时长角标） -->
+    <dimen name="jx_banner_title_inset_l">10dp</dimen><!-- G-06 15px 标题左内缩（x58 vs 根 x43） -->
+    <dimen name="jx_banner_title_inset_r">22dp</dimen><!-- G-06 33px 标题右内缩（避时长角标，绝对位不变） -->
     <dimen name="jx_banner_tag_w">50.67dp</dimen><!-- 76px cmv_tag 宽（x426..502） -->
     <dimen name="jx_banner_tag_h">14dp</dimen><!-- 21px cmv_tag 高（y130..151） -->
-    <dimen name="jx_banner_tag_top">4.67dp</dimen><!-- 7px 角标上内缩（y130 vs 卡 y123） -->
-    <dimen name="jx_banner_tag_end">1.33dp</dimen><!-- 2px 角标右内缩（x502 vs 卡缘 x504） -->
+    <dimen name="jx_banner_tag_top">6.67dp</dimen><!-- G-06 10px 角标上内缩（y130 vs 根 y120） -->
+    <dimen name="jx_banner_tag_end">3.33dp</dimen><!-- G-06 5px 角标右内缩（x502 vs 根缘 x507） -->
     <dimen name="jx_banner_tag_text">8sp</dimen><!-- 12px 角标字 -->
     <dimen name="jx_banner_dur_w">22dp</dimen><!-- 33px tvCardVideoDurationLeft 宽（x937..970） -->
     <dimen name="jx_banner_dur_h">10.67dp</dimen><!-- 16px 时长角标高（y353..369） -->
-    <dimen name="jx_banner_dur_end">4.67dp</dimen><!-- 7px 时长角标右内缩（x970 vs 卡缘 x977） -->
-    <dimen name="jx_banner_dur_bottom">9.33dp</dimen><!-- 14px 时长角标下内缩（y369 vs 卡底 y383） -->
+    <dimen name="jx_banner_dur_end">6.67dp</dimen><!-- G-06 10px 时长角标右内缩（x970 vs 根缘 x980） -->
+    <dimen name="jx_banner_dur_bottom">11.33dp</dimen><!-- G-06 17px 时长角标下内缩（y369 vs 根底 y386） -->
     <dimen name="jx_banner_meta_text">6.67sp</dimen><!-- 10px 副标字 -->
 
     <!-- 精选页分区 sections（官方分区标题 tv_module_title [43,677][124,706] 81x29「即将上线」+
