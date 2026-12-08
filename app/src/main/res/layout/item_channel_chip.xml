@@ -1,20 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- pgcstruct-p1：频道页左列 chip item（官方 mGroupRv tvName 复刻）。
+<!-- G-13 官方频道 chip（0x7f0c01e5 复刻）：LinearLayout(horizontal, center_vertical,
+     focusable) > tvName 157x48 gravity=end|center（右对齐）paddingRight 5.33px(3.55dp,
+     0x7f0701b6) singleLine maxEms=6 marquee duplicateParentState
+     + 胶囊 indicator（0x7f080416 渐变 #ff6473→#fe4f78 radius=宽）4.27x19.2px@1024
+     marginStart 10.67px(7.11dp, 0x7f07022c)，默认 invisible → 选中可见
+     （选中态=药丸，按资源证据；下划线属 tab 0x7f080496、加粗属 tab variant 0x7f0c03b6）。
      官方 bounds（off_tab_pd 实测）：mGroupRv (0,120,162,720)；chip 157x48，
      pitch 59（gap 11），首个 y=125 → 页面 y 13。replica dp = px÷1.5。
      焦点态：官方 dump 无视觉证据 → replica 统一 bg_card_focus 白描边 + 白字。 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/channel_chip_root"
-    android:layout_width="@dimen/channel_chip_w"
+    android:layout_width="@dimen/channel_chip_item_w"
     android:layout_height="@dimen/channel_chip_h"
     android:background="@drawable/bg_card_focus"
-    android:focusable="true">
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
 
     <TextView
         android:id="@+id/tv_chip_name"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
+        android:layout_width="@dimen/channel_chip_w"
+        android:layout_height="@dimen/channel_chip_h"
+        android:duplicateParentState="true"
+        android:ellipsize="marquee"
+        android:gravity="end|center_vertical"
+        android:maxEms="6"
+        android:paddingRight="@dimen/channel_chip_text_pad_right"
+        android:singleLine="true"
         android:textColor="@color/channel_chip_text"
         android:textSize="@dimen/channel_chip_text" />
-</FrameLayout>
+
+    <View
+        android:id="@+id/chip_indicator"
+        android:layout_width="@dimen/channel_chip_indicator_w"
+        android:layout_height="@dimen/channel_chip_indicator_h"
+        android:layout_marginStart="@dimen/channel_chip_indicator_margin_start"
+        android:background="@drawable/bg_channel_chip_indicator"
+        android:visibility="invisible" />
+</LinearLayout>

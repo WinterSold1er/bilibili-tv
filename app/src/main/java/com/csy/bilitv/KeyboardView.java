@@ -32,8 +32,8 @@ public class KeyboardView extends FrameLayout {
     private static final String[] ROWS = {
             "ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "YZ1234", "567890",
     };
-    /** 键 x 坐标（px）：起 51，步进 42.5（官方 cell 48 起、步进 42.5，键内偏 +3）。 */
-    private static final int[] KEY_X_PX = {51, 94, 136, 179, 221, 264};
+    /** 键 x 坐标（px）：官方 text_view 实测 51/94/136/179/222/264（cell 48 起、混合步进 42/43，键内偏 +3）。 */
+    private static final int[] KEY_X_PX = {51, 94, 136, 179, 222, 264};
     /** 键 y 坐标（px）：起 221，步进 43。键尺寸 34x34px。 */
     private static final int[] KEY_Y_PX = {221, 264, 307, 350, 393, 436};
 

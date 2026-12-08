@@ -35,10 +35,13 @@ public class ChannelChipAdapter extends RecyclerView.Adapter<ChannelChipAdapter.
 
     static class Holder extends RecyclerView.ViewHolder {
         final TextView name;
+        /** G-13 选中态胶囊 indicator（官方 0x7f080416；默认 invisible）。 */
+        final View indicator;
 
         Holder(@NonNull View v) {
             super(v);
             name = v.findViewById(R.id.tv_chip_name);
+            indicator = v.findViewById(R.id.chip_indicator);
         }
     }
 
@@ -48,7 +51,8 @@ public class ChannelChipAdapter extends RecyclerView.Adapter<ChannelChipAdapter.
         View v = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_channel_chip, parent, false);
         RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(
-                parent.getResources().getDimensionPixelSize(R.dimen.channel_chip_w),
+                // G-13：chip 总宽 = tvName 157 + indicator marginStart 10.67 + indicator 4.27 = 172px。
+                parent.getResources().getDimensionPixelSize(R.dimen.channel_chip_item_w),
                 parent.getResources().getDimensionPixelSize(R.dimen.channel_chip_h));
         v.setLayoutParams(lp);
         return new Holder(v);
@@ -59,6 +63,8 @@ public class ChannelChipAdapter extends RecyclerView.Adapter<ChannelChipAdapter.
         final int pos = position;
         holder.name.setText(chips[pos]);
         holder.itemView.setSelected(pos == selected);
+        // G-13 选中态 = 官方胶囊 indicator（药丸，资源证据 0x7f080416）；焦点即选中约定不变。
+        holder.indicator.setVisibility(pos == selected ? View.VISIBLE : View.INVISIBLE);
         // 焦点即选中
         holder.itemView.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override

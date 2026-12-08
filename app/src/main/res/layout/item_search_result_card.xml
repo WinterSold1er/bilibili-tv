@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- G-11 搜索结果卡（官方 off_search.xml result_container 复刻）：
+     官方结果区 [592,1184] 两列 cover 227x132（iv_cover 满宽无 padding，
+     如 [635,121][862,253]/[909,121][1136,253]）。画布 1024 右缘截断 → 结果区 432px，
+     2×227+官方间距不可行 → 两列满宽 216px（144dp，最接近设计 227，Δ4.8%），
+     右缘贴边/右边距 0；cover 高 126px（84dp）按官方比例 216×132/227。
+     满宽封面（无侧 padding）与官方一致；焦点白描边覆盖封面边缘 = 官方焦点语义。
+     标题覆盖层/渐变与 item_video_card 同构（replica 统一卡片范式）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="@dimen/search_card_w"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true">
+
+    <FrameLayout
+        android:id="@+id/cover_frame"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/search_cover_h"
+        android:duplicateParentState="true"
+        android:background="@drawable/ph_cover_bg">
+
+        <ImageView
+            android:id="@+id/iv_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:id="@+id/cover_gradient"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/card_gradient_h"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_card_gradient" />
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="@dimen/card_title_margin_bottom"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/card_title_margin_start"
+            android:paddingRight="7.11dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/card_title" />
+    </FrameLayout>
+</FrameLayout>
