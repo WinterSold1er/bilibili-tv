@@ -690,14 +690,57 @@ public class PlayerActivity extends ScaledActivityBase {
                 // is_preview、无 preview_clip 字段（Models/BiliClient 不在本批写范围），而匿名
                 // 试看流 durl/DASH 只含试看段——播放自然触底即试看结束，以 STATE_ENDED+试看态判定。
                 // P2-11：起播/卡顿缓冲期间展示加载态（黑底 + spinner + 「加载中...」），
-                // 不暂停播放器（暂停会中断缓冲加载）；STATE_READY 且实际起播时隐藏。
+                // 不暂停播放器（暂停会中断缓冲加载）；隐藏由 STATE_READY（加载遮罩可见
+                // 或实际起播，见 fix-scrim-state-ready 缺陷1）或 onIsPlayingChanged(true) 触发。
                 // 预览页期间播放器未 prepare、不会触发 BUFFERING，仍加 previewShowing 防御。
                 if (playbackState == Player.STATE_ENDED && vipPreviewActive) {
                     onPreviewEnded();
                 } else if (playbackState == Player.STATE_BUFFERING && !previewShowing) {
                     showLoadingOverlay(null);
-                } else if (playbackState == Player.STATE_READY && player.isPlaying()) {
-                    hideState();
+                } else if (playbackState == Player.STATE_READY) {
+                    // fix-scrim-block-menu：加载叠层→起播瞬间恢复 HUD 顶/底栏
+                    // （enterPlayback「显示控制区」意图）：loading_scrim 移至两栏
+                    // 之下后，加载态由 showLoadingOverlay 在菜单未开时收起两栏；
+                    // 起播后恢复，随后 onIsPlayingChanged(true) 的 showOverlay +
+                    // scheduleOverlayHide 照常 3s 淡出收起。非加载态 wasLoading=false
+                    // 行为不变。判定须在 hideState 前取（hideState 会置 GONE
+                    // tvPlayerLoading）；READY 回调先于 onIsPlayingChanged(true)，
+                    // 故恢复逻辑落在此处而非 onIsPlayingChanged。
+                    // fix-scrim-state-ready 缺陷1：不再强依赖 player.isPlaying()——
+                    // 「缓冲中暂停」时序（DOWN 唤菜单 → UP 到进度条 → OK 暂停，
+                    // playWhenReady=false）下 ExoPlayer 仍继续缓冲，达阈值后状态变
+                    // STATE_READY 而 isPlaying()==false；旧条件 STATE_READY &&
+                    // isPlaying() 恒 false → hideState 永不执行，黑底遮罩+「加载中...」
+                    // 永久盖住暂停帧。改为：wasLoading（加载遮罩可见）进入 READY 即
+                    // hideState + updatePlayStateIcon（暂停时中央大暂停图标/底栏
+                    // 播暂图标即时同步，再次 OK 正常续播）。
+                    // 前提：错误态/VIP 受限态下 showError/showVipRequired 显式置
+                    // tvPlayerLoading 为 GONE，故 wasLoading==false；且两态均已
+                    // pause()、isPlaying()==false——两个隐藏条件均不成立，不会误清
+                    // 错误页/受限页（行为与旧版一致）。
+                    boolean wasLoading = tvPlayerLoading != null
+                            && tvPlayerLoading.getVisibility() == View.VISIBLE;
+                    if (wasLoading || player.isPlaying()) {
+                        hideState();
+                        if (wasLoading) {
+                            // 中央暂停图标显隐由 updatePlayStateIcon 按 centerState
+                            // 判定，必须在 hideState（置 GONE centerState）之后调用
+                            updatePlayStateIcon();
+                            // fix-scrim-state-ready 缺陷2：加载结束 topBar 无条件恢复
+                            // VISIBLE（不受 menuVisible 影响）——缓冲中 syncStateOverlayBars
+                            // 可能已置 topBar GONE，若 READY 时菜单恰开着，旧
+                            // wasLoading && !menuVisible 守卫会跳过恢复，关掉菜单后
+                            // topBar（标题/UP/在线人数/清晰度/LIVE/Logo）在本次播放
+                            // 剩余生命周期内永久 GONE。bottomBar 仍按 !menuVisible
+                            // 守卫（菜单开着时本就 VISIBLE，由 showMenu 置显）。
+                            if (topBar != null) {
+                                topBar.setVisibility(View.VISIBLE);
+                            }
+                            if (bottomBar != null && !menuVisible) {
+                                bottomBar.setVisibility(View.VISIBLE);
+                            }
+                        }
+                    }
                 }
             }
         });
@@ -1163,6 +1206,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (loadingScrim != null) {
             loadingScrim.setVisibility(View.VISIBLE);
         }
+        // fix-scrim-block-menu：同 showError——受限态菜单未开时收起顶/底栏保持纯黑
+        // 观感（「去登录」按钮在 center_state，requestFocus 不受 z-order 影响）。
+        syncStateOverlayBars();
         centerState.setVisibility(View.VISIBLE);
         playerProgress.setVisibility(View.GONE);
         if (tvPlayerLoading != null) {
@@ -1691,12 +1737,17 @@ public class PlayerActivity extends ScaledActivityBase {
     /**
      * P2-11：展示加载态叠层（全屏黑底 + 粉色 spinner + 「加载中...」文案）但不暂停播放器。
      * 供播放中 STATE_BUFFERING 使用：pause() 会中断 ExoPlayer 加载、缓冲结束后无法自动恢复，
-     * 故缓冲态只叠层不暂停；隐藏由 STATE_READY(isPlaying) / onIsPlayingChanged(true) 触发。
+     * 故缓冲态只叠层不暂停；隐藏由 STATE_READY（加载遮罩可见或实际起播，见
+     * fix-scrim-state-ready 缺陷1）/ onIsPlayingChanged(true) 触发。
      */
     private void showLoadingOverlay(String text) {
         if (loadingScrim != null) {
             loadingScrim.setVisibility(View.VISIBLE);
         }
+        // fix-scrim-block-menu：遮罩已移至 bottom_bar/top_bar 之下，加载态两栏若仍
+        // VISIBLE 会浮在黑底之上；菜单未开时收起保持纯黑加载观感，菜单已开
+        // （缓冲中唤出控制条）则保持可见——官方缓冲语义：遮罩与控制条并存。
+        syncStateOverlayBars();
         centerState.setVisibility(View.VISIBLE);
         playerProgress.setVisibility(View.VISIBLE);
         if (tvPlayerLoading != null) {
@@ -1709,6 +1760,28 @@ public class PlayerActivity extends ScaledActivityBase {
         vipLoginButton.setVisibility(View.GONE);
     }
 
+    /**
+     * fix-scrim-block-menu：状态叠层（加载/错误/受限）置显时统一处理 HUD 顶/底栏。
+     * loading_scrim 现位于 bottom_bar/top_bar 之下（FrameLayout 声明序），两栏绘制
+     * 在遮罩之上，故：
+     * - 菜单未打开：收起两栏（GONE + 清焦，与 hideMenu 同款防焦点残留——focusable
+     *   的 player_seek_bar 不得在不可见态持焦消费 DPAD），保持纯黑加载/错误观感；
+     * - 菜单已打开（缓冲中唤出控制条）：保持可见——遮罩 + 「加载中...」仍在，
+     *   控制条可见可操作（暂停/退出），官方缓冲语义。
+     */
+    private void syncStateOverlayBars() {
+        if (menuVisible) {
+            return;
+        }
+        if (topBar != null) {
+            topBar.setVisibility(View.GONE);
+        }
+        if (bottomBar != null) {
+            bottomBar.setVisibility(View.GONE);
+            bottomBar.clearFocus();
+        }
+    }
+
     private void showError(String message) {
         android.util.Log.w(TAG, "player error: " + message);
         // GM-043：错误态下试看叠层无意义，收起
@@ -1717,6 +1790,10 @@ public class PlayerActivity extends ScaledActivityBase {
         if (loadingScrim != null) {
             loadingScrim.setVisibility(View.VISIBLE);
         }
+        // fix-scrim-block-menu：遮罩现位于两栏之下——错误态菜单未开时收起顶/底栏
+        // 保持纯黑错误页观感（重试按钮在 center_state，不受影响）；菜单已开则
+        // 控制条保持可见浮在遮罩上（收条/退出按键路由不变）。
+        syncStateOverlayBars();
         centerState.setVisibility(View.VISIBLE);
         playerProgress.setVisibility(View.GONE);
         if (tvPlayerLoading != null) {
@@ -2214,7 +2291,14 @@ public class PlayerActivity extends ScaledActivityBase {
         if (player == null) {
             return;
         }
-        if (player.isPlaying()) {
+        // fix-scrim-block-menu：缓冲中（STATE_BUFFERING）isPlaying()==false 但加载
+        // 意图仍在（playWhenReady==true）——旧逻辑落入 play() 空转分支，「缓冲中
+        // 唤出控制条按暂停」无效（用户感知「按了没反应」）。改以 playWhenReady
+        // 判定播放意图（切换即 pause()，media3 会暂停加载器、再次 play() 恢复）；
+        // STATE_ENDED 排除在外——保留「播完按 OK 从头再播」既有语义。
+        boolean playIntent = player.getPlayWhenReady()
+                && player.getPlaybackState() != Player.STATE_ENDED;
+        if (player.isPlaying() || playIntent) {
             player.pause();
         } else {
             long dur = player.getDuration();
@@ -2358,6 +2442,12 @@ public class PlayerActivity extends ScaledActivityBase {
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
+        }
+        // fix-scrim-block-menu：切内容先收起旧控制条/菜单态——menuVisible 残留为真
+        // 会让 syncStateOverlayBars 在新视频加载态跳过收起两栏，旧菜单浮在遮罩上。
+        // 复用 hideMenu 语义（GONE + 清焦 + 收选集面板），与「BACK 收条」一致。
+        if (menuVisible) {
+            hideMenu();
         }
         startPlaybackFlow();
     }
@@ -3109,6 +3199,15 @@ public class PlayerActivity extends ScaledActivityBase {
         menuVisible = true;
         updateMenuLabels();
         updateTabSelectedStates();
+        // fix-scrim-state-ready 缺陷2：菜单打开时同步恢复 topBar 为 VISIBLE——
+        // 缓冲中 syncStateOverlayBars 已置 topBar GONE，而 showOverlay 只恢复
+        // alpha 不恢复可见性；缺此行时「缓冲中 DOWN 唤出控制条」后 topBar
+        // （标题/UP/在线人数/清晰度/LIVE/Logo）会持续 GONE。与 syncStateOverlayBars
+        // 语义成对：菜单打开 → 顶/底栏都可见并浮在遮罩之上（top_bar 无 focusable
+        // 子项，置显不影响 DPAD 焦点路由）。
+        if (topBar != null) {
+            topBar.setVisibility(View.VISIBLE);
+        }
         if (bottomBar != null) {
             bottomBar.setVisibility(View.VISIBLE);
             bottomBar.setAlpha(1f);

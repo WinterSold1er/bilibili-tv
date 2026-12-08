@@ -259,6 +259,11 @@ public class MainActivity extends ScaledActivityBase {
         applyManagedTabs();
         // 回到前台刷新登录态（可能刚登录/登出返回）
         refreshAccountAreas();
+        // fix-coldstart-focus：从详情/播放返回首页的焦点确定性——窗口焦点回调
+        // （onWindowFocusChanged）之外的冗余触发点。焦点有效（播放前卡片仍持焦）
+        // 即 no-op（isValidFocus 守卫）；窗口未获焦时同样早退，由 window-focus
+        // 触发点接手——不产生抢占。
+        ensureInitialFocus("resume");
     }
 
     @Override
@@ -1276,6 +1281,10 @@ public class MainActivity extends ScaledActivityBase {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // fix-coldstart-focus：任意按键 = 用户交互——置位用户导航标志。此后数据晚到
+        // 收敛（ensureInitialFocusAfterData）不再抢占焦点（用户已手动移动过焦点）；
+        // 焦点无效（NONE/死容器）时收敛仍执行（修复死状态，非抢占）。
+        userNavigatedFocus = true;
         // fix-focus P1：按键兜底——焦点缺失（NONE）时方向键/OK 主动把焦点放到合理
         // 默认控件并消费该事件（官方行为：任意键唤焦点）。旧行为落到 super 默认焦点
         // 搜索，落点不可控（5557 实测 UP→root、DOWN→row_card_root 漂移）。
@@ -1517,7 +1526,10 @@ public class MainActivity extends ScaledActivityBase {
         return bubbleViews.get(next).requestFocus();
     }
 
-    /** 气泡行 DOWN：聚焦当前内容页（含覆盖页）第一个可聚焦的可见视图。 */
+    /** 气泡行 DOWN / 初始焦点：聚焦当前内容页（含覆盖页）第一个可聚焦的可见视图。
+     *  fix-coldstart-focus：严格口径 findFirstFocusableCard（可点击、非滚动容器）——
+     *  空 feed/加载中不再落死容器；无合法目标返回 false（初始焦点链转 tab 行占位；
+     *  DOWN 键路径放行默认焦点搜索，同既有兜底）。 */
     private boolean focusFirstContentCard() {
         View page;
         if (overlayPage != null) {
@@ -1530,7 +1542,7 @@ public class MainActivity extends ScaledActivityBase {
         if (page == null) {
             return false;
         }
-        View target = findFirstFocusable(page);
+        View target = findFirstFocusableCard(page);
         return target != null && requestFocusForPlace(target);
     }
 
@@ -1554,6 +1566,51 @@ public class MainActivity extends ScaledActivityBase {
         return root.isFocusable() ? root : null;
     }
 
+    /** fix-coldstart-focus：初始焦点目标严格搜索——先序第一个「可见 + 可聚焦 +
+     *  可点击 + 非滚动容器」的具体控件。根因（verify-tab-refresh-clean 实证
+     *  focused=RecyclerView@0x1）：RecyclerView 默认 focusable=true，空 feed（首屏
+     *  数据晚到）时无子视图，旧 findFirstFocusable 返回容器自身 → 焦点落到不可点击
+     *  的 RecyclerView（CENTER no-op），isValidFocus 判无效 → 重试 give up。
+     *  本搜索把滚动容器（RecyclerView/ScrollView/HorizontalScrollView）一律排除出
+     *  焦点落点（只递归其子视图）；卡片根（item_home_row/item_video_card 等
+     *  focusable+clickable 的 LinearLayout）与重试按钮为合法目标——OK/CENTER 必有
+     *  实际动作（播放/重试），杜绝死焦点。 */
+    private static View findFirstFocusableCard(View root) {
+        if (root == null || root.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (isScrollContainer(root)) {
+            // 滚动容器自身不可落焦（持焦 = CENTER no-op / 焦点分发异常）：
+            // 仅递归子视图；空容器无子视图 → null（调用方转 tab 行占位）。
+            if (root instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) root;
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View found = findFirstFocusableCard(group.getChildAt(i));
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            }
+            return null;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findFirstFocusableCard(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return (root.isFocusable() && root.isClickable()) ? root : null;
+    }
+
+    /** fix-coldstart-focus：滚动容器判定（与 isValidFocus 的容器无效口径一致）。 */
+    private static boolean isScrollContainer(View v) {
+        return v instanceof RecyclerView || v instanceof ScrollView
+                || v instanceof android.widget.HorizontalScrollView;
+    }
+
     // ---------------------------------------------------------- 初始焦点健壮化
     // fix-focus P1：冷启动初始焦点缺失修复（harness-fix2 5557 实测 focused NONE）。
     // 两层根因（5557 实证）：
@@ -1564,9 +1621,19 @@ public class MainActivity extends ScaledActivityBase {
     //    （诊断实证：视图 focusable/shown/attached/laidOut 全真、窗口有焦点、
     //    touchMode=true、liveReq=false）；首个方向键到达后框架退出触摸模式，
     //    故「UP/DOWN 可唤醒」。官方 TV 硬件冷启动即非触摸模式，首卡即有焦点。
-    // 修复：多触发点（窗口焦点/数据加载完成/布局完成）converge 到
+    // fix-coldstart-focus：第三层根因（verify-tab-refresh-clean 5558 实证
+    // 「gave up after 3 attempts (focused=RecyclerView@0x1)」）：
+    // ③ 冷启动默认 tab=推荐=FeedPage 行卡模式，grid（RecyclerView，默认 focusable）
+    //    首屏数据经 HomeFetchGate ≥2s 串行晚到；空 feed 期间 findFirstFocusable 返回
+    //    容器自身 → 焦点放到不可点击的 RecyclerView → isValidFocus 判无效 → 有界重试
+    //    3 次 give up → 按 OK/CENTER 纯 no-op（「按 OK 没反应」）。且推荐 tab 无数据
+    //    晚到触发点（仅首页有 home-data），焦点永停死容器。
+    // 修复：多触发点（窗口焦点/数据加载完成/布局完成/覆盖返回）converge 到
     // ensureInitialFocus + 焦点有效性校验 + 有界重试 + 按键兜底 + 触摸模式感知
-    // requestFocus（requestFocusForPlace）。
+    // requestFocus（requestFocusForPlace）；首卡搜索严格口径（findFirstFocusableCard：
+    // 可点击、非滚动容器）——无卡时落 tab 行当前 Tab 占位（可点击，OK 触发刷新/进入），
+    // 数据晚到由 ensureInitialFocusAfterData 再收敛到首卡（fetchGen 代际守卫 +
+    // userNavigatedFocus/initialFocusFallbackActive 双守卫，不抢占用户焦点）。
 
     /** fix-focus：初始焦点放置尝试上限——requestFocus 被 ViewRootImpl 扣住时经
      *  下一帧 pre-draw 复检重试；上限防无限循环（有焦点即停，无抖动）。 */
@@ -1575,6 +1642,16 @@ public class MainActivity extends ScaledActivityBase {
 
     /** fix-focus：初始焦点兜底再入守卫（同帧多触发点：窗口焦点/数据/布局）。 */
     private boolean initialFocusPending = false;
+
+    /** fix-coldstart-focus：用户已手动移动焦点（onKeyDown 任意按键置位）。
+     *  数据晚到收敛自此不抢占用户焦点；仅「程序化 tab 占位 + 用户未动过焦点」
+     *  才允许在晚到数据到达时收敛到首卡（见 ensureInitialFocusAfterData）。 */
+    private boolean userNavigatedFocus = false;
+
+    /** fix-coldstart-focus：初始焦点是否落在「tab 行占位」（内容区暂无可点击卡片时的
+     *  兜底落点，非用户选择）。true = 晚到数据到达且用户未动焦点时允许收敛到首卡；
+     *  false = 卡片/其他控件放置，数据到达不再移动焦点。由 placeInitialFocus 维护。 */
+    private boolean initialFocusFallbackActive = false;
 
     /** fix-focus：初始焦点健壮化统一入口。仅在 getCurrentFocus() 为 null 或 focused
      *  节点无效（未挂载/不可聚焦/不可见/容器自身）时介入——已有有效焦点即 no-op
@@ -1591,6 +1668,36 @@ public class MainActivity extends ScaledActivityBase {
         if (contentRoot == null || !contentRoot.hasWindowFocus()) {
             return;
         }
+        runInitialFocus(reason, false);
+    }
+
+    /** fix-coldstart-focus：数据晚到收敛入口（首屏 feed 回调/首页数据回调触发）。
+     *  与 ensureInitialFocus 的区别：允许越过「有效焦点即 no-op」守卫——否则 tab 行
+     *  占位（有效焦点）会永远挡住晚到数据的首卡收敛；但绝不越过用户交互守卫：
+     *  ① 覆盖页（搜索/我的）打开 → 焦点归属覆盖页，不动；
+     *  ② 焦点有效且（用户已手动移动焦点 或 非 tab 占位放置）→ 不抢；
+     *  ③ 焦点无效（NONE/死容器）→ 收敛修复死状态（用户未操作任何有效控件，非抢占）。 */
+    private void ensureInitialFocusAfterData(String reason) {
+        if (overlayPage != null) {
+            return;
+        }
+        if (isValidFocus(getCurrentFocus())) {
+            if (userNavigatedFocus || !initialFocusFallbackActive) {
+                return;
+            }
+            // 有效焦点 = 程序化 tab 占位且用户未动过焦点 → 允许数据到达收敛到首卡
+        }
+        if (contentRoot == null || !contentRoot.hasWindowFocus()) {
+            return;
+        }
+        runInitialFocus(reason, true);
+    }
+
+    /** fix-focus：收敛执行体（再入守卫 + post 时序 + 有界重试）。pastValidGuard=true
+     *  （数据晚到收敛）时，post 执行期焦点已变有效的检查同样放行「tab 占位且用户未
+     *  动焦点」状态；用户在 post 间隙手动移动焦点（userNavigatedFocus 置位）或焦点
+     *  已被其他放置收敛（initialFocusFallbackActive 复位）→ 仍放弃本轮，不抢占。 */
+    private void runInitialFocus(String reason, boolean pastValidGuard) {
         initialFocusPending = true;
         // 每个触发点独立计数：新触发重置上限（窗口焦点阶段的失败不应饿死后续触发点）。
         initialFocusAttempts = 0;
@@ -1600,7 +1707,11 @@ public class MainActivity extends ScaledActivityBase {
             public void run() {
                 initialFocusPending = false;
                 if (isValidFocus(getCurrentFocus())) {
-                    return;
+                    if (!pastValidGuard || userNavigatedFocus
+                            || !initialFocusFallbackActive) {
+                        return;
+                    }
+                    // tab 占位仍未被用户触碰 → 继续收敛到首卡
                 }
                 attemptInitialFocus(reason);
             }
@@ -1645,14 +1756,21 @@ public class MainActivity extends ScaledActivityBase {
                 });
     }
 
-    /** fix-focus：放置优先级链——内容区首个可见卡 → tab 行 → 任意可聚焦视图。 */
+    /** fix-focus：放置优先级链——内容区首个可见卡 → tab 行 → 任意可聚焦视图。
+     *  fix-coldstart-focus：首卡搜索改严格口径（findFirstFocusableCard：可点击、
+     *  非滚动容器）——空 feed 不再把焦点放到 RecyclerView 容器自身（isValidFocus
+     *  判无效 → 重试 give up → CENTER no-op 死焦点）；无卡时由 tab 行占位承接，
+     *  并记 initialFocusFallbackActive 供数据晚到收敛判定。 */
     private boolean placeInitialFocus() {
         if (focusFirstContentCard()) {
+            initialFocusFallbackActive = false;
             return true;
         }
         if (restoreTabRowFocus()) {
+            initialFocusFallbackActive = true;
             return true;
         }
+        initialFocusFallbackActive = false;
         return focusAnyFocusable();
     }
 
@@ -1671,7 +1789,14 @@ public class MainActivity extends ScaledActivityBase {
         if (target.isInTouchMode() && !target.isFocusableInTouchMode()) {
             target.setFocusableInTouchMode(true);
         }
-        return target.requestFocus();
+        if (target.requestFocus()) {
+            return true;
+        }
+        // fix-coldstart-focus：触摸模式（emulator uiMode 非 television）下 requestFocus
+        // 可能静默失败 → requestFocusFromTouch 兜底（与 FeedPage.focusFirstItemRetry/
+        // showState 既有口径一致）。非触摸模式 requestFocusFromTouch 委托 requestFocus
+        // （已失败）→ 同败，无副作用；标志只补在目标视图（卡片/Tab 等落焦视图），非全局。
+        return target.requestFocusFromTouch();
     }
 
     /** fix-focus：focused 节点有效性——null/未挂载/不可聚焦/不可见/容器自身
@@ -1877,6 +2002,18 @@ public class MainActivity extends ScaledActivityBase {
                     cb -> new VideoGridAdapter(card -> playVideo(card)),
                     card -> playVideo(card));
         }
+        // fix-coldstart-focus：FeedPage 系内容页（推荐/影视/推广位）首屏数据晚到
+        // （HomeFetchGate ≥2s 串行 + 网络）→ 冷启动初始焦点曾只能落 tab 行占位或
+        // 死容器。FeedPage 在首屏回调过 fetchGen 代际守卫、首卡布局完成后通知此处
+        // 再收敛一次初始焦点（用户已手动移动焦点/覆盖页打开时不抢占）。
+        if (feed instanceof FeedPage) {
+            ((FeedPage<?>) feed).setOnFirstScreenDataListener(new Runnable() {
+                @Override
+                public void run() {
+                    ensureInitialFocusAfterData("feed-data");
+                }
+            });
+        }
         feedPages[index] = (PageController) feed;
         // jxpage-p1：精选页历史块由 JxPage 内部持有（sections 纵向：双图行 → 历史块 → 分区行卡），
         // selectTab 仍经 jxHistBlock 引用每次选中刷新（5min TTL + HomeFetchGate 风控）。
@@ -2065,7 +2202,9 @@ public class MainActivity extends ScaledActivityBase {
                 homeStateView.setVisibility(View.GONE);
                 // fix-focus P1：触发点③ 数据加载完成——冷启动窗口焦点早于本回调时
                 // 初始焦点曾竞争失败（focused NONE）；此处卡片已绑定，焦点缺失即补放。
-                ensureInitialFocus("home-data");
+                // fix-coldstart-focus：改走数据晚到收敛口径——焦点为 tab 行占位（有效）
+                // 且用户未动焦点时同样收敛到首卡；用户已手动移动焦点则不抢占。
+                ensureInitialFocusAfterData("home-data");
             }
 
             @Override

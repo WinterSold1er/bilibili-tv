@@ -87,6 +87,12 @@ public class HomeRowAdapter extends FeedAdapter<Models.VideoCard> {
      */
     public static void bindRowView(View row, final Models.VideoCard card, Context context,
                                    final FeedPage.ItemCallback<Models.VideoCard> callback) {
+        // fix-coldstart-focus：行卡双开 focusable+focusableInTouchMode（官方 topLayer
+        // 变体口径，见 FeedPage.focusFirstItem javadoc）——触摸模式窗口（emulator
+        // uiMode 非 television）下 requestFocus 对仅 focusable 的视图静默失败；
+        // RecyclerView 行卡与首页手动 feed 共用本方法，一处覆盖两路径。
+        // 仅卡片视图补设（非全局）；非触摸模式该标志不起作用，真机行为不变。
+        row.setFocusableInTouchMode(true);
         final ImageView cover = row.findViewById(R.id.iv_cover);
         final TextView marker = row.findViewById(R.id.iv_marker);
         final TextView title = row.findViewById(R.id.tv_title);

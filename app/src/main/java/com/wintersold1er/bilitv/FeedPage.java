@@ -84,6 +84,18 @@ public class FeedPage<T> extends FrameLayout implements PageController {
      */
     private boolean refreshInFlight;
 
+    /**
+     * fix-coldstart-focus：首屏数据到达监听（MainActivity 注入——冷启动默认 tab
+     * 推荐的内容晚到时再收敛一次初始焦点，杜绝焦点永停空 RecyclerView 死容器）。
+     * 仅在 fetch() 第 1 页回调过 fetchGen 代际守卫、且首卡布局完成（或确认无项）后
+     * 触发；refreshOnReclick 静默刷新不触发（不破坏滚动位置与焦点的既定语义）。
+     */
+    private Runnable onFirstScreenDataListener;
+
+    public void setOnFirstScreenDataListener(Runnable listener) {
+        this.onFirstScreenDataListener = listener;
+    }
+
     public FeedPage(Context context, Loader<T> loader, AdapterFactory<T> adapterFactory,
                     ItemCallback<T> activateCallback) {
         this(context, loader, adapterFactory, activateCallback, false);
@@ -352,6 +364,11 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                 } else {
                     hideState();
                 }
+                // fix-coldstart-focus：首屏（第 1 页）数据到达——代际守卫已通过，
+                // 待首卡布局完成后通知监听再收敛初始焦点（分页 p>1 不通知）。
+                if (p == 1) {
+                    notifyFirstScreenReady(gen);
+                }
             }
 
             @Override
@@ -440,6 +457,51 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                 }
             }
         });
+    }
+
+    /**
+     * fix-coldstart-focus：首屏数据就绪通知——首卡布局完成后执行监听（MainActivity
+     * 据此再收敛初始焦点到首卡），确保监听触发时 RecyclerView 已完成首卡布局
+     * （否则调用方 findFirstFocusableCard 仍无子视图可落）。布局未完成时经
+     * 200ms×10 有界重试（与 {@link #focusFirstItemRetry} 同模式）；等待期间发生
+     * start()/reload()（代际变更）即丢弃——新一代回调会重新通知。列表为空（空态）
+     * 无需等待布局，立即通知（调用方按自身口径落 tab 行占位）。
+     */
+    private void notifyFirstScreenReady(int gen) {
+        final Runnable listener = onFirstScreenDataListener;
+        if (listener == null) {
+            return;
+        }
+        grid.post(new Runnable() {
+            @Override
+            public void run() {
+                notifyFirstScreenReadyRetry(listener, gen, 0);
+            }
+        });
+    }
+
+    private void notifyFirstScreenReadyRetry(Runnable listener, int gen, int attempt) {
+        if (gen != fetchGen) {
+            return; // 过期代际（等待期间 start/reload）：丢弃，新代际回调重新通知
+        }
+        if (adapter.getItemCount() > 0) {
+            RecyclerView.LayoutManager lm = grid.getLayoutManager();
+            View first = lm == null ? null : lm.findViewByPosition(0);
+            if (first == null) {
+                // 布局未完成：延迟重试（上限 10 次 × 200ms；超限照常通知，
+                // 调用方无卡可落时自行回退 tab 行占位——焦点落点始终确定）。
+                if (attempt < 10) {
+                    grid.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            notifyFirstScreenReadyRetry(listener, gen, attempt + 1);
+                        }
+                    }, 200);
+                    return;
+                }
+            }
+        }
+        listener.run();
     }
 
     public void showLoading() {
