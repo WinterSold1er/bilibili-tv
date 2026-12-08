@@ -2719,6 +2719,14 @@ public class PlayerActivity extends ScaledActivityBase {
         // 复用 hideMenu 语义（GONE + 清焦 + 收选集面板），与「BACK 收条」一致。
         if (menuVisible) {
             hideMenu();
+        } else {
+            // fix-coin-label-and-menu-focus O3：菜单未开时切内容也可能有焦点残留持有者
+            // （底栏 300ms alpha 淡出窗口——「不可见但可聚焦」态 / 晚到数据抢焦到的隐藏
+            // 芯片 / 旧菜单按钮）。新内容从干净焦点态起步：清掉残留焦点，showMenu 的
+            // 默认焦点（行1 弹幕）不再被上一内容的残留持有者干扰（round23「切换后首次
+            // 开菜单焦点落图标行」的残留来源之一）。菜单隐藏态焦点本就该无处持有
+            // （与 hideMenu 的 clearActivityFocus 同语义），清除无副作用。
+            clearActivityFocus();
         }
         startPlaybackFlow();
     }
@@ -3499,9 +3507,26 @@ public class PlayerActivity extends ScaledActivityBase {
             bottomBar.setAlpha(1f);
         }
         showOverlay();
-        // 官方焦点态：默认焦点在弹幕项（off_menu1：unite_menu_layout item2 focused）
+        // 官方焦点态：默认焦点在弹幕项（off_menu1：unite_menu_layout item2 focused）。
+        // fix-coin-label-and-menu-focus O3：菜单默认焦点落点此前未校验 requestFocus 返回值
+        // ——focusMenuButton/moveMenuFocusVertical/focusEpisodeChipEntry 等导航路径早已校验
+        // （失败安全惯例），唯独此处失败即静默停旧态。onNewIntent 切内容后可能存在焦点
+        // 残留持有者（晚到数据把焦点抢到隐藏
+        // 芯片/淡出叠层下仍持焦的菜单按钮——requestFocus 不校验祖先可见性，见 hideMenu/
+        // focusMenuButton 注释），残留持有者在场时弹幕项 requestFocus 可能失败、焦点停在
+        // 残留态（round23 实测：UGC→PGC 切换后首次开菜单焦点落图标行 col0，关掉再开恢复）。
+        // 与 focusMenuButton 同套失败安全三件套：① 残留焦点守卫——隐藏（!isShown）持有者
+        // 是非法锚点，先清焦；② 校验返回值；③ 失败清焦后重试一次，确保默认焦点确定落在
+        // 行1 默认项。onNewIntent 侧另有换内容清焦（见其 else 分支）双保险。
         if (btnMenuDanmaku != null) {
-            btnMenuDanmaku.requestFocus();
+            View focused = getCurrentFocus();
+            if (focused != null && focused != btnMenuDanmaku && !focused.isShown()) {
+                focused.clearFocus();
+            }
+            if (!btnMenuDanmaku.requestFocus()) {
+                clearActivityFocus();
+                btnMenuDanmaku.requestFocus();
+            }
         }
         android.util.Log.i(TAG, "menu shown");
     }
@@ -4223,13 +4248,21 @@ public class PlayerActivity extends ScaledActivityBase {
         });
     }
 
-    /** 投币结果回调：成功提示并刷新投币状态；失败透传服务端官方文案（不静默吞）。 */
+    /**
+     * 投币结果回调：成功提示并刷新投币状态；失败透传服务端官方文案（不静默吞）。
+     * fix-coin-label-and-menu-focus O2：成功后先置 interactStateAid=-1——字段注释约定
+     * 「换内容/动作后置 -1 强刷」此前只在换内容（onNewIntent）落地、动作成功未落地；
+     * 缺复位时若 refreshCoinState 的直接刷新失败（aid 解析失败/relation 拉取失败），
+     * 同一 aid 去重会让后续 showMenu 永远跳过刷新、标签停在旧态。复位后下次打开菜单
+     * refreshInteractionState(false) 可重拉自愈（直接刷新成功时其内部会重新置位 aid）。
+     */
     private final BiliClient.Callback<com.google.gson.JsonElement> coinResultCallback =
             new BiliClient.Callback<com.google.gson.JsonElement>() {
                 @Override
                 public void onSuccess(com.google.gson.JsonElement data) {
                     coinInProgress = false;
                     showCenterHint(getString(R.string.player_coin_success));
+                    interactStateAid = -1; // 动作成功=强刷约定：允许下次菜单打开重拉状态
                     refreshCoinState(); // 静默刷新「投币(已投N)」与官方钱包文案
                 }
 
@@ -4323,9 +4356,15 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 互动状态初始化/刷新（登录且 UGC 内容才发）：relation（like/favorite/coin）
-     * + pgc/coin（had_coin + 官方钱包文案 coin_msg_buttom）。force=false 时同一 aid
-     * 只拉一次（showMenu 每次打开调用，防重复请求）；动作成功/换内容后强刷。
+     * 互动状态初始化/刷新（登录且 UGC 内容才发）：relation（like/favorite/coin 一次拿全）。
+     * force=false 时同一 aid 只拉一次（showMenu 每次打开调用，防重复请求）；动作成功/
+     * 换内容后强刷（coinResultCallback 成功置 interactStateAid=-1 + refreshCoinState
+     * 走 force=true，见 fix-coin-label-and-menu-focus O2）。
+     * fix-coin-label-and-menu-focus O2：本方法只达 UGC 内容（epId&gt;0 已在下方早退），
+     * UGC 投币状态以 relation.coin 为唯一可靠来源——不再无条件附带 fetchPgcCoin：
+     * pgc/coin 对 UGC aid 不可靠（verify-round23 实测投币成功后标签不更新），且其
+     * had_coin 与 relation.coin 竞争写同一 coinHad，晚到的旧值会覆盖正确值。
+     * pgc/coin 现仅用于 PGC 投币状态（refreshCoinState 非 UGC 分支）。
      * 状态拉取失败静默（保持默认「未点赞/未收藏」展示，不打扰播放）——与官方
      * 「状态未知按未做展示、首次交互后刷新」的容错口径一致。
      */
@@ -4346,8 +4385,12 @@ public class PlayerActivity extends ScaledActivityBase {
                     return; // 同一 aid 已拉过，不重复请求
                 }
                 interactStateAid = aid;
+                // fix-coin-label-and-menu-focus O2：UGC 只拉 relation（like/favorite/coin
+                // 一次拿全，coinHad=data.coin 为投币标签唯一来源）。旧实现此处无条件
+                // 附带 fetchPgcCoin——pgc/coin 对 UGC aid 不可靠（round23 实测），且与
+                // relation.coin 竞争写 coinHad：晚到响应携带旧值（如 0）会覆盖正确值，
+                // 「投币(已投N)」标签停旧态。PGC 投币状态仍走 pgc/coin（refreshCoinState）。
                 BiliClient.fetchRelation(aid, relationCallback);
-                BiliClient.fetchPgcCoin(aid, pgcCoinCallback);
             }
 
             @Override
@@ -4358,8 +4401,21 @@ public class PlayerActivity extends ScaledActivityBase {
         });
     }
 
-    /** 投币成功后静默刷新投币状态（had_coin/官方钱包文案），不影响播放。 */
+    /**
+     * 投币成功后静默刷新投币状态，不影响播放。
+     * fix-coin-label-and-menu-focus O2：按内容类型路由可靠来源——pgc/coin 对 UGC aid
+     * 不可靠（verify-round23 实测：投币成功后服务端 relation.coin=1，但「投币(已投N)」
+     * 标签不更新）：UGC（!isLive && epId==0 && bvid 非空）走 relation.coin（复用
+     * refreshInteractionState(true) 强刷，顺带对齐 like/favorite）；PGC 仍走 pgc/coin
+     * （had_coin + 官方钱包文案 coin_msg_buttom）。守卫条件与 refreshInteractionState
+     * 的 UGC 门槛一致，两条路径的「UGC」定义不会漂移。
+     */
     private void refreshCoinState() {
+        if (!isLive && epId == 0 && !TextUtils.isEmpty(bvid)) {
+            // UGC：force=true 绕过 interactStateAid 去重，动作成功后必重拉一次
+            refreshInteractionState(true);
+            return;
+        }
         ensureAid(new BiliClient.Callback<Long>() {
             @Override
             public void onSuccess(Long aid) {
