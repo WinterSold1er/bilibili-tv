@@ -126,8 +126,19 @@ public final class BiliClient {
                         postError(cb, "HTTP " + response.code());
                         return;
                     }
-                    Models.Envelope<T> env =
-                            (Models.Envelope<T>) GSON.fromJson(text, envelopeType);
+                    // gaps4-p1：PgcEnvelope（result 键）与 Envelope（data 键）非继承关系，
+                    // 直接强转 Envelope 会对 fetchPgcSeasonDetail 等必 CCE；统一归一为 Envelope。
+                    Object parsed = GSON.fromJson(text, envelopeType);
+                    Models.Envelope<T> env;
+                    if (parsed instanceof Models.PgcEnvelope) {
+                        Models.PgcEnvelope<T> pe = (Models.PgcEnvelope<T>) parsed;
+                        env = new Models.Envelope<>();
+                        env.code = pe.code;
+                        env.message = pe.message;
+                        env.data = pe.result;
+                    } else {
+                        env = (Models.Envelope<T>) parsed;
+                    }
                     if (env == null) {
                         postError(cb, "响应解析为空");
                     } else if (env.code != 0) {
@@ -977,6 +988,20 @@ public final class BiliClient {
         }.getType(), null, REFERER, cb);
     }
 
+    /**
+     * gaps4-p1 G-12：PGC 分区榜单（官方右侧详情 tv_desc_content 榜单标签数据源，
+     * off_tab_fanju 实测「热门纪录片榜第7名」位序）。实测 data.list[] 含
+     * season_id/rank（1 起）；note 为服务端排名说明文案（非榜单名）。
+     */
+    public static void fetchPgcRankList(int seasonType, Callback<Models.PgcRankData> cb) {
+        if (cb == null) {
+            return;
+        }
+        String url = BASE + "/pgc/season/rank/list?season_type=" + seasonType;
+        getWithRetry(url, new TypeToken<Models.Envelope<Models.PgcRankData>>() {
+        }.getType(), null, REFERER, cb);
+    }
+
     // ---------------------------------------------------------------- 收藏夹 / 观看历史（风控门控）
 
     /** 同一接口最小请求间隔（风控硬约束：≥2s、串行；API.md §0 限流建议）。 */
@@ -1197,8 +1222,19 @@ public final class BiliClient {
                         postError(cb, "HTTP " + response.code());
                         return;
                     }
-                    Models.Envelope<T> env =
-                            (Models.Envelope<T>) GSON.fromJson(text, envelopeType);
+                    // gaps4-p1：PgcEnvelope（result 键）与 Envelope（data 键）非继承关系，
+                    // 直接强转 Envelope 会对 fetchPgcSeasonDetail 等必 CCE；统一归一为 Envelope。
+                    Object parsed = GSON.fromJson(text, envelopeType);
+                    Models.Envelope<T> env;
+                    if (parsed instanceof Models.PgcEnvelope) {
+                        Models.PgcEnvelope<T> pe = (Models.PgcEnvelope<T>) parsed;
+                        env = new Models.Envelope<>();
+                        env.code = pe.code;
+                        env.message = pe.message;
+                        env.data = pe.result;
+                    } else {
+                        env = (Models.Envelope<T>) parsed;
+                    }
                     if (env == null) {
                         postError(cb, "响应解析为空");
                     } else if (env.code != 0) {

@@ -1549,8 +1549,11 @@ public class MainActivity extends ScaledActivityBase {
             // pgcstruct-p1：PGC 分区页 = 入口行（推荐/热播，焦点即选中切 sort）+
             // 单列行卡（346x91）+ 右侧详情区（预览位+信息栏，焦点联动）。
             // seasonType 来自 HomeTabs（官方分区映射）；详见 PgcPartitionPage javadoc。
-            final int seasonType = homeTabs.get(tab).pgcType;
-            feed = new PgcPartitionPage(this, seasonType, season -> playPgc(season));
+            final CategoryMeta catMeta = homeTabs.get(tab);
+            final int seasonType = catMeta.pgcType;
+            // gaps4-p1 G-12：分区展示名传入（榜单标签/竖排提示文案）
+            feed = new PgcPartitionPage(this, seasonType, catMeta.name,
+                    season -> playPgc(season));
         } else {
             // PAGE_POPULAR（影视/热门）：6 列网格，现有数据源
             feed = new FeedPage<Models.VideoCard>(this,

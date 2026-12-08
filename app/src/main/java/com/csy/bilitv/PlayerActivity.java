@@ -237,6 +237,10 @@ public class PlayerActivity extends ScaledActivityBase {
     private ImageView previewCover;
     private TextView tvPreviewTitle;
     private TextView tvPreviewDesc;
+    /** gaps4-p1 G-18：预览页在线人数行（官方「300+人正在看」；VOD 空态隐藏）。 */
+    private TextView tvPreviewOnline;
+    /** gaps4-p1 G-18：预览页 UP 行（view 接口 owner.name）。 */
+    private TextView tvPreviewUp;
     private View btnPreviewPlay;
     private boolean previewShowing;
     /** 预览页数据（fetchView 结果；进入播放时复用）。 */
@@ -435,6 +439,8 @@ public class PlayerActivity extends ScaledActivityBase {
         previewCover = findViewById(R.id.preview_cover);
         tvPreviewTitle = findViewById(R.id.tv_preview_title);
         tvPreviewDesc = findViewById(R.id.tv_preview_desc);
+        tvPreviewOnline = findViewById(R.id.tv_preview_online);
+        tvPreviewUp = findViewById(R.id.tv_preview_up);
         btnPreviewPlay = findViewById(R.id.btn_preview_play);
 
         // 设置面板（官方右侧 268x43 行式）：程序化挂到根容器右上，默认隐藏
@@ -2754,6 +2760,21 @@ public class PlayerActivity extends ScaledActivityBase {
                 tvPreviewDesc.setVisibility(View.GONE);
             }
         }
+        // gaps4-p1 G-18：UP 行（view 接口 owner.name；无数据按官方空态隐藏）。
+        if (tvPreviewUp != null) {
+            String up = data.owner == null ? "" : data.owner.name;
+            if (!TextUtils.isEmpty(up)) {
+                tvPreviewUp.setText(getString(R.string.player_preview_up_fmt, up));
+                tvPreviewUp.setVisibility(View.VISIBLE);
+            } else {
+                tvPreviewUp.setVisibility(View.GONE);
+            }
+        }
+        // gaps4-p1 G-18：在线人数行——VOD 预览无数据源按官方空态隐藏；
+        // 直播由 updateLiveOnline 在在线人数到达后补显（官方 off_detail1「300+人正在看」）。
+        if (tvPreviewOnline != null) {
+            tvPreviewOnline.setVisibility(View.GONE);
+        }
         // 封面：Glide（与首页 FeedPage 用法一致；http→https 避免明文限制）
         String url = data.pic == null ? "" : data.pic.replace("http://", "https://");
         if (previewCover != null) {
@@ -2844,6 +2865,12 @@ public class PlayerActivity extends ScaledActivityBase {
             tvPlayerOnline.setText(getString(R.string.player_info_online,
                     formatOnlineCount(online)));
             tvPlayerOnline.setVisibility(View.VISIBLE);
+        }
+        // gaps4-p1 G-18：预览态下在线人数到达时补显预览页「N人正在看」行。
+        if (tvPreviewOnline != null && previewShowing) {
+            tvPreviewOnline.setText(getString(R.string.player_info_online,
+                    formatOnlineCount(online)));
+            tvPreviewOnline.setVisibility(View.VISIBLE);
         }
         updateSubTitleVisibility();
     }

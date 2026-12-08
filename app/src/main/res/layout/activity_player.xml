@@ -91,6 +91,31 @@
                 android:textSize="9.95sp"
                 android:visibility="gone" />
 
+            <!-- gaps4-p1 G-18：预览页信息行（官方 off_detail1「300+人正在看」[48,666][167,688]；
+                 简介 = tv_preview_desc 已有；UP 行官方 dump 无节点，文案复刻自定见对照表）。
+                 数据不可得按官方空态：默认 gone，showPreview/直播在线到达时代码置显。 -->
+            <TextView
+                android:id="@+id/tv_preview_online"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5.33dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#99FFFFFF"
+                android:textSize="9.95sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_preview_up"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5.33dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#99FFFFFF"
+                android:textSize="9.95sp"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

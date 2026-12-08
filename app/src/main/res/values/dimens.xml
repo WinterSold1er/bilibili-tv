@@ -324,8 +324,33 @@
     <dimen name="pgc_detail_info_margin_start">282.67dp</dimen><!-- 424px（信息栏左缘，官方同值） -->
     <dimen name="pgc_detail_info_w">400dp</dimen>              <!-- 600px（官方 760 压缩至画布右缘） -->
     <dimen name="pgc_detail_row_gap">8dp</dimen>               <!-- 12px（行1底 652→行2顶 664） -->
-    <dimen name="pgc_detail_divider_w">6dp</dimen>             <!-- 9px dividerPgcType -->
-    <dimen name="pgc_detail_divider_h">0.67dp</dimen>          <!-- 1px -->
+    <dimen name="pgc_detail_divider_w">5.69dp</dimen>          <!-- 8.53px dividerPgcType（G-16 官方 dimen 0x7f0701ff @1024 桶） -->
+    <dimen name="pgc_detail_divider_h">0.36dp</dimen>          <!-- 0.53px（G-16 官方 dimen 0x7f0701b5；官方无 background=不可见间隔） -->
+    <!-- gaps4-p1 G-12：右侧详情缺项几何（官方 off_tab_fanju 实测，px=设计px） -->
+    <dimen name="pgc_tags_ms">8.67dp</dimen>                   <!-- 13px（tvPgcType 右缘 610 → fl_tags 首 chip 623） -->
+    <dimen name="pgc_chip_h">14dp</dimen>                      <!-- 21px（官方 fl_tags chip y633..654） -->
+    <dimen name="pgc_chip_text">8sp</dimen>                    <!-- 12px（chip 文字，官方为服务端图，复刻取近似字号） -->
+    <dimen name="pgc_chip_pad_h">4dp</dimen>                   <!-- 6px（chip 左右内边距） -->
+    <dimen name="pgc_desc_row_h">16dp</dimen>                  <!-- 24px（官方 tvDescV2 条目高 0x7f070341） -->
+    <dimen name="pgc_desc_icon_w">20dp</dimen>                 <!-- 30px（iv_left_icon 实测宽） -->
+    <dimen name="pgc_desc_icon_h">16dp</dimen>                 <!-- 24px（iv_left_icon 实测高） -->
+    <dimen name="pgc_desc_blank">2.67dp</dimen>                <!-- 4px（desc_blank_left/right 0x7f0704c5） -->
+    <dimen name="pgc_desc_text">9.95sp</dimen>                 <!-- 14.93px（0x7f070284，官方 score/type/desc 同字号） -->
+    <dimen name="pgc_arrow_w">4.67dp</dimen>                   <!-- 7px（iv_right_icon 箭头，官方为服务端图，复刻矢量近似） -->
+    <dimen name="pgc_arrow_h">8dp</dimen>                      <!-- 12px -->
+    <dimen name="pgc_index_w">10.67dp</dimen>                  <!-- 16px（mIndexPageName 竖排宽 0x7f07029b） -->
+    <dimen name="pgc_index_mt">76dp</dimen>                    <!-- 114px（官方 name 顶 y226 − 顶栏 112） -->
+    <dimen name="pgc_index_text">8.53sp</dimen>                <!-- 12.8px（0x7f070258） -->
+    <dimen name="pgc_index_ls">2.13dp</dimen>                  <!-- 3.2px（lineSpacingExtra 0x7f0703e7） -->
+    <!-- gaps4-p1 G-14：顶栏品牌区官方几何（off_live0 实测 logo_img_for_absolute 126x40 @y38） -->
+    <dimen name="brand_lockup_w">84dp</dimen>                  <!-- 126px（官方单图 logo 宽） -->
+    <dimen name="brand_lockup_h">26.67dp</dimen>               <!-- 40px -->
+    <dimen name="brand_lockup_mt">25.33dp</dimen>              <!-- y38（官方 logo 顶） -->
+    <dimen name="brand_lockup_ms">24dp</dimen>                 <!-- 36px（logo 右缘 1035 → tvPublishNo 左缘 1071） -->
+    <dimen name="brand_lockup_me">32dp</dimen>                 <!-- 48px（右边距 1184-1136） -->
+    <dimen name="brand_publish_mt">1.33dp</dimen>              <!-- 2px（publish 顶 y40 − logo 顶 y38） -->
+    <dimen name="brand_publish_w">43.33dp</dimen>              <!-- 65px（官方 tvPublishNo 盒宽 1136-1071；固定盒保右距 48 与 logo 间隔 36 同时成立） -->
+    <dimen name="brand_row1_me">99.33dp</dimen>                <!-- 149px（row1 时钟+分隔线右缘=官方分隔线右缘 875=1024-149） -->
 
     <!-- 在追页：左竖 tab（rv_left 0,320,128,532；item 109x43 pitch 53） -->
     <dimen name="follow_tab_margin_top">138.67dp</dimen>       <!-- 208px（320-112） -->

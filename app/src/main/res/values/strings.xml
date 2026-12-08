@@ -198,6 +198,9 @@
     <!-- 右侧详情 -->
     <string name="pgc_detail_score_fmt">%1$s分</string>            <!-- 官方 tvScore「9.6分」 -->
     <string name="pgc_detail_type_fmt">%1$s | %2$s</string>        <!-- 官方 tvPgcType「已完结 | 全10集」 -->
+    <string name="pgc_detail_type_prefix_fmt">%1$s %2$s</string>   <!-- gaps4-p1 G-12：分类前缀+状态（官方「医疗 已完结」） -->
+    <string name="pgc_detail_rank_fmt">热门%1$s榜第%2$d名</string>  <!-- gaps4-p1 G-12：官方 tv_desc_content「热门纪录片榜第7名」；榜单名服务端配置不可得，分区名实测近似（对照表） -->
+    <string name="pgc_index_view_all_fmt">查看全部%1$s</string>     <!-- gaps4-p1 G-12：官方 mIndexPageName 竖排提示「查看全部纪录片」 -->
     <string name="pgc_detail_status_finish">已完结</string>
     <string name="pgc_detail_status_ongoing">连载中</string>
     <!-- 在追页左竖 tab（官方 rv_left 四项） -->
