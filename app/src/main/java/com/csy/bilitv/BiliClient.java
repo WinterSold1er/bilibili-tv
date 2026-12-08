@@ -250,12 +250,13 @@ public final class BiliClient {
     }
 
     /**
-     * 热搜榜（搜索页「热门搜索」列）。web 接口 /x/web-interface/search/trending/search；
-     * data.list[] 词条字段名做防御性提取（show_name/word/title/keyword/name）。
+     * 热搜榜（搜索页「热门搜索」列）。fix-search2 P2：原 /x/web-interface/search/trending/search
+     * 实测 404，改用 /x/web-interface/search/square?limit=10（实测 code=0，词条在
+     * data.trending.list[]，兼容 data.list[]；字段名防御性提取 show_name/keyword/word/title/name）。
      * 该接口受风控影响可能不可用（412/解析失败）→ cb.onError，由调用方按空态处理。
      */
     public static void fetchSearchTrending(final Callback<java.util.List<String>> cb) {
-        get(BASE + "/x/web-interface/search/trending/search",
+        get(BASE + "/x/web-interface/search/square?limit=10",
                 new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
                 }.getType(), "buvid3=" + Prefs.buvid3(), new Callback<com.google.gson.JsonElement>() {
                     @Override
@@ -263,7 +264,14 @@ public final class BiliClient {
                         java.util.List<String> words = new java.util.ArrayList<>();
                         try {
                             if (data != null && data.isJsonObject()) {
-                                com.google.gson.JsonElement list = data.getAsJsonObject().get("list");
+                                com.google.gson.JsonObject root = data.getAsJsonObject();
+                                com.google.gson.JsonElement list = root.get("list");
+                                // square 接口词条在 data.trending.list[]；兼容旧 data.list[] 结构。
+                                com.google.gson.JsonElement trending = root.get("trending");
+                                if ((list == null || !list.isJsonArray())
+                                        && trending != null && trending.isJsonObject()) {
+                                    list = trending.getAsJsonObject().get("list");
+                                }
                                 if (list != null && list.isJsonArray()) {
                                     for (com.google.gson.JsonElement it : list.getAsJsonArray()) {
                                         if (!it.isJsonObject()) {
@@ -292,6 +300,114 @@ public final class BiliClient {
                         cb.onError(reason);
                     }
                 });
+    }
+
+    /** 联想接口域名（fix-search2：s.search.bilibili.com 联想服务，独立于 api.bilibili.com）。 */
+    private static final String SUGGEST_BASE = "https://s.search.bilibili.com";
+
+    /**
+     * 「猜你想搜」输入联想（fix-search2 P2）。s.search.bilibili.com/main/suggest?term=&main_ver=v1
+     * （实测 code=0，result.tag[].value 为词条；name 字段带 <em> 高亮 HTML 不采用）。
+     * 响应为顶层 code+result 结构（非标准 Envelope），走 {@link #getRaw} 自行解析。
+     * 风控/不可用 → cb.onError，由调用方保持现状或按空态处理。
+     */
+    public static void fetchSearchSuggest(final String term, final Callback<java.util.List<String>> cb) {
+        String encoded;
+        try {
+            encoded = URLEncoder.encode(term, "UTF-8");
+        } catch (java.io.UnsupportedEncodingException e) {
+            cb.onError("关键词编码失败");
+            return;
+        }
+        getRaw(SUGGEST_BASE + "/main/suggest?term=" + encoded + "&main_ver=v1&highlight=",
+                new Callback<String>() {
+                    @Override
+                    public void onSuccess(String text) {
+                        java.util.List<String> words = new java.util.ArrayList<>();
+                        try {
+                            com.google.gson.JsonObject root =
+                                    com.google.gson.JsonParser.parseString(text).getAsJsonObject();
+                            com.google.gson.JsonElement code = root.get("code");
+                            if (code == null || code.getAsInt() != 0) {
+                                postError(cb, "suggest 接口 code="
+                                        + (code == null ? "null" : String.valueOf(code.getAsInt())));
+                                return;
+                            }
+                            com.google.gson.JsonElement result = root.get("result");
+                            com.google.gson.JsonElement tag = result == null || !result.isJsonObject()
+                                    ? null : result.getAsJsonObject().get("tag");
+                            if (tag != null && tag.isJsonArray()) {
+                                java.util.Set<String> seen = new java.util.HashSet<>();
+                                for (com.google.gson.JsonElement it : tag.getAsJsonArray()) {
+                                    if (!it.isJsonObject() || words.size() >= 8) {
+                                        continue;
+                                    }
+                                    com.google.gson.JsonObject o = it.getAsJsonObject();
+                                    for (String k : new String[]{"value", "term"}) {
+                                        com.google.gson.JsonElement v = o.get(k);
+                                        if (v != null && v.isJsonPrimitive()) {
+                                            String w = v.getAsString().trim();
+                                            if (!w.isEmpty() && seen.add(w)) {
+                                                words.add(w);
+                                            }
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (RuntimeException e) {
+                            Log.w(TAG, "suggest parse failed", e);
+                        }
+                        cb.onSuccess(words);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        cb.onError(reason);
+                    }
+                });
+    }
+
+    /**
+     * 原始文本 GET（联想等非 Envelope 结构接口专用）：直接回响应体文本；
+     * HTTP 非 2xx / IO 失败 / 回调异常一律 postError（与 {@link #get} 同口径）。
+     */
+    private static void getRaw(String url, final Callback<String> cb) {
+        Request request = base(url).get().build();
+        Log.d(TAG, "GET " + url);
+        HTTP.newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                postError(cb, "网络请求失败：" + detail);
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try {
+                    ResponseBody body = response.body();
+                    String text = body == null ? "" : body.string();
+                    if (!response.isSuccessful()) {
+                        postError(cb, "HTTP " + response.code());
+                        return;
+                    }
+                    final String t = text;
+                    MAIN.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                cb.onSuccess(t);
+                            } catch (RuntimeException re) {
+                                Log.e(TAG, "onSuccess callback crashed", re);
+                                postError(cb, "数据处理异常：" + safeMsg(re));
+                            }
+                        }
+                    });
+                } catch (IOException e) {
+                    postError(cb, "响应读取失败：" + safeMsg(e));
+                }
+            }
+        });
     }
 
     // ---------------------------------------------------------------- 登录 / 大会员
