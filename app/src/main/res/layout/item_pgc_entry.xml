@@ -32,6 +32,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/pgc_entry_text"
+            android:duplicateParentState="true"
             android:textSize="@dimen/pgc_entry_text" />
     </FrameLayout>
 

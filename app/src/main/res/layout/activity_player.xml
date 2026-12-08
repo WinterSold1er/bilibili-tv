@@ -569,6 +569,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
+                    android:duplicateParentState="true"
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
 
@@ -578,6 +579,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/player_tab_episodes"
                         android:textColor="@color/player_tab_text"
+                        android:duplicateParentState="true"
                         android:textSize="9.95sp"
                         android:textStyle="bold" />
 
@@ -602,6 +604,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
+                    android:duplicateParentState="true"
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
 
@@ -610,6 +613,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/player_tab_series"
+                        android:duplicateParentState="true"
                         android:textColor="@color/player_tab_text"
                         android:textSize="9.95sp"
                         android:textStyle="bold" />
@@ -636,12 +640,14 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:gravity="center_horizontal"
+                    android:duplicateParentState="true"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tv_tab_extras"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:duplicateParentState="true"
                         android:text="@string/player_tab_extras"
                         android:textColor="@color/player_tab_text"
                         android:textSize="9.95sp"
