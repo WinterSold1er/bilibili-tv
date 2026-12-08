@@ -182,6 +182,7 @@ public class PlayerActivity extends ScaledActivityBase {
     private TextView tvPlayerScore;
     private View vInfoDivider;
     private TextView tvPlayerOnline;
+    private TextView tvPlayerUp;
 
     // VIP 试看叠层（官方 GM-043 preview_tip2_context）：会员专享试看时显示，
     // 按【OK】键开通超级大会员 → 自研无会员半屏页，OK 触发受限提示+登录入口。
@@ -226,8 +227,8 @@ public class PlayerActivity extends ScaledActivityBase {
     private View episodeScroll;
     private LinearLayout episodeList;
     private TextView tvEpisodeEmpty;
-    /** 当前 tab：0=选集 1=系列 2=花絮；-1=未选中。 */
-    private int selectedTab = -1;
+    /** 当前 tab：0=选集 1=系列 2=花絮。官方 off_player_ui dump：选集初始即 selected=true。 */
+    private int selectedTab = 0;
     /** 剧集列表（VOD 多 P = pages；单 P/PGC/直播为空 → 官方空态）。 */
     private List<Models.Page> episodePages;
     private int currentEpisodeIndex = -1;
@@ -388,6 +389,7 @@ public class PlayerActivity extends ScaledActivityBase {
         tvPlayerScore = findViewById(R.id.tv_player_score);
         vInfoDivider = findViewById(R.id.v_info_divider);
         tvPlayerOnline = findViewById(R.id.tv_player_online);
+        tvPlayerUp = findViewById(R.id.tv_player_up);
 
         // VIP 试看叠层（GM-043）：纯展示，不抢焦点（OK/BACK 仍由 Activity 派发）
         vipPreviewOverlay = findViewById(R.id.vip_preview_overlay);
@@ -2472,9 +2474,11 @@ public class PlayerActivity extends ScaledActivityBase {
 
         setClick(btnPreviewPlay, PREVIEW_PLAY);
 
-        // 焦点高亮：菜单行/tab行文字聚焦变白（官方焦点态）；图标行靠 selector 背景高亮
+        // 焦点高亮：菜单行文字聚焦变白（官方焦点态）；图标行靠 selector 背景高亮；
+        // tab 行改官方 selector 状态色（G-17：焦点灰药丸+深字/选中白字），见 syncTabTextStates
         focusTint(menuRowItems);
-        focusTint(tabRowItems);
+        syncTabTextStates();
+        updateTabUnderlines();
 
         updateMenuLabels();
     }
@@ -2649,6 +2653,21 @@ public class PlayerActivity extends ScaledActivityBase {
         setUnderline(vTabEpisodesUnderline, selectedTab == 0);
         setUnderline(vTabSeriesUnderline, selectedTab == 1);
         setUnderline(vTabExtrasUnderline, selectedTab == 2);
+        syncTabTextStates();
+    }
+
+    /** G-17 选中态同步：官方 MultiTabAdapter 以 setSelected 驱动
+     *  selector_multi_tab_text（选中=#eeeeee 白字）；焦点色由 ColorStateList 处理。 */
+    private void syncTabTextStates() {
+        if (tvTabEpisodes != null) {
+            tvTabEpisodes.setSelected(selectedTab == 0);
+        }
+        if (tvTabSeries != null) {
+            tvTabSeries.setSelected(selectedTab == 1);
+        }
+        if (tvTabExtras != null) {
+            tvTabExtras.setSelected(selectedTab == 2);
+        }
     }
 
     private static void setUnderline(View v, boolean show) {
@@ -2816,6 +2835,16 @@ public class PlayerActivity extends ScaledActivityBase {
         if (tvPlayerScore != null) {
             tvPlayerScore.setVisibility(View.GONE);
         }
+        // UGC 副标段：UP 名（官方 sub_title 同族灰白字；无数据显空态=隐藏）
+        if (tvPlayerUp != null) {
+            String upName = data != null && data.owner != null ? data.owner.name : null;
+            if (upName != null && !upName.trim().isEmpty()) {
+                tvPlayerUp.setText(upName);
+                tvPlayerUp.setVisibility(View.VISIBLE);
+            } else {
+                tvPlayerUp.setVisibility(View.GONE);
+            }
+        }
         updateSubTitleVisibility();
     }
 
@@ -2856,7 +2885,10 @@ public class PlayerActivity extends ScaledActivityBase {
         boolean score = tvPlayerScore != null
                 && tvPlayerScore.getVisibility() == View.VISIBLE;
         boolean on = tvPlayerOnline != null && tvPlayerOnline.getVisibility() == View.VISIBLE;
-        playerSubTitle.setVisibility(ep || score || on ? View.VISIBLE : View.GONE);
+        boolean up = tvPlayerUp != null
+                && tvPlayerUp.getVisibility() == View.VISIBLE;
+        playerSubTitle.setVisibility(ep || score || on || up
+                ? View.VISIBLE : View.GONE);
         if (vInfoDivider != null) {
             // 官方分隔线位于「集数|评分」组与「在线人数」之间：左组任一可见且在线可见才显示
             vInfoDivider.setVisibility((ep || score) && on
