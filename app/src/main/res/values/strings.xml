@@ -89,6 +89,10 @@
     <string name="live_online_fmt">在线 %1$s</string>
     <string name="live_offline">未开播</string>
 
+    <!-- 直播广场（G5-02：官方字符串 live_square=直播广场；入口在「我的」页 VIP 卡） -->
+    <string name="live_square_title">直播广场</string>
+    <string name="live_square_empty">暂无直播内容</string>
+
     <!-- 账号区 -->
     <string name="account_not_login">未登录</string>
     <string name="account_login_done">已登录</string>

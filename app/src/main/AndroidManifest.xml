@@ -83,6 +83,14 @@
             <!-- regionpage-p1：分区管理页（官方 setting_custom_tab 入口 → HomeCategorySettingsFragment 复刻） -->
         </activity>
         <activity
+            android:name=".LiveSquareActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+            <!-- liveentry-p1：直播广场页 -->
+        </activity>
+        <activity
             android:name=".SearchActivity"
             android:theme="@style/Theme.BiliTV.Fullscreen"
             android:exported="false"
