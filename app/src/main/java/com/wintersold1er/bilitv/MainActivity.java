@@ -1680,9 +1680,14 @@ public class MainActivity extends ScaledActivityBase {
                             new BiliClient.Callback<Models.RcmdData>() {
                                 @Override
                                 public void onSuccess(Models.RcmdData data) {
-                                    List<Models.VideoCard> items = data == null
-                                            ? null : data.item;
-                                    cb.onResult(items, items != null && !items.isEmpty());
+                                    // fix-ad-card-filter：rcmd 混入广告卡（goto=ad / is_ad=true，
+                                    // 顶层 bvid/pic/title 全空），不过滤则 Glide 加载空值透出
+                                    // ph_cover_bg 灰底放大镜占位卡、点击空 bvid 只弹「视频信息
+                                    // 不完整」死焦点位；与 bindHomeMosaic 同源 G-04 过滤。
+                                    // hasNext 仍按原始列表判定，保留原分页语义。
+                                    List<Models.VideoCard> raw = data == null ? null : data.item;
+                                    List<Models.VideoCard> items = filterPlayableCards(raw);
+                                    cb.onResult(items, raw != null && !raw.isEmpty());
                                 }
 
                                 @Override
@@ -1708,9 +1713,12 @@ public class MainActivity extends ScaledActivityBase {
                             new BiliClient.Callback<Models.RcmdData>() {
                                 @Override
                                 public void onSuccess(Models.RcmdData data) {
-                                    List<Models.VideoCard> items = data == null
-                                            ? null : data.item;
-                                    cb.onResult(items, items != null && !items.isEmpty());
+                                    // fix-ad-card-filter：推广位与推荐 tab 同源 rcmd，广告卡
+                                    // 同样原样透传渲染为占位空卡，按同一 G-04 口径过滤
+                                    // （可播卡行为不变；hasNext 按原始列表判定）。
+                                    List<Models.VideoCard> raw = data == null ? null : data.item;
+                                    List<Models.VideoCard> items = filterPlayableCards(raw);
+                                    cb.onResult(items, raw != null && !raw.isEmpty());
                                 }
 
                                 @Override
@@ -2003,6 +2011,32 @@ public class MainActivity extends ScaledActivityBase {
         }));
     }
 
+    /** G-04 可播放性判定（口径唯一来源）：可播卡 = bvid 非空 且（标题 或 封面非空）。
+     *  rcmd 流混入广告卡（goto=ad / business_info.is_ad=true，顶层 bvid/pic/title/
+     *  duration/owner/stat 全空，内容仅在 business_info），由此判定过滤。官方 TV 端
+     *  广告走独立 AdExtra/adtrack 基础设施自渲染、不会出现空卡；我方无广告渲染，
+     *  过滤即正确处置——不以 business_info 硬造广告卡。 */
+    private static boolean isPlayableCard(@Nullable Models.VideoCard c) {
+        return c != null && !TextUtils.isEmpty(c.bvid)
+                && (!TextUtils.isEmpty(c.title) || !TextUtils.isEmpty(c.pic));
+    }
+
+    /** G-04 过滤：返回保序新列表，剔除 null 项与不可播卡（广告卡/空卡）；
+     *  入参 null 原样返回 null，保留 FeedPage.onResult 的「null=无数据」语义。 */
+    private static List<Models.VideoCard> filterPlayableCards(
+            @Nullable List<Models.VideoCard> items) {
+        if (items == null) {
+            return null;
+        }
+        List<Models.VideoCard> out = new ArrayList<>(items.size());
+        for (Models.VideoCard c : items) {
+            if (isPlayableCard(c)) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
     /** 马赛克绑定：items[0]=大卡，[1..2]=右列小卡，[3..6]=第二行小卡。
      *  rcmd 流可能混入无 bvid 的特殊卡（广告/OGV/直播位），过滤后只保留可播视频卡，
      *  避免大卡等槽位绑定到不可播条目（点击无响应）。 */
@@ -2014,8 +2048,7 @@ public class MainActivity extends ScaledActivityBase {
                 // 过滤（官方 home 列表每行均有 tv_title+tv_source，off_01_cold_start
                 // y122/213/…；空卡只显占位图且抢占焦点，self/s31_home_focus
                 // row_card_root[51,390] 空节点可聚焦）。
-                if (c != null && !TextUtils.isEmpty(c.bvid)
-                        && (!TextUtils.isEmpty(c.title) || !TextUtils.isEmpty(c.pic))) {
+                if (isPlayableCard(c)) {
                     homeCards.add(c);
                 }
             }

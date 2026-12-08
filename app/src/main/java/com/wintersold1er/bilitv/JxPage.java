@@ -10,6 +10,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
@@ -243,7 +244,11 @@ public class JxPage extends FrameLayout implements PageController {
                         List<Models.VideoCard> list = data == null ? null : data.item;
                         rcmdRows.clear();
                         if (list != null) {
-                            rcmdRows.addAll(list);
+                            // G-04：rcmd 流混入的广告卡（goto=ad / business_info.is_ad=true，
+                            // 顶层 bvid/pic/title/duration/owner/stat 全空）入列前过滤——
+                            // filterPlayableCards 返回保序新列表，不就地修改接口返回值；
+                            // 全部被滤空时 addSection 走既有空态行，不白屏、无死焦点位。
+                            rcmdRows.addAll(filterPlayableCards(list));
                         }
                         rcmdLoaded = true;
                         rcmdFailed = false;
@@ -259,6 +264,30 @@ public class JxPage extends FrameLayout implements PageController {
                 });
             }
         });
+    }
+
+    /** G-04 可播性判定（口径与 MainActivity.isPlayableCard 逐字一致）：可播卡 = bvid 非空
+     *  且（标题 或 封面非空）。rcmd 流混入的广告卡（goto=ad / business_info.is_ad=true）
+     *  顶层字段全空，由此剔除；官方 TV 端广告走独立广告基础设施自渲染、不会出现空卡，
+     *  我方无广告渲染，过滤即正确处置——不以 business_info 硬造广告卡。 */
+    private static boolean isPlayableCard(@Nullable Models.VideoCard c) {
+        return c != null && !TextUtils.isEmpty(c.bvid)
+                && (!TextUtils.isEmpty(c.title) || !TextUtils.isEmpty(c.pic));
+    }
+
+    /** G-04 过滤：返回保序新列表，剔除 null 项与不可播卡（广告卡/空卡）；
+     *  入参 null 返回空列表（调用方 loadRcmd 已判空，此为防御）。 */
+    private static List<Models.VideoCard> filterPlayableCards(List<Models.VideoCard> items) {
+        if (items == null) {
+            return new ArrayList<>();
+        }
+        List<Models.VideoCard> out = new ArrayList<>(items.size());
+        for (Models.VideoCard c : items) {
+            if (isPlayableCard(c)) {
+                out.add(c);
+            }
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- item 流组装
