@@ -498,7 +498,7 @@
             <LinearLayout
                 android:id="@+id/btn_menu_settings"
                 android:nextFocusLeft="@id/btn_menu_speed"
-                android:nextFocusRight="@id/btn_menu_next"
+                android:nextFocusRight="@id/btn_menu_live_square"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:background="@drawable/player_bg_menu_key"
@@ -519,6 +519,41 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/player_menu_settings"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- impl-live-menu：直播专属底栏菜单项（官方 common_live_v2 / _square
+                 type=41「直播广场」，note #474）。默认 GONE，仅直播形态置 VISIBLE
+                 （PlayerActivity.applyMenuVisibilityForContent；VOD/PGC 复位 GONE——
+                 GONE 项被 focusMenuButton/moveMenuFocusVertical 既有跳过机制忽略，
+                 框架 nextFocus 链亦不会落在 GONE 视图上，VOD/PGC 菜单完全不变）。
+                 点击 → MENU_LIVE_SQUARE → startActivity(LiveSquareActivity)（与「我的」页
+                 VIP 卡入口同目标；返回后 onResume 按 liveSquareReturnFocusPending 恢复焦点）。
+                 纯文字条目（与 下一集/清晰度/倍速 同形态，写范围限制不新增 drawable）；
+                 间距用 marginStart 而非 marginEnd：GONE 时 LinearLayout 完全不应用其
+                 margin，VOD 下行2 布局逐字节不变。链序 = menuRow2Items 数组序
+                 （下一集→清晰度→倍速→设置→直播广场→回下一集），与 focusMenuButton
+                 行内环形序一致（数组顺序 = XML nextFocus 链序约定）。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_live_square"
+                android:nextFocusLeft="@id/btn_menu_settings"
+                android:nextFocusRight="@id/btn_menu_next"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginStart="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_live_square"
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>

@@ -95,4 +95,11 @@
     <string name="player_ogv_detail_close_hint_suffix">键关闭</string>
     <!-- 评分文案（官方 score_text 如「9.7分」；数据源 rating.score / PlayerInfoClient 兜底） -->
     <string name="player_ogv_detail_score_fmt">%1$s分</string>
+
+    <!-- impl-live-menu：直播底栏菜单项「直播广场」（官方 common_live_v2 type=41，
+         note #474；点击复用既有 LiveSquareActivity，与「我的」页 VIP 卡入口同目标）。
+         仅直播形态可见（PlayerActivity.applyMenuVisibilityForContent）；
+         官方直播底栏其余项 40 开播提醒 / 51 用手机看 / 46 更多(14 线路、47 举报)
+         本轮不做（需 TV 鉴权/手机端配合，见任务报告已知缺口）。 -->
+    <string name="player_menu_live_square">直播广场</string>
 </resources>

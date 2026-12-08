@@ -235,6 +235,9 @@ public class PlayerActivity extends ScaledActivityBase {
     private View btnMenuTriple;
     /** OGV 批：菜单第 7 项「视频简介」（官方 action_id=56 → OgvDetailDialog 入口）。 */
     private View btnMenuDetail;
+    /** impl-live-menu：直播专属菜单项「直播广场」（官方 common_live_v2 type=41，note #474）
+     *  → LiveSquareActivity；默认 GONE，仅直播形态置 VISIBLE（applyMenuVisibilityForContent）。 */
+    private View btnMenuLiveSquare;
     // audit-player-menu-parity P1：官方底栏两行菜单行1互动项（点赞/投币/收藏）。
     // 端点与实测依据见 BiliClient 互动段注释（2026-12-09：官方 favorites/act Cookie
     // 鉴权恒 -400，收藏走 web 等价端点 deal；like_cancel/coin/add 需 upper_id）。
@@ -436,6 +439,9 @@ public class PlayerActivity extends ScaledActivityBase {
     /** FLV 备用 CDN 已尝试（主 CDN 失败先换备用 CDN，再失败才降级 HLS）。 */
     private boolean liveFlvBackupTried;
     private boolean liveHlsAttempted;
+    /** impl-live-menu：直播广场跳转返回后的焦点恢复标志（MENU_LIVE_SQUARE 点击置位，
+     *  onResume 消费——把焦点交还给跳转来源项「直播广场」，见该处注释）。 */
+    private boolean liveSquareReturnFocusPending;
 
     /** 视频时长（秒，view 接口）：决定弹幕 seg.so 段数，避免越界请求。 */
     private long videoDurationSec;
@@ -609,6 +615,7 @@ public class PlayerActivity extends ScaledActivityBase {
         btnMenuSettings = findViewById(R.id.btn_menu_settings);
         btnMenuTriple = findViewById(R.id.btn_menu_triple);
         btnMenuDetail = findViewById(R.id.btn_menu_detail);
+        btnMenuLiveSquare = findViewById(R.id.btn_menu_live_square);
         btnMenuLike = findViewById(R.id.btn_menu_like);
         tvMenuLikeLabel = findViewById(R.id.tv_menu_like_label);
         btnMenuCoin = findViewById(R.id.btn_menu_coin);
@@ -726,6 +733,10 @@ public class PlayerActivity extends ScaledActivityBase {
         if (btnIconChatlist != null) {
             btnIconChatlist.setVisibility(isLive ? View.VISIBLE : View.GONE);
         }
+        // impl-live-menu：起播前应用底栏菜单形态（直播=仅 弹幕/清晰度/设置/直播广场；
+        // VOD/PGC=既有两行菜单完全复原）。置于下方参数校验 early-return 分支之前，
+        // 错误态（roomId<=0 / 缺参）下菜单形态亦正确。
+        applyMenuVisibilityForContent();
         updateChatlistLabel();
         long aidExtra = longExtra(intent, EXTRA_AID);
         if (aidExtra > 0) {
@@ -2788,6 +2799,10 @@ public class PlayerActivity extends ScaledActivityBase {
         if (btnIconChatlist != null) {
             btnIconChatlist.setVisibility(isLive ? View.VISIBLE : View.GONE);
         }
+        // impl-live-menu：切内容（直播 ⇄ VOD/PGC 互切）同步应用菜单形态——新形态先于
+        // 菜单收起路径生效：menuVisible 时下方 hideMenu() 收起旧菜单并清焦，不会出现
+        // 焦点残留到已 GONE 项；showMenu 默认焦点=行1 弹幕（直播形态首个可见项）。
+        applyMenuVisibilityForContent();
         updateChatlistLabel();
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (!TextUtils.isEmpty(title)) {
@@ -2842,6 +2857,12 @@ public class PlayerActivity extends ScaledActivityBase {
             startLiveDanmaku();
         }
         requestAudioFocus();
+        // impl-live-menu：直播广场跳转返回后的焦点恢复（菜单仍开 → 焦点交还来源项
+        // 「直播广场」；见 restoreMenuFocusAfterLiveSquareReturn）。
+        if (liveSquareReturnFocusPending) {
+            liveSquareReturnFocusPending = false;
+            restoreMenuFocusAfterLiveSquareReturn();
+        }
     }
 
     @Override
@@ -3731,6 +3752,67 @@ public class PlayerActivity extends ScaledActivityBase {
         android.util.Log.i(TAG, "menu hidden");
     }
 
+    // ---------------------------------------------------------------- impl-live-menu：内容形态菜单分化
+
+    /**
+     * 按内容形态应用底栏菜单项可见性（官方双形态架构：VOD/PGC = detail_common_v159_ogv/_ugc
+     * 两行菜单；直播 = common_live_v2/_square，note #474）。
+     * - 直播：仅保留 弹幕/清晰度/设置/直播广场。点赞/投币/收藏/三连/视频简介（行1）与
+     *   下一集/倍速（行2）GONE——官方直播底栏（35 弹幕/40 开播提醒/41 直播广场/8 清晰度/
+     *   51 用手机看/46 更多）无任何互动项，此前直播下点击这些项只会触发 interactContentGate
+     *   「当前内容暂不支持该操作」提示；GONE 项由既有焦点机制自动跳过（focusMenuButton/
+     *   moveMenuFocusVertical 的 VISIBLE 校验、recoverMenuFocus 的 isShown 校验），行内
+     *   LEFT/RIGHT 环形只在可见项间转；showMenu 默认焦点=行1 弹幕=直播形态首个可见项，无需改动。
+     * - VOD/PGC：完全复原既有两行菜单（直播广场项 GONE），行为与改动前逐字节一致。
+     * 「设置」为我方增项：官方直播底栏无此项，因更实用而保留（非官方 1:1，见任务报告）。
+     * 已知缺口（本轮不做，需 TV 鉴权/手机端配合）：开播提醒（type 40）、用手机看（type 51）、
+     * 举报（type 47，官方置于「更多」46 子菜单）。
+     * 调用点：onCreate 起播前（含错误态早退分支之前）/ onNewIntent 切内容 /
+     * startLiveFlow（直播流重连/重取：restartPlayback 切清晰度、错误态重试均重入）。
+     */
+    private void applyMenuVisibilityForContent() {
+        // 行1（互动行）：直播形态仅留弹幕（弹幕本身两形态均可用，不动）。
+        setMenuButtonVisible(btnMenuLike, !isLive);
+        setMenuButtonVisible(btnMenuCoin, !isLive);
+        setMenuButtonVisible(btnMenuFav, !isLive);
+        setMenuButtonVisible(btnMenuTriple, !isLive);
+        setMenuButtonVisible(btnMenuDetail, !isLive);
+        // 行2（播控行）：直播形态隐藏 下一集/倍速、显示 直播广场
+        // （清晰度/设置两形态均可用，不动）。
+        setMenuButtonVisible(btnMenuNext, !isLive);
+        setMenuButtonVisible(btnMenuSpeed, !isLive);
+        setMenuButtonVisible(btnMenuLiveSquare, isLive);
+    }
+
+    /** 菜单项可见性小助手：null 守卫（布局损坏兼容），与 setClick 同风格。 */
+    private static void setMenuButtonVisible(View v, boolean visible) {
+        if (v != null) {
+            v.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * impl-live-menu：直播广场跳转返回后的焦点恢复（onResume 消费标志
+     * liveSquareReturnFocusPending）。菜单仍开（跳转期间不收菜单）且来源项可见 →
+     * 焦点交还「直播广场」（与 showMenu 默认焦点同套失败安全三件套：残留焦点守卫 +
+     * requestFocus 返回值校验 + 失败清焦重试一次）；项不可用（形态已变）→ 不抢焦点，
+     * 后续 DPAD 导航经 recoverMenuFocus 自愈收回可见菜单项；菜单已关 → 不抢焦点
+     * （OK 保持落回 Activity 播/暂语义）。
+     */
+    private void restoreMenuFocusAfterLiveSquareReturn() {
+        if (!menuVisible || btnMenuLiveSquare == null || !btnMenuLiveSquare.isShown()) {
+            return;
+        }
+        View focused = getCurrentFocus();
+        if (focused != null && focused != btnMenuLiveSquare && !focused.isShown()) {
+            focused.clearFocus();
+        }
+        if (!btnMenuLiveSquare.requestFocus()) {
+            clearActivityFocus();
+            btnMenuLiveSquare.requestFocus();
+        }
+    }
+
     /**
      * G-08 官方「再次按返回键退出播放」判定：首按 BACK 出提示文案并记录时间戳，
      * 窗口（{@link #EXIT_BACK_HINT_WINDOW_MS}）内再按 BACK 才退出播放（回首页）。
@@ -3954,7 +4036,12 @@ public class PlayerActivity extends ScaledActivityBase {
         // 数组顺序 = 行内 LEFT/RIGHT 环形序 = XML nextFocus 链序，两者必须一致。
         menuRowItems = new View[]{btnMenuDanmaku, btnMenuLike, btnMenuCoin, btnMenuFav,
                 btnMenuTriple, btnMenuDetail};
-        menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuSpeed, btnMenuSettings};
+        // impl-live-menu：行2 追加「直播广场」（官方 common_live_v2 type=41；默认 GONE，
+        // 仅直播形态 VISIBLE——applyMenuVisibilityForContent）。数组顺序 = XML nextFocus
+        // 链序（设置→直播广场→回下一集）= focusMenuButton 行内环形序，三者一致；直播形态
+        // 下一集/倍速 GONE 被既有机制跳过，可见项环形 = 清晰度→设置→直播广场→清晰度。
+        menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuSpeed, btnMenuSettings,
+                btnMenuLiveSquare};
         tabRowItems = new View[]{btnTabEpisodes, btnTabSeries, btnTabExtras};
 
         wireSeekBarFocusKeys();
@@ -3977,6 +4064,7 @@ public class PlayerActivity extends ScaledActivityBase {
         setClick(btnMenuSettings, MENU_SETTINGS);
         setClick(btnMenuTriple, MENU_TRIPLE);
         setClick(btnMenuDetail, MENU_DETAIL);
+        setClick(btnMenuLiveSquare, MENU_LIVE_SQUARE);
 
         setClick(btnTabEpisodes, TAB_EPISODES);
         setClick(btnTabSeries, TAB_SERIES);
@@ -4104,6 +4192,17 @@ public class PlayerActivity extends ScaledActivityBase {
         public void onClick(View v) {
             // OGV 批：官方 action_id=56「视频简介」项 → l.smali L0() isOGV → OgvDetailDialog
             openOgvDetailDialog();
+        }
+    };
+    private final View.OnClickListener MENU_LIVE_SQUARE = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            // impl-live-menu：官方 common_live_v2 type=41「直播广场」→ LiveSquareActivity
+            // （与「我的」页 VIP 卡入口同目标）。不收菜单：返回后 onResume 消费
+            // liveSquareReturnFocusPending 把焦点交还本项；按钮在非直播形态 GONE，
+            // 不可点击（形态由 applyMenuVisibilityForContent 保证）。
+            liveSquareReturnFocusPending = true;
+            startActivity(new Intent(PlayerActivity.this, LiveSquareActivity.class));
         }
     };
     // audit-player-menu-parity P1：行1 互动项（官方菜单 26 点赞 / 27 投币 / 28 收藏）
@@ -6167,6 +6266,9 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- 直播
 
     private void startLiveFlow() {
+        // impl-live-menu：直播形态菜单应用——覆盖直播流重连/重取路径（restartPlayback
+        // 切清晰度、错误态重试按钮 → startPlaybackFlow 均重入本方法）；幂等可重复调用。
+        applyMenuVisibilityForContent();
         if (roomId <= 0) {
             showError(getString(R.string.player_missing_room));
             return;
