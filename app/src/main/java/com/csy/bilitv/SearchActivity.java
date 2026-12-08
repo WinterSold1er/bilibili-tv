@@ -35,7 +35,8 @@ import java.util.List;
  *
  * <p>接口口径：web 搜索接口无官方 TV 专用接口的 all_tv/tv_ugc 类型，综合/视频两 tab 均
  * 以 search_type=video 查询（BiliClient.search 注释）；排序为 web 标准 order 参数（真实生效）。
- * 猜你想搜 = 搜索结果 suggest_keyword；热门搜索 = trending 接口（不可用按空态）。
+ * 猜你想搜 = 输入联想 s.search.bilibili.com/main/suggest（5min 缓存，fix-search2 P2）；
+ * 热门搜索 = search/square 接口（5min 缓存，不可用按空态）。
  *
  * <p>输入：屏幕键盘 OK 键追加字符；硬件键盘字符/退格/回车由 {@link #dispatchKeyEvent}
  * 接管（官方键盘无搜索键 → ENTER/IME 触发搜索）。搜索请求经 {@link HomeFetchGate}
@@ -77,6 +78,20 @@ public class SearchActivity extends ScaledActivityBase {
     private SuggestAdapter suggestAdapter;
     private final List<String> guessWords = new ArrayList<>();
     private final List<String> hotWords = new ArrayList<>();
+
+    // ---- fix-search2 P2：输入联想（猜你想搜）+ 缓存 ----
+    /** 联想防抖：停止输入 600ms 后发起（HomeFetchGate 再按 ≥2s 全局串行）。 */
+    private static final long SUGGEST_DEBOUNCE_MS = 600L;
+    /** 联想/热搜缓存 TTL：5 分钟（任务口径 5-10min）。仅主线程访问。 */
+    private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
+    /** 猜你想搜最多展示条数（与热门搜索同口径）。 */
+    private static final int SUGGEST_MAX_WORDS = 6;
+    /** term 级联想缓存 LRU 上限（防无限增长）。 */
+    private static final int SUGGEST_CACHE_MAX = 16;
+    /** 联想接口请求计数（风控预算证据，仅日志）。 */
+    private static int suggestRequests;
+    private final android.os.Handler suggestHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable pendingSuggest;
     private int currentTab = 1; // 默认=视频（与官方 off_search.xml dump 状态一致：label 视频 + 排序 chips）
     private int currentSort;    // 0=默认排序
     private String currentOrder = SORT_ORDERS[0];
@@ -319,23 +334,47 @@ public class SearchActivity extends ScaledActivityBase {
         rebuildSuggestRows();
     }
 
-    /** 热门搜索：trending 接口门控拉取一次；最多展示 6 条；失败按空态。 */
+    /**
+     * 热门搜索：search/square 接口门控拉取（fix-search2：原 trending 接口 404 已换）；
+     * 最多展示 6 条；5min 内重进页面直接用缓存不重请；失败按空态（仅列头）。
+     */
+    private static class CachedWords {
+        final String[] words;
+        final long at;
+
+        CachedWords(String[] words) {
+            this.words = words;
+            this.at = System.currentTimeMillis();
+        }
+
+        boolean fresh() {
+            return System.currentTimeMillis() - at < CACHE_TTL_MS;
+        }
+    }
+
+    /** term → 联想词条缓存（LRU，主线程访问）。 */
+    private static final java.util.LinkedHashMap<String, CachedWords> SUGGEST_CACHE =
+            new java.util.LinkedHashMap<String, CachedWords>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, CachedWords> eldest) {
+                    return size() > SUGGEST_CACHE_MAX;
+                }
+            };
+    private static CachedWords trendingCache;
+
+    /** 热门搜索：square 接口门控拉取；缓存命中免请求；失败按空态（仅列头）。 */
     private void fetchTrending() {
+        CachedWords cached = trendingCache;
+        if (cached != null && cached.fresh()) {
+            setHotWords(cached.words);
+            return;
+        }
         HomeFetchGate.run(() -> BiliClient.fetchSearchTrending(new BiliClient.Callback<List<String>>() {
             @Override
             public void onSuccess(List<String> words) {
-                hotWords.clear();
-                if (words != null) {
-                    for (String w : words) {
-                        if (hotWords.size() >= 6) {
-                            break;
-                        }
-                        if (!TextUtils.isEmpty(w)) {
-                            hotWords.add(w.trim());
-                        }
-                    }
-                }
-                rebuildSuggestRows();
+                String[] arr = capWords(words, SUGGEST_MAX_WORDS);
+                trendingCache = new CachedWords(arr);
+                setHotWords(arr);
             }
 
             @Override
@@ -347,6 +386,109 @@ public class SearchActivity extends ScaledActivityBase {
         }));
     }
 
+    /** 词条截断+去空+trim → 数组（缓存载体）。 */
+    private static String[] capWords(List<String> words, int max) {
+        java.util.List<String> out = new ArrayList<>();
+        if (words != null) {
+            for (String w : words) {
+                if (out.size() >= max) {
+                    break;
+                }
+                if (!TextUtils.isEmpty(w)) {
+                    out.add(w.trim());
+                }
+            }
+        }
+        return out.toArray(new String[0]);
+    }
+
+    private void setHotWords(String[] words) {
+        hotWords.clear();
+        if (words != null) {
+            for (String w : words) {
+                if (hotWords.size() >= SUGGEST_MAX_WORDS) {
+                    break;
+                }
+                hotWords.add(w);
+            }
+        }
+        rebuildSuggestRows();
+    }
+
+    // ---------------------------------------------------------------- fix-search2 输入联想
+
+    /**
+     * 输入变化（追加/退格）→ 防抖触发「猜你想搜」联想拉取。
+     * 清空输入不拉取（直接清列）；词条点击填入不经此路径（避免重复请求）。
+     */
+    private void scheduleSuggestFetch() {
+        if (pendingSuggest != null) {
+            suggestHandler.removeCallbacks(pendingSuggest);
+        }
+        pendingSuggest = new Runnable() {
+            @Override
+            public void run() {
+                pendingSuggest = null;
+                fetchSuggestForKeyword(keyword.toString().trim());
+            }
+        };
+        suggestHandler.postDelayed(pendingSuggest, SUGGEST_DEBOUNCE_MS);
+    }
+
+    /** 「猜你想搜」：缓存命中直接展示；否则门控请求；失败保持现有词条（不弹错误文案）。 */
+    private void fetchSuggestForKeyword(final String kw) {
+        if (TextUtils.isEmpty(kw)) {
+            guessWords.clear();
+            rebuildSuggestRows();
+            return;
+        }
+        CachedWords cached = SUGGEST_CACHE.get(kw);
+        if (cached != null && cached.fresh()) {
+            setGuessWords(cached.words, kw);
+            return;
+        }
+        HomeFetchGate.run(new Runnable() {
+            @Override
+            public void run() {
+                suggestRequests++;
+                final int reqNo = suggestRequests;
+                BiliClient.fetchSearchSuggest(kw, new BiliClient.Callback<List<String>>() {
+                    @Override
+                    public void onSuccess(List<String> words) {
+                        String[] arr = capWords(words, SUGGEST_MAX_WORDS);
+                        SUGGEST_CACHE.put(kw, new CachedWords(arr));
+                        setGuessWords(arr, kw);
+                        android.util.Log.i("SearchActivity",
+                                "suggest ok kw=" + kw + " n=" + arr.length + " req#" + reqNo);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        // 风控/接口不可用：保持现有词条（含此前搜索 suggest_keyword），不弹错误文案。
+                        android.util.Log.w("SearchActivity",
+                                "suggest unavailable kw=" + kw + ": " + reason + " req#" + reqNo);
+                    }
+                });
+            }
+        });
+    }
+
+    /** 联想词条 → 猜你想搜列（排除与当前输入相同的词；空列仅余列头=官方空态）。 */
+    private void setGuessWords(String[] words, String kw) {
+        guessWords.clear();
+        if (words != null) {
+            for (String w : words) {
+                if (guessWords.size() >= SUGGEST_MAX_WORDS) {
+                    break;
+                }
+                if (!TextUtils.isEmpty(w) && !w.trim().equals(kw)) {
+                    guessWords.add(w.trim());
+                }
+            }
+        }
+        rebuildSuggestRows();
+    }
+
     // ---------------------------------------------------------------- 输入
 
     private void appendChar(char c) {
@@ -355,6 +497,7 @@ public class SearchActivity extends ScaledActivityBase {
         }
         keyword.append(c);
         keywordEdit.setText(keyword.toString());
+        scheduleSuggestFetch();
     }
 
     private void backspace() {
@@ -363,11 +506,19 @@ public class SearchActivity extends ScaledActivityBase {
         }
         keyword.deleteCharAt(keyword.length() - 1);
         keywordEdit.setText(keyword.toString());
+        scheduleSuggestFetch();
     }
 
     private void clearKeyword() {
         keyword.setLength(0);
         keywordEdit.setText("");
+        // 清空不拉联想：取消待决防抖并清猜你想搜列（热门搜索列保留）。
+        if (pendingSuggest != null) {
+            suggestHandler.removeCallbacks(pendingSuggest);
+            pendingSuggest = null;
+        }
+        guessWords.clear();
+        rebuildSuggestRows();
     }
 
     /** 硬件键盘接管：字符输入/退格/回车搜索（屏幕键盘无搜索键，官方亦然）。 */
