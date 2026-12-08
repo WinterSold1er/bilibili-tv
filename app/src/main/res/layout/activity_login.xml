@@ -56,7 +56,9 @@
         android:orientation="horizontal">
 
         <!-- 白底+8dp padding：与位图内 4 模块静区共同构成白色 quiet zone，保证手机扫码识别。
-             300dp 经 ScaledLayout 缩放后位图区域 ≥360px，满足电视端扫码尺寸下限 -->
+             300dp 为基准边长；fix-auth G3-02：LoginActivity.fitQrToPanel 按 panel 实测
+             可用高与 ≤55% 画布高运行时收敛（官方 qr.png 白框 ≈55% 画布高），避免
+             1080p 下越过屏幕底部裁切，保持正方形。 -->
         <ImageView
             android:id="@+id/iv_qrcode"
             android:layout_width="300dp"
