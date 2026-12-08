@@ -133,6 +133,42 @@
                 android:textSize="@dimen/acct_btn_text"
                 android:textStyle="bold" />
 
+            <!-- fix-account-logout-entry：「退出登录」入口——为可用性新增，非官方 1:1。
+                 官方取证（ibili-spec/decoded）：官方纯遥控登出路径 = 个人中心账号区 →
+                 AccountChooseDialog 当前账号卡（recycler_view_item_account_choose
+                 0x7f0c0273，卡上 ui_tv_press_ok_text = logout_account_text「按OK
+                 退出登录」，AccountChooseViewHolder 绑定）→ OK → LogoutDialog
+                 （lib_dialog_account_logout 0x7f0c01d7：dialog_logout_title「退出登录
+                 将无法享受以下权益」/ dialog_logout_subtitle「确定退出登录吗？」/
+                 btn_logout_sure_layout 确定 + btn_logout_cancel_layout 取消）→ 登出。
+                 该弹窗链超出本任务写范围（禁新增文件），官方 VIP 中心页本身无登出钮
+                 （GM-033 口径）→ 按任务规格在覆盖页补入口并明示非官方。
+                 位置：VIP 卡内「直播广场」右侧空槽（与资产/权益同列 x=77.33dp，
+                 与直播广场同行 y=120dp，56.89x21.33dp）——G5-02 直播广场入口同
+                 先例（卡内空带、与官方元素零重叠；banner 圆点 y≈163dp 不冲突）。
+                 样式与既有条目一致（bg_acct_btn selector + acct_btn_text bold）。
+                 可见性：仅登录态（applyAccountPage 管理，未登录 GONE——官方口径
+                 仅当前账号卡有登出）。焦点链：权益中心 DOWN×1 / 直播广场 RIGHT×1
+                 几何可达；登出后 GONE 自动退出焦点搜索，焦点锚回登录钮（doLogout），
+                 无悬空 nextFocus（本页无显式链，全几何搜索）。 -->
+            <TextView
+                android:id="@+id/btn_mine_logout"
+                android:layout_width="@dimen/acct_asset_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="77.33dp"
+                android:layout_marginTop="120dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/home_logout_action"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text"
+                android:textStyle="bold" />
+
             <!-- banner 指示圆点：官方 4 个 6x6 @130/146/162/178,371（卡内 y=245，组居中）。
                  官方 bannerViewPager 为网络促销轮播（素材不可得），此处仅复刻指示器。 -->
             <LinearLayout

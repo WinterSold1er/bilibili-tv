@@ -1848,6 +1848,21 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
+    /**
+     * P2-⑧：错误/受限态「动作按钮」是否可见（center_state 可见且重试/登录按钮可见）。
+     * 仅错误态（showError）与会员受限态（showVipRequired）命中——加载态
+     * （showLoadingOverlay）两按钮均 GONE、不命中，保留「缓冲中 DOWN/MENU 唤出控制条」
+     * 官方语义（fix-scrim-block-menu / fix-scrim-state-ready）。供 onKeyDown 的
+     * 错误态按键路由（UP/DOWN 不吞键不唤条）判定。
+     */
+    private boolean isStateActionButtonVisible() {
+        if (centerState == null || centerState.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        return (retryButton != null && retryButton.getVisibility() == View.VISIBLE)
+                || (vipLoginButton != null && vipLoginButton.getVisibility() == View.VISIBLE);
+    }
+
     private void updateProgress() {
         if (player == null) {
             return;
@@ -2103,9 +2118,10 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             return super.onKeyDown(keyCode, event);
         }
-        // 选集面板焦点内（PGC 芯片可聚焦）：D-pad 移动交默认焦点搜索（左右在集间移动、
-        // 上下离开面板回控制条）、OK 由焦点芯片消费（点击切集）；BACK 仅关面板、
-        // 焦点回「选集」tab。VOD 芯片不可聚焦，此分支不触发——VOD 选集按键行为零改动。
+        // 选集面板焦点内（P2-⑦ 起 VOD/PGC 芯片均可聚焦，本分支对两者都生效）：
+        // LEFT/RIGHT 交框架焦点搜索在集间移动（本分支先于 menuVisible 分支，tab 行
+        // 不会抢走面板内的左右键）、OK 由焦点芯片消费（点击切集）；UP 确定性回 tab 行；
+        // BACK 仅关面板、焦点回「选集」tab。
         if (isEpisodePanelFocusInside()) {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
                 episodePanel.setVisibility(View.GONE);
@@ -2114,11 +2130,19 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
                 return true;
             }
+            // P2-⑦：面板内 UP 回 tab 行——旧实现交框架几何焦点搜索，落点依赖面板/tab 行
+            // 几何关系；现显式 requestFocus btnTabEpisodes（失败再落回默认焦点搜索）。
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP
+                    && btnTabEpisodes != null && btnTabEpisodes.isShown()
+                    && btnTabEpisodes.requestFocus()) {
+                return true;
+            }
             return super.onKeyDown(keyCode, event);
         }
-        // 控制条可见：BACK 关闭；UP/DOWN 切行（图标行↔进度行↔菜单行↔tab 行）；LEFT/RIGHT 行内移动；
-        // OK 由焦点条目消费（点击执行动作；进度条的 OK=播/暂、LEFT/RIGHT=快进快退，由其
-        // OnKeyListener 先行消费、不会到达此处，见 wireSeekBarFocusKeys）；MENU 直接关闭
+        // 控制条可见：BACK 关闭；UP/DOWN 切行（图标行↔进度行↔菜单行↔tab 行，P2-⑥ 严格
+        // 逐行不环绕）；LEFT/RIGHT 行内移动；OK 由焦点条目消费（点击执行动作；进度条的
+        // OK=播/暂、LEFT/RIGHT=快进快退，由其 OnKeyListener 先行消费、不会到达此处，见
+        // wireSeekBarFocusKeys）；MENU 直接关闭
         if (menuVisible) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_BACK:
@@ -2135,7 +2159,12 @@ public class PlayerActivity extends ScaledActivityBase {
                     moveMenuFocusVertical(-1);
                     return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN:
-                    moveMenuFocusVertical(1);
+                    // P2-⑦：选集面板真实展示且焦点在 tab 行（末行）时，DOWN 把焦点送进芯片
+                    // 列表（VOD 芯片 P2-⑦ 起可聚焦，与 PGC 同路径）；面板无可聚焦芯片（空态）
+                    // 或焦点不在 tab 行时按常规逐行移动（tab 行+面板收起=边界保持不动，P2-⑥）。
+                    if (!(isEpisodePanelShown() && isFocusOnTabRow() && focusEpisodeChipEntry())) {
+                        moveMenuFocusVertical(1);
+                    }
                     return true;
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                     focusMenuButton(-1);
@@ -2157,6 +2186,20 @@ public class PlayerActivity extends ScaledActivityBase {
         if (keyCode == KeyEvent.KEYCODE_BACK && previewEndGuideShowing) {
             hidePreviewEndGuide();
             return true;
+        }
+        // P2-⑧：错误/受限态（center_state 可见且重试/登录按钮可见）按键路由。
+        // 旧实现「焦点陷阱」根因：焦点落在状态按钮上（showError/showVipRequired 的
+        // requestFocus），UP 无分支承接落到框架被静默吞掉、无落点；DOWN 在 player!=null
+        // 时会在错误页上唤出控制条、player==null 时同样被吞——方向键或无反应或行为不一。
+        // 现 UP/DOWN 不由本层消费、交回框架焦点搜索——此态下唯一可聚焦目标即状态按钮，
+        // 焦点保持原地（重试/登录按钮保持可聚焦可点击；OK 仍由聚焦状态按钮消费：
+        // dispatchKeyEvent 的 isOkRoutedToActivity 对 centerState 可见返回 false，契约不变）；
+        // BACK 走下方既有双次 BACK 退出流程。加载态（showLoadingOverlay）两按钮均 GONE、
+        // 不命中本分支——「缓冲中 DOWN/MENU 唤出控制条」官方语义保留（fix-scrim-block-menu）。
+        if (isStateActionButtonVisible()) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                return super.onKeyDown(keyCode, event); // 不吞键不唤条：焦点搜索无其它落点→保持
+            }
         }
         // G-08 官方「再次按返回键退出播放」：控制条隐藏时首按 BACK 出提示文案，
         // 窗口内再按才退出播放（回首页）；面板/预览/评论层的 BACK 已在上方逐层消费。
@@ -2185,8 +2228,16 @@ public class PlayerActivity extends ScaledActivityBase {
                 showOverlay();
                 scheduleOverlayHide();
                 return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                // 控制条隐藏时 DOWN 唤出底部控制条（含「设置」入口）
+                // P2-⑤：隐藏态 UP/DOWN 都唤出底部控制条（官方 TV 语义：上/下键均可唤出 HUD）。
+                // 旧实现只接 DOWN：隐藏态按 UP 落到框架几何焦点搜索，而菜单隐藏时没有任何
+                // 可聚焦落点——焦点无落点且按键被静默吞掉（「UP 唤不出控制条、起播后按 UP
+                // 焦点无落点」）。showMenu() 内部对 btnMenuDanmaku requestFocus，唤出控制条
+                // 后焦点有确定落点（菜单行）。取证说明：工作区无 ibili-spec/decoded 与官方
+                // dump 可用（已 find 核实），按官方 TV 客户端 UP/DOWN 均唤出控制条的既有
+                // 行为对齐；本仓既有注释（:2067「控制条隐藏时 DOWN 唤出控制条」）只记录了
+                // DOWN 半边，UP 半边即本缺陷根因。
                 showMenu();
                 return true;
             case KeyEvent.KEYCODE_MENU:
@@ -3292,8 +3343,9 @@ public class PlayerActivity extends ScaledActivityBase {
 
     // fix-player-seekbar-focus：行序 = 官方底栏几何序（官方 dump y：图标行 521 → 进度行 582
     // → 菜单行 634 → 剧集 tab 713）。进度行（单个 player_seek_bar，官方 unite_progress_bar
-    // focusable=true）插入图标行与菜单行之间，UP/DOWN 四行循环；进度行的 LEFT/RIGHT 由
-    // seekbar 自身 OnKeyListener 消费为快进/快退（见 wireSeekBarFocusKeys），不进入行内移动。
+    // focusable=true）插入图标行与菜单行之间；P2-⑥：UP/DOWN 严格按行上下移动、不环绕
+    // （首/末行边界保持不动）；进度行的 LEFT/RIGHT 由 seekbar 自身 OnKeyListener 消费为
+    // 快进/快退（见 wireSeekBarFocusKeys），不进入行内移动。
     private static final int ROW_ICON = 0;
     private static final int ROW_PROGRESS = 1;
     private static final int ROW_MENU = 2;
@@ -3402,10 +3454,18 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 焦点行切换（UP/DOWN：图标行↔进度行↔菜单行↔剧集tab行，四行循环；尽量保持列）。
+     * 焦点行切换（UP/DOWN：图标行↔进度行↔菜单行↔剧集tab行，严格按行上下移动、尽量保持列）。
      * fix-player-seekbar-focus：进度行（player_seek_bar）按官方几何序插入图标行与菜单行
      * 之间——菜单行按 UP 即达进度条（验收路径：DOWN 唤菜单 → UP 选到播放条 → OK 暂停）。
-     * 与 focusMenuButton 同套失败安全：残留焦点守卫 + requestFocus 返回值校验 + 兜底恢复。
+     * P2-⑥（越行/环绕修复）：旧实现用 (row+direction+ROW_COUNT)%ROW_COUNT 做行环绕——
+     * 首行按 UP 跳末行 tab、末行按 DOWN 跳首行图标行，表现为「越行/环绕异常」；且目标行
+     * 全不可用时兜底 recoverMenuFocus() 会把焦点甩到菜单行（同样越行）。现在：
+     * ① 首/末行边界直接保持不动（焦点留在当前行项上，不触碰焦点）；
+     * ② 严格按行 ±1 移动、不越级（相邻行即目标行，即使相邻行暂不可用也不跳过它去更远行）；
+     * ③ 目标行全部候选 requestFocus 失败时保持不动并有焦点（不再 recoverMenuFocus 越行）。
+     * 与 focusMenuButton 的水平语义严格区分：focusMenuButton 的 LEFT/RIGHT 才是行内环形
+     * 移动（最多绕行一圈），本方法的 UP/DOWN 永不环绕。
+     * 同套失败安全：残留焦点守卫 + requestFocus 返回值校验（绝不静默吞键）。
      */
     private void moveMenuFocusVertical(int direction) {
         View focused = getCurrentFocus();
@@ -3430,7 +3490,12 @@ public class PlayerActivity extends ScaledActivityBase {
             recoverMenuFocus();
             return;
         }
-        int nextRow = (row + direction + ROW_COUNT) % ROW_COUNT;
+        // P2-⑥：严格按行 ±1——首/末行边界不环绕（旧 % ROW_COUNT 会在边界跳行）。
+        int nextRow = row + direction;
+        if (nextRow < 0 || nextRow >= ROW_COUNT) {
+            // 到顶/到底：保持不动并有焦点（焦点仍在当前行项上，不触碰焦点、不清焦）。
+            return;
+        }
         View[] items = rowItems(nextRow);
         if (items == null || items.length == 0) {
             return;
@@ -3444,8 +3509,10 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             col2 = (col2 + 1) % items.length;
         }
-        // 兜底：目标行全部 requestFocus 失败，回退到菜单行默认可见项。
-        recoverMenuFocus();
+        // P2-⑥：目标行全部候选不可用（行损坏/瞬时焦点冲突）——保持不动并有焦点。
+        // 不再兜底 recoverMenuFocus()：那会把焦点从相邻行甩到菜单行（越行）。
+        // 焦点保留在当前行项上，用户可再按反向键正常移动（不吞键语义由 onKeyDown
+        // 消费本键承担，焦点原地即可见反馈「到边界了」）。
     }
 
     // ---------------------------------------------------------------- 控制条接线与动作（player-p0）
@@ -3503,7 +3570,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * 无弹幕 hardSync、无叠层反馈），消费后按键根本到不了 Activity.onKeyDown 的 seekRelative
      * 路由。View 派发 OnKeyListener 先于 View.onKeyDown，此处是唯一确定的拦截点。五键语义：
      * - LEFT/RIGHT = ∓10s 时间 seek（与菜单隐藏时的官方快进/快退同语义，复用 seekRelative）；
-     * - UP/DOWN   = 控制条行切换（委托 moveMenuFocusVertical，进度行参与四行循环）；
+     * - UP/DOWN   = 控制条行切换（委托 moveMenuFocusVertical，进度行参与严格按行移动，
+     *   P2-⑥ 不环绕：进度行 UP→图标行、DOWN→菜单行）；
      * - OK(UP)    = 播/暂切换（验收「3 步内暂停」的第三步；菜单可见时 dispatchKeyEvent 的
      *   OK 严格路由不拦截——isOkRoutedToActivity 对 menuVisible 返回 false——与「焦点条目
      *   消费 OK」既有契约一致，长按 OK 的二倍速/三连语义在菜单可见时本就不生效）。
@@ -3907,7 +3975,7 @@ public class PlayerActivity extends ScaledActivityBase {
         if (episodePanel.getVisibility() == View.VISIBLE) {
             boolean focusInside = isEpisodePanelFocusInside();
             episodePanel.setVisibility(View.GONE);
-            // PGC 芯片可聚焦：收起时焦点回「选集」tab（VOD 芯片不可聚焦，此分支不触发）
+            // PGC/VOD 芯片均可聚焦（P2-⑦）：收起时焦点回「选集」tab
             if (focusInside && btnTabEpisodes != null) {
                 btnTabEpisodes.requestFocus();
             }
@@ -3959,6 +4027,12 @@ public class PlayerActivity extends ScaledActivityBase {
             final int index = i;
             final Models.Page page = episodePages.get(i);
             TextView chip = new TextView(this);
+            // P2-⑦：VOD 芯片可聚焦 + 打集序号 tag（与 PGC 芯片 buildPgcEpisodeChips 对齐）：
+            // tab 行按 DOWN 可把焦点送进芯片列表（focusEpisodeChipEntry）、面板内 LEFT/RIGHT
+            // 经框架焦点搜索在集间移动、OK 点击切集；焦点高亮复用 player_bg_episode_chip
+            // 既有 state_focused（20% 白），无需改任何资源。
+            chip.setTag(index);
+            chip.setFocusable(true);
             chip.setText("P" + page.page);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
             chip.setTextColor(0xFFFFFFFF);
@@ -4107,7 +4181,8 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 当前焦点是否在选集面板内（PGC 芯片导航分支用；VOD 芯片不可聚焦，恒为 false）。
+     * 当前焦点是否在选集面板内（面板内芯片导航分支用；P2-⑦ 起 VOD 芯片亦可聚焦，
+     * 本分支对 VOD/PGC 都生效）。
      * 可见链门控：必须 menuVisible 为真、面板非空且 isShown()——isShown() 校验整条祖先链，
      * bottomBar 被 hideMenu 收起时即使面板自身 visibility 仍为 VISIBLE 也视为未展示。
      * 防止晚到数据把焦点抢到隐藏芯片后本方法误判为「焦点在面板内」而吞掉全屏按键。
@@ -4127,10 +4202,77 @@ public class PlayerActivity extends ScaledActivityBase {
         return false;
     }
 
+    /**
+     * P2-⑦：选集面板是否真实展示（菜单可见且面板 isShown——与 isEpisodePanelFocusInside
+     * 同款可见链门控：bottomBar 被 hideMenu 收起时面板自身 VISIBLE 不算展示）。
+     */
+    private boolean isEpisodePanelShown() {
+        return menuVisible && episodePanel != null && episodePanel.isShown();
+    }
+
+    /** P2-⑦：当前焦点是否在剧集 tab 行（tab 行）——DOWN 是否应送焦点进选集面板的判定。 */
+    private boolean isFocusOnTabRow() {
+        View focused = getCurrentFocus();
+        if (focused == null || !focused.isShown() || tabRowItems == null) {
+            return false;
+        }
+        for (View item : tabRowItems) {
+            if (item == focused) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * P2-⑦：选集芯片焦点入口（tab 行 DOWN 进面板，VOD/PGC 通用）。优先聚焦当前集芯片
+     * （与 focusPgcEpisodeChip 语义对齐）；当前集未定位（id/cid 均未命中）或芯片缺失时
+     * 取首个可聚焦芯片作导航入口。面板无可聚焦芯片（空态/布局损坏）返回 false，
+     * 调用方回退常规逐行移动（tab 行末行边界=保持不动）。HorizontalScrollView 会随
+     * requestFocus 自动滚动到可见位置（同 PGC focusPgcEpisodeChip 注释）。
+     */
+    private boolean focusEpisodeChipEntry() {
+        if (episodeList == null) {
+            return false;
+        }
+        View target = null;
+        if (currentEpisodeIndex >= 0) {
+            for (int i = 0; i < episodeList.getChildCount(); i++) {
+                View child = episodeList.getChildAt(i);
+                Object tag = child == null ? null : child.getTag();
+                if (child != null && child.isShown() && child.isFocusable()
+                        && tag instanceof Integer && (Integer) tag == currentEpisodeIndex) {
+                    target = child;
+                    break;
+                }
+            }
+        }
+        if (target == null) {
+            // 当前集未定位或当前集芯片缺失：取首个可聚焦芯片，不让 DOWN 空悬
+            for (int i = 0; i < episodeList.getChildCount(); i++) {
+                View child = episodeList.getChildAt(i);
+                if (child != null && child.isShown() && child.isFocusable()) {
+                    target = child;
+                    break;
+                }
+            }
+        }
+        return target != null && target.requestFocus();
+    }
+
     // ---------------------------------------------------------------- 封面预览页（GM-038）
 
     /** 封面预览页（仅 VOD）：封面/标题/简介/播放按钮；OK 进入播放、BACK 返回。 */
     private void showPreview(Models.ViewData data) {
+        // fix-logout-and-glide P3：showPreview 经 fetchView 异步回调进入
+        // （onSuccess → showPreview），用户可在回调到达前 finish 本 Activity；
+        // 此时 Glide.with(this) 抛 IllegalArgumentException("You cannot start a
+        // load for a destroyed activity")（verify-round17 logcat 实证的非致命
+        // 异常）。入口守卫一次性覆盖本方法全部 UI 写分支（标题/简介/UP/在线
+        // 人数 + Glide 封面加载 + 预览层显隐 + 播放钮聚焦），销毁后直接返回。
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
         hideState();
         previewShowing = true;
         if (topBar != null) {

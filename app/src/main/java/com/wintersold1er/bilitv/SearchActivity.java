@@ -13,6 +13,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.animation.LinearInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -244,6 +245,14 @@ public class SearchActivity extends ScaledActivityBase {
 
         keyboard = findViewById(R.id.keyboard_view);
         results = findViewById(R.id.search_results);
+        // P2-⑨：结果区容器不得成为焦点落点。RecyclerView 默认可持焦（1.3.2 构造器
+        // setFocusableInTouchMode(true)；实测 focused=RecyclerView@0x1），几何寻焦会落到
+        // 容器自身（其顶缘 73.33dp 比首卡 ~80.67dp 更贴近过滤行），容器持焦后 DOWN 在全高
+        // rect 内无严格下方候选 → 被吞 → 「DOWN×6 原地不动」。显式关闭两个焦点位：DOWN
+        // 直接落首个结果卡；容器只负责滚动（scroll-to-focus 由 requestChildFocus →
+        // requestChildOnScreen 驱动，与容器焦点位无关，RecyclerView 1.3.2 字节码实证）。
+        results.setFocusable(false);
+        results.setFocusableInTouchMode(false);
         // 5557 触摸模式窗口：item root 仅 focusable 拿不到焦，attach 时补 focusableInTouchMode。
         results.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
             @Override
@@ -271,6 +280,10 @@ public class SearchActivity extends ScaledActivityBase {
         // S-5 中列三分区（官方 hot_words_view）：猜你想搜/热门搜索/榜单（写范围限制
         // 不可改 SuggestAdapter.java → 本类内嵌 MiddleAdapter 取代其承载 ACTION/RANK 行型）。
         suggestRv = findViewById(R.id.hot_words_view);
+        // P2-⑨ 同口径：中列容器同样不得成为焦点落点（行控件可聚焦，几何寻焦直接落
+        // 行；容器持焦 = 吞 DOWN，与结果区同一缺陷类）。
+        suggestRv.setFocusable(false);
+        suggestRv.setFocusableInTouchMode(false);
         middleAdapter = new MiddleAdapter();
         suggestRv.setLayoutManager(new LinearLayoutManager(this));
         suggestRv.setAdapter(middleAdapter);
@@ -302,6 +315,17 @@ public class SearchActivity extends ScaledActivityBase {
         adapter = new VideoGridAdapter(this::playVideo, true);
         results.setLayoutManager(new GridLayoutManager(this, GRID_SPAN));
         results.setAdapter(adapter);
+        // P2-⑨：结果区整体替换（setItems → notifyDataSetChanged）后，RecyclerView 焦点
+        // 恢复（mPreserveFocusAfterLayout）只在同位置有可聚焦新视图时保焦——列表变空/
+        // 缩短（空态/错误态/分页截断）时原焦点结果卡随旧视图 detach → 焦点悬空（NONE）。
+        // onChanged 覆盖全部 setItems 路径（搜索/分页/榜单/退出榜单/清空）；pre-draw
+        // 在布局后检查（恢复/detach 已完成），仅在焦点确实悬空时收敛，不抢有效焦点。
+        adapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onChanged() {
+                scheduleResultsFocusGuard();
+            }
+        });
         results.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
@@ -1449,6 +1473,100 @@ public class SearchActivity extends ScaledActivityBase {
                 super(v);
                 text = v.findViewById(R.id.suggest_text);
             }
+        }
+    }
+
+    // ---------------------------------------------------------- P2-⑨ 结果区焦点守卫
+    // 根因（C4 实测 DOWN×6 原地不动）：结果区 RecyclerView 默认可持焦，几何寻焦落到
+    // 容器自身后 DOWN 被吞（全高 rect 内无严格下方候选）。修复 = 容器去焦（onCreate）
+    // + 悬空焦点收敛（本组方法）：结果区整体替换后原焦点卡随旧视图 detach，RecyclerView
+    // 焦点恢复只在同位置有可聚焦新视图时保焦；列表变空/缩短时焦点悬空（NONE）→ 收敛，
+    // 保证空态/加载态/错误态下 DOWN/UP/OK 可用：不吞键、不悬空。
+
+    /** P2-⑨：结果区替换后焦点补位调度——pre-draw 在布局后检查（RecyclerView 焦点恢复
+     *  与旧视图 detach 均已完成）；一次性监听，防重复收敛。 */
+    private void scheduleResultsFocusGuard() {
+        results.getViewTreeObserver().addOnPreDrawListener(
+                new ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        results.getViewTreeObserver().removeOnPreDrawListener(this);
+                        restoreResultsFocusIfDangling();
+                        return true;
+                    }
+                });
+    }
+
+    /** P2-⑨：仅当焦点确实悬空（N/A）时收敛——不抢有效焦点（键盘/中列/chips/tabs/
+     *  新卡均在列 → no-op，保键盘↔中列↔结果区互通）。收敛目标：首个结果卡 → 结果
+     *  tabs（空/错误态始终存在的有效控件）。 */
+    private void restoreResultsFocusIfDangling() {
+        if (isValidFocusTarget(getCurrentFocus())) {
+            return;
+        }
+        View first = firstFocusable(results);
+        if (first == null) {
+            first = tabVideo != null ? tabVideo : systemTab;
+        }
+        requestFocusForPlace(first);
+    }
+
+    /** P2-⑨：焦点节点有效性（MainActivity.isValidFocus 同口径）：null/未挂载/不可见/
+     *  不可聚焦/滚动容器自身 → 无效（悬空，需收敛）；其余有效。 */
+    private boolean isValidFocusTarget(@Nullable View focused) {
+        if (focused == null || !focused.isAttachedToWindow() || !focused.isShown()
+                || !focused.isFocusable()) {
+            return false;
+        }
+        return !(focused instanceof RecyclerView);
+    }
+
+    /** 深度优先找首个「可见 + 可聚焦 + 可点击 + 非滚动容器」的具体控件（焦点补位用；
+     *  MainActivity.findFirstFocusableCard 同严格口径：滚动容器持焦 = 死焦点，只递归
+     *  其子视图；卡片根 focusable+clickable，OK 必有实际动作）。 */
+    private static View firstFocusable(View v) {
+        if (v == null || v.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (v instanceof RecyclerView || v instanceof android.widget.ScrollView
+                || v instanceof android.widget.HorizontalScrollView) {
+            if (v instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) v;
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View r = firstFocusable(group.getChildAt(i));
+                    if (r != null) {
+                        return r;
+                    }
+                }
+            }
+            return null;
+        }
+        if (v.isFocusable() && v.isClickable()) {
+            return v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View r = firstFocusable(group.getChildAt(i));
+                if (r != null) {
+                    return r;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** 触摸模式感知 requestFocus（5557 redroid 触摸模式窗口：仅 focusable 拿不到焦；
+     *  MainActivity.requestFocusForPlace 同口径）。 */
+    private static void requestFocusForPlace(View target) {
+        if (target == null) {
+            return;
+        }
+        if (target.isInTouchMode() && !target.isFocusableInTouchMode()) {
+            target.setFocusableInTouchMode(true);
+        }
+        if (!target.requestFocus()) {
+            target.requestFocusFromTouch();
         }
     }
 

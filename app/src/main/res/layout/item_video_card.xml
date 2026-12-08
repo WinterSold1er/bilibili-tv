@@ -11,6 +11,7 @@
     android:background="@drawable/bg_card_focus"
     android:clickable="true"
     android:focusable="true"
+    android:focusableInTouchMode="true"
     android:padding="@dimen/card_pad">
 
     <FrameLayout

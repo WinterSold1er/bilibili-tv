@@ -13,7 +13,8 @@
     android:layout_marginEnd="@dimen/rank_gap"
     android:background="@drawable/bg_card_focus"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
     <!-- 序号区 92x111，相对卡原点 (0,+5) -->
     <FrameLayout

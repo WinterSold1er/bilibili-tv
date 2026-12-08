@@ -131,6 +131,10 @@ public class MainActivity extends ScaledActivityBase {
     private TextView homeLoginVip;
     private Button homeLoginButton;
     private Button homeLogoutButton;
+    /** fix-logout-focus：首页用户卡根（item_home_login card_root）视图引用——
+     *  登出钮显式焦点链用直接引用而非 R.id.card_root（该 id 被多卡片布局复用，
+     *  findViewById 解析有歧义）。bindHomeLoginCard 赋值。 */
+    private View homeLoginCardRoot;
 
     // 搜索
     private KeywordEditText keywordEdit;
@@ -144,6 +148,11 @@ public class MainActivity extends ScaledActivityBase {
     private TextView mineLoginButton;
     private TextView mineAssetButton;     // 我的资产（G5-09：仅登录态可见）
     private TextView minePrivilegeButton; // 权益中心（G5-09：仅登录态可见）
+    /** fix-account-logout-entry：覆盖页「退出登录」——为可用性新增，非官方 1:1。
+     *  官方纯遥控登出在 AccountChooseDialog 当前账号卡（「按OK 退出登录」→
+     *  LogoutDialog 确认），该弹窗链超出本任务写范围；官方 VIP 中心页本身无登出钮。
+     *  仅登录态可见（applyAccountPage 管理），点击复用 doLogout()（同首页 btn_logout）。 */
+    private TextView mineLogoutButton;
     private View[] acctSlots;       // [0]=image_big_layout，[1..6]=image_layout1..6
     private TextView[] acctTitles;  // [0]=title_big，[1..6]=title1..6
     private ImageView[] acctCovers; // [0]=iv_img_big，[1..6]=img1..6
@@ -1321,6 +1330,16 @@ public class MainActivity extends ScaledActivityBase {
 
     private boolean handleDirectionKey(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            // fix-logout-focus 方案A：登出钮 → 用户卡根（显式链反向）。R.id.card_root
+            // 被多卡片布局复用（item_home_big/small 等），setNextFocusUpId 经
+            // findViewById 解析有歧义，故 UP 方向用直接视图引用消费按键；与
+            // card_root 的 nextFocusDown（btn_logout id 唯一）构成完整双向链。
+            // 未登录态 btn_logout GONE 不持焦，本分支天然不触发。
+            if (homeLogoutButton != null && getCurrentFocus() == homeLogoutButton
+                    && homeLoginCardRoot != null
+                    && requestFocusForPlace(homeLoginCardRoot)) {
+                return true;
+            }
             // 焦点在 tab 行 → 进入气泡行（官方气泡行位于 tab 行上方；默认焦点搜索
             // 无法到达气泡（审查 §5.4），此处手动聚焦水平方向最近的气泡）
             if (isFocusInTabRow() && focusNearestBubble()) {
@@ -1509,7 +1528,11 @@ public class MainActivity extends ScaledActivityBase {
                 best = bubble;
             }
         }
-        return best != null && best.requestFocus();
+        // fix-home-focus-sweep P2-2：触摸感知落位（requestFocusForPlace）——裸
+        // requestFocus 在触摸模式窗口（5558 模拟器实测）对仅 focusable 视图静默
+        // 失败 → tab 行 UP 回气泡行被吞（audit 1.2：UP#2 无落点、焦点悬空）。
+        // 与 placeInitialFocus/restoreTabFocus 同口径。
+        return best != null && requestFocusForPlace(best);
     }
 
     /** 气泡行 LEFT/RIGHT：聚焦相邻气泡（右移 forward=true；两端不绕回）。 */
@@ -1523,7 +1546,8 @@ public class MainActivity extends ScaledActivityBase {
         if (next < 0 || next >= bubbleViews.size()) {
             return false;
         }
-        return bubbleViews.get(next).requestFocus();
+        // fix-home-focus-sweep P2-2：同上，气泡间横移改触摸感知落位。
+        return requestFocusForPlace(bubbleViews.get(next));
     }
 
     /** 气泡行 DOWN / 初始焦点：聚焦当前内容页（含覆盖页）第一个可聚焦的可见视图。
@@ -1594,6 +1618,23 @@ public class MainActivity extends ScaledActivityBase {
             return null;
         }
         if (root instanceof ViewGroup) {
+            // fix-home-focus-sweep P2-3 原子卡规则：focusable+clickable 的卡根本身
+            // 即焦点落点，不再下钻其子控件找「第一个可聚焦者」。
+            // 根因：旧实现「先递归子视图、后检查自身」会 descended 进可聚焦卡片
+            // （首页用户卡 item_home_login 的 card_root）拿到内部动作按钮
+            // （登录态 btn_login GONE / btn_logout VISIBLE）当初始焦点目标 →
+            // 冷启动收敛落「退出登录」（audit 1.7：误按 OK 弹登出对话框）。
+            // 卡片语义 = 原子焦点单元（bg_card_focus 在根上画焦点框；内部按钮
+            // = 微动作，仍 focusable）。fix-logout-focus：verify-round17 实证原子卡
+            // 规则后几何焦点搜索从任何方向都落卡根、btn_logout 不可达——登出链改
+            // 显式 nextFocus（updateHomeLogoutFocusChain：卡根 nextFocusDown →
+            // btn_logout，UP 经 handleDirectionKey 显式分支回卡根），不再依赖
+            // 框架几何搜索。
+            // 仅影响「可聚焦+可点击的 ViewGroup」；state_view 等非聚焦容器、
+            // 叶子按钮、follow/PGC 卡（子视图均不可聚焦）行为不变。
+            if (root.isFocusable() && root.isClickable()) {
+                return root;
+            }
             ViewGroup group = (ViewGroup) root;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View found = findFirstFocusableCard(group.getChildAt(i));
@@ -2007,6 +2048,19 @@ public class MainActivity extends ScaledActivityBase {
         // 死容器。FeedPage 在首屏回调过 fetchGen 代际守卫、首卡布局完成后通知此处
         // 再收敛一次初始焦点（用户已手动移动焦点/覆盖页打开时不抢占）。
         if (feed instanceof FeedPage) {
+            // fix-home-focus-sweep P1/P2-1：网格容器不得持焦。RecyclerView 构造器
+            // setFocusableInTouchMode(true)（1.3.2 字节码实证）→ 默认可持焦；几何寻焦
+            // 常落容器（顶缘不比首卡远）→ 容器持焦 = 死焦点（clickable=false，OK 静默
+            // no-op）且违反 isValidFocus 自判「RecyclerView 持焦 = 无效」（audit 1.5/1.6：
+            // 影视/蓝色星球3 DOWN 落容器、卡片无路径可达）。显式去焦后卡片是内容区唯一
+            // 焦点候选 → DOWN 一步落卡、首屏晚到（空网格）时焦点保持 tab 行不再落死容器。
+            // scroll-to-focus 不受影响：RecyclerView.requestChildFocus →
+            // LayoutManager.onRequestChildFocus → requestChildOnScreen 无条件滚动，
+            // 与容器焦点位无关（fix-search-jx-focus 1.3.2 字节码实证）。
+            // 同款去焦模式 = setupImageTab 图片 tab（本文件 941-942）/ SearchActivity。
+            RecyclerView feedGrid = ((FeedPage<?>) feed).getGrid();
+            feedGrid.setFocusable(false);
+            feedGrid.setFocusableInTouchMode(false);
             ((FeedPage<?>) feed).setOnFirstScreenDataListener(new Runnable() {
                 @Override
                 public void run() {
@@ -2028,6 +2082,12 @@ public class MainActivity extends ScaledActivityBase {
 
         homeScroll = new ScrollView(this);
         homeScroll.setId(View.generateViewId());
+        // fix-home-focus-sweep P2-1/P2-3：首页内容容器不得持焦——ScrollView 默认
+        // focusable=true（5558 dump 实证），几何寻焦可落容器 = 死焦点（同 FeedPage
+        // 网格容器语义；isValidFocus 本就把 homeScroll 持焦判无效）。去焦后 tab 行
+        // DOWN 直落马赛克卡；子视图获焦滚动不受影响（scroll-to-focus 与容器焦点位无关）。
+        homeScroll.setFocusable(false);
+        homeScroll.setFocusableInTouchMode(false);
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         int margin = getResources().getDimensionPixelSize(R.dimen.home_margin);
@@ -2117,6 +2177,10 @@ public class MainActivity extends ScaledActivityBase {
         rankAdapter = new RankAdapter(card -> playVideo(card));
         RecyclerView rankRow = new RecyclerView(this);
         rankRow.setId(View.generateViewId());
+        // fix-home-focus-sweep P2-1：排行行同为可持焦容器（RecyclerView 构造器默认）
+        // ——去焦后排行卡（item_rank_card）是该行唯一焦点候选，容器不再截胡焦点。
+        rankRow.setFocusable(false);
+        rankRow.setFocusableInTouchMode(false);
         rankRow.setLayoutManager(new LinearLayoutManager(
                 this, LinearLayoutManager.HORIZONTAL, false));
         rankRow.setClipToPadding(false);
@@ -2166,11 +2230,24 @@ public class MainActivity extends ScaledActivityBase {
         homeLoginVip = card.findViewById(R.id.tv_vip_status);
         homeLoginButton = card.findViewById(R.id.btn_login);
         homeLogoutButton = card.findViewById(R.id.btn_logout);
+        // fix-logout-focus 方案A：留存卡根引用（显式焦点链用；R.id.card_root 被
+        // 多卡片布局复用不可作解析键）。链本身随登录态在 updateHomeLogoutFocusChain
+        // 设置/清除（本方法尾部 refreshAccountAreas 首绑时即生效）。
+        homeLoginCardRoot = card;
         homeLoginButton.setOnClickListener(v -> doLogin());
         homeLogoutButton.setOnClickListener(v -> doLogout());
         card.setOnClickListener(v -> {
+            // fix-home-focus-sweep P2-3：原子卡规则后初始焦点落在用户卡根本身
+            // （card_root）——旧实现登录态 no-op，卡根持焦后 OK 即「死焦点」。
+            // 登录态 → 打开「我的」覆盖页（账号卡语义，与个人中心气泡同一入口
+            // 链路：overlayPage=minePageView，BACK 经 restoreMineBubbleFocus 回顶栏）；
+            // 未登录态保持 doLogin。登出钮（btn_logout）独立可聚焦/可点击——
+            // fix-logout-focus：登出入口 = 卡根持焦 DOWN 显式达 btn_logout
+            // （updateHomeLogoutFocusChain），登出后锚回 btn_login（doLogout）。
             if (!AuthSession.isLogin()) {
                 doLogin();
+            } else {
+                showMineOverlay();
             }
         });
         // G-05：首页页懒构建（getOrCreatePage）晚于 onCreate/onResume 的
@@ -2502,6 +2579,11 @@ public class MainActivity extends ScaledActivityBase {
     private View buildMinePage() {
         View page = LayoutInflater.from(this).inflate(R.layout.page_account, null);
         mineScroll = page.findViewById(R.id.mine_scroll);
+        // fix-home-focus-sweep：「我的」覆盖页容器同口径去焦——ScrollView 默认
+        // focusable=true（isValidFocus 本就把 mineScroll 持焦判无效），去焦保持与
+        // homeScroll/FeedPage 网格一致的「容器不持焦」语义；子视图获焦滚动不受影响。
+        mineScroll.setFocusable(false);
+        mineScroll.setFocusableInTouchMode(false);
 
         // VIP 卡控件（官方 id 原样保留，便于真机 XML dump 与官方对照断言）
         mineVipName = page.findViewById(R.id.vip_name);
@@ -2516,6 +2598,14 @@ public class MainActivity extends ScaledActivityBase {
         if (liveSquareEntry != null) {
             liveSquareEntry.setOnClickListener(v ->
                     startActivity(new Intent(this, LiveSquareActivity.class)));
+        }
+        // fix-account-logout-entry：覆盖页「退出登录」入口（为可用性新增，非官方 1:1——
+        // 官方登出在 AccountChooseDialog 当前账号卡「按OK 退出登录」+ LogoutDialog
+        // 确认，取证见 page_account.xml btn_mine_logout 注释）。点击复用 doLogout()
+        // （与首页用户卡 btn_logout 同一登出实现，无确认弹窗——同既有 btn_logout 口径）。
+        mineLogoutButton = page.findViewById(R.id.btn_mine_logout);
+        if (mineLogoutButton != null) {
+            mineLogoutButton.setOnClickListener(v -> doLogout());
         }
 
         // 会员影视榜区：大卡位 + 6 小卡位（title_big/title1..6 + 封面），popular 数据填充
@@ -2548,6 +2638,9 @@ public class MainActivity extends ScaledActivityBase {
         // 序号区 92 + 竖版封面 125 + 角标 37x21，卡 pitch 238）
         acctRankAdapter = new RankAdapter(this::playVideo);
         RecyclerView rankRow = page.findViewById(R.id.sub_content);
+        // fix-home-focus-sweep P2-1：覆盖页排行行同口径去焦（容器不持焦）。
+        rankRow.setFocusable(false);
+        rankRow.setFocusableInTouchMode(false);
         rankRow.setLayoutManager(new LinearLayoutManager(
                 this, LinearLayoutManager.HORIZONTAL, false));
         rankRow.setAdapter(acctRankAdapter);
@@ -2572,12 +2665,19 @@ public class MainActivity extends ScaledActivityBase {
         AuthSession.clear();
         clampQualityToVip();
         refreshAccountAreas();
-        // 焦点原在登出按钮（首页用户卡），其变 GONE 后显式锚回登录入口，避免焦点跳走
+        // 焦点原在登出按钮（首页用户卡），其变 GONE 后显式锚回登录入口，避免焦点跳走。
+        // fix-home-focus-sweep：触摸感知落位——裸 requestFocus 在触摸模式窗口静默
+        // 失败 → 登出后焦点悬空 NONE（同 P2-2 家族）。
         if (homeLoginButton != null && homeLoginButton.getVisibility() == View.VISIBLE) {
-            homeLoginButton.requestFocus();
+            requestFocusForPlace(homeLoginButton);
         }
+        // fix-account-logout-entry：覆盖页登出（btn_mine_logout）同锚定口径——登出后
+        // 登出钮 GONE（refreshAccountAreas 先行），焦点原在其上已失效；锚回登录钮
+        // （两态按钮恒在，文案翻转为「登录」）。触摸感知落位同 homeLoginButton 分支
+        // （裸 requestFocus 在触摸模式窗口静默失败 → 焦点悬空 NONE）。覆盖页未打开/
+        // 未构建时 mineLoginButton 不可见/未挂载 → requestFocusForPlace 失败无副作用。
         if (mineLoginButton != null && mineLoginButton.getVisibility() == View.VISIBLE) {
-            mineLoginButton.requestFocus();
+            requestFocusForPlace(mineLoginButton);
         }
         Toast.makeText(this, "已退出登录", Toast.LENGTH_SHORT).show();
     }
@@ -2597,7 +2697,47 @@ public class MainActivity extends ScaledActivityBase {
     private void refreshAccountAreas() {
         applyAccountTo(homeLoginAvatar, homeLoginUname, homeLoginVip,
                 homeLoginButton, homeLogoutButton);
+        // fix-logout-focus 方案A：可见性翻转后立即同步登出钮显式焦点链
+        // （登录态建立卡根→btn_logout 链；未登录态 btn_logout GONE 即清除，
+        // 不留指向不可见视图的 nextFocus）。所有登录态变更入口（首绑/onResume/
+        // 登录回跳/登出/nav 过期降级）均汇于此，链与可见性恒同帧一致。
+        updateHomeLogoutFocusChain();
         applyAccountPage();
+    }
+
+    /** fix-logout-focus 方案A：首页用户卡「卡根 ↔ 登出钮」显式焦点链维护。
+     *
+     *  <p>根因（verify-round17 实证）：原子卡规则（findFirstFocusableCard）后
+     *  card_root 为原子焦点单元，几何焦点搜索从任何方向都落卡根，btn_logout
+     *  虽 focusable=true 但方向键不可达 → 遥控器无法登出。</p>
+     *
+     *  <p>链定义（随登录态两态切换，本方法为唯一维护点）：
+     *  <ul>
+     *    <li>登录态（btn_logout VISIBLE）：card_root.nextFocusDown → btn_logout
+     *        （btn_logout id 全应用唯一，findViewById 解析无歧义）；UP 方向由
+     *        handleDirectionKey 显式分支回卡根（R.id.card_root 被多卡片布局
+     *        复用，不可作 setNextFocusUpId 解析键）；</li>
+     *    <li>未登录态（btn_logout GONE）：清除卡根 nextFocusDown（View.NO_ID），
+     *        DOWN 回退框架默认几何搜索——不产生「指向 GONE 视图」的悬空链，
+     *        杜绝方向键卡死在不可见视图。</li>
+     *  </ul>
+     *
+     *  <p>验收键程序列（登录态，首页）：冷启动焦点收敛卡根 → DOWN ×1 达
+     *  btn_logout → OK ×1 登出（doLogout：清会话 + 焦点锚回 btn_login）；
+     *  btn_logout 上 UP ×1 回卡根，无 stranded。未登录态 btn_logout GONE
+     *  不持焦、无悬空链。</p> */
+    private void updateHomeLogoutFocusChain() {
+        if (homeLoginCardRoot == null || homeLogoutButton == null) {
+            return; // 首页尚未构建（onCreate 早于 getOrCreatePage 的调用序）
+        }
+        boolean logoutReachable = homeLogoutButton.getVisibility() == View.VISIBLE
+                && homeLogoutButton.isFocusable();
+        if (logoutReachable) {
+            homeLoginCardRoot.setNextFocusDownId(R.id.btn_logout);
+        } else {
+            // GONE/不可聚焦：清除显式链，回退默认几何搜索（无悬空 nextFocus）。
+            homeLoginCardRoot.setNextFocusDownId(View.NO_ID);
+        }
     }
 
     /** GM-033 + fix-auth G3-01：账号页 VIP 卡按登录态三态渲染。
@@ -2631,6 +2771,12 @@ public class MainActivity extends ScaledActivityBase {
         }
         if (minePrivilegeButton != null) {
             minePrivilegeButton.setVisibility(assetVis);
+        }
+        // fix-account-logout-entry：「退出登录」仅登录态出现（官方口径：仅当前账号卡
+        // 有「按OK 退出登录」，未登录无登出语义）——与资产/权益同帧同判据 GONE/VISIBLE。
+        // GONE 自动退出几何焦点搜索，未登录态无悬空焦点目标。
+        if (mineLogoutButton != null) {
+            mineLogoutButton.setVisibility(assetVis);
         }
     }
 

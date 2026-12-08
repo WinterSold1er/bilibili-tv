@@ -114,6 +114,12 @@ public class JxPage extends FrameLayout implements PageController {
         adapter = new JxAdapter();
         rv.setAdapter(adapter);
         addView(rv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        // P2-⑨ 同口径：精选页内容容器不得成为焦点落点。RecyclerView 默认可持焦
+        // （5560 实测 rv focused=true 而卡片无焦；focusFirstIfNeeded 的 firstFocusable(rv)
+        // 旧实现也会把容器自身当补位目标 → 死焦点）。显式关闭：补位/几何寻焦直接落
+        // 具体卡片；容器只负责滚动（scroll-to-focus 与容器焦点位无关）。
+        rv.setFocusable(false);
+        rv.setFocusableInTouchMode(false);
 
         // 历史块（GM-025 组件复用；作为纵向流第 2 个 item，官方位于双图行之后）。
         histBlock = new JxHistoryBlock(context, new JxHistoryBlock.Callbacks() {
@@ -307,6 +313,16 @@ public class JxPage extends FrameLayout implements PageController {
      * （无焦点或落在 activity root）。数据/空态重建后若焦点仍悬空，补到第一个可聚焦卡
      * （双图卡/历史入口/行卡），与全站「内容区首个可见卡」焦点落位链约定一致；
      * 焦点已在 tab 行或内容卡上时不抢占。
+     *
+     * <p>P2-④：焦点有效性必须用窗口级判定（getRootView().findFocus()）——旧实现用本页
+     * findFocus()，页作用域看不到页外焦点（tab 行/其它页），把「当前焦点不在本页」误判
+     * 为 vacant → 切页后抢走焦点（与本方法注释「焦点已在 tab 行或内容卡上时不抢占」
+     * 矛盾）。有效性口径与 MainActivity.isValidFocus 一致：null/root/滚动容器自身持焦/
+     * 未挂载/不可见/不可聚焦 = vacant（N/A，才收敛）；任何其它有效焦点（tab 行/本页卡/
+     * 其它页残留卡）= 不抢占。时序：post 于当前消息后运行；RecyclerView 焦点恢复
+     * （mPreserveFocusAfterLayout）与旧视图 detach 在布局中完成——焦点卡随重建回收时
+     * 恢复落到同位置新卡（有效 → 不抢占），恢复失败（列表变空/缩短）→ NONE = vacant
+     * → 收敛到首卡。</p>
      */
     private void focusFirstIfNeeded() {
         post(new Runnable() {
@@ -315,29 +331,80 @@ public class JxPage extends FrameLayout implements PageController {
                 if (!isShown()) {
                     return;
                 }
-                View focused = findFocus();
-                // integration12：容器自身持焦（本页 RecyclerView 容器抢焦，5560 实测
-                // rv [0,210][1920,1008] focused=true 而卡片无焦）等价悬空——否则
-                // vacant 恒 false，双图卡永远拿不到焦点（G-06 白描边不可达）。
-                boolean vacant = focused == null || focused == getRootView()
-                        || focused == rv;
-                if (!vacant) {
+                // P2-④：窗口级焦点（等价 Activity.getCurrentFocus：DecorView.findFocus），
+                // 不再用页作用域 findFocus()。
+                View focused = getRootView().findFocus();
+                if (!isFocusVacant(focused)) {
                     return;
                 }
                 View first = firstFocusable(rv);
                 if (first != null) {
-                    first.requestFocus();
+                    requestFocusForPlace(first);
                 }
             }
         });
     }
 
-    /** 深度优先找第一个 VISIBLE+focusable 视图（焦点补位用）。 */
+    /**
+     * P2-④：焦点 vacant 判定（MainActivity.isValidFocus 口径，窗口级）：
+     * null/未挂载/不可见/不可聚焦/root 自身/滚动容器自身持焦 → vacant（N/A，允许收敛
+     * 到本页首卡）；任何其它有效焦点（tab 行/本页卡/其它页残留卡）→ 不 vacant，不抢占。
+     * integration12 语义保留：本页 rv 容器持焦等价悬空（rv 已显式去焦，此处为防御）。
+     */
+    private boolean isFocusVacant(@Nullable View focused) {
+        if (focused == null || !focused.isAttachedToWindow() || !focused.isShown()
+                || !focused.isFocusable()) {
+            return true;
+        }
+        if (focused == getRootView() || focused == rv) {
+            return true;
+        }
+        // 滚动容器自身持焦 = 无效（MainActivity integration12 同口径：容器持焦 = 焦点
+        // 分发异常，需重放到具体卡；亦覆盖 jx_hist_rv/其它页容器残留的死焦点）。
+        return focused instanceof RecyclerView
+                || focused instanceof android.widget.ScrollView
+                || focused instanceof android.widget.HorizontalScrollView;
+    }
+
+    /** 触摸模式感知 requestFocus（5557 redroid 触摸模式窗口：仅 focusable 拿不到焦；
+     *  MainActivity.requestFocusForPlace 同口径）。 */
+    private static void requestFocusForPlace(View target) {
+        if (target == null) {
+            return;
+        }
+        if (target.isInTouchMode() && !target.isFocusableInTouchMode()) {
+            target.setFocusableInTouchMode(true);
+        }
+        if (!target.requestFocus()) {
+            target.requestFocusFromTouch();
+        }
+    }
+
+    /**
+     * 深度优先找第一个「可见 + 可聚焦 + 可点击 + 非滚动容器」的具体控件（焦点补位用；
+     * MainActivity.findFirstFocusableCard 同严格口径）。P2-④ 配套：旧实现直接返回
+     * focusable 的滚动容器——双图行无数据时会返回历史块内 jx_hist_rv 容器（死焦点，
+     * OK no-op）；滚动容器一律只递归其子视图。
+     */
     private static View firstFocusable(View v) {
         if (v == null || v.getVisibility() != View.VISIBLE) {
             return null;
         }
-        if (v.isFocusable()) {
+        if (v instanceof RecyclerView || v instanceof android.widget.ScrollView
+                || v instanceof android.widget.HorizontalScrollView) {
+            // 滚动容器自身不可落焦（持焦 = CENTER no-op / 焦点分发异常）：仅递归子视图。
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View r = firstFocusable(g.getChildAt(i));
+                    if (r != null) {
+                        return r;
+                    }
+                }
+            }
+            return null;
+        }
+        if (v.isFocusable() && v.isClickable()) {
             return v;
         }
         if (v instanceof ViewGroup) {
@@ -487,6 +554,7 @@ public class JxPage extends FrameLayout implements PageController {
                 return;
             }
             card.setFocusable(true);
+            card.setFocusableInTouchMode(true); // 5557 触摸模式窗口：仅 focusable 拿不到焦
             card.setClickable(true);
             String url = data.pic == null ? "" : data.pic.replace("http://", "https://");
             int radius = getResources().getDimensionPixelSize(R.dimen.cover_radius);
@@ -550,6 +618,9 @@ public class JxPage extends FrameLayout implements PageController {
         }
 
         void bind(final Models.VideoCard card) {
+            // 5557 触摸模式窗口：item root 仅 focusable 拿不到焦，补 focusableInTouchMode
+            // （与 KeyboardView 键/SearchActivity attach 监听同口径）。
+            root.setFocusableInTouchMode(true);
             title.setText(card.title);
             source.setText(HomeRowAdapter.formatSource(card, getContext()));
             source.setTag(card);
@@ -599,6 +670,8 @@ public class JxPage extends FrameLayout implements PageController {
         }
 
         void bind(final Item item) {
+            // 5557 触摸模式窗口：仅 focusable 拿不到焦，补 focusableInTouchMode（同口径）。
+            root.setFocusableInTouchMode(true);
             root.setText(item.failed
                     ? R.string.jx_retry_hint : R.string.empty);
             root.setOnClickListener(new View.OnClickListener() {
