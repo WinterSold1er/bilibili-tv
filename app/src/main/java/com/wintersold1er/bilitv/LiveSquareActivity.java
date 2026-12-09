@@ -3,11 +3,15 @@ package com.wintersold1er.bilitv;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -24,9 +28,17 @@ import java.util.List;
  *
  * <p>L-2 结构对齐官方 0x7f0c00ea.xml：左侧 mGroupRv 分区组 rail
  * （{@link LiveAreaClient} 公开分区 API + {@link LiveGroupAdapter}，首项
- * 「全部推荐」parent_area_id=0）+ 右侧 mCardListRv 卡片网格（{@link FeedPage}
- * 6 列，marginLeft 14.93dp）。切换左侧分组 → {@link FeedPage#reload()} 以对应
- * parent_area_id 重载（FeedPage 代际守卫防旧回调串页）。</p>
+ * 「全部推荐」parent_area_id=0）+ 右侧 mCardListRv 卡片列表。切换左侧分组 →
+ * {@link FeedPage#reload()} 以对应 parent_area_id 重载（FeedPage 代际守卫防旧回调串页）。</p>
+ *
+ * <p>P1-1（audit-visual-gaps2）：mCardListRv 官方为单列纵排行卡（LinearLayoutManager
+ * 1 列 + item 345x91.2px 横排卡），我方 FeedPage 默认 6 列竖向网格——经
+ * {@link FeedPage#getGrid()} 换 {@link GridLayoutManager}(spanCount=1) 为单列纵排。
+ * 不直接用 {@link LinearLayoutManager} 的原因：FeedPage.maybeLoadMore() 仅认
+ * GridLayoutManager 才触底翻页（FeedPage.java 在本批禁改清单内、无公开 loadMore
+ * API），纯 LMM 会静默丢分页；GridLayoutManager(1) 即 LinearLayoutManager
+ * （垂直单列，D-pad 上下/焦点搜索/requestChildFocus 自动滚动行为相同），
+ * 单列形态与分页同时成立。列表左右 padding 同步官方 mCardListRv 16px→10.67dp。</p>
  *
  * <p>数据：{@link BiliClient#fetchLiveRooms}（匿名 area/getRoomList，按在线人气
  * 排序，每页 20 条）。风控约束：最多拉取 {@value #MAX_LIVE_PAGES} 页——
@@ -42,6 +54,12 @@ import java.util.List;
  * <p>卡片 CENTER → {@link PlayerActivity} live_room_id（现有直播播放分支，
  * 与 {@code MainActivity.playLive} 同契约）。空态/失败态由 FeedPage 内建
  * state 覆盖层处理（含可聚焦重试按钮）。</p>
+ *
+ * <p>fix-live-group-cascade（verify-v32）：①分组选中级联由
+ * {@link LiveGroupAdapter} 内部打断（精确重绑+程序化选中守卫，一次操作一次
+ * fetch）；②本页 {@link #dispatchKeyEvent(KeyEvent)} 做末卡 DOWN 钳制——焦点
+ * 在最后一张卡时消费 DOWN，不逃入左侧 rail（逃逸曾被级联 select 放大成
+ * reload+列表重置，page=2 走不到）。</p>
  */
 public class LiveSquareActivity extends ScaledActivityBase {
 
@@ -118,6 +136,15 @@ public class LiveSquareActivity extends ScaledActivityBase {
                     }
                 });
         liveFeed.setEmptyText(getString(R.string.live_square_empty));
+        // P1-1：官方 mCardListRv 单列纵排行卡——FeedPage 默认 GridLayoutManager(6)
+        // 经 getGrid() 换 span=1（LinearLayoutManager 子类，垂直单列行为相同；
+        // 保 FeedPage.maybeLoadMore 触底翻页，见类 javadoc）。左右 padding 同步
+        // 官方 mCardListRv 16px→10.67dp（上下 padding 沿用 FeedPage 构造值）。
+        RecyclerView grid = liveFeed.getGrid();
+        grid.setLayoutManager(new GridLayoutManager(this, 1));
+        int listPadH = getResources().getDimensionPixelSize(R.dimen.live_list_pad_h);
+        grid.setPadding(listPadH, grid.getPaddingTop(), listPadH, grid.getPaddingBottom());
+        grid.setClipToPadding(false);
         body.addView(liveFeed, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
@@ -157,7 +184,20 @@ public class LiveSquareActivity extends ScaledActivityBase {
         currentAreaId = (int) group.id;
         // reload：代际守卫丢弃在途旧分区回调，立即按新 parent_area_id 拉第 1 页；
         // 首页落地后 loader onSuccess 已负责 focusFirstItem。
-        liveFeed.reload();
+        //
+        // fix-live-group-cascade：post 延迟一帧执行——本回调可能源自卡片列表
+        // 布局中途的焦点恢复（持焦卡被数据重绑 scrap → 框架 rootViewRequestFocus
+        // 把焦点交给 rail item → onFocusChange → select）。同步 reload 会在
+        // RecyclerView 布局/滚动中途对 grid notifyDataSetChanged →
+        // IllegalStateException 崩溃（emulator-5558 实测）。post 使 reload 落在
+        // 当前帧遍历完成之后，消除 reentrant notify 窗口；currentAreaId 已同步
+        // 更新，延迟读取无竞态。
+        body.post(new Runnable() {
+            @Override
+            public void run() {
+                liveFeed.reload();
+            }
+        });
     }
 
     // ---------------------------------------------------------------- 焦点兜底
@@ -202,6 +242,74 @@ public class LiveSquareActivity extends ScaledActivityBase {
             }
         }
         liveFeed.focusFirstItem();
+    }
+
+    // ---------------------------------------------------------------- 末卡 DOWN 钳制
+
+    /**
+     * fix-live-group-cascade（verify-v32 测2-F/测5 根因）：卡片列表末端 DOWN 钳制。
+     *
+     * <p>焦点在列表最后一张卡时按 DOWN，FocusFinder 会找到左下方 rail 的 item
+     * （rail 底部 item 的顶边低于末卡底边，构成合法 DOWN 候选）→ 焦点逃出卡列表
+     * 落到 rail → LiveGroupAdapter 级联 select → {@link FeedPage#reload()} 把
+     * 列表冲回顶部（page=2 追加被冲掉，用户走不到第 2 页）。Activity#dispatchKeyEvent
+     * 位于按键派发链顶端（早于 ViewGroup 树派发与焦点搜索），在此消费该按键可
+     * 确定性阻止逃逸：焦点保持末卡。</p>
+     *
+     * <p>不阻断翻页：{@code FeedPage.maybeLoadMore()} 由「末卡滚入视口」的滚动
+     * 事件触发（焦点移到末卡时 GridLayoutManager 滚动即触发），不依赖末卡上的
+     * 后续 DOWN；第 2 页到达后 itemCount 增大，末卡判定自然解除，DOWN 恢复通行。
+     * {@value #MAX_LIVE_PAGES} 页封顶后（done=true）末卡 DOWN 持续消费——列表
+     * 尽头焦点驻留，符合风控上限语义。</p>
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN
+                && event.getAction() != KeyEvent.ACTION_UP
+                && isFocusOnLastLiveCard()) {
+            // 消费 DOWN（含自动重复）：焦点留在末卡，不逃入 rail。
+            // ACTION_UP 放行（无焦点副作用）。
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    /**
+     * 焦点是否落在卡片列表的最后一张卡（position == itemCount-1）。
+     * 仅用 public API（{@link FeedPage#getGrid()} → {@code RecyclerView#getAdapter()}
+     * /{@code getLayoutManager()}），无需改 FeedPage。
+     */
+    private boolean isFocusOnLastLiveCard() {
+        if (liveFeed == null) {
+            return false;
+        }
+        View focused = getCurrentFocus();
+        if (focused == null) {
+            return false;
+        }
+        RecyclerView grid = liveFeed.getGrid();
+        if (!isViewUnder(focused, grid)) {
+            return false;
+        }
+        RecyclerView.Adapter<?> adapter = grid.getAdapter();
+        RecyclerView.LayoutManager lm = grid.getLayoutManager();
+        if (adapter == null || !(lm instanceof LinearLayoutManager)) {
+            return false;
+        }
+        int pos = ((LinearLayoutManager) lm).getPosition(focused);
+        return pos != RecyclerView.NO_POSITION && pos >= adapter.getItemCount() - 1;
+    }
+
+    /** view 是否位于 ancestor 子树内（向上遍历父链）。 */
+    private static boolean isViewUnder(View v, ViewGroup ancestor) {
+        ViewParent p = v.getParent();
+        while (p instanceof View) {
+            if (p == ancestor) {
+                return true;
+            }
+            p = p.getParent();
+        }
+        return false;
     }
 
     /** 与 MainActivity.playLive 同契约：live_room_id > 0 → PlayerActivity 直播分支。 */

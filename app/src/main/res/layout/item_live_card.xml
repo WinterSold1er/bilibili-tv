@@ -1,15 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 直播房间卡：封面（推荐卡规格 + 标题覆盖）+ 下方 UP主/在线人数。
-     fix-live-follow-hist：
-     X-1/L-1 —— card_root 补 focusableInTouchMode（触摸模式窗口 requestFocus
-     静默失败根因；官方 topLayer 变体即 focusable+focusableInTouchMode 双开）。
-     L-5 —— 封面左上「LIVE」角标（pink 底）+ 右上分区角标（深底，LiveSquareAdapter
-     按 live_status/parent_name 控制显隐）；底部渐变遮罩 + 主播名/人气值 +
-     焦点白描边（bg_card_focus）沿用官方卡片视觉。 -->
+<!-- 直播广场横排行卡（P1-1：官方 0x7f0c01e4 复刻，audit-visual-gaps2）。
+     官方结构（解码 layout + values-nodpi-1024x768 桶，px÷1.5=dp/sp@240dpi）：
+       根 ConstraintLayout padding 4.8px(0x7f070534) + focusable/focusableInTouchMode
+         + marginBottom 3.2px(0x7f0703e7，行 pitch 94.4px)
+       ├─ cover 145.07x81.6px(0x7f07027c/0x7f0701f7) → 96.71x54.4dp
+       │   └─ 人气 pill tvLeftBottomLabel*：封面左下，black_60 底(0x7f080468)、
+       │      字 9.6px(0x7f070215)→6.4sp、margin 5.33px、padding 2.67x1.6px
+       └─ 文本列（bgView/layoutSubtitle 宽 190.4px=0x7f0702da → 126.93dp）
+           ├─ tvTitle 字 14.93px(0x7f070284)→9.95sp、maxLines 2、
+           │   margin L/T/R 10.67px(0x7f07022c)→7.11dp、lineSpacingExtra
+           │   2.67px(0x7f070378)→1.78dp
+           └─ layoutSubtitle（marginBottom 9.07px=0x7f07020a、padding L/R
+               10.67px；tvLabel/uploaderNickname/tvSubtitle 懒绑定）→ 状态行
+     卡总宽 345.07px(=padding 4.8x2 + cover + 文本列) → 230.04dp；
+     卡高 91.2px(=padding 4.8x2 + cover 81.6) → 60.8dp。与首页行卡同族
+     （item_home_row 346x91 实测口径），文本列 center_vertical + 4px 行距
+     与官方「标题距顶 10.67px / 副标距底 9.07px」近似（Δ<2px）。
+
+     与官方的已知差异（本批写范围无新建 drawable/color 文件，留后续批次）：
+     官方文本列有 bgView 背景面板（默认 #212121 / 焦点 #eeeeee 右圆角，
+     0x7f08035d selector）+ 标题颜色 selector（焦点 #212121 / 默认 white_70）；
+     我方沿用全 app 统一 bg_card_focus 白描边 + 白标题（item_home_row 同口径）。
+     官方 tvTitle 宽 170.67px 为固定值（比列内宽 1px 宽），我方取列满宽减
+     左右 margin（112.71dp vs 官方 113.78dp，Δ<1%）。
+
+     焦点（L-1/X-1）：card_root focusable+focusableInTouchMode 双开保持；
+     LIVE/分区角标（L-5）保留封面左上/右上；原叠层标题与底部渐变遮罩
+     （cover_gradient/card_gradient_h 的本布局用法）随横排结构移除——
+     标题已移出封面，渐变无存在必要。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card_root"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_width="@dimen/live_card_w"
+    android:layout_height="@dimen/live_card_h"
     android:background="@drawable/bg_card_focus"
     android:clickable="true"
     android:focusable="true"
@@ -17,16 +39,14 @@
     android:padding="@dimen/card_pad">
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
 
-        <!-- P2-2：封面高 54.4dp（官方 0x7f0c01e4 cover 81.6px=0x7f0701f7÷1.5；
-             原 96px/64dp=共享 cover_h 值，fav/history/pgc/video 卡共用，故新增
-             live_cover_h 仅直播卡使用，不动共享 dimen） -->
+        <!-- 封面 96.71x54.4dp（官方 145.07x81.6px；高沿用上一批 live_cover_h）。 -->
         <FrameLayout
             android:id="@+id/cover_frame"
-            android:layout_width="match_parent"
+            android:layout_width="@dimen/live_cover_w"
             android:layout_height="@dimen/live_cover_h"
             android:duplicateParentState="true"
             android:background="@drawable/ph_cover_bg">
@@ -37,47 +57,6 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@string/cover_desc"
                 android:scaleType="fitXY" />
-
-            <View
-                android:id="@+id/cover_gradient"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/card_gradient_h"
-                android:layout_gravity="bottom"
-                android:background="@drawable/bg_card_gradient" />
-
-            <!-- P2-3：人气 pill（官方 0x7f0c01e4 封面左下 tvLeftBottomLabelText：
-                 black_60 底 radius 1.42dp + 6.4sp #eeeeee；margin 3.56dp /
-                 padding 1.78x1.07dp = 官方 5.33px/2.67px/1.6px÷1.5）。
-                 原卡底行粉色「在线 45.7万」文字移至此处（LiveSquareAdapter 绑定）。 -->
-            <TextView
-                android:id="@+id/tv_online"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_margin="3.56dp"
-                android:background="@drawable/bg_hot_pill"
-                android:maxLines="1"
-                android:paddingLeft="1.78dp"
-                android:paddingTop="1.07dp"
-                android:paddingRight="1.78dp"
-                android:paddingBottom="1.07dp"
-                android:textColor="@color/white_text"
-                android:textSize="@dimen/hot_pill_text" />
-
-            <!-- 过渡：叠层标题 marginBottom 抬至 14.93dp 避开左下 pill
-                 （pill 顶 ≈14dp）；横排行卡结构改造落地后随叠层标题一起移除。 -->
-            <TextView
-                android:id="@+id/tv_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_marginBottom="@dimen/live_card_title_margin_bottom"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingLeft="@dimen/card_title_margin_start"
-                android:paddingRight="7.11dp"
-                android:textColor="@color/white"
-                android:textSize="@dimen/card_title" />
 
             <!-- L-5：LIVE 角标（封面左上；pink 底白字，live_status=1 时显示）。 -->
             <TextView
@@ -113,24 +92,64 @@
                 android:textColor="@color/white_70"
                 android:textSize="6.5sp"
                 android:visibility="gone" />
+
+            <!-- P2-3：人气 pill（官方 0x7f0c01e4 封面左下 tvLeftBottomLabelText：
+                 black_60 底 radius 1.42dp + 6.4sp #eeeeee；margin 3.56dp /
+                 padding 1.78x1.07dp = 官方 5.33px/2.67px/1.6px÷1.5）。
+                 LiveSquareAdapter 绑定纯人气数（如 2.3w）。 -->
+            <TextView
+                android:id="@+id/tv_online"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="3.56dp"
+                android:background="@drawable/bg_hot_pill"
+                android:maxLines="1"
+                android:paddingLeft="1.78dp"
+                android:paddingTop="1.07dp"
+                android:paddingRight="1.78dp"
+                android:paddingBottom="1.07dp"
+                android:textColor="@color/white_text"
+                android:textSize="@dimen/hot_pill_text" />
         </FrameLayout>
 
+        <!-- 文本列 126.93dp（官方 bgView/layoutSubtitle 宽 190.4px）。
+             center_vertical + 标题/状态行 2.67dp 行距 ≈ 官方「标题距顶
+             10.67px / layoutSubtitle 距底 9.07px」的居中近似（Δ<2px）。 -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:orientation="horizontal">
+            android:layout_width="@dimen/live_text_col_w"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
 
+            <!-- 标题 2 行 9.95sp（官方 14.93px maxLines=2 ellipsize end；
+                 margin L/R 7.11dp=10.67px；lineSpacingExtra 1.78dp=2.67px）。 -->
+            <TextView
+                android:id="@+id/tv_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/card_title_margin_start"
+                android:layout_marginEnd="@dimen/card_title_margin_start"
+                android:ellipsize="end"
+                android:lineSpacingExtra="@dimen/live_title_line_spacing"
+                android:maxLines="2"
+                android:textColor="@color/white"
+                android:textSize="@dimen/card_title" />
+
+            <!-- 状态行（官方 layoutSubtitle 槽位；uploaderNickname/tvSubtitle
+                 字 11.73px=0x7f070242→7.82sp、white_40 系）：主播名，单行截断。
+                 在线人气在封面 pill、分区在右上角标，不重复。 -->
             <TextView
                 android:id="@+id/tv_uname"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginStart="@dimen/card_title_margin_start"
+                android:layout_marginTop="@dimen/row_source_margin_top"
+                android:layout_marginEnd="@dimen/card_title_margin_start"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/grey_50"
-                android:textSize="@dimen/badge_text" />
-            <!-- P2-3：tv_online 已移至封面左下 pill（上方 cover_frame 内）。 -->
+                android:textColor="@color/grey_40"
+                android:textSize="@dimen/live_card_sub_text" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

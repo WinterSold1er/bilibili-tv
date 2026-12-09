@@ -60,9 +60,20 @@
     <dimen name="live_group_indicator_h">12.8dp</dimen>   <!-- 19.2px 0x7f0702dd（选中指示条高） -->
     <dimen name="live_group_indicator_gap">7.11dp</dimen> <!-- 10.67px 0x7f07022c（指示条 marginStart） -->
     <dimen name="live_cover_h">54.4dp</dimen>             <!-- 81.6px 0x7f0701f7（直播卡封面高；不动共享 cover_h=64dp） -->
+    <!-- P1-1 直播广场横排行卡（官方 0x7f0c01e4 @values-nodpi-1024x768 桶 px÷1.5）：
+         cover 145.07x81.6px + 文本列 190.4px + 根 padding 4.8x2 = 345.07x91.2px，
+         行距 3.2px（pitch 94.4px）；标题 14.93px 2 行 lineSpacingExtra 2.67px；
+         状态行 11.73px；mCardListRv 左右 padding 16px。 -->
+    <dimen name="live_cover_w">96.71dp</dimen>            <!-- 145.07px 0x7f07027c（直播卡封面宽） -->
+    <dimen name="live_text_col_w">126.93dp</dimen>        <!-- 190.4px 0x7f0702da（文本列/bgView 宽） -->
+    <dimen name="live_card_w">230.04dp</dimen>            <!-- 345.07px 行卡总宽（padding 4.8x2+cover+文本列） -->
+    <dimen name="live_card_h">60.8dp</dimen>              <!-- 91.2px 行卡总高（padding 4.8x2+cover 81.6） -->
+    <dimen name="live_card_gap">2.13dp</dimen>            <!-- 3.2px 0x7f0703e7 行距（pitch 94.4px） -->
+    <dimen name="live_title_line_spacing">1.78dp</dimen>  <!-- 2.67px 0x7f070378 标题 lineSpacingExtra -->
+    <dimen name="live_card_sub_text">7.82sp</dimen>       <!-- 11.73px 0x7f070242 状态行字（uploaderNickname/tvSubtitle） -->
+    <dimen name="live_list_pad_h">10.67dp</dimen>         <!-- 16px 0x7f07029b mCardListRv 左右 padding -->
     <dimen name="hot_pill_radius">1.42dp</dimen>          <!-- 2.13px 0x7f070309（人气 pill 圆角） -->
     <dimen name="hot_pill_text">6.4sp</dimen>             <!-- 9.6px 0x7f070215（人气 pill 文字） -->
-    <dimen name="live_card_title_margin_bottom">14.93dp</dimen><!-- 过渡值无官方对应：叠层标题抬避左下 pill；横排行卡结构改造落地后移除 -->
     <dimen name="booking_title_text">9.95sp</dimen>       <!-- 14.93px 0x7f070284（预约卡标题/预约顶栏说明文字） -->
     <dimen name="booking_sub_text">7.82sp</dimen>         <!-- 11.73px 0x7f070242（预约卡副标题） -->
     <dimen name="cover_radius">2.85dp</dimen>      <!-- 4.27px -->

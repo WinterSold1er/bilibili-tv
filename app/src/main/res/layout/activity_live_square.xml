@@ -7,6 +7,8 @@
      L-3：移除原人造「返回」文字按钮（官方无此元素；遥控器 BACK 退出）。
      L-2：左侧分区组 rail（LiveAreaClient 真实分区 API + LiveGroupAdapter），
      切换分组 → LiveSquareActivity 以对应 parent_area_id 重载右侧 FeedPage。
+     P1-1：右侧卡片列表为官方单列纵排行卡（LiveSquareActivity 经 FeedPage.getGrid()
+     换 GridLayoutManager(1)，列表左右 padding 官方 mCardListRv 16px→10.67dp）；
      卡片 CENTER → PlayerActivity live_room_id；空态/失败态由 FeedPage 内建
      state 覆盖层处理（重试按钮可聚焦）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
