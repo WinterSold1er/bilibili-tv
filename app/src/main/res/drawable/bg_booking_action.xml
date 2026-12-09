@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-live-square-visuals P2-5(c)：官方预约顶栏右 action / 预约管理钮底 selector
+     （0x7f080347 → 0x7f080409 focused / 0x7f08040a default）：
+     focused = white_text(#ffeeeeee) solid；default = #26eeeeee solid；
+     radius 24px(0x7f070341)→16dp。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white_text" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#26eeeeee" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</selector>

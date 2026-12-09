@@ -72,10 +72,11 @@ public class LiveSquareAdapter extends FeedAdapter<LiveRoom> {
         // L-5：LIVE 角标——live_status 缺失视为直播中（与 LiveAdapter 在线判定同口径）。
         boolean live = room.live_status == null || room.live_status == 1;
         if (live) {
-            h.online.setText(itemView.getResources()
-                    .getString(R.string.live_online_fmt, LiveAdapter.fmtOnline(room.online)));
+            // P2-3：人气 pill（封面左下）——官方 0x7f0c01e4 tvLeftBottomLabelText
+            // 纯人气数（如 2.3w）无「在线」前缀；#eeeeee = 我方 white_text。
+            h.online.setText(LiveAdapter.fmtOnline(room.online));
             h.online.setTextColor(androidx.core.content.ContextCompat.getColor(
-                    itemView.getContext(), R.color.pink));
+                    itemView.getContext(), R.color.white_text));
         } else {
             h.online.setText(R.string.live_offline);
             h.online.setTextColor(androidx.core.content.ContextCompat.getColor(

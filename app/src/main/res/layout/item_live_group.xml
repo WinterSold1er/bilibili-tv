@@ -1,26 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- fix-live-follow-hist L-2：直播广场左侧分区组 rail item（官方 LiveSquare
-     mGroupRv 宽 225.6px=0x7f070324 → 150.4dp  rail 容器见 activity_live_square）。
-     item 视觉沿用官方 rv_left 系 tab 约定：bg_card_focus 焦点白描边 +
-     follow_tab_text 焦点/选中白字（与在追页左竖 tab 同语言）。
-     X-1：focusableInTouchMode=true —— 触摸模式窗口点击可落焦（5559 实测根因）。 -->
+<!-- fix-live-square-visuals P1-4：直播广场分区组 rail item（官方 0x7f0c01e5 复刻）：
+     MarqueeTextView 语义 = 12.8sp（19.2px÷1.5，0x7f0702dd）grey_70(#b2eeeeee)
+     marquee maxEms=6 marquee_forever、文字框 119.11dp 宽（178.67px，0x7f0702c2）、
+     paddingRight 3.56dp（5.33px，0x7f0701b6）、gravity end|center；
+     选中粉色指示条 2.84x12.8dp（4.27x19.2px÷1.5）marginStart 7.11dp（10.67px）。
+     官方选中态（smali bl/bp1 bind）：itemView 底 = 0x7f080481 grey_white 右圆角 +
+     文字 black bold + 指示条 VISIBLE；非选中 grey_70 normal + 无底 + 指示条 INVISIBLE。
+     marquee 触发机制：官方 MarqueeTextView 靠 override isFocused()（父组焦点即视为
+     焦点）骗框架；我方不新增自定义 View 类，改让 tv_group_name 自身 focusable——
+     焦点即选中（LiveGroupAdapter onFocusChange→select），marquee 原生触发。
+     X-1 触摸语义：tv_group_name focusableInTouchMode（tap 落焦即选中）+
+     group_root clickable 承接触摸死区（指示条/gap 区 tap → 落焦文字+选中）。
+     官方 item 无焦点描边：选中态（白底+黑粗字+粉指示条）即焦点反馈。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/group_root"
     android:layout_width="match_parent"
     android:layout_height="@dimen/follow_tab_h"
-    android:background="@drawable/bg_card_focus"
-    android:focusable="true"
-    android:focusableInTouchMode="true">
+    android:background="@drawable/bg_group_selected"
+    android:clickable="true"
+    android:focusable="false"
+    android:focusableInTouchMode="false">
 
-    <TextView
-        android:id="@+id/tv_group_name"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:paddingLeft="4dp"
-        android:paddingRight="4dp"
-        android:textColor="@color/follow_tab_text"
-        android:textSize="@dimen/follow_tab_text" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_group_name"
+            android:layout_width="@dimen/live_group_text_w"
+            android:layout_height="match_parent"
+            android:ellipsize="marquee"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="end|center"
+            android:maxEms="6"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:paddingRight="3.56dp"
+            android:singleLine="true"
+            android:textColor="@color/grey_70"
+            android:textSize="@dimen/live_group_text" />
+
+        <View
+            android:id="@+id/tv_group_indicator"
+            android:layout_width="@dimen/live_group_indicator_w"
+            android:layout_height="@dimen/live_group_indicator_h"
+            android:layout_marginStart="@dimen/live_group_indicator_gap"
+            android:background="@drawable/bg_group_indicator"
+            android:visibility="invisible" />
+    </LinearLayout>
 </FrameLayout>

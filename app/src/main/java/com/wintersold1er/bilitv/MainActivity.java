@@ -1073,7 +1073,17 @@ public class MainActivity extends ScaledActivityBase {
      * 淡入+右滑入（220ms，Decelerate）近似官方切页转场，不引入 ViewPager 依赖。
      */
     private void swapContentPage(View page) {
-        if (page == null || contentRoot.getChildAt(0) == page) {
+        if (page == null) {
+            return;
+        }
+        // fix-tab-overlay（audit-visual-gaps2 P1-2 实证：点「在追」/「预约」后 rcmd
+        // 行卡页与新页在 content_root 内并存叠合渲染、tab 选中态滞留旧 tab）：
+        // content_root 的不变量是「任意时刻仅承载一个页面 View」。旧守卫
+        // getChildAt(0)==page 在「child0 恰为目标页但同时存在残留子 View」时直接
+        // early-return，残留页因此永远不被收敛（后续同页 swap 全部被守卫拦截），
+        // 叠合状态自锁。改为仅当「目标页是唯一子 View」时才 early-return；其余
+        // 情况一律 removeAllViews+addView 强制收敛到单页不变量。
+        if (contentRoot.getChildCount() == 1 && contentRoot.getChildAt(0) == page) {
             return;
         }
         contentRoot.removeAllViews();
@@ -1084,6 +1094,34 @@ public class MainActivity extends ScaledActivityBase {
                 .setDuration(220)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator())
                 .start();
+    }
+
+    /**
+     * fix-tab-overlay：content_root 单页不变量自愈校验。
+     *
+     * <p>校验「无覆盖页打开时 content_root 的唯一子 View == pages[selectedTab]」；
+     * 不变量被破坏（残留多子 View 叠合，audit-visual-gaps2 P1-2 的现场态）时打
+     * tabInvariant[heal] 日志并经 {@link #swapContentPage(View)} 强制收敛 + 重刷
+     * tab 视觉态。挂载点：{@link #syncTabRowVisibility()}（每次按键/焦点事件后
+     * post）与 {@link #selectTab(int)} 末尾 one-shot post——即使未知交错再次产生
+     * 多子 View 并存，也会在一个帧内收敛，且 heal 日志为定位触发路径留下证据。</p>
+     */
+    private void checkPageInvariant(String reason) {
+        if (overlayPage != null || contentRoot == null) {
+            return;
+        }
+        if (selectedTab < 0 || selectedTab >= pages.length || pages[selectedTab] == null) {
+            return;
+        }
+        View expect = pages[selectedTab];
+        if (contentRoot.getChildCount() == 1 && contentRoot.getChildAt(0) == expect) {
+            return;
+        }
+        Log.i(TAG, "tabInvariant[heal] reason=" + reason
+                + " selectedTab=" + selectedTab
+                + " childCount=" + contentRoot.getChildCount());
+        swapContentPage(expect);
+        updateTabVisuals();
     }
 
     /**
@@ -1196,6 +1234,8 @@ public class MainActivity extends ScaledActivityBase {
         // integration12：切页后焦点收敛——缓存页重挂时容器（rv）可能恢复持焦，
         // isValidFocus 判无效后重放到内容区首个可见卡（幂等守卫：焦点已有效不抢占）。
         ensureInitialFocus("page-switch");
+        // fix-tab-overlay：切页后 one-shot 自愈校验单页不变量（见 checkPageInvariant）。
+        contentRoot.post(() -> checkPageInvariant("select-tab"));
     }
 
     /** fix-tabscroll：仅当目标 tab 实际被裁切时才滚动 tab 行。
@@ -1240,6 +1280,9 @@ public class MainActivity extends ScaledActivityBase {
         if (tabScroll.getVisibility() != View.VISIBLE) {
             tabScroll.setVisibility(View.VISIBLE);
         }
+        // fix-tab-overlay：焦点/按键事件后的单页不变量自愈校验挂载点（post 到帧末，
+        // 不干扰本方法的显隐同步语义；覆盖页打开时 checkPageInvariant 自行跳过）。
+        contentRoot.post(() -> checkPageInvariant("focus-sync"));
     }
 
     private void restoreTabFocus() {
@@ -2726,6 +2769,14 @@ public class MainActivity extends ScaledActivityBase {
             refreshAccountAreas();
             clampQualityToVip();
             refreshNavIfLogin();
+            // fix-booking-action-final 必改3：登录返回后刷新预约页——已登录时
+            // tv_right_action 复刻钮隐藏 + 预约面板按新登录态重渲染。仅命中
+            // 已构建的当前 tab FollowPage 实例；未构建时其构造器
+            // updateBookingRightAction 直接读最新登录态，无需补刷。
+            if (feedPages != null && selectedTab >= 0 && selectedTab < feedPages.length
+                    && feedPages[selectedTab] instanceof FollowPage) {
+                ((FollowPage) feedPages[selectedTab]).onLoginStateChanged();
+            }
             // 页面控件无可见性变化，焦点自然保留在登录按钮（官方两态按钮恒在）
         }
     }

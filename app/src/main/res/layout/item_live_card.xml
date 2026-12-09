@@ -21,10 +21,13 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- P2-2：封面高 54.4dp（官方 0x7f0c01e4 cover 81.6px=0x7f0701f7÷1.5；
+             原 96px/64dp=共享 cover_h 值，fav/history/pgc/video 卡共用，故新增
+             live_cover_h 仅直播卡使用，不动共享 dimen） -->
         <FrameLayout
             android:id="@+id/cover_frame"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/cover_h"
+            android:layout_height="@dimen/live_cover_h"
             android:duplicateParentState="true"
             android:background="@drawable/ph_cover_bg">
 
@@ -42,12 +45,33 @@
                 android:layout_gravity="bottom"
                 android:background="@drawable/bg_card_gradient" />
 
+            <!-- P2-3：人气 pill（官方 0x7f0c01e4 封面左下 tvLeftBottomLabelText：
+                 black_60 底 radius 1.42dp + 6.4sp #eeeeee；margin 3.56dp /
+                 padding 1.78x1.07dp = 官方 5.33px/2.67px/1.6px÷1.5）。
+                 原卡底行粉色「在线 45.7万」文字移至此处（LiveSquareAdapter 绑定）。 -->
+            <TextView
+                android:id="@+id/tv_online"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="3.56dp"
+                android:background="@drawable/bg_hot_pill"
+                android:maxLines="1"
+                android:paddingLeft="1.78dp"
+                android:paddingTop="1.07dp"
+                android:paddingRight="1.78dp"
+                android:paddingBottom="1.07dp"
+                android:textColor="@color/white_text"
+                android:textSize="@dimen/hot_pill_text" />
+
+            <!-- 过渡：叠层标题 marginBottom 抬至 14.93dp 避开左下 pill
+                 （pill 顶 ≈14dp）；横排行卡结构改造落地后随叠层标题一起移除。 -->
             <TextView
                 android:id="@+id/tv_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|start"
-                android:layout_marginBottom="@dimen/card_title_margin_bottom"
+                android:layout_marginBottom="@dimen/live_card_title_margin_bottom"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:paddingLeft="@dimen/card_title_margin_start"
@@ -106,16 +130,7 @@
                 android:maxLines="1"
                 android:textColor="@color/grey_50"
                 android:textSize="@dimen/badge_text" />
-
-            <TextView
-                android:id="@+id/tv_online"
-                android:fontFamily="@font/din_medium"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:maxLines="1"
-                android:textColor="@color/pink"
-                android:textSize="@dimen/badge_text" />
+            <!-- P2-3：tv_online 已移至封面左下 pill（上方 cover_frame 内）。 -->
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

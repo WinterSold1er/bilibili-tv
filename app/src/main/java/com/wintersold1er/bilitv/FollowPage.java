@@ -78,6 +78,9 @@ public class FollowPage extends FrameLayout implements PageController {
     private View retryButton;
     // G5-03 预约 tab 面板（官方 BookingActivity 文案）+ B-1 预约卡片列表
     private View bookingRoot;
+    /** P2-5(c)：官方 0x7f0c02b6 tv_right_action 登录钮（可聚焦；fix-booking-action-final
+     *  裁决2：已登录隐藏——官方登录态文案由远端筛选配置决定、为空即隐藏）。 */
+    private TextView bookingRightAction;
     private TextView bookingBody;
     private TextView bookingTabMy;
     private TextView bookingTabAll;
@@ -114,6 +117,9 @@ public class FollowPage extends FrameLayout implements PageController {
         bookingTabMy = findViewById(R.id.booking_tab_my);
         bookingTabAll = findViewById(R.id.booking_tab_all);
         bookingRv = findViewById(R.id.booking_rv);
+        bookingRightAction = findViewById(R.id.booking_login_sync);
+        // P2-5(c)：官方右 action 为可聚焦按钮，两态文案/点击按 isLogin 绑定。
+        updateBookingRightAction();
         // B-1：预约卡片横滑列表（官方 0x7f0c0150 横卡；卡片/按钮可聚焦可点击）。
         bookingRv.setLayoutManager(new LinearLayoutManager(
                 context, LinearLayoutManager.HORIZONTAL, false));
@@ -220,11 +226,101 @@ public class FollowPage extends FrameLayout implements PageController {
             bookingRoot.setVisibility(View.VISIBLE);
             // 缺陷 #4 修复：不在这里预置「登录同步预约内容」——该文案降级为
             // 空态提示，由 loadBookings/renderMyTab 按列表真实状态决定显隐。
+            // P2-5(c)：进预约 tab 时刷新右 action 显隐（登录态可能已变；
+            // fix-booking-action-final 裁决2：已登录隐藏）。
+            updateBookingRightAction();
             loadBookings();
         } else {
             grid.setVisibility(View.GONE);
             bookingRoot.setVisibility(View.GONE);
             showState(context.getString(EMPTY_TEXT_RES[index]), false);
+        }
+    }
+
+    /**
+     * fix-booking-action-final 裁决2：官方 tv_right_action 登录态行为复刻。
+     *
+     * <p>官方已登录态按钮文案由远端筛选配置
+     * （{@code ContentFilterSwitch.getFilterButtonText()}）决定，配置为空时
+     * <b>隐藏</b>该钮（BookingListFragment i3() 的
+     * updateTopView_branch_login_old_filter_hide 分支）。我方无该远端配置 →
+     * 已登录直接 GONE，不留自造假 UI（原「同步预约内容」booking_sync 官方无
+     * 此 string，已连同使用点一并删除）。</p>
+     *
+     * <p>未登录 = 「登录同步预约内容」（booking_login_sync，官方 strings
+     * 同文案）→ 点击走 loginCallback（MainActivity doLogin，复用现有登录
+     * 入口，官方语义 = 进登录墙）。</p>
+     *
+     * <p>焦点守护：本钮是登录入口，用户点击进登录时持有焦点；登录返回后
+     * 翻 GONE——GONE 视图虽不在焦点搜索范围，但 FOCUSED 标志残留会使焦点
+     * 停在不可见视图上。故隐藏前 clearFocus，再重锚到面板内可见焦点站
+     * （chip 行，位于筛选说明行与列表卡之间），与 MainActivity.doLogout
+     * 登录钮可见性翻转后的显式锚定同口径。</p>
+     */
+    private void updateBookingRightAction() {
+        if (bookingRightAction == null) {
+            return;
+        }
+        if (AuthSession.isLogin()) {
+            boolean wasFocused = bookingRightAction.isFocused();
+            bookingRightAction.setVisibility(View.GONE);
+            bookingRightAction.setOnClickListener(null);
+            if (wasFocused) {
+                bookingRightAction.clearFocus();
+                // 重锚延后一个消息循环执行：届时 activity resume 完成，
+                // requestFocusForPlace（触摸模式感知）可靠落焦 chip。
+                bookingRoot.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        requestFocusForPlace(
+                                bookingTabAll != null ? bookingTabAll : bookingTabMy);
+                    }
+                });
+            }
+        } else {
+            bookingRightAction.setVisibility(View.VISIBLE);
+            bookingRightAction.setText(R.string.booking_login_sync);
+            bookingRightAction.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (!AuthSession.isLogin() && loginCallback != null) {
+                        loginCallback.run(); // 复用现有登录入口（MainActivity doLogin）
+                    }
+                }
+            });
+        }
+    }
+
+    /**
+     * fix-booking-action-final 必改3：登录结果返回后刷新预约页。
+     *
+     * <p>调用点：MainActivity.onActivityResult 的 REQ_LOGIN 成功分支（唯一
+     * 侵入点）。选该方式而非 onResume/visible 重算的理由：登录只能由本页
+     * 经 doLogin→startActivityForResult 发起，登录返回的唯一反向路径就是
+     * onActivityResult，回调内刷新时序精确（登录态已落库）；onResume/
+     * visible 钩子会引入「每次回前台重拉」的副作用，且 PageController
+     * 无生命周期回调，需新增接口方法，侵入面更大。</p>
+     *
+     * <p>刷新内容 = 右 action 钮显隐/文案/点击（updateBookingRightAction，
+     * 登录态 → GONE）+ 预约面板按新登录态重渲染（loadBookings：我的预约切
+     * user 作用域并合并 anon、空态文案按登录态判定）。</p>
+     */
+    public void onLoginStateChanged() {
+        updateBookingRightAction();
+        loadBookings();
+    }
+
+    /** 触摸模式感知 requestFocus（5557 redroid 触摸模式窗口：仅 focusable 拿不到焦；
+     *  MainActivity.requestFocusForPlace / JxPage 同口径）。 */
+    private static void requestFocusForPlace(View target) {
+        if (target == null) {
+            return;
+        }
+        if (target.isInTouchMode() && !target.isFocusableInTouchMode()) {
+            target.setFocusableInTouchMode(true);
+        }
+        if (!target.requestFocus()) {
+            target.requestFocusFromTouch();
         }
     }
 

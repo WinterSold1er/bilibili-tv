@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-booking-action-final 必改1：官方预约顶栏右 action 字色 selector。
+     官方 tv_right_action 引用 lib_focus_text_color_white_70_new（0x7f0602cb）：
+     focused/selected = black_grey_100（#212121，配白底）；default = white_70
+     （#b3ffffff，官方 colors.xml:987）。
+     修正：default 此前误用 white_text_70（#b3eeeeee，hero 分类/标签/描述文字
+     色源，非本钮官方色源）；并补齐 state_selected（与 focused 同值），使
+     selector 与官方完整一致。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/black_grey_100" />
+    <item android:state_selected="true" android:color="@color/black_grey_100" />
+    <item android:color="@color/white_70" />
+</selector>

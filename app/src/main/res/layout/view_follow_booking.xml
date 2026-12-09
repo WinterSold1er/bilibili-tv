@@ -17,14 +17,68 @@
     android:orientation="vertical"
     android:visibility="gone">
 
-    <TextView
-        android:id="@+id/booking_title"
-        android:layout_width="wrap_content"
+    <!-- P2-5：官方 0x7f0c02b6 顶栏说明行复刻——左：按【返回键】退出预约管理 +
+         预约管理；右：筛选 + 登录同步预约内容。官方 tv_exit_remind/tv_filter_text
+         grey_white 9.95sp（0x7f070284）非焦点标签；tv_right_action 官方为可聚焦
+         登录钮（0x7f080347 selector），复刻以标签呈现（white_70），登录同步语义
+         仍由 booking_body 空态行 + FollowPage loginCallback 承载。 -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/booking_title"
-        android:textColor="@color/white_text"
-        android:textSize="@dimen/follow_rec_title_text"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/booking_exit_remind"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/booking_exit_remind"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/booking_title_text" />
+
+        <TextView
+            android:id="@+id/booking_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7.11dp"
+            android:text="@string/booking_title"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/follow_rec_title_text"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/booking_filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/booking_filter"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/booking_title_text" />
+
+        <!-- P2-5(c)：官方 tv_right_action 为可聚焦按钮（0x7f0c02b6：focusable+
+             focusableInTouchMode、底 0x7f080347 selector、字色
+             lib_focus_text_color_white_70_new selector、padding L/R 16px→10.67dp、
+             height 32px→21.33dp、gravity center）。文案/点击两态由 FollowPage
+             updateBookingRightAction() 按 isLogin 绑定（未登录→登录入口；已登录→同步）。 -->
+        <TextView
+            android:id="@+id/booking_login_sync"
+            android:layout_width="wrap_content"
+            android:layout_height="21.33dp"
+            android:layout_marginStart="7.11dp"
+            android:background="@drawable/bg_booking_action"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:paddingStart="10.67dp"
+            android:paddingEnd="10.67dp"
+            android:text="@string/booking_login_sync"
+            android:textColor="@color/booking_action_text"
+            android:textSize="@dimen/booking_title_text" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"

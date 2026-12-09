@@ -19,8 +19,9 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- L-3：顶栏仅官方 pageTitleTv「直播广场」——grey_40（#99FFFFFF 风格）
-             bold 17sp（官方 25.6px ÷1.5）；无返回键（BACK 退出由 Activity 默认处理）。 -->
+        <!-- L-3：顶栏仅官方 pageTitleTv「直播广场」——grey_40(#66eeeeee，官方
+             0x7f0c00ea pageTitleTv；P2-1 由 #99FFFFFF 修正) bold 17sp（25.6px ÷1.5）；
+             无返回键（BACK 退出由 Activity 默认处理）。 -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="40dp">
@@ -32,7 +33,7 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginLeft="16dp"
                 android:text="@string/live_square_title"
-                android:textColor="#99FFFFFF"
+                android:textColor="@color/grey_40"
                 android:textSize="17sp"
                 android:textStyle="bold" />
         </FrameLayout>

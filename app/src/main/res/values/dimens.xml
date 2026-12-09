@@ -53,6 +53,18 @@
     <!-- 内容卡片（推荐卡通用）：组宽 181px = 封面 170.67x96 + padding 4.8，间距 9px -->
     <dimen name="card_pad">3.2dp</dimen>           <!-- 4.8px -->
     <dimen name="cover_h">64dp</dimen>             <!-- 96px -->
+    <!-- fix-live-square-visuals：官方 values-nodpi-1024x600 dimen 桶 px÷1.5 -->
+    <dimen name="live_group_text">12.8sp</dimen>          <!-- 19.2px 0x7f0702dd（分组 marquee 文字/指示条高） -->
+    <dimen name="live_group_text_w">119.11dp</dimen>      <!-- 178.67px 0x7f0702c2（分组文字框宽） -->
+    <dimen name="live_group_indicator_w">2.84dp</dimen>   <!-- 4.27px 0x7f0704c5（选中指示条宽/圆角） -->
+    <dimen name="live_group_indicator_h">12.8dp</dimen>   <!-- 19.2px 0x7f0702dd（选中指示条高） -->
+    <dimen name="live_group_indicator_gap">7.11dp</dimen> <!-- 10.67px 0x7f07022c（指示条 marginStart） -->
+    <dimen name="live_cover_h">54.4dp</dimen>             <!-- 81.6px 0x7f0701f7（直播卡封面高；不动共享 cover_h=64dp） -->
+    <dimen name="hot_pill_radius">1.42dp</dimen>          <!-- 2.13px 0x7f070309（人气 pill 圆角） -->
+    <dimen name="hot_pill_text">6.4sp</dimen>             <!-- 9.6px 0x7f070215（人气 pill 文字） -->
+    <dimen name="live_card_title_margin_bottom">14.93dp</dimen><!-- 过渡值无官方对应：叠层标题抬避左下 pill；横排行卡结构改造落地后移除 -->
+    <dimen name="booking_title_text">9.95sp</dimen>       <!-- 14.93px 0x7f070284（预约卡标题/预约顶栏说明文字） -->
+    <dimen name="booking_sub_text">7.82sp</dimen>         <!-- 11.73px 0x7f070242（预约卡副标题） -->
     <dimen name="cover_radius">2.85dp</dimen>      <!-- 4.27px -->
     <dimen name="card_gradient_h">35.56dp</dimen>  <!-- 底部渐变 53.33px -->
     <dimen name="card_title">9.95sp</dimen>        <!-- 14.93px -->

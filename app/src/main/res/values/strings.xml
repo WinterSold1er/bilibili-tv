@@ -232,6 +232,9 @@
     <string name="booking_tab_my">我的预约</string>
     <string name="booking_tab_all">全部预约</string>
     <string name="booking_login_sync">登录同步预约内容</string>
+    <!-- fix-live-square-visuals P2-5：官方 strings secondary_press_back_key_to_exit_management / secondary_filter -->
+    <string name="booking_exit_remind">按【返回键】退出预约管理</string>
+    <string name="booking_filter">筛选</string>
     <!-- 频道页 chips（官方 dump 实证频道名；服务端 CategoryManager 配置，无可用拉取 API） -->
     <string name="channel_chip_comedy">搞笑</string>
     <string name="channel_chip_game">游戏</string>

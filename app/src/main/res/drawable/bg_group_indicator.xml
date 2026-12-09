@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-live-square-visuals P1-4：官方 0x7f080416 分组选中指示条——
+     pink 渐变 startColor=#ff6473 endColor=#fe4f78（官方 angle=360 ≡ 0）
+     + radius 4.27px→2.84dp（0x7f0704c5，与指示条同宽=全圆角端）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="@dimen/live_group_indicator_w" />
+    <gradient
+        android:startColor="#ff6473"
+        android:endColor="#fe4f78"
+        android:angle="0" />
+</shape>

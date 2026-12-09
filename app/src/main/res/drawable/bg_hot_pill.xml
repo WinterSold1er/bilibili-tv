@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-live-square-visuals P2-3：官方 0x7f080468 人气 pill 底——
+     black_60(#99000000) solid + radius 2.13px→1.42dp（0x7f070309）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/black_60" />
+    <corners android:radius="@dimen/hot_pill_radius" />
+</shape>

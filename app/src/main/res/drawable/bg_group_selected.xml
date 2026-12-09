@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-live-square-visuals P1-4：官方分组项选中底（bl/bp1.smali bind：
+     itemView.setBackgroundResource(0x7f080481 shape_rectangle_with_8corner_grey_right)）——
+     grey_white(#ffeeeeee) solid + 右圆角 4.27px→2.84dp（左角方）；非选中透明。
+     官方 item 无焦点描边 selector：焦点即选中，选中态（白底+黑粗字+粉指示条）
+     即焦点反馈，故本 rail 不使用 bg_card_focus 描边（避免与官方不一致的焦点框）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white_text" />
+            <corners
+                android:topRightRadius="@dimen/live_group_indicator_w"
+                android:bottomRightRadius="@dimen/live_group_indicator_w" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+</selector>

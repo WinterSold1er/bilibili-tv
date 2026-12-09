@@ -60,15 +60,20 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
+        <!-- P2-4：标题 9.95sp grey_70 bold（官方 0x7f0c0150 tv_title 14.93px
+             =0x7f070284÷1.5 + grey_70 + bold；原 16px white_text 非粗体）。 -->
         <TextView
             android:id="@+id/tv_booking_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/white_text"
-            android:textSize="@dimen/follow_rec_title_text" />
+            android:textColor="@color/grey_70"
+            android:textSize="@dimen/booking_title_text"
+            android:textStyle="bold" />
 
+        <!-- P2-4：副标题 7.82sp grey_40（官方 tv_state/tv_update_time 11.73px
+             =0x7f070242÷1.5 + grey_40 #66eeeeee；原 12.8px grey_50） -->
         <TextView
             android:id="@+id/tv_booking_sub"
             android:layout_width="match_parent"
@@ -76,8 +81,8 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/grey_50"
-            android:textSize="@dimen/follow_rec_sub_text" />
+            android:textColor="@color/grey_40"
+            android:textSize="@dimen/booking_sub_text" />
 
         <!-- 预约按钮（官方 92.8x32px → 61.87x21.33dp；focusable+clickable） -->
         <TextView
@@ -92,6 +97,6 @@
             android:gravity="center"
             android:text="@string/booking_btn_reserve"
             android:textColor="@color/white"
-            android:textSize="@dimen/follow_rec_sub_text" />
+            android:textSize="@dimen/booking_title_text" />
     </LinearLayout>
 </LinearLayout>
