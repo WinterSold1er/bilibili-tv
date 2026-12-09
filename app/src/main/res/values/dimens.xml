@@ -471,4 +471,26 @@
     <dimen name="live_chat_list_mb">21.33dp</dimen>        <!-- 32px 0x7f0703e8 消息带 marginBottom -->
     <dimen name="live_chat_msg_text">8.53sp</dimen>        <!-- 12.8px 0x7f070258 消息字号（0x7f0c0366 tvDMName） -->
     <dimen name="live_chat_msg_ls">1.78dp</dimen>          <!-- 2.67px 0x7f070378 消息 lineSpacingExtra -->
+
+    <!-- ==================== impl-live-end-page：直播结束页
+         （官方 layout_live_end_page_widget 0x7f0c0192；px 取 values-nodpi-1024x600
+         桶实测值 ÷1.5 = dp/sp，与 UiScale 画布同口径。控件逐项对照：
+         liveTitle 19.2px/12.8sp + marginTop 96px；动作钮行 高 38.4px + marginTop
+         16px + paddingStart 14.93px/paddingEnd 17.07px + 圆角 19.2px；
+         liveSubTitle 17.07px + marginTop 42.67px + marginStart 45.87px；
+         liveRecommendList marginTop 9.6px + marginStart 41.6px。 ==================== -->
+    <dimen name="live_end_title_text">12.8sp</dimen>      <!-- 19.2px 0x7f0702dd liveTitle 字号（BoldTextView） -->
+    <dimen name="live_end_title_mt">64dp</dimen>          <!-- 96px 0x7f070216 liveTitle marginTop -->
+    <dimen name="live_end_pill_h">25.6dp</dimen>          <!-- 38.4px 0x7f07046d 动作钮（开播提醒/直播广场）高 -->
+    <dimen name="live_end_pill_mt">10.67dp</dimen>        <!-- 16px 0x7f07029b 钮行 marginTop（liveSquare marginStart 同值） -->
+    <dimen name="live_end_pill_pad_s">9.95dp</dimen>      <!-- 14.93px 0x7f070284 钮 paddingStart（=钮文字字号） -->
+    <dimen name="live_end_pill_pad_e">11.38dp</dimen>     <!-- 17.07px 0x7f0702b1 钮 paddingEnd -->
+    <dimen name="live_end_pill_text">9.95sp</dimen>       <!-- 14.93px 0x7f070284 钮文字（tvLiveNotify/tvLiveSquare） -->
+    <dimen name="live_end_pill_radius">12.8dp</dimen>     <!-- 19.2px 0x7f0702dd 钮底圆角（0x7f080313 selector） -->
+    <dimen name="live_end_sub_text">11.38sp</dimen>       <!-- 17.07px 0x7f0702b1 liveSubTitle 字号 -->
+    <dimen name="live_end_sub_mt">28.44dp</dimen>         <!-- 42.67px 0x7f0704c6 liveSubTitle marginTop（距钮行） -->
+    <dimen name="live_end_sub_ms">30.58dp</dimen>         <!-- 45.87px 0x7f070508 liveSubTitle marginStart -->
+    <dimen name="live_end_list_mt">6.4dp</dimen>          <!-- 9.6px 0x7f070215 liveRecommendList marginTop（距副标题） -->
+    <dimen name="live_end_list_ms">27.73dp</dimen>        <!-- 41.6px 0x7f0704af liveRecommendList marginStart -->
+    <dimen name="live_end_card_gap">10.67dp</dimen>       <!-- 16px 0x7f07029b 同族：横列卡片间距（官方横列卡距无 dump 证据，取 16px 族值） -->
 </resources>

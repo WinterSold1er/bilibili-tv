@@ -20,5 +20,6 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:textColor="@color/follow_tab_text"
-        android:textSize="@dimen/follow_tab_text" />
+        android:textSize="@dimen/follow_tab_text"
+        android:duplicateParentState="true" />
 </FrameLayout>

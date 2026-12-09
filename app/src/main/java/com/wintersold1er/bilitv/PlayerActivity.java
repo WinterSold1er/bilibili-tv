@@ -313,6 +313,24 @@ public class PlayerActivity extends ScaledActivityBase {
      *  避免空块——标题/分区/人气未到达前不展示空信息块）。 */
     private boolean liveInfoLoaded;
 
+    // ---------------------------------------------------------------- impl-live-end-page：直播结束页
+    // 官方 layout_live_end_page_widget（0x7f0c0192，audit-from-baseline P2 F-C）。
+    // XML 初始 GONE（root_player 最顶层子节点）；仅直播流结束态置 VISIBLE
+    // （showLiveEndedPage：STATE_ENDED 确认 / live_status=2 进入），VOD/PGC 恒 GONE
+    // （applyLiveInfoBlockUi 逆操作 + onNewIntent 复位段）。焦点链 = 直播广场钮 +
+    // 推荐卡（item_live_card 自身 focusable）；推荐 RV 容器 focusable=false。
+    // 「开播提醒」钮暂不实现：无直播预约/提醒能力（BookingClient 仅番剧/国创
+    // timeline types=1,4），不做无响应假按钮——任务报告说明。
+    private View liveEndPage;
+    private TextView tvLiveEndTitle;
+    private View btnLiveEndSquare;
+    private RecyclerView liveEndRecommendList;
+    private LiveSquareAdapter liveEndRecommendAdapter;
+    /** 结束页展示态（终态标志）：onKeyDown 终态路由 / 异步回调过期守卫 / onResume 焦点恢复。 */
+    private boolean liveEndedPageShowing;
+    /** STATE_ENDED 后房间信息确认「仍在直播」时的有界重试标志（防 EOF 误判 → 无限重连）。 */
+    private boolean liveEndedRetryUsed;
+
     // 直播形态隐藏控件（官方直播页无：VOD 顶栏/进度行/选集 tab 行/按键提示/
     // 下一集/倍速图标——REPORT §3.1 5559 实测泄漏）。applyLiveInfoBlockUi 直播
     // 置 GONE、VOD/PGC 复位 VISIBLE（XML 默认态）；onNewIntent 直播⇄VOD 双向复位。
@@ -936,6 +954,22 @@ public class PlayerActivity extends ScaledActivityBase {
         tvLiveArea = findViewById(R.id.tvLiveArea);
         vLiveHotDivider = findViewById(R.id.vLiveHotDivider);
         tvLiveHot = findViewById(R.id.tvLiveHot);
+        // impl-live-end-page：直播结束页节点组（XML 初始 GONE，仅直播结束态置显）
+        liveEndPage = findViewById(R.id.live_end_page);
+        tvLiveEndTitle = findViewById(R.id.tvLiveEndTitle);
+        btnLiveEndSquare = findViewById(R.id.btnLiveEndSquare);
+        liveEndRecommendList = findViewById(R.id.live_end_recommend_list);
+        if (btnLiveEndSquare != null) {
+            // 与底栏「直播广场」菜单项同入口（官方 common_live_v2 type=41 →
+            // LiveSquareActivity）；不收结束页，返回后 onResume 按
+            // liveEndedPageShowing 恢复焦点到钮（placeLiveEndFocus）。
+            btnLiveEndSquare.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openLiveSquareFromEndPage();
+                }
+            });
+        }
         playerProgressRow = findViewById(R.id.player_progress_row);
         playerTabRow = findViewById(R.id.player_tab_row);
         playerKeyHint = findViewById(R.id.player_key_hint);
@@ -1080,6 +1114,12 @@ public class PlayerActivity extends ScaledActivityBase {
                 // 预览页期间播放器未 prepare、不会触发 BUFFERING，仍加 previewShowing 防御。
                 if (playbackState == Player.STATE_ENDED && vipPreviewActive) {
                     onPreviewEnded();
+                } else if (isLive && playbackState == Player.STATE_ENDED) {
+                    // impl-live-end-page：直播流正常结束（媒体源耗尽触底）→ 房间状态
+                    // 确认后进入结束页（官方 0x7f0c0192）。vipPreviewActive 仅 VOD 试看
+                    // 态置位，与直播互斥，分支序无冲突。网络错误走 onPlayerError（非
+                    // ENDED）→ 不进本分支；EOF 误判（CDN 断流）由房间信息确认兜底。
+                    onLiveStreamEnded();
                 } else if (playbackState == Player.STATE_BUFFERING && !previewShowing) {
                     showLoadingOverlay(null);
                 } else if (playbackState == Player.STATE_READY) {
@@ -2531,6 +2571,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (centerState != null && centerState.getVisibility() == View.VISIBLE) {
             return false; // 加载/错误/受限态：重试/登录按钮消费 OK
         }
+        if (liveEndedPageShowing) {
+            return false; // impl-live-end-page：结束页终态——焦点条目（直播广场钮/推荐卡）消费 OK，不播/暂
+        }
         return player != null;
     }
 
@@ -2704,6 +2747,25 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             return super.onKeyDown(keyCode, event);
         }
+        // impl-live-end-page：直播结束页终态路由（先于 menuVisible/seek/唤条分支——
+        // 终态下 seek/唤条/播暂均无意义）。DPAD 四向交 super.onKeyDown → 焦点视图
+        // 框架焦点搜索（直播广场钮 ↔ 推荐卡，见 placeLiveEndFocus/推荐 RV 焦点链）；
+        // OK 由焦点条目消费（dispatchKeyEvent isOkRoutedToActivity 对终态返回 false，
+        // onKeyUp OK-UP 守卫同口径）；BACK 走既有双次 BACK 退出（handleExitBackKey：
+        // 首次提示、再次 finish——退出语义与直播页其它状态一致，返回上一页/直播广场）；
+        // MENU 吞键（终态无菜单，防 handleMenuKey 唤条/弹幕开关）。
+        if (liveEndedPageShowing) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_BACK:
+                    handleExitBackKey();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return super.onKeyDown(keyCode, event);
+            }
+        }
         // 控制条可见：BACK 关闭；UP/DOWN 切行（图标行↔进度行↔菜单行↔tab 行，P2-⑥ 严格
         // 逐行不环绕）；LEFT/RIGHT 行内移动；OK 由焦点条目消费（点击执行动作；进度条的
         // OK=播/暂、LEFT/RIGHT=快进快退，由其 OnKeyListener 先行消费、不会到达此处，见
@@ -2856,10 +2918,11 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
             if (menuVisible || previewShowing || optionPanelOpen || ogvDetailOpen || shareOpen
-                    || dmSettingsOpen
+                    || dmSettingsOpen || liveEndedPageShowing
                     || (settingsPanel != null && settingsPanel.isOpen())) {
-                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/弹幕设置 overlay/设置面板：
-                // DOWN 已被路由，UP 交回系统（防 overlay/面板期间 OK-UP 误触播/暂）
+                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/弹幕设置 overlay/
+                // 结束页终态/设置面板：DOWN 已被路由，UP 交回系统（防终态/面板期间
+                // OK-UP 误触播/暂；结束页 OK 由焦点条目消费，见 isOkRoutedToActivity）
                 return super.onKeyUp(keyCode, event);
             }
             if (player != null) {
@@ -3186,6 +3249,10 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // 切房间/切内容：关闭旧直播弹幕 WS（间隔纪律由 client 内部保证），清理列表
         stopLiveDanmaku();
+        // impl-live-end-page：切内容复位结束页——旧房间结束态（终态标志/重试预算/
+        // 标题缓存/推荐卡）不得带入新内容；置 GONE 后持焦由下方 hideMenu/清焦路径
+        // 与框架 GONE 失焦双保险清掉。直播→直播换房间同样经本复位（结束页不残留）。
+        resetLiveEndedPage();
         // 直播 ⇄ VOD 切换：DanmakuView 在墙上时钟（直播）与播放器时钟（VOD）间切换
         if (danmakuView != null) {
             danmakuView.setLiveMode(isLive);
@@ -3264,6 +3331,12 @@ public class PlayerActivity extends ScaledActivityBase {
         if (liveSquareReturnFocusPending) {
             liveSquareReturnFocusPending = false;
             restoreMenuFocusAfterLiveSquareReturn();
+        }
+        // impl-live-end-page：结束页态下从直播广场返回（结束页「直播广场」钮跳转，
+        // 未置 liveSquareReturnFocusPending——菜单钮 GONE 非来源）→ 焦点收回结束页
+        // 首个可聚焦项（直播广场钮），保证 OK 有确定消费者。
+        if (liveEndedPageShowing) {
+            placeLiveEndFocus();
         }
     }
 
@@ -4835,6 +4908,9 @@ public class PlayerActivity extends ScaledActivityBase {
             // impl-live-chat-column：右侧聊天列 VOD/PGC 恒 GONE（XML 初始 gone 即默认态；
             // 此处显式置 GONE 覆盖直播→VOD/PGC 切内容的残留 VISIBLE，GONE→GONE 幂等 no-op）
             setMenuButtonVisible(liveChatColumn, false);
+            // impl-live-end-page：VOD/PGC 恒不显示结束页（与聊天列同口径；onNewIntent
+            // 复位段已先复位，此处为错误态早退分支/重复调用的双保险）
+            resetLiveEndedPage();
             setMenuButtonVisible(topBar, true);
             if (topBar != null) {
                 topBar.setAlpha(1f);
@@ -4880,6 +4956,258 @@ public class PlayerActivity extends ScaledActivityBase {
         boolean show = isLive && liveInfoLoaded && overlayHidden;
         setMenuButtonVisible(liveInfoBlock, show);
         setMenuButtonVisible(vLiveTitleBg, show);
+    }
+
+    // ---------------------------------------------------------------- impl-live-end-page：直播结束页
+
+    /**
+     * 直播流结束信号处理（onPlaybackStateChanged STATE_ENDED && isLive 触发）。
+     *
+     * 信号依据（现有代码可得的信号，不凭空造）：
+     * 1. 主信号 = ExoPlayer {@code STATE_ENDED}（媒体源耗尽触底）。直播流（本实现
+     *    实际走 HLS：media3 无 FLV 提取器，FLV 失败自动降级 HLS——onPlayerError
+     *    既有链路）被服务端正常关闭时源耗尽 → ENDED；
+     * 2. 确认信号 = {@link BiliClient#fetchLiveRoomInfo}（startLiveFlow 既有调用，
+     *    非新建链路）的 {@code live_status}：==1 房间仍在直播 → ENDED 系断流误判
+     *    （CDN 断连 EOF 等）→ 有界重试一次起播（restartPlayback → startLiveFlow
+     *    重取地址）；!=1 → 确认结束；
+     * 3. 确认请求失败（网络异常，无法区分断流/结束）→ STATE_ENDED 仍是源耗尽的
+     *    直接证据，兜底进结束页（推荐拉取失败则列表留空）。
+     *
+     * 已知局限（任务报告同步说明）：若 CDN 在流结束后保持连接不关闭（无 EOF），
+     * 播放器停留 BUFFERING 而不达 ENDED——本路径不触发（detectStall 直播态早退，
+     * 无看门狗），用户可 BACK 退出；不新增轮询信号（超出现有信号面）。
+     */
+    private void onLiveStreamEnded() {
+        if (liveEndedPageShowing) {
+            return; // 幂等：ENDED 可能重复回调/确认在途时再触发
+        }
+        android.util.Log.i(TAG, "live stream ended (STATE_ENDED), confirming room status");
+        // 流已结束：加载叠层无意义（结束页/确认重试接管画面）；错误态不会与本态共存
+        // （错误路径走 onPlayerError），hideState 为防御性收口。
+        hideState();
+        BiliClient.fetchLiveRoomInfo(roomId, new BiliClient.Callback<LiveRoomInfo>() {
+            @Override
+            public void onSuccess(LiveRoomInfo info) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!isLive || liveEndedPageShowing) {
+                            return; // 切内容/已进结束页：过期响应丢弃
+                        }
+                        if (info != null && info.isLive()) {
+                            // 房间仍在直播：ENDED 系断流误判 → 有界重试一次（重取流地址）
+                            if (!liveEndedRetryUsed) {
+                                liveEndedRetryUsed = true;
+                                android.util.Log.i(TAG, "room still live (status=1), "
+                                        + "retrying live playback after EOF");
+                                restartPlayback();
+                                return;
+                            }
+                            android.util.Log.w(TAG, "room still live but stream ended again,"
+                                    + " showing end page");
+                        }
+                        showLiveEndedPage();
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String reason) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!isLive || liveEndedPageShowing) {
+                            return;
+                        }
+                        // 房间信息拉取失败：无法确认房间状态，STATE_ENDED 兜底进结束页
+                        android.util.Log.w(TAG, "live ended confirm failed: " + reason
+                                + "; showing end page");
+                        showLiveEndedPage();
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * 展示直播结束页（官方 0x7f0c0192 形态）。终态收口：
+     * 收菜单/模态层（结束页为唯一终态，其下焦点面/按键路由会盖过终态）→
+     * 停弹幕 WS → 标题投官方固定文案（官方静态字符串，见方法内注释）→ 置显 → 拉推荐 →
+     * 焦点落首个可聚焦项。幂等守卫 liveEndedPageShowing；异步回调以该标志过滤。
+     */
+    private void showLiveEndedPage() {
+        if (liveEndPage == null || liveEndedPageShowing) {
+            return;
+        }
+        if (!isLive) {
+            return; // VOD/PGC 恒不显示（防御双保险；正常路径仅直播触发）
+        }
+        liveEndedPageShowing = true;
+        fetching = false; // 终态复位起播请求标志（live_status=2 入口经 startLiveFlow
+        // 置 true 后无对应复位点；结束页终态无在途播放请求，防陈旧标志阻塞后续
+        // startPlaybackFlow——onNewIntent 同口径复位）
+        // 终态收口：控制条/菜单收起（hideMenu 幂等——menuVisible=false 时仅重复置
+        // GONE/清焦，无副作用）；模态层逐一关闭（防其按键路由/焦点面盖过终态）。
+        hideMenu();
+        if (settingsPanel != null && settingsPanel.isOpen()) {
+            settingsPanel.close();
+        }
+        if (optionPanelOpen) {
+            closeOptionPanel();
+        }
+        if (shareOpen) {
+            closeShareDialog();
+        }
+        if (ogvDetailOpen) {
+            closeOgvDetailDialog();
+        }
+        if (dmSettingsOpen) {
+            closeDanmakuSettingsOverlay();
+        }
+        if (commentPanel != null && commentPanel.isOpen()) {
+            commentPanel.close();
+        }
+        hideState(); // centerState/加载叠层 GONE（防御性收口）
+        // 流已结束：关弹幕 WS + 清聊天列/浮层（stopLiveDanmaku 幂等；onNewIntent/
+        // onDestroy 同口径复用）。信息块/聊天列按官方 persistent 装饰语义保留在
+        // 半透明遮罩（#b3000000）下，不额外收口。
+        stopLiveDanmaku();
+        // 标题：恒定官方固定文案——官方 0x7f0c0192 liveTitle 为静态字符串，不显示
+        // 房间标题。依据（decoded）：res/layout/APKTOOL_RENAMED_0x7f0c0192.xml liveTitle
+        // n0:text「直播已结束，不要错过下次直播哦~」；smali_classes6 .../unite/endPage/
+        // c.smali 运行期对 liveTitle 字段无 setText（仅 topMargin LayoutParams 调整）。
+        if (tvLiveEndTitle != null) {
+            tvLiveEndTitle.setText(R.string.player_live_end_title);
+        }
+        liveEndPage.setVisibility(View.VISIBLE);
+        loadLiveEndRecommendations();
+        placeLiveEndFocus();
+        android.util.Log.i(TAG, "live end page shown");
+    }
+
+    /**
+     * 结束页复位（onNewIntent 切内容 / applyLiveInfoBlockUi 非直播形态调用）：
+     * 置 GONE + 清终态标志与重试标志 + 清推荐数据（旧房间推荐卡不得残留到
+     * 新内容）。持焦复位由调用点既有 clearActivityFocus/hideMenu 链完成（GONE
+     * 视图失焦由框架自动处理）。
+     */
+    private void resetLiveEndedPage() {
+        liveEndedPageShowing = false;
+        liveEndedRetryUsed = false;
+        if (liveEndPage != null && liveEndPage.getVisibility() != View.GONE) {
+            liveEndPage.setVisibility(View.GONE);
+        }
+        if (liveEndRecommendAdapter != null) {
+            liveEndRecommendAdapter.setItems(null);
+        }
+    }
+
+    /**
+     * 进入结束页/从直播广场返回时的焦点落点：第一个可聚焦项 = 「直播广场」钮
+     * （「开播提醒」未实现——无直播预约/提醒能力，见字段注释；后续补提醒能力时
+     * 此处目标相应前移）。失败安全三件套与 placeMenuDefaultFocus 同套：残留
+     * 隐藏焦点先清 → 校验 requestFocus 返回值 → 失败清焦重试一次。
+     */
+    private void placeLiveEndFocus() {
+        if (!liveEndedPageShowing || btnLiveEndSquare == null
+                || !btnLiveEndSquare.isShown()) {
+            return;
+        }
+        View focused = getCurrentFocus();
+        if (focused != null && focused != btnLiveEndSquare && !focused.isShown()) {
+            focused.clearFocus();
+        }
+        if (!btnLiveEndSquare.requestFocus()) {
+            clearActivityFocus();
+            btnLiveEndSquare.requestFocus();
+        }
+    }
+
+    /**
+     * 结束页推荐横列（官方 liveRecommendList）数据装配。复用既有链路，不新建网络
+     * 请求：{@link BiliClient#fetchLiveRooms}（parent_area_id=0「全部房间」口径，
+     * 与 LiveSquareActivity「全部推荐」组同源）+ {@link LiveSquareAdapter} +
+     * item_live_card 行卡。LiveRoomInfo 无分区 id 字段（仅 area_name/parent_area_name
+     * 名称），同区推荐不可得 → 全部房间口径（任务报告说明）。
+     * 卡间距：LiveSquareAdapter 在 LiveSquare*.java 写禁范围（只调用不改），其
+     * onCreateViewHolder 仅设纵排 bottomMargin → 横列间距由本类 ItemDecoration 补。
+     * 拉取失败/空列表 → 列表留空（官方空态无列表），不打扰结束页。
+     */
+    private void loadLiveEndRecommendations() {
+        if (liveEndRecommendList == null) {
+            return;
+        }
+        if (liveEndRecommendAdapter == null) {
+            liveEndRecommendAdapter = new LiveSquareAdapter(new FeedPage.ItemCallback<LiveRoom>() {
+                @Override
+                public void onActivate(LiveRoom item) {
+                    openLiveFromEndPage(item);
+                }
+            });
+            liveEndRecommendList.setLayoutManager(new LinearLayoutManager(
+                    this, LinearLayoutManager.HORIZONTAL, false));
+            liveEndRecommendList.setAdapter(liveEndRecommendAdapter);
+            final float gapPx = getResources().getDimension(R.dimen.live_end_card_gap);
+            liveEndRecommendList.addItemDecoration(new RecyclerView.ItemDecoration() {
+                @Override
+                public void getItemOffsets(@NonNull android.graphics.Rect outRect,
+                        @NonNull View view, @NonNull RecyclerView parent,
+                        @NonNull RecyclerView.State state) {
+                    outRect.right = Math.round(gapPx);
+                }
+            });
+        }
+        BiliClient.fetchLiveRooms(0, 1, new BiliClient.Callback<List<LiveRoom>>() {
+            @Override
+            public void onSuccess(List<LiveRoom> data) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!liveEndedPageShowing || liveEndRecommendAdapter == null) {
+                            return; // 切内容/已复位：过期响应丢弃
+                        }
+                        liveEndRecommendAdapter.setItems(data);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String reason) {
+                android.util.Log.w(TAG, "live end recommendations fetch failed: " + reason);
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (liveEndedPageShowing && liveEndRecommendAdapter != null) {
+                            liveEndRecommendAdapter.setItems(null); // 留空（官方空态）
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * 结束页推荐卡激活（item_live_card CENTER 契约，与 LiveSquareActivity.playLive
+     * 同语义）：singleTop 复用本 Activity 换房间（onNewIntent 复位段收口结束页）。
+     * roomid 非法 → 提示不跳转（不做无响应点击）。
+     */
+    private void openLiveFromEndPage(LiveRoom room) {
+        if (room == null || room.roomid <= 0) {
+            showHint(getString(R.string.player_live_end_room_invalid));
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(EXTRA_LIVE_ROOM_ID, room.roomid);
+        if (!TextUtils.isEmpty(room.title)) {
+            intent.putExtra(EXTRA_TITLE, room.title);
+        }
+        startActivity(intent);
+    }
+
+    /** 结束页「直播广场」钮：与底栏菜单项同入口（官方 type=41 → LiveSquareActivity）。 */
+    private void openLiveSquareFromEndPage() {
+        startActivity(new Intent(this, LiveSquareActivity.class));
     }
 
     /**
@@ -7711,6 +8039,16 @@ public class PlayerActivity extends ScaledActivityBase {
                         // persistent 装饰语义；未开播 early-return 亦已拿到有效标题/分区）
                         liveInfoLoaded = true;
                         syncLiveInfoBlockVisibility();
+                        if (info.live_status == 2) {
+                            // impl-live-end-page：轮播/已结束（LiveRoomInfo 注释「2=轮播」；
+                            // 任务依据=服务端下发 live_status=2 即已结束）→ 直接进官方
+                            // 结束页形态（标题+动作钮+推荐横列），不取流不报错。
+                            // live_status=0（未开播）保持既有错误态——「未开播」非「已结束」。
+                            android.util.Log.i(TAG, "room " + roomId + " ended/rotation"
+                                    + " (live_status=2), showing end page");
+                            showLiveEndedPage();
+                            return;
+                        }
                         if (!info.isLive()) {
                             android.util.Log.i(TAG, "room " + roomId + " not live, status="
                                     + info.live_status);

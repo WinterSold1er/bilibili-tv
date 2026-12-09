@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- impl-live-end-page：直播结束页动作钮文字色（官方 selector_serial_notification
+     0x7f0603fb——color selector 值未随包解码，仅 public id 实证；按钮底
+     0x7f080313 反色推证：focused 白底(#eeeeee)→深字(#212121)，default 深底
+     (#212121)→浅字(#eeeeee)。与 booking_action_text（同族 focused 深字/默认
+     浅字反色 selector）同口径。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/black_grey_100" />
+    <item android:state_pressed="true" android:color="@color/black_grey_100" />
+    <item android:color="@color/white_text" />
+</selector>

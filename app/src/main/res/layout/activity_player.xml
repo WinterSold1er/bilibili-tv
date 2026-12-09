@@ -1495,4 +1495,145 @@
                 android:textSize="9.95sp" />
         </LinearLayout>
     </FrameLayout>
+
+    <!-- ===== impl-live-end-page：直播结束页（官方 layout_live_end_page_widget
+          0x7f0c0192，audit-from-baseline P2 F-C）。官方结构（px@1024x600 桶 ÷1.5
+          = dp/sp，逐项见 dimens.xml live_end_* 注释）：根 ConstraintLayout
+          match×match bg #b3000000 → liveTitle 12.8sp #eeeeee marginTop 64dp
+          （官方固定文案「直播已结束，不要错过下次直播哦~」——官方静态字符串：
+          decoded layout liveTitle n0:text + endPage/c.smali 运行期对 liveTitle
+          无 setText；本页标题恒定该文案，不显示房间标题）→ baseContent（结束态
+          展开）：动作钮行（开播提醒 liveNotification +
+          直播广场 liveSquare，高 25.6dp、底 0x7f080313 实心药丸 selector、钮文字
+          9.95sp selector_serial_notification）→ liveSubTitle 11.38sp grey_70
+          「为你推荐相关精彩内容」→ liveRecommendList 横列 RecyclerView。
+          官方 live_end_page_bg_cover/bg_mask（默认 gone）与 liveTip（自动连播
+          倒计时，gone）无数据通路/非结束主形态，省略。
+          「开播提醒」钮暂不实现：本仓库无直播预约/提醒能力（BookingClient 仅
+          番剧/国创 timeline types=1,4），不做无响应假按钮——任务报告说明。
+          z-order：root_player 最后一个直接子节点 = 最顶层（盖住底栏/面板/信息块，
+          官方结束页 widget 同为全屏覆盖层语义）。
+          触发与复位：仅 isLive 且直播流结束（STATE_ENDED 确认 / live_status=2）
+          置 VISIBLE；VOD/PGC 恒 GONE（applyLiveInfoBlockUi 逆操作 + onNewIntent
+          复位段双保险）；初始 gone。
+          焦点面：仅「直播广场」钮（focusable/focusableInTouchMode 双开，官方钮
+          同口径）与推荐卡（item_live_card 自身 focusable）入焦点链；推荐 RV
+          容器 focusable=false（官方 RV focusable=true 的偏离——卡可聚焦时焦点
+          搜索直达卡片，容器不抢焦，见任务报告焦点链）。进入结束页焦点落第一个
+          可聚焦项（placeLiveEndFocus）；DPAD 四向交框架焦点搜索；BACK 走既有
+          双次 BACK 退出（handleExitBackKey）。全组初始 GONE → DPAD 路由零影响。 ===== -->
+    <FrameLayout
+        android:id="@+id/live_end_page"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B3000000"
+        android:clickable="false"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <!-- liveTitle（官方 12.8sp white_text #eeeeee / marginTop 64dp / 水平居中；
+                 官方固定短文案，代码 showLiveEndedPage 投 @string/player_live_end_title
+                 ——官方静态字符串，不显示房间标题；maxLines=2 + ellipsize=end + 左右
+                 32dp 安全边距保留为防御余量，官方短文案正常不触发） -->
+            <TextView
+                android:id="@+id/tvLiveEndTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="32dp"
+                android:layout_marginTop="@dimen/live_end_title_mt"
+                android:layout_marginEnd="32dp"
+                android:ellipsize="end"
+                android:gravity="center_horizontal"
+                android:maxLines="2"
+                android:textColor="@color/white_text"
+                android:textSize="@dimen/live_end_title_text"
+                android:textStyle="bold" />
+
+            <!-- 动作钮行（官方 baseContent 内 liveNotification「开播提醒」+
+                 liveSquare「直播广场」横排居中，钮高 25.6dp、marginTop 10.67dp、
+                 钮间距 marginStart 10.67dp。开播提醒未实现见上方块注释——
+                 本行仅存直播广场钮；后续补提醒能力时在此前置插入同形态钮即可，
+                 焦点链首项相应前移） -->
+            <LinearLayout
+                android:id="@+id/live_end_actions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/live_end_pill_mt"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- 官方钮内含 14.22dp 图标（ivLiveNotify 无 src / liveSquare src
+                     0x7f08030a selector）——本仓库无对应 drawable，省略图标仅
+                     留文字（不造假素材；官方钮文字 marginStart 3.55dp 随图标
+                     省略一并取消） -->
+                <LinearLayout
+                    android:id="@+id/btnLiveEndSquare"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/live_end_pill_h"
+                    android:background="@drawable/player_bg_live_end_pill"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/live_end_pill_pad_s"
+                    android:paddingEnd="@dimen/live_end_pill_pad_e">
+
+                    <!-- duplicateParentState：tvLiveEndSquare 自身不持焦（焦点在直接
+                         父级 btnLiveEndSquare 上），player_live_end_pill_text 的
+                         state_focused 项收不到 → 恒 default 浅字 #eeeeee 压聚焦白底
+                         #EEEEEE 不可见（verify-v47 实测）。镜像直接父级焦点态后
+                         focused=#212121 深字生效。同 c837dfd tab 焦点链修复口径
+                         （duplicateParentState 只镜像直接父级，本结构父即焦点钮，
+                         链无中间容器）。 -->
+                    <TextView
+                        android:id="@+id/tvLiveEndSquare"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:duplicateParentState="true"
+                        android:text="@string/player_menu_live_square"
+                        android:textColor="@color/player_live_end_pill_text"
+                        android:textSize="@dimen/live_end_pill_text" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- liveSubTitle（官方 11.38sp grey_70 #b2eeeeee / marginTop 28.44dp /
+                 marginStart 30.58dp，左对齐——layout_gravity=start 覆盖父
+                 gravity center_horizontal） -->
+            <TextView
+                android:id="@+id/tvLiveEndSubTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:layout_marginStart="@dimen/live_end_sub_ms"
+                android:layout_marginTop="@dimen/live_end_sub_mt"
+                android:text="@string/player_live_end_sub_title"
+                android:textColor="@color/grey_70"
+                android:textSize="@dimen/live_end_sub_text" />
+
+            <!-- 推荐直播横列（官方 liveRecommendList：horizontal RecyclerView
+                 match×wrap / marginStart 27.73dp / marginTop 6.4dp）。数据复用
+                 BiliClient.fetchLiveRooms(parent_area_id=0 全部房间口径，与
+                 LiveSquareActivity「全部推荐」组同源) + LiveSquareAdapter +
+                 item_live_card 行卡（live_card_w/h dimen）——不新建网络链路；
+                 卡间距由 PlayerActivity ItemDecoration 补（适配器在 LiveSquare*.
+                 写禁范围，只调用不改）。拉取失败/空 → 列表留空（官方空态无列表）。 -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/live_end_recommend_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:layout_marginStart="@dimen/live_end_list_ms"
+                android:layout_marginTop="@dimen/live_end_list_mt"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:overScrollMode="never" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

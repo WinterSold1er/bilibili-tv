@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- impl-live-end-page：直播结束页动作钮底（官方 0x7f080313 selector 1:1：
+     focused = #eeeeee 实心 + 圆角 19.2px(12.8dp)；default = #212121 实心 +
+     同圆角。官方 decoded res/drawable/APKTOOL_RENAMED_0x7f080313.xml 实证；
+     圆角 dimen 0x7f0702dd=19.2px → 12.8dp（live_end_pill_radius）。
+     与底栏 player_bg_menu_key（20% 白族）不同源——结束页钮是官方实心药丸形态。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#EEEEEE" />
+            <corners android:radius="@dimen/live_end_pill_radius" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#EEEEEE" />
+            <corners android:radius="@dimen/live_end_pill_radius" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#212121" />
+            <corners android:radius="@dimen/live_end_pill_radius" />
+        </shape>
+    </item>
+</selector>

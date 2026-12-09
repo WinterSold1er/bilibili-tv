@@ -155,7 +155,8 @@
                 android:gravity="center"
                 android:text="@string/search_top_clear"
                 android:textColor="@color/histfav_tab_text"
-                android:textSize="10sp" />
+                android:textSize="10sp"
+                android:duplicateParentState="true" />
         </FrameLayout>
 
         <!-- 退格键：官方 search_top_btn [219,165][304,197] → @146,110dp 56.67x21.33dp -->
@@ -187,7 +188,8 @@
                 android:gravity="center"
                 android:text="@string/search_top_backspace"
                 android:textColor="@color/histfav_tab_text"
-                android:textSize="10sp" />
+                android:textSize="10sp"
+                android:duplicateParentState="true" />
         </FrameLayout>
 
         <!-- S-3 系统键盘功能键（fix-search-ui 1:1 官方 off_search.xml bottom_text）：

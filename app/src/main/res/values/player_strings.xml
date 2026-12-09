@@ -161,4 +161,15 @@
     <string name="player_vip_guide_btn">开通超级大会员</string>
     <!-- 顶栏信息行评分（官方 sub_title「9.9分」） -->
     <string name="player_info_score">%1$s分</string>
+
+    <!-- ===== impl-live-end-page：直播结束页（官方 layout_live_end_page_widget
+         0x7f0c0192）。liveTitle 官方固定文案 = 结束页标题唯一文案源（官方静态
+         字符串：decoded layout liveTitle n0:text + endPage/c.smali 运行期无
+         setText；不显示房间标题）；「开播提醒」钮（官方 type 见
+         0x7f0c0191/0192 liveNotification）暂不实现——本仓库无直播预约/提醒
+         能力（BookingClient 仅番剧/国创 timeline types=1,4），不做无响应假
+         按钮，见任务报告。 ===== -->
+    <string name="player_live_end_title">直播已结束，不要错过下次直播哦~</string>
+    <string name="player_live_end_sub_title">为你推荐相关精彩内容</string>
+    <string name="player_live_end_room_invalid">房间信息不完整，无法播放</string>
 </resources>
