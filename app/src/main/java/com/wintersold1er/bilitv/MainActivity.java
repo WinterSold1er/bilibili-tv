@@ -233,6 +233,27 @@ public class MainActivity extends ScaledActivityBase {
         bubbleList = findViewById(R.id.bubble_list);
         tvTime = findViewById(R.id.tv_time);
 
+        // fix-root-dead-focus 方案A（整窗 root 死焦点修复）：root 代码级去焦。
+        // 根因（probe-container-focus REPORT 相邻发现A，5557 实测 p4-d6/p4-root/
+        // p4-root-ok/p4-root-up）：activity_main root 原 XML focusable="true"
+        // （有意兜底焦）使整窗 root 进入焦点候选集——频道页列表末行再按 DOWN 时
+        // 焦点落到全屏 root（无焦点指示黑底），持焦时 OK 无反应、UP 亦无反应
+        // （列表非顶部），仅 DOWN 可逃逸到 chips = 用户可感知死焦点。
+        // isValidFocus 已认定「root 持焦=无效」但只在切页 heal，导航期不 heal。
+        // 去焦后 root 被排除出全部焦点路径（FocusFinder 候选集/requestFocus/
+        // ViewRootImpl 补焦均要求 isFocusable()）：方向键焦点搜索失败时焦点原地
+        // 停留（与其余 7 处容器实测边缘行为一致，audit REPORT「明确不该修」表），
+        // 焦点不消失、必有明确落点；handleDirectionKey/isValidFocus 两处
+        // root.hasFocus() 只读检查成为死分支，保留作防御冗余（无害）。退化场景
+        // （全窗口无任何可聚焦控件）findFirstFocusable 返回 null 而非 root，由
+        // onKeyDown wakeFocus 按键兜底恢复——优于落死焦点。XML 侧同步改
+        // focusable="false"（声明与运行时一致），此处代码级再设防未来资源回改。
+        View windowRoot = findViewById(R.id.root);
+        if (windowRoot != null) {
+            windowRoot.setFocusable(false);
+            windowRoot.setFocusableInTouchMode(false);
+        }
+
         // audit-baseline P1-2 Phase A：右侧预览氛围层引用 + 全局焦点监听注册。
         // 氛围层节点为 activity_main root 首子（z-order 在 content_root/top_bar
         // 之下），初始 gone；显隐/换图全部由 onAmbientFocusChanged 驱动。

@@ -248,6 +248,15 @@ public abstract class HistFavBase extends ScaledActivityBase {
     private void buildFavHost() {
         folderAdapter = new FavFolderAdapter(folder -> openFolder(folder));
         folderRv = new RecyclerView(this);
+        // fix-root-dead-focus（与 fix-chat-list-focus 同口径）：RecyclerView 1.3.2
+        // 构造器把 XML focusable="false" 翻回 true（javap 字节码实证，#650），代码
+        // new 出的容器运行时 focusable=true 无去焦 → 登录态可达时的 latent 死焦点
+        // （probe-container-focus REPORT 判定表 #2：未登录 login_overlay 接管不可达）。
+        // 创建处去焦：夹列表焦点语义 = 子项持焦（keepGridFocus/keepGridFocusRestore
+        // 的 rv.hasFocus() 判定覆盖子项持焦，容器去焦不影响该早退语义；数据回灌
+        // 焦点被清时 first.requestFocus() 落子项路径不变）。
+        folderRv.setFocusable(false);
+        folderRv.setFocusableInTouchMode(false);
         folderRv.setLayoutManager(new LinearLayoutManager(this));
         folderRv.setClipToPadding(false);
         folderRv.setPadding(0, dp(8), 0, dp(8));
@@ -255,6 +264,9 @@ public abstract class HistFavBase extends ScaledActivityBase {
 
         mediaAdapter = new FavMediaAdapter(this::playFav);
         mediaRv = new RecyclerView(this);
+        // fix-root-dead-focus：同 folderRv 口径——代码 new 容器去焦（子项持焦语义不变）。
+        mediaRv.setFocusable(false);
+        mediaRv.setFocusableInTouchMode(false);
         mediaRv.setLayoutManager(new GridLayoutManager(this, 4));
         mediaRv.setClipToPadding(false);
         mediaRv.setPadding(0, dp(8), 0, dp(8));

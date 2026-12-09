@@ -2,13 +2,18 @@
 <!-- iBiliTV activity_main 复刻（SPEC §1）：
      根 FrameLayout（黑）= content_root（内容页容器，盖满全屏）
      + top_bar 覆盖层（垂直：气泡行 51px + tab 行 61px = 112px，GM-023）。
-     content_root 预留顶部 padding=112px，与 iBiliTV recycler_view (0,111) 起点对齐。 -->
+     content_root 预留顶部 padding=112px，与 iBiliTV recycler_view (0,111) 起点对齐。
+     fix-root-dead-focus：root focusable="false"（原 "true" 有意兜底焦被推翻）——
+     整窗 root 持焦 = 无焦点指示黑底 + OK/UP 双死（probe-container-focus 5557 实测
+     频道页末行 DOWN 落地，REPORT 相邻发现A）。去焦后焦点搜索失败原地停留（与其余
+     容器边缘行为一致），兜底语义由 placeInitialFocus/ensureInitialFocus/wakeFocus
+     收敛链承担；MainActivity.onCreate 代码级再设 setFocusable(false) 双保险。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/root_black"
-    android:focusable="true">
+    android:focusable="false">
 
     <!-- audit-baseline P1-2 Phase A：右侧预览氛围层（官方 off_h3/off_01 common_first_cover
          家族：bg_cover 全屏封面 + fl_content/v_shade 压暗 + tab_br「查看详情」
