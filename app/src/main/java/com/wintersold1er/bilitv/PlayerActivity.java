@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -173,7 +174,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * （hideMenu() 清焦点之前取值，同 optionPanelReturnFocus/shareReturnFocus 口径）。
      * 关闭时 closeCommentPanel() 据此重新显示控制条并把焦点交回打开它的来源项
      * （btn_icon_comment）；来源不可用（布局变化/已隐藏）时兜底菜单行1首项
-     * btnMenuDanmaku（showMenu 默认焦点，各内容形态首个可见项）。非菜单打开不记录 →
+     * btnMenuDanmaku（fix-menu-default-seekbar 后 showMenu 默认焦点已改进度条/直播
+     * 兜底首个可见项，本兜底项不变）。非菜单打开不记录 →
      * 关闭只收面板、清焦点，不强弹控制条。
      */
     private View commentReturnFocus;
@@ -210,6 +212,48 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 设置面板（官方右侧 268x43 行式；UP/DOWN 选行、←→ 改值、OK 确认、BACK 逐层关）。 */
     private PlayerSettingsPanel settingsPanel;
+
+    // ---------------------------------------------------------------- P2 弹幕设置全屏 overlay
+    // 官方 0x7f0c021f/0220/021e 形态：左侧 334.93dp #141414 面板 + 分组标题/说明 + 选项行
+    // （勾选标记 iv_mark）。由设置面板「弹幕设置」行 OK 打开（Listener.onOpenDanmakuSettings），
+    // 替换原 level-1 九行弹幕子菜单（能力等价迁移，Prefs 键不变）。模态：onKeyDown
+    // dmSettingsOpen 分支吞键（OK 不播/暂、←→ 不 seek），关闭后焦点回设置面板「弹幕设置」行。
+
+    /** 弹幕 overlay 选项 settingId（与 buildDmOverlayOptions 的分组/应用逻辑一一对应）。 */
+    private static final int DM_SET_SWITCH = 0;        // 总开关（checkbox，会话态 danmakuEnabled）
+    private static final int DM_SET_OPACITY = 1;       // 不透明度（radio，Prefs dm_opacity）
+    private static final int DM_SET_FONT = 2;          // 字号（radio，Prefs dm_font_step）
+    private static final int DM_SET_AREA = 3;          // 显示区域（radio，Prefs dm_area）
+    private static final int DM_SET_SPEED = 4;         // 速度（radio，Prefs dm_speed_step）
+    private static final int DM_SET_TYPE_SCROLL = 5;   // 滚动弹幕（checkbox bit 0x1）
+    private static final int DM_SET_TYPE_TOP = 6;      // 顶部弹幕（checkbox bit 0x2）
+    private static final int DM_SET_TYPE_BOTTOM = 7;   // 底部弹幕（checkbox bit 0x4）
+    private static final int DM_SET_TYPE_COLOR = 8;    // 彩色弹幕（checkbox bit 0x8）
+
+    /** 选项 kind：radio=单选（置为该值）；checkbox=翻转（开关/类型位）。 */
+    private static final int DM_KIND_RADIO = 0;
+    private static final int DM_KIND_CHECKBOX = 1;
+
+    /** 不透明度候选（沿用原 DanmakuSettingsPanel/level-1 子菜单，功能等价）。 */
+    private static final int[] DM_OPACITY_OPTIONS = {100, 80, 60, 40};
+
+    private View dmSettingsOverlay;
+    private ScrollView dmSettingsScroll;
+    private LinearLayout dmSettingsGroupContainer;
+    private boolean dmSettingsOpen;
+
+    /** 每个选项元数据 {settingId, kind, valueOrBit}（valueOrBit：radio=值、type checkbox=位、switch=0）。 */
+    private final java.util.List<int[]> dmOptionMeta = new java.util.ArrayList<>();
+    private final java.util.List<View> dmOptionRows = new java.util.ArrayList<>();
+    private final java.util.List<View> dmOptionChecks = new java.util.ArrayList<>();
+    private final java.util.List<TextView> dmOptionNames = new java.util.ArrayList<>();
+    /** 各分组首个选项的扁平索引（←→ 切分组用），与分组构建顺序一致。 */
+    private final java.util.List<Integer> dmGroupStarts = new java.util.ArrayList<>();
+    private int dmFocusedIndex;
+
+    /** 选项行/分组背景（官方 0x7f080124 selector：focused #eeeeee / 默认 #212121，圆角 2.84dp）。 */
+    private GradientDrawable dmRowBgFocused;
+    private GradientDrawable dmRowBgDefault;
 
     // 顶栏信息行（官方 sub_title：全N集 | N.N分 | N人正在看）
     private View playerSubTitle;
@@ -362,8 +406,9 @@ public class PlayerActivity extends ScaledActivityBase {
     private boolean optionPanelOpenedFromMenu;
     /**
      * verify-round20 缺陷2：打开面板时记录的来源按钮（点击时持焦的菜单行/图标行条目）。
-     * BACK/MENU 关面板 showMenu() 后把焦点交还它——showMenu 默认焦点在行1 弹幕，而清晰度/
-     * 倍速是行2 项，跨行回退必须直接持引用 requestFocus（不依赖焦点链）。非菜单打开不记录，
+     * BACK/MENU 关面板 showMenu() 后把焦点交还它——showMenu 默认焦点在进度条
+     * （fix-menu-default-seekbar），而清晰度/倍速是行2 播控项，
+     * 跨行回退必须直接持引用 requestFocus（不依赖焦点链）。非菜单打开不记录，
      * 关面板走既有行为（清焦点、不恢复）。
      */
     private View optionPanelReturnFocus;
@@ -557,6 +602,14 @@ public class PlayerActivity extends ScaledActivityBase {
     private long epId;
     /** 本次请求的目标清晰度（用于 DASH 选流与回退提示）。 */
     private int requestedQn;
+    /**
+     * 会话级「实际生效清晰度」（0=尚无 playurl 回调落地）：四处 playurl 回调
+     * （prepareDash/durl/pgc/pgcDurl）以实际生效档回写。面板 ✓ / 底栏标签 /
+     * 右上角标签统一经 {@link #displayQuality()} 读取；Prefs 始终保留用户请求
+     * 偏好（audit-quality-silent 方案 A：不回写钳回值——用户仍偏好请求档，
+     * 对支持该档的下一个视频照常生效）。
+     */
+    private int actualQualityQn;
     // ---- 设备硬解能力（DASH 选流过滤，见 pickDashVideo）----
     /** 能力位扫描失败哨兵值：选流完全不过滤，保持旧行为。 */
     private static final int HW_CAPS_UNKNOWN = -1;
@@ -777,6 +830,32 @@ public class PlayerActivity extends ScaledActivityBase {
             shareUrlView = shareOverlay.findViewById(R.id.share_dialog_url);
         }
 
+        // P2 弹幕设置全屏 overlay（官方 0x7f0c021f 形态）：dialog_danmaku_settings.xml 程序化
+        // inflate 挂根容器（同 OGV/分享浮层方式），默认 GONE。分组/选项行由
+        // initDanmakuSettingsOverlay 程序化构建（官方 RecyclerView adapter 的数据驱动等价）。
+        // 按键路由经 onKeyDown dmSettingsOpen 分支等价实现（模态吞键）。
+        FrameLayout dmRoot = findViewById(R.id.root_player);
+        if (dmRoot != null) {
+            dmSettingsOverlay = LayoutInflater.from(this)
+                    .inflate(R.layout.dialog_danmaku_settings, dmRoot, false);
+            dmRoot.addView(dmSettingsOverlay, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            dmSettingsOverlay.setVisibility(View.GONE);
+            dmSettingsScroll = dmSettingsOverlay.findViewById(R.id.dm_settings_scroll);
+            dmSettingsGroupContainer = dmSettingsOverlay.findViewById(R.id.dm_settings_group_container);
+            // P0 修复（焦点锚点）：XML 根 focusable=false、选项行手动高亮（focusable=false），
+            // overlay 内无任何可聚焦项——clearActivityFocus() 后默认焦点搜索会把焦点夺回图标行
+            // 可点击项（verify-v39：btn_icon_next），performClick 吞掉 OK。此处给根置
+            // focusable（含 InTouchMode 兜底）作为 overlay 内唯一稳定焦点锚点：
+            // openDanmakuSettingsOverlay 的 post 守卫 requestFocus 落点。根不可点击
+            // （XML clickable=false），OK 不会被其 performClick 消费，键事件照常冒泡到
+            // Activity.onKeyDown dmSettingsOpen 分支。GONE 态自动不可持焦，不影响其它状态。
+            dmSettingsOverlay.setFocusable(true);
+            dmSettingsOverlay.setFocusableInTouchMode(true);
+            initDanmakuSettingsOverlay();
+        }
+
         // 点击/焦点接线（5 键菜单行 + 图标行 + 剧集 tab + 预览播放按钮）
         wireMenuControls();
 
@@ -834,7 +913,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
         }
-        qualityView.setText(Prefs.qualityLabel(effectiveQuality()));
+        // 右上角标签读取口径与面板 ✓ / 底栏统一（displayQuality）：起播前
+        // actualQualityQn=0 → 回退 effectiveQuality=请求偏好，与旧行为一致。
+        qualityView.setText(Prefs.qualityLabel(displayQuality()));
 
         retryButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1297,7 +1378,14 @@ public class PlayerActivity extends ScaledActivityBase {
                     buildPlayer();
                 }
                 int actual = playData.quality > 0 ? playData.quality : requestedQn;
+                actualQualityQn = actual; // 会话级回写实际生效档（三处标签经 displayQuality() 读取）
                 qualityView.setText(Prefs.qualityLabel(actual));
+                // audit-quality-silent 方案 A：源封顶钳回提示——实际生效档<请求档时
+                // 给出明确反馈（旧行为：标签静默改写回低档、全程无提示，用户以为
+                // 切换生效）。关键提示走 Critical 通道绕 3s 同文案去重。
+                if (actual < requestedQn) {
+                    showCenterHintCritical(qualitySourceCappedHint(actual));
+                }
                 String[] sel = applyLineSelection(url, backupUrlOf(playData, url));
                 prepareSource(sel[0], sel[1]);
                 // P2-6：起播后拉取 VOD 在线人数（顶栏「N人正在看」）
@@ -1377,7 +1465,12 @@ public class PlayerActivity extends ScaledActivityBase {
                     buildPlayer();
                 }
                 int actual = data.quality > 0 ? data.quality : requestedQn;
+                actualQualityQn = actual; // 会话级回写实际生效档
                 qualityView.setText(Prefs.qualityLabel(actual));
+                // audit-quality-silent 方案 A：源封顶钳回提示（实际生效档<请求档）。
+                if (actual < requestedQn) {
+                    showCenterHintCritical(qualitySourceCappedHint(actual));
+                }
                 String[] sel = applyLineSelection(url, backupUrlOf(data, url));
                 prepareSource(sel[0], sel[1]);
                 if (vipPreviewActive) {
@@ -1431,7 +1524,12 @@ public class PlayerActivity extends ScaledActivityBase {
                     buildPlayer();
                 }
                 int actual = data.quality > 0 ? data.quality : requestedQn;
+                actualQualityQn = actual; // 会话级回写实际生效档
                 qualityView.setText(Prefs.qualityLabel(actual));
+                // audit-quality-silent 方案 A：源封顶钳回提示（实际生效档<请求档）。
+                if (actual < requestedQn) {
+                    showCenterHintCritical(qualitySourceCappedHint(actual));
+                }
                 String[] sel = applyLineSelection(url, backupUrlOf(data, url));
                 prepareSource(sel[0], sel[1]);
                 if (vipPreviewActive) {
@@ -1477,6 +1575,20 @@ public class PlayerActivity extends ScaledActivityBase {
             return Prefs.QN_720;
         }
         return qn;
+    }
+
+    /**
+     * 展示口径清晰度（audit-quality-silent 方案 A）：优先返回会话级实际生效档
+     * （actualQualityQn，由四处 playurl 回调回写）；尚无回调落地（起播前/预览页）
+     * 时回退 {@link #effectiveQuality()}（=Prefs 请求偏好+VIP 钳位，旧行为）。
+     * 面板 ✓ / 底栏标签 / 右上角标签三处统一走本方法，保证与「实际生效档」一致；
+     * Prefs 不回写钳回值——用户偏好保留，对支持该档的下一个视频仍生效。
+     */
+    private int displayQuality() {
+        if (actualQualityQn > 0) {
+            return actualQualityQn;
+        }
+        return effectiveQuality();
     }
 
     /** playurl 错误原因是否指向会员/登录限制（-403/-404）。 */
@@ -1782,6 +1894,11 @@ public class PlayerActivity extends ScaledActivityBase {
         fallbackUrl = null; // DASH 无备用切换，停滞时走重新拉取
         boolean downgraded = pick != null && pick.downgraded;
         boolean rejected = pick != null && pick.rejected;
+        boolean sourceCapped = pick != null && pick.sourceCapped;
+        // 实际生效档（audit-quality-silent 方案 A/缺陷2路径②）：DASH 以实际被
+        // prepare 的选中轨 id 为准——硬解降档时 data.quality 仍是服务端高档位值，
+        // 旧口径标签会高于真实解码档；v.id 无效时回退 data.quality，再回退请求档。
+        int actual = v.id > 0 ? v.id : (data.quality > 0 ? data.quality : requestedQn);
         android.util.Log.i(TAG, "prepare DASH requestedQn=" + requestedQn
                 + " actual=" + data.quality + " video(id=" + v.id + ",codecid=" + v.codecid
                 + ",codecs=" + v.codecs + ") audio(id=" + a.id + ",codecs=" + a.codecs + ")"
@@ -1799,6 +1916,13 @@ public class PlayerActivity extends ScaledActivityBase {
             // 因设备无硬解能力降档：复用既有回退胶囊提示（字符串含 %s 原因位）。
             showCenterHint(getString(R.string.player_fix_quality_dash_fallback,
                     "设备不支持该编码硬解"));
+        } else if (sourceCapped || actual < requestedQn) {
+            // audit-quality-silent 方案 A：源封顶钳回——请求档超出片源最高档时服务端
+            // 静默钳回（DASH 只给 ≤封顶档 轨、quality=封顶档），此前全程无提示、
+            // 标签停在请求值（「选了不生效」）。此处给出明确反馈；硬解降档/软解回退
+            // 分支成因更具体，优先于本分支（else-if 互斥）。
+            // Prefs 不回写——用户对请求档的偏好保留，对支持该档的下一个视频照常生效。
+            showCenterHintCritical(qualitySourceCappedHint(actual));
         }
         ProgressiveMediaSource videoSource =
                 new ProgressiveMediaSource.Factory(dataSourceFactory)
@@ -1818,7 +1942,7 @@ public class PlayerActivity extends ScaledActivityBase {
             player.setPlayWhenReady(true);
         }
         scheduleSelectedFormatLog(); // 一次性打印实际解析格式，TV 侧定性硬解
-        int actual = data.quality > 0 ? data.quality : requestedQn;
+        actualQualityQn = actual; // 会话级回写实际生效档（三处标签经 displayQuality() 读取）
         qualityView.setText(Prefs.qualityLabel(actual));
         hideState();
         // P2-6：DASH 路径起播后同样拉取 VOD 在线人数
@@ -1839,11 +1963,20 @@ public class PlayerActivity extends ScaledActivityBase {
         final boolean downgraded;
         /** true = 候选轨全都不可硬解：video 为 legacyBest 软解轨，调用方照常播放并提示。 */
         final boolean rejected;
+        /**
+         * true = 源封顶导致回落（audit-quality-silent 方案 A）：选中轨低于请求档且
+         * 非硬解降档/软解回退——服务端 playurl 对超源档请求静默钳回（DASH 只给
+         * ≤封顶档 轨）的唯一信号。供 prepareDash 弹「该视频最高支持 X」提示；
+         * durl 路径无 pick，由回调直接比较 actual<requestedQn。
+         */
+        final boolean sourceCapped;
 
-        DashPickResult(@Nullable Models.DashVideo video, boolean downgraded, boolean rejected) {
+        DashPickResult(@Nullable Models.DashVideo video, boolean downgraded,
+                       boolean rejected, boolean sourceCapped) {
             this.video = video;
             this.downgraded = downgraded;
             this.rejected = rejected;
+            this.sourceCapped = sourceCapped;
         }
     }
 
@@ -1859,7 +1992,7 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private DashPickResult pickDashVideo(@Nullable Models.Dash dash) {
         if (dash == null || dash.video == null || dash.video.isEmpty()) {
-            return new DashPickResult(null, false, false);
+            return new DashPickResult(null, false, false, false);
         }
         int caps = hwVideoCaps();
         boolean hwFilter = caps != HW_CAPS_UNKNOWN; // caps=0 已归一化为 UNKNOWN → 不过滤
@@ -1890,14 +2023,18 @@ public class PlayerActivity extends ScaledActivityBase {
                 android.util.Log.w(TAG, "DASH hw filter: no hardware-decodable video track,"
                         + " play via software decode; requestedQn=" + requestedQn
                         + " caps=" + hwCapsDesc(caps));
-                return new DashPickResult(legacyBest, false, true);
+                return new DashPickResult(legacyBest, false, true, false);
             }
-            return new DashPickResult(null, false, false);
+            return new DashPickResult(null, false, false, false);
         }
         // 旧选择不可硬解、被过滤降到更低档（best ⊆ 候选，legacyBest 为候选最优，
         // best.id 更小即真实降档；同档 codec 替换不提示）
         boolean downgraded = legacyBest != null && best.id < legacyBest.id;
-        return new DashPickResult(best, downgraded, false);
+        // 源封顶判定（audit-quality-silent 方案 A）：选中轨低于请求档且非硬解降档
+        // ——legacyBest 同为封顶档（无请求档轨）即纯源封顶；rejected 分支不置位
+        // （其成因提示更具体，源封顶信息由 actual 标签体现）。
+        boolean sourceCapped = best.id < requestedQn && !downgraded;
+        return new DashPickResult(best, downgraded, false, sourceCapped);
     }
 
     private static boolean betterVideo(Models.DashVideo a, Models.DashVideo b) {
@@ -2295,10 +2432,29 @@ public class PlayerActivity extends ScaledActivityBase {
      * 路由 handleOkKey，不被残留焦点的不可见菜单按钮（btn_menu_next/danmaku 等）
      * 消费。旧 bug 根因：叠层淡出/收菜单路径上焦点残留在隐藏控件，OK 被其点击监听
      * 吞掉导致「按 OK 不播/暂」。dispatchKeyEvent 先于焦点分发，是最早且确定的拦截点。
+     *
+     * P0 修复（弹幕设置 overlay OK 全部失效，verify-v39 定位）：overlay 打开后
+     * clearActivityFocus() 触发下一次布局的默认焦点搜索，把焦点夺回图标行可点击项
+     * （btn_icon_next 等：XML focusable=true + setClick 监听；实测 focused 落在
+     * btn_icon_next [60,410][108,458]），super.dispatchKeyEvent → 焦点视图
+     * performClick 吞掉 DPAD_CENTER，onKeyDown dmSettingsOpen 分支的 activateDmOption
+     * 永不执行。此处同 P1-1 治理点最早拦截：dmSettingsOpen 时 OK 不经焦点分发，
+     * ACTION_DOWN 直接 activateDmOption()（不依赖焦点落点/布局时序）；UP/重复键仅
+     * 消费不动作（防 OK-UP 误触播/暂、防长按重复翻转开关——与 onKeyUp dmSettingsOpen
+     * 分支「UP 交回系统、不动作」同语义）。!ogvDetailOpen/!shareOpen 守卫镜像
+     * onKeyDown 分支序（OGV 简介/分享面板先于 dmSettingsOpen 且与其互斥；设置面板在
+     * overlay 打开期间恒 open，dmSettingsOpen 分支须先于它——与 onKeyDown 既有次序一致）。
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int keyCode = event.getKeyCode();
+        if (dmSettingsOpen && !ogvDetailOpen && !shareOpen
+                && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                activateDmOption();
+            }
+            return true;
+        }
         if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)
                 && isOkRoutedToActivity()) {
             handleOkKey(event);
@@ -2314,6 +2470,9 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (shareOpen) {
             return false; // 分享面板：模态，OK 不触发播/暂（onKeyDown 分支吞键）
+        }
+        if (dmSettingsOpen) {
+            return false; // 弹幕设置 overlay：模态，OK 不触发播/暂（dispatchKeyEvent dmSettingsOpen 分支消费 → activateDmOption）
         }
         if (optionPanelOpen) {
             return false; // 选项面板：焦点选项行消费 OK
@@ -2377,6 +2536,40 @@ public class PlayerActivity extends ScaledActivityBase {
                     return true;
                 case KeyEvent.KEYCODE_MENU:
                     closeShareDialog();
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
+            }
+        }
+        // P2 弹幕设置 overlay 打开（模态，官方弹幕设置子页 overlay 形态）：UP/DOWN 选项间移动、
+        // ←→ 切换分组、OK 选中/翻转当前选项并即时生效、BACK/MENU 关闭（回设置面板「弹幕设置」行，
+        // closeDanmakuSettingsOverlay）；MENU 吞 UP 防误触弹幕开关（同分享/OGV 语义）；其余键
+        // （OK 已由上案消费/媒体键）一律吞掉——overlay 期间不暂停播放、不 seek、不触发播/暂。
+        // 本分支必须先于下方 settingsPanel.isOpen() 分支（overlay 打开时设置面板仍 open）。
+        if (dmSettingsOpen) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    moveDmFocus(-1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    moveDmFocus(1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    jumpDmGroup(-1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    jumpDmGroup(1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                    activateDmOption();
+                    return true;
+                case KeyEvent.KEYCODE_BACK:
+                    closeDanmakuSettingsOverlay();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    closeDanmakuSettingsOverlay();
                     menuKeySwallowUp = true;
                     return true;
                 default:
@@ -2523,7 +2716,8 @@ public class PlayerActivity extends ScaledActivityBase {
             // showMenu() 将是无条件的强弹控制条，违反「BACK 仅关闭引导」既定语义
             // （引导为试看结束终端态：用户只能 OK 去开通或继续 BACK 退出，无菜单语境）。
             // 故只做清焦兜底：确保关闭后无残留焦点持有者（不指向任何已 GONE 视图）；
-            // 用户随后 DOWN/MENU/UP 唤出控制条时由既有 showMenu() 路径落焦 btnMenuDanmaku。
+            // 用户随后 DOWN/MENU/UP 唤出控制条时由既有 showMenu() 路径落焦进度条
+            // （直播形态进度行 GONE → 兜底首个可见菜单项，fix-menu-default-seekbar）。
             clearActivityFocus();
             return true;
         }
@@ -2588,8 +2782,9 @@ public class PlayerActivity extends ScaledActivityBase {
                 // P2-⑤：隐藏态 UP/DOWN 都唤出底部控制条（官方 TV 语义：上/下键均可唤出 HUD）。
                 // 旧实现只接 DOWN：隐藏态按 UP 落到框架几何焦点搜索，而菜单隐藏时没有任何
                 // 可聚焦落点——焦点无落点且按键被静默吞掉（「UP 唤不出控制条、起播后按 UP
-                // 焦点无落点」）。showMenu() 内部对 btnMenuDanmaku requestFocus，唤出控制条
-                // 后焦点有确定落点（菜单行）。取证说明：工作区无 ibili-spec/decoded 与官方
+                // 焦点无落点」）。showMenu() 内部放置默认焦点（进度条；直播形态进度行 GONE
+                // → 兜底首个可见菜单项，fix-menu-default-seekbar），唤出控制条
+                // 后焦点有确定落点。取证说明：工作区无 ibili-spec/decoded 与官方
                 // dump 可用（已 find 核实），按官方 TV 客户端 UP/DOWN 均唤出控制条的既有
                 // 行为对齐；本仓既有注释（:2067「控制条隐藏时 DOWN 唤出控制条」）只记录了
                 // DOWN 半边，UP 半边即本缺陷根因。
@@ -2620,8 +2815,10 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
             if (menuVisible || previewShowing || optionPanelOpen || ogvDetailOpen || shareOpen
+                    || dmSettingsOpen
                     || (settingsPanel != null && settingsPanel.isOpen())) {
-                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/设置面板：DOWN 已被路由，UP 交回系统
+                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/弹幕设置 overlay/设置面板：
+                // DOWN 已被路由，UP 交回系统（防 overlay/面板期间 OK-UP 误触播/暂）
                 return super.onKeyUp(keyCode, event);
             }
             if (player != null) {
@@ -2960,7 +3157,8 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // impl-live-menu：切内容（直播 ⇄ VOD/PGC 互切）同步应用菜单形态——新形态先于
         // 菜单收起路径生效：menuVisible 时下方 hideMenu() 收起旧菜单并清焦，不会出现
-        // 焦点残留到已 GONE 项；showMenu 默认焦点=行1 弹幕（直播形态首个可见项）。
+        // 焦点残留到已 GONE 项；showMenu 默认焦点=进度条（直播形态进度行 GONE →
+        // menuDefaultFocusTarget 兜底首个可见菜单项=行1 弹幕，fix-menu-default-seekbar）。
         applyMenuVisibilityForContent();
         updateChatlistLabel();
         String title = intent.getStringExtra(EXTRA_TITLE);
@@ -2976,11 +3174,15 @@ public class PlayerActivity extends ScaledActivityBase {
             // fix-coin-label-and-menu-focus O3：菜单未开时切内容也可能有焦点残留持有者
             // （底栏 300ms alpha 淡出窗口——「不可见但可聚焦」态 / 晚到数据抢焦到的隐藏
             // 芯片 / 旧菜单按钮）。新内容从干净焦点态起步：清掉残留焦点，showMenu 的
-            // 默认焦点（行1 弹幕）不再被上一内容的残留持有者干扰（round23「切换后首次
+            // 默认焦点（进度条；直播兜底首个可见菜单项，fix-menu-default-seekbar）不再被
+            // 上一内容的残留持有者干扰（round23「切换后首次
             // 开菜单焦点落图标行」的残留来源之一）。菜单隐藏态焦点本就该无处持有
             // （与 hideMenu 的 clearActivityFocus 同语义），清除无副作用。
             clearActivityFocus();
         }
+        // P0 修复防御：切内容时同步图标行 focusable 与 overlay 态——overlay 已关闭时确保
+        // 恢复（防异常路径泄漏「永久不可聚焦」）；overlay 仍打开时保持屏蔽（焦点守卫延续）。
+        setIconRowFocusableDuringOverlay(!dmSettingsOpen);
         startPlaybackFlow();
     }
 
@@ -3050,6 +3252,10 @@ public class PlayerActivity extends ScaledActivityBase {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        // P0 修复防御：销毁前恢复图标行 focusable（不留状态泄漏到视图复用/重建路径）。
+        // 注：上方 removeCallbacksAndMessages(null) 已移除 overlay 打开时 post 的焦点守卫，
+        // 不会有 post 在销毁后把焦点拉回。
+        setIconRowFocusableDuringOverlay(true);
         abandonAudioFocus();
         // 直播弹幕：退出页面关闭 WS + 取消心跳 + 打印请求统计（风控记录）
         if (liveDanmakuClient != null) {
@@ -3597,12 +3803,14 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- 弹幕设置面板 / 聊天列表
 
     /** 设置面板持久化回调：写 Prefs（重启播放页生效）+ 日志。 */
-    /** 设置面板回调：应用变更并持久化（弹幕项走 Prefs，播放键走 PlayerSettingsPanel 独立 SP）。 */
+    /** 设置面板回调：应用变更并持久化（播放键走 PlayerSettingsPanel 独立 SP；弹幕项已迁至 overlay）。 */
     private final PlayerSettingsPanel.Listener settingsListener =
             new PlayerSettingsPanel.Listener() {
                 // G-07：清晰度/倍速行已从设置面板移除（官方在底栏五键菜单直接可调），
                 // 面板不再回调 onQualityChanged/onSpeedChanged；底栏清晰度/倍速项打开
                 // 官方二级选择面板（openQualityPanel/openSpeedPanel）自含提示。
+                // P2：弹幕各项（开关/不透明度/字号/区域/速度/类型）迁至全屏 overlay，
+                // 面板只保留 onOpenDanmakuSettings 入口回调。
 
                 @Override
                 public void onPlayModeChanged(boolean autoNext) {
@@ -3628,16 +3836,463 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
 
                 @Override
-                public void onDanmakuToggle(boolean enabled) {
-                    setDanmakuEnabled(enabled);
-                }
-
-                @Override
-                public void onDanmakuSettingsChanged() {
-                    applyDanmakuSettings();
-                    showHint(getString(R.string.player_hint_dm_settings_applied));
+                public void onOpenDanmakuSettings() {
+                    // 设置面板「弹幕设置」行 OK → 打开官方形态弹幕设置 overlay（模态）。
+                    openDanmakuSettingsOverlay();
                 }
             };
+
+    // ------------------------------------------------ P2 弹幕设置全屏 overlay（官方形态）
+
+    /**
+     * 构建弹幕设置 overlay 结构（onCreate 一次；官方 RecyclerView adapter 数据驱动等价）。
+     *
+     * 官方分组 item（0x7f0c0220，LinearLayout vertical）：tv_outline_menu_name（9.95sp
+     * #eeeeee）→ rv_outline_child（marginTop 8.53px=5.69dp，选项行容器）→
+     * tv_outline_menu_desc（8.53sp #66eeeeee、marginTop 同、默认 gone）——即说明文字
+     * 在选项之下，本实现同序。
+     *
+     * 官方选项行（0x7f0c021e）：高 42.67px=28.45dp、bg selector（focused #eeeeee /
+     * 默认 #212121、圆角 4.27px=2.84dp）；fl_select_mark（21.33x16px=14.22x10.67dp）内
+     * iv_mark 勾选 + tv_inline_item_name（9.95sp）。未勾选态官方 gone 会致文字横移，
+     * 本实现以 INVISIBLE 占位防抖；勾选标记按行墨色 setColorFilter（聚焦 #212121 /
+     * 非聚焦 #eeeeee）保证两种底色上均可辨。
+     *
+     * 分组/选项映射（功能等价迁移原 level-1 九行，Prefs 键不变）：
+     *  G0 弹幕开关（desc）→ 开启弹幕 checkbox（会话态 danmakuEnabled）
+     *  G1 不透明度（desc）→ 100%/80%/60%/40% radio（Prefs dm_opacity）
+     *  G2 字号（desc）→ 小/中/大 radio（Prefs dm_font_step）
+     *  G3 显示区域（desc）→ 1/4屏/半屏/全屏 radio（Prefs dm_area）
+     *  G4 速度（desc）→ 慢/适中/快 radio（Prefs dm_speed_step）
+     *  G5 按类型屏蔽（desc）→ 滚动/顶部/底部/彩色 checkbox（Prefs dm_type_mask 位）
+     */
+    private void initDanmakuSettingsOverlay() {
+        if (dmSettingsGroupContainer == null) {
+            return;
+        }
+        dmOptionMeta.clear();
+        dmOptionRows.clear();
+        dmOptionChecks.clear();
+        dmOptionNames.clear();
+        dmGroupStarts.clear();
+        dmSettingsGroupContainer.removeAllViews();
+
+        dmRowBgFocused = makeDmRowBg(0xFFEEEEEE);
+        dmRowBgDefault = makeDmRowBg(0xFF212121);
+
+        addDmGroup(getString(R.string.player_dm_overlay_grp_switch),
+                getString(R.string.player_dm_overlay_grp_switch_desc),
+                DM_SET_SWITCH, DM_KIND_CHECKBOX,
+                new int[]{0},
+                new String[]{getString(R.string.player_dm_overlay_opt_enable)});
+
+        String[] opacityLabels = new String[DM_OPACITY_OPTIONS.length];
+        for (int i = 0; i < DM_OPACITY_OPTIONS.length; i++) {
+            opacityLabels[i] = DM_OPACITY_OPTIONS[i] + "%";
+        }
+        addDmGroup(getString(R.string.player_dm_overlay_grp_opacity),
+                getString(R.string.player_dm_overlay_grp_opacity_desc),
+                DM_SET_OPACITY, DM_KIND_RADIO, DM_OPACITY_OPTIONS, opacityLabels);
+
+        addDmGroup(getString(R.string.player_dm_overlay_grp_font),
+                getString(R.string.player_dm_overlay_grp_font_desc),
+                DM_SET_FONT, DM_KIND_RADIO,
+                new int[]{0, 1, 2},
+                new String[]{getString(R.string.player_dm_font_small),
+                        getString(R.string.player_dm_font_mid),
+                        getString(R.string.player_dm_font_big)});
+
+        addDmGroup(getString(R.string.player_dm_overlay_grp_area),
+                getString(R.string.player_dm_overlay_grp_area_desc),
+                DM_SET_AREA, DM_KIND_RADIO,
+                new int[]{0, 1, 2},
+                new String[]{getString(R.string.player_dm_area_quarter),
+                        getString(R.string.player_dm_area_half),
+                        getString(R.string.player_dm_area_full)});
+
+        addDmGroup(getString(R.string.player_dm_overlay_grp_speed),
+                getString(R.string.player_dm_overlay_grp_speed_desc),
+                DM_SET_SPEED, DM_KIND_RADIO,
+                new int[]{0, 1, 2},
+                new String[]{getString(R.string.player_dm_speed_slow),
+                        getString(R.string.player_dm_speed_mid),
+                        getString(R.string.player_dm_speed_fast)});
+
+        addDmGroup(getString(R.string.player_dm_overlay_grp_type),
+                getString(R.string.player_dm_overlay_grp_type_desc),
+                -1, DM_KIND_CHECKBOX, // 类型组：各行独立位，逐行覆写 settingId
+                new int[]{0x1, 0x2, 0x4, 0x8},
+                new String[]{getString(R.string.player_dm_type_scroll),
+                        getString(R.string.player_dm_type_top),
+                        getString(R.string.player_dm_type_bottom),
+                        getString(R.string.player_dm_type_color)});
+
+        // 底部操作提示（TV 可达性；官方 overlay 无此元素，为 app 内浮层惯例补充）
+        TextView hint = new TextView(this);
+        hint.setText(getString(R.string.player_dm_overlay_hint));
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.53f);
+        hint.setTextColor(0x66EEEEEE);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        hlp.topMargin = canvasPx(24f);
+        dmSettingsGroupContainer.addView(hint, hlp);
+    }
+
+    /**
+     * 追加一个官方分组：标题（9.95sp #eeeeee）→ 选项行 → 说明（8.53sp #66eeeeee，官方同序）。
+     *
+     * @param settingId 组内各选项共用的 settingId；类型屏蔽组传 -1，各行按 values 中的位
+     *                  经 {@link #typeSettingIdForBit(int)} 逐行映射为独立 settingId。
+     * @param kind      DM_KIND_RADIO / DM_KIND_CHECKBOX
+     * @param values    与 labels 平行：radio=选项值、checkbox=类型位（开关组占位 0）
+     */
+    private void addDmGroup(String title, String desc, int settingId, int kind,
+                            int[] values, String[] labels) {
+        boolean firstGroup = dmGroupStarts.isEmpty();
+        // 分组标题（官方 tv_outline_menu_name 9.95sp #eeeeee）
+        TextView tv = new TextView(this);
+        tv.setText(title);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
+        tv.setTextColor(0xFFEEEEEE);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = firstGroup ? 0 : canvasPx(24f); // 组间距（官方 rv_menu 无显式 decoration，取 16dp）
+        dmSettingsGroupContainer.addView(tv, tlp);
+
+        // 选项行（官方高 42.67px=28.45dp；首行 marginTop 8.53px=官方 rv_outline_child marginTop）
+        dmGroupStarts.add(dmOptionRows.size());
+        for (int i = 0; i < labels.length; i++) {
+            addDmOptionRow(values.length > i ? values[i] : 0, kind, labels[i],
+                    settingId >= 0 ? settingId : typeSettingIdForBit(values[i]),
+                    i == 0 ? canvasPx(8.53f) : canvasPx(3f));
+        }
+
+        // 组说明（官方 tv_outline_menu_desc：选项之下、8.53sp #66eeeeee、marginTop 8.53px）
+        TextView dv = new TextView(this);
+        dv.setText(desc);
+        dv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.53f);
+        dv.setTextColor(0x66EEEEEE);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        dlp.topMargin = canvasPx(8.53f);
+        dmSettingsGroupContainer.addView(dv, dlp);
+    }
+
+    /** 类型屏蔽位 → 对应 settingId（checkbox 行逐行区分滚动/顶部/底部/彩色）。 */
+    private static int typeSettingIdForBit(int bit) {
+        switch (bit) {
+            case 0x1: return DM_SET_TYPE_SCROLL;
+            case 0x2: return DM_SET_TYPE_TOP;
+            case 0x4: return DM_SET_TYPE_BOTTOM;
+            case 0x8: return DM_SET_TYPE_COLOR;
+            default: return DM_SET_TYPE_SCROLL;
+        }
+    }
+
+    /**
+     * 追加一个官方选项行（0x7f0c021e）：高 28.45dp、圆角 bg（默认 #212121）、
+     * 勾选标记槽（14.22x10.67dp，未勾选 INVISIBLE 占位）+ 选项名（9.95sp）。
+     * 手动高亮（focusable=false）：键路由经 onKeyDown dmSettingsOpen 分支，
+     * 同 PlayerSettingsPanel 行式口径。
+     */
+    private void addDmOptionRow(int valueOrBit, int kind, String label, int settingId, int topMarginPx) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(false);
+        row.setClickable(false);
+        row.setPadding(canvasPx(15f), 0, canvasPx(15f), 0); // 行内边距 10dp（文字不贴圆角边）
+
+        // 勾选标记（官方 fl_select_mark 21.33x16px 内 iv_mark 16px；INVISIBLE 占位防文字抖动）
+        ImageView check = new ImageView(this);
+        check.setImageResource(R.drawable.ic_dm_check);
+        check.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                canvasPx(21.33f), canvasPx(16f));
+        clp.rightMargin = canvasPx(6f);
+        row.addView(check, clp);
+
+        // 选项名（官方 tv_inline_item_name 14.93px=9.95sp；墨色随聚焦态刷新）
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
+        name.setSingleLine(true);
+        row.addView(name, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, canvasPx(42.67f)); // 官方行高 28.45dp
+        rlp.topMargin = topMarginPx;
+        dmSettingsGroupContainer.addView(row, rlp);
+
+        dmOptionMeta.add(new int[]{settingId, kind, valueOrBit});
+        dmOptionRows.add(row);
+        dmOptionChecks.add(check);
+        dmOptionNames.add(name);
+    }
+
+    /** 选项行背景（官方 0x7f080124 selector 色值，圆角 4.27px=2.84dp）。 */
+    private GradientDrawable makeDmRowBg(int color) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(canvasPx(4.27f));
+        return bg;
+    }
+
+    /**
+     * 刷新 overlay 行态：焦点行 bg #eeeeee/墨色 #212121，其余 bg #212121/墨色 #eeeeee；
+     * 勾选标记按当前值显示（radio=当前值行、checkbox=开/位命中），标记色随墨色。
+     * 每次打开/移动焦点/值变更后调用，并触发焦点行自动滚动。
+     */
+    private void refreshDanmakuOverlayRows() {
+        int mask = Prefs.getDanmakuTypeMask();
+        int opacity = Prefs.getDanmakuOpacity();
+        int fontStep = Math.max(0, Math.min(2, Prefs.getDanmakuFontStep()));
+        int area = Math.max(0, Math.min(2, Prefs.getDanmakuDisplayArea()));
+        int speedStep = Math.max(0, Math.min(2, Prefs.getDanmakuSpeedStep()));
+        for (int i = 0; i < dmOptionRows.size(); i++) {
+            int[] meta = dmOptionMeta.get(i);
+            int settingId = meta[0];
+            int val = meta[2];
+            boolean checked;
+            switch (settingId) {
+                case DM_SET_SWITCH:
+                    checked = danmakuEnabled;
+                    break;
+                case DM_SET_OPACITY:
+                    checked = val == opacity;
+                    break;
+                case DM_SET_FONT:
+                    checked = val == fontStep;
+                    break;
+                case DM_SET_AREA:
+                    checked = val == area;
+                    break;
+                case DM_SET_SPEED:
+                    checked = val == speedStep;
+                    break;
+                default: // 类型 checkbox：位命中
+                    checked = (mask & val) != 0;
+                    break;
+            }
+            boolean focused = i == dmFocusedIndex;
+            dmOptionRows.get(i).setBackground(focused ? dmRowBgFocused : dmRowBgDefault);
+            int ink = focused ? 0xFF212121 : 0xFFEEEEEE;
+            dmOptionNames.get(i).setTextColor(ink);
+            View check = dmOptionChecks.get(i);
+            check.setVisibility(checked ? View.VISIBLE : View.INVISIBLE);
+            ((ImageView) check).setColorFilter(ink);
+        }
+        scrollDmFocusIntoView();
+    }
+
+    /** 打开弹幕设置 overlay：隐设置面板视图（保 open 旗标）→ 清焦点 → 模态可见置顶。 */
+    private void openDanmakuSettingsOverlay() {
+        if (dmSettingsOverlay == null || dmSettingsOpen) {
+            return;
+        }
+        // 设置面板视图 GONE 但保持 open 旗标：overlay 是其模态子层，关闭时恢复 VISIBLE
+        // 并回焦「弹幕设置」行；BACK 层级链 overlay → 设置面板 → 控制条 → 退出不变。
+        if (settingsPanel != null) {
+            settingsPanel.setVisibility(View.GONE);
+        }
+        // P0 修复（根因治理）：立即把图标行可点击项移出焦点候选池——在下一次布局前
+        // 堵住「默认焦点搜索夺焦回 btn_icon_next 等」（XML focusable=true + click 监听，
+        // verify-v39 证据：夺焦后 focused 落 btn_icon_next，performClick 吞掉 OK）。
+        // 关闭（closeDanmakuSettingsOverlay）/切内容（onNewIntent）/onDestroy 恢复，
+        // 不留永久不可聚焦态。
+        setIconRowFocusableDuringOverlay(false);
+        // 清焦点：防 OK 被焦点控件截获（如「设置」菜单项 performClick 抢走 DPAD_CENTER）
+        clearActivityFocus();
+        dmFocusedIndex = 0;
+        dmSettingsOpen = true;
+        refreshDanmakuOverlayRows();
+        dmSettingsOverlay.setVisibility(View.VISIBLE);
+        dmSettingsOverlay.bringToFront(); // z-order：视频与控制条之上（root_player 末位子 View）
+        // P0 修复（焦点守卫）：post 到本消息（布局/按键派发）完成后，再清一次焦点并显式
+        // requestFocus 到 overlay 根（onCreate inflate 处置的焦点锚点）。即便中途默认焦点
+        // 搜索把焦点抢到别的可聚焦项，post 也会把焦点收回 overlay 内；与 dispatchKeyEvent
+        // dmSettingsOpen 分支的最早拦截（OK 不依赖焦点落点）双保险。关闭时 dmSettingsOpen=false
+        // 使 post 空跑，不把焦点拉回已关 overlay。
+        dmSettingsOverlay.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!dmSettingsOpen) {
+                    return; // post 窗口内已关闭（BACK/MENU）：不把焦点拉回
+                }
+                clearActivityFocus();
+                if (dmSettingsOverlay.requestFocus()) {
+                    android.util.Log.i(TAG, "dm overlay focus guard: anchored to overlay root");
+                } else {
+                    // 理论不可达（根 focusable=true + VISIBLE）；OK 路由有 dispatchKeyEvent
+                    // 最早拦截兜底，不受焦点落点影响。打日志便于后续排查。
+                    android.util.Log.w(TAG, "dm overlay focus guard: requestFocus failed");
+                }
+            }
+        });
+        if (dmSettingsScroll != null) {
+            dmSettingsScroll.scrollTo(0, 0);
+        }
+        android.util.Log.i(TAG, "danmaku settings overlay open");
+    }
+
+    /** 关闭弹幕设置 overlay：GONE → 恢复设置面板 VISIBLE → 焦点回「弹幕设置」行。 */
+    private void closeDanmakuSettingsOverlay() {
+        if (!dmSettingsOpen) {
+            return;
+        }
+        dmSettingsOpen = false;
+        // P0 修复：与关闭同回合恢复图标行 focusable——不留永久不可聚焦态。
+        setIconRowFocusableDuringOverlay(true);
+        if (dmSettingsOverlay != null) {
+            dmSettingsOverlay.setVisibility(View.GONE);
+        }
+        if (settingsPanel != null) {
+            settingsPanel.setVisibility(View.VISIBLE);
+            settingsPanel.focusDanmakuSettingsRow(); // 焦点回「弹幕设置」行（index 1）
+        }
+        clearActivityFocus();
+        android.util.Log.i(TAG, "danmaku settings overlay close -> settings row 1");
+    }
+
+    /**
+     * P0 修复：图标行可点击项 focusable 的临时屏蔽/恢复（焦点候选池开关）。
+     * overlay 打开期间，图标行各项（btn_icon_*：XML focusable=true + setClick 监听）
+     * 会成为默认焦点搜索的落点，把焦点从 overlay 夺回，且其 performClick 会吞掉
+     * DPAD_CENTER（verify-v39 根因：focused 落 btn_icon_next，OK 选中/翻转全部失效）。
+     * 此处直接把它们移出焦点候选池。只动 focusable，不动 clickable/visibility/子 View：
+     * 恢复后焦点/OK 行为与打开前完全一致。调用时机：打开置 false
+     * （openDanmakuSettingsOverlay，clearActivityFocus 前同步）；关闭置 true
+     * （closeDanmakuSettingsOverlay）、切内容（onNewIntent，随 overlay 态同步）、
+     * onDestroy（防御）——不留永久不可聚焦态。
+     */
+    private void setIconRowFocusableDuringOverlay(boolean focusable) {
+        if (iconRowItems == null) {
+            return;
+        }
+        for (View item : iconRowItems) {
+            if (item != null) {
+                item.setFocusable(focusable);
+            }
+        }
+    }
+
+    /** UP/DOWN：选项间移动（clamp 不循环，同列表惯例）。 */
+    private void moveDmFocus(int delta) {
+        if (dmOptionRows.isEmpty()) {
+            return;
+        }
+        int next = dmFocusedIndex + delta;
+        if (next < 0) {
+            next = 0;
+        } else if (next >= dmOptionRows.size()) {
+            next = dmOptionRows.size() - 1;
+        }
+        if (next != dmFocusedIndex) {
+            dmFocusedIndex = next;
+            refreshDanmakuOverlayRows();
+        }
+    }
+
+    /** ←→：跳转上/下一分组首个选项（官方子页分组语义；首/末组边界停驻）。 */
+    private void jumpDmGroup(int delta) {
+        if (dmGroupStarts.isEmpty()) {
+            return;
+        }
+        int g = currentDmGroup();
+        int target = g + delta;
+        if (target < 0 || target >= dmGroupStarts.size()) {
+            return;
+        }
+        int next = dmGroupStarts.get(target);
+        if (next != dmFocusedIndex) {
+            dmFocusedIndex = next;
+            refreshDanmakuOverlayRows();
+        }
+    }
+
+    /** 当前焦点所属分组索引（dmGroupStarts 中 ≤ dmFocusedIndex 的最大者）。 */
+    private int currentDmGroup() {
+        int g = 0;
+        for (int i = 0; i < dmGroupStarts.size(); i++) {
+            if (dmGroupStarts.get(i) <= dmFocusedIndex) {
+                g = i;
+            }
+        }
+        return g;
+    }
+
+    /**
+     * OK：选中/翻转焦点选项并即时生效。
+     *  开关 → setDanmakuEnabled（既有口径：显隐 + 提示 + 底栏标签）；
+     *  radio → 写 Prefs + applyDanmakuSettings（overlay 右侧透明区即时可见效果）；
+     *  类型 checkbox → 翻转 dm_type_mask 位 + applyDanmakuSettings。
+     * 值变更不打 toast（勾选标记 + 右侧实时弹幕即反馈；官方 overlay 同无提示）。
+     */
+    private void activateDmOption() {
+        if (dmFocusedIndex < 0 || dmFocusedIndex >= dmOptionMeta.size()) {
+            return;
+        }
+        int[] meta = dmOptionMeta.get(dmFocusedIndex);
+        int settingId = meta[0];
+        int kind = meta[1];
+        int val = meta[2];
+        if (settingId == DM_SET_SWITCH) {
+            setDanmakuEnabled(!danmakuEnabled);
+        } else if (kind == DM_KIND_RADIO) {
+            switch (settingId) {
+                case DM_SET_OPACITY:
+                    Prefs.setDanmakuOpacity(val);
+                    break;
+                case DM_SET_FONT:
+                    Prefs.setDanmakuFontStep(val);
+                    break;
+                case DM_SET_AREA:
+                    Prefs.setDanmakuDisplayArea(val);
+                    break;
+                case DM_SET_SPEED:
+                    Prefs.setDanmakuSpeedStep(val);
+                    break;
+                default:
+                    break;
+            }
+            applyDanmakuSettings();
+        } else { // 类型 checkbox：位翻转
+            int mask = Prefs.getDanmakuTypeMask();
+            Prefs.setDanmakuTypeMask((mask & val) == 0 ? (mask | val) : (mask & ~val));
+            applyDanmakuSettings();
+        }
+        refreshDanmakuOverlayRows(); // 勾选标记随值更新
+    }
+
+    /** 焦点行自动滚动进可视区（ScrollView；post 待布局后取真实 top/height）。 */
+    private void scrollDmFocusIntoView() {
+        if (dmSettingsScroll == null || dmFocusedIndex >= dmOptionRows.size()) {
+            return;
+        }
+        final View row = dmOptionRows.get(dmFocusedIndex);
+        dmSettingsScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                if (row.getHeight() <= 0) {
+                    return; // 未完成布局：跳过（下次焦点变更/打开时会再触发）
+                }
+                int scrollY = dmSettingsScroll.getScrollY();
+                int rowTop = row.getTop();
+                int rowBottom = rowTop + row.getHeight();
+                int viewH = dmSettingsScroll.getHeight();
+                if (rowTop < scrollY) {
+                    dmSettingsScroll.scrollTo(0, rowTop);
+                } else if (rowBottom > scrollY + viewH) {
+                    dmSettingsScroll.scrollTo(0, rowBottom - viewH);
+                }
+            }
+        });
+    }
 
     /** Prefs 弹幕设置 → DanmakuView（onCreate/onNewIntent 调用；播放页启动即生效）。 */
     private void applyDanmakuSettings() {
@@ -3666,15 +4321,14 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         // 面板已打开时（焦点停在「设置」项上再按 OK）：按钮 performClick 会截获 DPAD_CENTER，
-        // Activity.onKeyDown 不再触发；此处把该次 OK 转发为面板「确认」（进弹幕子菜单/返回主面板），
-        // 避免重开面板把选中行重置回首行、导致 L1 子菜单永远进不去。
+        // Activity.onKeyDown 不再触发；此处把该次 OK 转发为面板「确认」（弹幕设置行→开 overlay），
+        // 避免重开面板把选中行重置回首行。
         if (settingsPanel.isOpen()) {
             settingsPanel.onPanelKeyDown(KeyEvent.KEYCODE_DPAD_CENTER);
             return;
         }
         // 保留控制条可见：设置面板是其子层，BACK 逐层关闭（面板 → 控制条 → 退出）
-        // integration 修复：传入当前弹幕开关，保证 L1「弹幕开关」行显示真实状态
-        settingsPanel.open(danmakuEnabled);
+        settingsPanel.open();
         android.util.Log.i(TAG, "settings panel opened (menu kept visible for layered BACK)");
     }
 
@@ -3721,7 +4375,9 @@ public class PlayerActivity extends ScaledActivityBase {
     private void updateMenuQualityLabel() {
         if (tvMenuQualityLabel != null) {
             // G5-07：底栏清晰度 = 分辨率+等级名（官方「480P 标清」）
-            tvMenuQualityLabel.setText(Prefs.qualityLabelDesc(effectiveQuality()));
+            // audit-quality-silent 方案 A：按实际生效档展示（displayQuality）——
+            // 源封顶钳回后不再停留请求档，与面板 ✓ / 右上角标签一致；起播前回退请求偏好。
+            tvMenuQualityLabel.setText(Prefs.qualityLabelDesc(displayQuality()));
         }
     }
 
@@ -3875,28 +4531,88 @@ public class PlayerActivity extends ScaledActivityBase {
         // 几何零冲突；menuVisible 已置 true，syncLiveInfoBlockVisibility 据此收起）
         syncLiveInfoBlockVisibility();
         showOverlay();
-        // 官方焦点态：默认焦点在弹幕项（off_menu1：unite_menu_layout item2 focused）。
-        // fix-coin-label-and-menu-focus O3：菜单默认焦点落点此前未校验 requestFocus 返回值
-        // ——focusMenuButton/moveMenuFocusVertical/focusEpisodeChipEntry 等导航路径早已校验
-        // （失败安全惯例），唯独此处失败即静默停旧态。onNewIntent 切内容后可能存在焦点
-        // 残留持有者（晚到数据把焦点抢到隐藏
-        // 芯片/淡出叠层下仍持焦的菜单按钮——requestFocus 不校验祖先可见性，见 hideMenu/
-        // focusMenuButton 注释），残留持有者在场时弹幕项 requestFocus 可能失败、焦点停在
-        // 残留态（round23 实测：UGC→PGC 切换后首次开菜单焦点落图标行 col0，关掉再开恢复）。
-        // 与 focusMenuButton 同套失败安全三件套：① 残留焦点守卫——隐藏（!isShown）持有者
-        // 是非法锚点，先清焦；② 校验返回值；③ 失败清焦后重试一次，确保默认焦点确定落在
-        // 行1 默认项。onNewIntent 侧另有换内容清焦（见其 else 分支）双保险。
-        if (btnMenuDanmaku != null) {
-            View focused = getCurrentFocus();
-            if (focused != null && focused != btnMenuDanmaku && !focused.isShown()) {
-                focused.clearFocus();
+        // fix-menu-default-seekbar：默认焦点 = 进度条 player_seek_bar（进度行可见时）。
+        // 官方 TV 语义：唤出控制条后按 OK 应直接暂停——旧默认焦点 btnMenuDanmaku（行1 互动
+        // 首项）使 DOWN 唤条后 OK 误触弹幕开关，暂停需 DOWN→UP→OK 三步（TCL 真机 2026-12-09
+        // 复核）；现默认焦点落进度行，DOWN（或 UP/MENU/OK）唤条 → OK 立即暂停（再按恢复——
+        // wireSeekBarFocusKeys 对聚焦 seekbar 的 OK 消费为播/暂）。
+        // 直播形态：applyLiveInfoBlockUi 已置进度行 GONE → seekBar.isShown()==false，
+        // requestFocus 必失败（View.canTakeFocus 可见性校验）→ menuDefaultFocusTarget 兜底
+        // 到首个可见菜单项（互动行优先 = btnMenuDanmaku，直播唯一可见互动项——与旧默认一致，
+        // 直播行为零变化）。不可写死 seekBar：默认焦点指向 GONE 视图 = 焦点无落点。
+        // 失败安全三件套不变（与 focusMenuButton/restoreMenuFocusAfterLiveSquareReturn 同套），
+        // 仅作用对象换为新目标：① 残留焦点守卫——隐藏（!isShown）持有者是非法锚点，先清焦
+        // （round23 实测：UGC→PGC 切换后首次开菜单焦点落图标行 col0——晚到数据/淡出叠层
+        // 残留持有者会阻挡新目标，requestFocus 不校验祖先可见性）；② 校验 requestFocus
+        // 返回值；③ 失败清焦后重试一次。onNewIntent 侧另有换内容清焦（见其 else 分支）双保险。
+        // 三件套耗尽仍无法持焦（仅可能为进度条目标，瞬时焦点冲突）→ 末级兜底首个可见菜单项，
+        // 确保默认焦点必有落点（OK 有确定消费者）。
+        View defaultFocus = menuDefaultFocusTarget();
+        if (defaultFocus != null) {
+            boolean placed = placeMenuDefaultFocus(defaultFocus);
+            if (!placed && defaultFocus == seekBar) {
+                View fallback = firstVisibleMenuItem();
+                placed = fallback != null && placeMenuDefaultFocus(fallback);
             }
-            if (!btnMenuDanmaku.requestFocus()) {
-                clearActivityFocus();
-                btnMenuDanmaku.requestFocus();
+            if (!placed) {
+                android.util.Log.w(TAG, "menu default focus placement failed");
             }
         }
         android.util.Log.i(TAG, "menu shown");
+    }
+
+    /**
+     * fix-menu-default-seekbar：控制条默认焦点目标。
+     * VOD/PGC（进度行可见）→ 进度条 player_seek_bar：唤条后 OK = 播/暂一步到位
+     * （wireSeekBarFocusKeys 消费聚焦 seekbar 的 OK）。直播（applyLiveInfoBlockUi 置
+     * 进度行 GONE，seekBar.isShown()==false）→ 首个可见菜单项：互动行优先
+     * （btnMenuDanmaku——直播唯一可见互动项，与旧默认一致），其次播控行。
+     * 两菜单行均不可用（布局损坏）→ null，showMenu 跳过焦点放置（与旧 btnMenuDanmaku
+     * null 守卫一致）。
+     */
+    private View menuDefaultFocusTarget() {
+        if (seekBar != null && seekBar.isShown()) {
+            return seekBar;
+        }
+        return firstVisibleMenuItem();
+    }
+
+    /**
+     * 两菜单行首个可见项（互动行优先 → 播控行，与 recoverMenuFocus 的行优先一致）；
+     * isShown 校验自身+祖先可见性（直播 GONE 项/隐藏面板芯片不误选）。
+     */
+    private View firstVisibleMenuItem() {
+        View[][] rows = new View[][]{menuRowItems, menuRow2Items};
+        for (View[] items : rows) {
+            if (items == null) {
+                continue;
+            }
+            for (View item : items) {
+                if (item != null && item.isShown()) {
+                    return item;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 失败安全焦点放置（与 focusMenuButton/restoreMenuFocusAfterLiveSquareReturn 同套三件套）：
+     * ① 残留焦点守卫——隐藏（!isShown）持有者是非法锚点，先清焦（requestFocus 不校验
+     * 祖先可见性，残留持有者会阻挡新目标）；② 校验 requestFocus 返回值；③ 失败清焦后
+     * 重试一次。
+     * @return true = 焦点已落目标（requestFocus 接受）。
+     */
+    private boolean placeMenuDefaultFocus(View target) {
+        View focused = getCurrentFocus();
+        if (focused != null && focused != target && !focused.isShown()) {
+            focused.clearFocus();
+        }
+        if (target.requestFocus()) {
+            return true;
+        }
+        clearActivityFocus();
+        return target.requestFocus();
     }
 
     private void hideMenu() {
@@ -3930,7 +4646,8 @@ public class PlayerActivity extends ScaledActivityBase {
      *   51 用手机看/46 更多）无任何互动项，此前直播下点击这些项只会触发 interactContentGate
      *   「当前内容暂不支持该操作」提示；GONE 项由既有焦点机制自动跳过（focusMenuButton/
      *   moveMenuFocusVertical 的 VISIBLE 校验、recoverMenuFocus 的 isShown 校验），行内
-     *   LEFT/RIGHT 环形只在可见项间转；showMenu 默认焦点=行1 弹幕=直播形态首个可见项，无需改动。
+     *   LEFT/RIGHT 环形只在可见项间转；showMenu 默认焦点=进度条，直播形态进度行 GONE →
+     *   menuDefaultFocusTarget 兜底首个可见菜单项（互动行优先=行1 弹幕，与旧默认一致）。
      * - VOD/PGC：完全复原既有两行菜单（直播广场项 GONE），行为与改动前逐字节一致。
      * 「设置」为我方增项：官方直播底栏无此项，因更实用而保留（非官方 1:1，见任务报告）。
      * 已知缺口（本轮不做，需 TV 鉴权/手机端配合）：开播提醒（type 40）、用手机看（type 51）、
@@ -3979,8 +4696,10 @@ public class PlayerActivity extends ScaledActivityBase {
      *   alpha=1：直播态 hideOverlay 可能把 alpha 动画到 0，恢复 VISIBLE 后若 alpha
      *   残留 0 会「可见但全透明」；置 1 回到 XML 默认态（加载态 syncStateOverlayBars
      *   仍会按既有逻辑收起，VOD 行为不变）。
-     * 焦点面：GONE 项由 focusMenuButton/moveMenuFocusVertical 的 VISIBLE+requestFocus
-     * 双校验跳过（iconRowItems 数组不动）；信息块全节点 focusable=false，不入任何
+     * 焦点面：GONE 项由 focusMenuButton/moveMenuFocusVertical 的 isShown()+requestFocus
+     * 双校验跳过（fix-focus-isShown：isShown 含祖先链，进度行/tab 行整行 GONE 时
+     * 其子项不会因自身标志 VISIBLE 被误判可聚焦；moveMenuFocusVertical 并跳过整行
+     * 不可见的行），iconRowItems 数组不动；信息块全节点 focusable=false，不入任何
      * 焦点数组——DPAD 路由零变化。
      */
     private void applyLiveInfoBlockUi() {
@@ -4176,7 +4895,10 @@ public class PlayerActivity extends ScaledActivityBase {
         for (int guard = 0; guard < items.length; guard++) {
             // 校验 requestFocus() 返回值：失败说明该目标项此刻无法持焦（瞬时焦点冲突），
             // 继续绕行下一可见项，绝不静默吞键导致「按了不动」。
-            if (items[next] != null && items[next].getVisibility() == View.VISIBLE
+            // fix-focus-isShown：可聚焦性按 isShown()（含祖先链）判定——与
+            // moveMenuFocusVertical 同套治理，不把焦点送到「自身标志 VISIBLE 但
+            // 祖先 GONE」的不可见控件（直播态整行 GONE 的行内项）。
+            if (items[next] != null && items[next].isShown()
                     && items[next].requestFocus()) {
                 return;
             }
@@ -4229,6 +4951,15 @@ public class PlayerActivity extends ScaledActivityBase {
      * 与 focusMenuButton 的水平语义严格区分：focusMenuButton 的 LEFT/RIGHT 才是行内环形
      * 移动（最多绕行一圈），本方法的 UP/DOWN 永不环绕。
      * 同套失败安全：残留焦点守卫 + requestFocus 返回值校验（绝不静默吞键）。
+     * fix-focus-isShown（焦点可见性漏洞，fix-menu-default-seekbar 观察项）：目标行
+     * 可聚焦性从控件自身 getVisibility() 标志改为 isShown()（含祖先链）——直播形态
+     * player_progress_row / player_tab_row 整行 GONE 但 seekBar/tab 项自身标志仍
+     * VISIBLE，旧判据会误判其可聚焦，requestFocus()（不校验祖先可见性）把焦点抢到
+     * 不可见控件上 → 用户「焦点消失」。整行不可见（全部项 !isShown()）的行在焦点
+     * 模型中视为「行不存在」：同方向继续扫描跳过——直播态图标行 DOWN 跳过 GONE
+     * 进度行落到行1 互动行首个可见项（弹幕按钮）。VOD/PGC 全行可见、无跳过、行为
+     * 不变。与 P2-⑥② 的边界：「可见但 requestFocus 瞬时失败」的行仍不跳过（保持
+     * 不动，P2-⑥③）——只跳过 isShown()==false 的行。
      */
     private void moveMenuFocusVertical(int direction) {
         View focused = getCurrentFocus();
@@ -4253,29 +4984,40 @@ public class PlayerActivity extends ScaledActivityBase {
             recoverMenuFocus();
             return;
         }
-        // P2-⑥：严格按行 ±1——首/末行边界不环绕（旧 % ROW_COUNT 会在边界跳行）。
-        int nextRow = row + direction;
-        if (nextRow < 0 || nextRow >= ROW_COUNT) {
-            // 到顶/到底：保持不动并有焦点（焦点仍在当前行项上，不触碰焦点、不清焦）。
-            return;
-        }
-        View[] items = rowItems(nextRow);
-        if (items == null || items.length == 0) {
-            return;
-        }
-        // 进入剧集 tab 行默认定位「选集」（col 0，主 tab）——验收：DOWN→选集
-        int col2 = (nextRow == ROW_TAB) ? 0 : Math.min(col, items.length - 1);
-        for (int guard = 0; guard < items.length; guard++) {
-            if (items[col2] != null && items[col2].getVisibility() == View.VISIBLE
-                    && items[col2].requestFocus()) {
+        // fix-focus-isShown：严格按方向 ±1 逐行扫描；整行不可见（全部项 !isShown()）
+        // 的行视为「行不存在」——同方向继续扫描跳过（直播态：图标行 DOWN 跳过 GONE
+        // 进度行 → 行1 互动行首个可见项；行2 播控 DOWN 跳过 GONE tab 行 → 边界保持
+        // 不动）。可见但 requestFocus 瞬时失败的行仍不跳过（P2-⑥②/③：保持不动、
+        // 不越行）。首/末行边界不环绕（P2-⑥①，旧 % ROW_COUNT 会在边界跳行）。
+        for (int nextRow = row + direction; nextRow >= 0 && nextRow < ROW_COUNT;
+                nextRow += direction) {
+            View[] items = rowItems(nextRow);
+            if (items == null || items.length == 0) {
+                continue; // 空行（布局损坏）= 不可见行：继续跳过
+            }
+            // 进入剧集 tab 行默认定位「选集」（col 0，主 tab）——验收：DOWN→选集
+            int col2 = (nextRow == ROW_TAB) ? 0 : Math.min(col, items.length - 1);
+            boolean rowHasShownItem = false;
+            for (int guard = 0; guard < items.length; guard++) {
+                // fix-focus-isShown：isShown() 含祖先链——整行 GONE 的行内项即使自身
+                // 标志 VISIBLE 也不会被抢到焦点（「焦点消失」漏洞根治）。
+                if (items[col2] != null && items[col2].isShown()
+                        && items[col2].requestFocus()) {
+                    return;
+                }
+                rowHasShownItem |= items[col2] != null && items[col2].isShown();
+                col2 = (col2 + 1) % items.length;
+            }
+            if (rowHasShownItem) {
+                // 行内有可见项但 requestFocus 全部失败（瞬时焦点冲突/行损坏）——
+                // P2-⑥③：保持不动并有焦点，不跳到更远行（也不 recoverMenuFocus
+                // 兜底：那会把焦点甩到菜单行，越行）。用户可再按反向键正常移动。
                 return;
             }
-            col2 = (col2 + 1) % items.length;
+            // 整行不可见：视为不存在，同方向继续扫描下一行。
         }
-        // P2-⑥：目标行全部候选不可用（行损坏/瞬时焦点冲突）——保持不动并有焦点。
-        // 不再兜底 recoverMenuFocus()：那会把焦点从相邻行甩到菜单行（越行）。
-        // 焦点保留在当前行项上，用户可再按反向键正常移动（不吞键语义由 onKeyDown
-        // 消费本键承担，焦点原地即可见反馈「到边界了」）。
+        // 到顶/到底边界（或该方向已无可见行）：保持不动并有焦点（焦点仍在当前行
+        // 项上，不触碰焦点、不清焦）——P2-⑥① 边界语义不变。
     }
 
     // ---------------------------------------------------------------- 控制条接线与动作（player-p0）
@@ -6003,7 +6745,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * closeShareDialog/closeOgvDetailDialog 结构）：打开时控制条已被 hideMenu() 收起
      * 并清焦，关闭时先 showMenu() 重新显示控制条，再把焦点交回打开时记录的来源菜单项
      * （btn_icon_comment）；来源不可用（布局变化/已隐藏）时兜底菜单行1首项
-     * btnMenuDanmaku（showMenu 默认焦点、各内容形态首个可见项——btnIconChatlist 为
+     * btnMenuDanmaku（fix-menu-default-seekbar 后 showMenu 默认焦点已改进度条/直播兜底
+     * 首个可见项，本兜底项不变——btnIconChatlist 为
      * 直播专属项，VOD/PGC 下 GONE，故不作兜底）。非菜单打开（无记录）时只收面板、
      * 清焦点，不强弹控制条。
      */
@@ -6043,7 +6786,9 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         int[] qns = {Prefs.QN_360, Prefs.QN_480, Prefs.QN_720,
                 Prefs.QN_1080, Prefs.QN_1080P, Prefs.QN_4K};
-        final int cur = Prefs.getQuality();
+        // 面板 ✓ 按实际生效档定位（audit-quality-silent 方案 A）：源封顶钳回后
+        // 不再停留在请求档；起播前（无回调落地）回退请求偏好（displayQuality 内部）。
+        final int cur = displayQuality();
         List<OptionItem> options = new ArrayList<OptionItem>();
         for (final int qn : qns) {
             options.add(new OptionItem(
@@ -6070,13 +6815,25 @@ public class PlayerActivity extends ScaledActivityBase {
             showCenterHint(getString(R.string.player_fix_quality_vip_required));
             return;
         }
-        if (qn == Prefs.getQuality()) {
+        // 未变化判定按实际生效档而非 Prefs 请求偏好（audit-quality-silent 方案 A）：
+        // 源封顶钳回后 Prefs 仍是请求档（偏好保留、不回写），若仍按 Prefs 判等，
+        // 用户对同一请求档的再次选择会被吞成 no-op（死按键）——按 displayQuality()
+        // 判等保证「当前实际 720P、再点 1080P」仍能重新请求并得到钳回提示。
+        if (qn == displayQuality()) {
             return; // 未变化：不重启播放
         }
+        // 切档=新的待定请求：旧实际生效档清零，切换窗口期底栏/面板 ✓ 显示请求档
+        // （与旧行为一致），回调落地后三处标签统一按实际生效档。
+        actualQualityQn = 0;
         Prefs.setQuality(qn);
         qualityView.setText(Prefs.qualityLabel(qn));
         updateMenuQualityLabel();
-        showHint(getString(R.string.player_quality_changed, Prefs.qualityLabel(qn)));
+        // audit-quality-silent 方案 A：中性化选中提示——旧「清晰度：1080P」是肯定式
+        // 口径，源封顶钳回时变成「先肯定后静默否定」的误导；是否实际生效由回调处
+        // 的钳回提示（qualitySourceCappedHint）负责，此处只报告「正在切换」。
+        // 注：strings_player.xml 不在本批写范围，文案以字面量承载
+        // （旧 player_quality_changed 资源弃用）。
+        showHint("正在切换清晰度…");
         android.util.Log.i(TAG, "quality selected: " + qn);
         if (!previewShowing && currentCid > 0) {
             restartPlayback();
@@ -6164,9 +6921,10 @@ public class PlayerActivity extends ScaledActivityBase {
         if (optionPanelOpenedFromMenu) {
             optionPanelOpenedFromMenu = false;
             showMenu();
-            // 跨行回退：showMenu 默认焦点在行1 弹幕，而清晰度/倍速是行2 项——直接持
+            // 跨行回退：showMenu 默认焦点在进度条（fix-menu-default-seekbar），而清晰度/
+            // 倍速是行2 播控项——直接持
             // 来源引用 requestFocus（焦点链/nextFocus 跨行不可靠）。来源不可用（布局
-            // 变化/已隐藏）时焦点停留在 showMenu 默认项，即既有兜底行为。
+            // 变化/已隐藏）时焦点停留在 showMenu 默认项（进度条），与统一唤条行为一致。
             if (optionPanelReturnFocus != null && optionPanelReturnFocus.isShown()) {
                 optionPanelReturnFocus.requestFocus();
             }
@@ -6682,6 +7440,27 @@ public class PlayerActivity extends ScaledActivityBase {
         lastCenterHintText = text;
         lastCenterHintAt = now;
         showHint(text);
+    }
+
+    /**
+     * 关键胶囊提示：绕开 showCenterHint 的同文案 3s 去重（audit-quality-silent
+     * 方案 A 要求 5）。源封顶钳回提示「该视频最高支持 X」必须对每次用户切档都
+     * 给出反馈：交错切档（1080P→720P→1080P，3s 窗口内）时同文案去重会把后一次
+     * 请求的关键提示吃掉，重演「选了不生效」的静默体验。
+     * 量控：本提示只在四处 playurl 回调触发；自动重取（停滞自愈）单内容最多
+     * 2 次（stallRetries<2，切内容复位），量有界，豁免去重安全。
+     */
+    private void showCenterHintCritical(String text) {
+        showHint(text);
+    }
+
+    /**
+     * 源封顶钳回提示文案（audit-quality-silent 方案 A）：「该视频最高支持 720P」。
+     * 注：strings_player.xml 不在本批写范围、不新增资源——文案以代码内字面量
+     * 承载，后续开放资源写范围时应迁移为 player_fix_quality_source_capped。
+     */
+    private static String qualitySourceCappedHint(int actualQn) {
+        return "该视频最高支持 " + Prefs.qualityLabel(actualQn);
     }
 
     // ---------------------------------------------------------------- 叠层淡出（3s 无操作）

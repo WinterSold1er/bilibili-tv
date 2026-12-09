@@ -75,6 +75,23 @@
     <string name="player_dm_on">显示</string>
     <string name="player_dm_off">屏蔽</string>
     <string name="player_hint_dm_settings_applied">弹幕设置已生效</string>
+
+    <!-- P2 弹幕设置全屏 overlay（官方 0x7f0c021f/0220/021e 分组+勾选形态）。
+         分组标题/说明 + 选项标签；选项值标签复用上方 player_dm_font_*/area_*/speed_*。 -->
+    <string name="player_dm_overlay_grp_switch">弹幕开关</string>
+    <string name="player_dm_overlay_grp_switch_desc">控制弹幕的显示与隐藏</string>
+    <string name="player_dm_overlay_opt_enable">开启弹幕</string>
+    <string name="player_dm_overlay_grp_opacity">不透明度</string>
+    <string name="player_dm_overlay_grp_opacity_desc">调整弹幕的不透明度</string>
+    <string name="player_dm_overlay_grp_font">字号</string>
+    <string name="player_dm_overlay_grp_font_desc">调整弹幕字体的大小</string>
+    <string name="player_dm_overlay_grp_area">显示区域</string>
+    <string name="player_dm_overlay_grp_area_desc">调整弹幕显示的区域</string>
+    <string name="player_dm_overlay_grp_speed">速度</string>
+    <string name="player_dm_overlay_grp_speed_desc">调整弹幕移动的速度</string>
+    <string name="player_dm_overlay_grp_type">按类型屏蔽</string>
+    <string name="player_dm_overlay_grp_type_desc">控制各类型弹幕的显示</string>
+    <string name="player_dm_overlay_hint">↑↓ 选择 · OK 确认 · ←→ 切换分组 · 返回 关闭</string>
     <string name="player_hint_chatlist_on">弹幕列表已开启</string>
     <string name="player_hint_chatlist_off">弹幕列表已关闭</string>
 

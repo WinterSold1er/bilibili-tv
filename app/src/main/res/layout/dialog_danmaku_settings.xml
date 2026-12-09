@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 播放器「弹幕设置」全屏 overlay（P2：官方形态复刻，替换原设置面板 level-1 九行子菜单）。
+     官方证据（ibili-spec/decoded，1024x600 桶，px÷1.5=dp）：
+       0x7f0c021f = overlay 根：ConstraintLayout(match) > FrameLayout(bg #141414、
+                    width=0x7f070564=502.4px=334.93dp、match 高、靠左) > RecyclerView rv_menu
+                    (match、marginLeft/Right=0x7f070535=48px=32dp)。
+       0x7f0c0220 = 分组 item：tv_outline_menu_name(14.93px=9.95sp、#eeeeee) +
+                    rv_outline_child(marginTop 0x7f0701ff=8.53px=5.69dp) +
+                    tv_outline_menu_desc(12.8px=8.53sp、#66eeeeee、默认 gone)。
+       0x7f0c021e = 选项行：高 0x7f0704c6=42.67px=28.45dp、bg selector 0x7f080124
+                    （focused #eeeeee / 默认 #212121、圆角 0x7f0704c5=4.27px=2.84dp）；
+                    内部 fl_select_mark(w 0x7f07030a=21.33px=14.22dp、h 16px=10.67dp)
+                    内 iv_mark(16px=10.67dp、勾选 0x7f080268) + tv_inline_item_name(14.93px=9.95sp)。
+     结构：全屏 FrameLayout（右侧透明、视频透出，官方不遮罩）+ 左侧 #141414 不透明面板
+     （334.93dp、贴左缘）+ ScrollView 承载分组容器（官方 rv_menu 可滚动；本复刻选项行数
+     超出画布高 384dp，故用 ScrollView + UP/DOWN 自动滚动跟随焦点）。
+     分组标题/说明/选项行均由 PlayerActivity 程序化构建注入 dm_settings_group_container
+     （官方 RecyclerView adapter 的数据驱动等价）。
+     按键：根 focusable=false、无子可聚焦项（选项行手动高亮，同 PlayerSettingsPanel 口径），
+     键事件经 Activity.onKeyDown dmSettingsOpen 分支路由（模态吞键，见 PlayerActivity）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dm_settings_overlay"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:clickable="false"
+    android:focusable="false">
+
+    <!-- 左侧面板（官方 0x7f0c021f FrameLayout：#141414、宽 334.93dp、贴左缘、match 高）。
+         paddingStart/End 32dp = 官方 rv_menu marginLeft/Right 48px（选项行在面板内收 32dp）。 -->
+    <LinearLayout
+        android:id="@+id/dm_settings_panel"
+        android:layout_width="334.93dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="#141414"
+        android:orientation="vertical"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp">
+
+        <ScrollView
+            android:id="@+id/dm_settings_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/dm_settings_group_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="21.33dp"
+                android:paddingBottom="21.33dp" />
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

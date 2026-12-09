@@ -22,20 +22,26 @@ import java.util.Locale;
  * label@885（行左+16）14.93px；value@1040/1055；行尾 icon 16x16@1105；标题「设置」@869,48。
  * 画布 1280x720@240：面板宽 268px、右边距 48px → x=964；标题 y48、行自 y79 起。
  *
- * 两级结构：
- *  L0 主面板（5 行，G-07 对齐官方 off_setting2 rv_first_menu）：
+ * 结构（P2 重构：弹幕子页迁出为官方形态全屏 overlay）：
+ *  主面板（5 行，G-07 对齐官方 off_setting2 rv_first_menu）：
  *     播放方式 / 弹幕设置 / 线路 / 全屏长按【OK】效果 / 更多
  *     —— 清晰度/倍速官方在底栏 unite_menu_layout 五键菜单直接可调，面板不再重复；
  *     官方「更多」行 dump 无子页定义，此处按官方复刻行项（label+arrow），OK 无附加动作。
- *  L1 弹幕子菜单（9 行）：开关 / 不透明度 / 字号 / 显示区域 / 速度 / 滚动 / 顶部 / 底部 / 彩色
- *     —— 迁移自原 DanmakuSettingsPanel（该类已删除），Prefs 键完全不变。
  *
- * 按键（PlayerActivity.onKeyDown 在 isOpen() 时路由，修复旧版 OK/DOWN/MENU 唤不出口碑问题）：
- *  UP/DOWN 选行 · LEFT/RIGHT 改值 · OK 确认（进弹幕子菜单/返回主面板）· BACK 逐层关闭 · MENU 关闭。
+ *  「弹幕设置」行 OK → {@link Listener#onOpenDanmakuSettings()}：由 PlayerActivity 打开
+ *  官方形态全屏 overlay（左侧 334.93dp #141414 面板 + 分组 + 勾选标记，
+ *  dialog_danmaku_settings.xml）。原 level-1 九行弹幕子菜单（开关/不透明度/字号/区域/速度/
+ *  滚动/顶部/底部/彩色）已移除——其全部能力由 overlay 等价承载（Prefs 键不变），
+ *  避免同能力双入口与死代码。
  *
- * 持久化：弹幕各项复用 Prefs（dm_opacity/dm_font_step/dm_area/dm_speed_step/dm_type_mask）；
- * 新增播放键（倍速/播放方式/线路/长按OK效果）存独立 SP「player_settings」——Prefs.java
- * 不在本批写范围（避免与并行成员冲突），弹幕设置类完全「复用 Prefs」。
+ *  按键（PlayerActivity.onKeyDown 在 isOpen() 时路由，修复旧版 OK/DOWN/MENU 唤不出口碑问题）：
+ *  UP/DOWN 选行 · LEFT/RIGHT 改值 · OK 确认（弹幕设置行→开 overlay / 其余无附加动作）·
+ *  BACK 关闭 · MENU 关闭。overlay 打开期间按键由 PlayerActivity dmSettingsOpen 分支接管
+ *  （模态吞键），关闭后回到本面板「弹幕设置」行（selectedRow=1）。
+ *
+ *  持久化：播放键（倍速/播放方式/线路/长按OK效果）存独立 SP「player_settings」；
+ *  弹幕各项复用 Prefs（dm_opacity/dm_font_step/dm_area/dm_speed_step/dm_type_mask，
+ *  由 overlay 直接读写，本面板不再触碰）。
  */
 public class PlayerSettingsPanel extends FrameLayout {
 
@@ -44,43 +50,32 @@ public class PlayerSettingsPanel extends FrameLayout {
         void onPlayModeChanged(boolean autoNext);
         void onLineChanged(int line);
         void onLongPressOkChanged(int effect);
-        void onDanmakuToggle(boolean enabled);
-        void onDanmakuSettingsChanged();
+        /** 「弹幕设置」行 OK：打开官方形态弹幕设置 overlay（PlayerActivity 接管）。 */
+        void onOpenDanmakuSettings();
     }
 
     private static final String SP_NAME = "player_settings";
-    /** 不透明度候选（沿用原 DanmakuSettingsPanel）。 */
-    private static final int[] OPACITY_OPTIONS = {100, 80, 60, 40};
 
     /** G-07：官方 off_setting2 一级菜单 5 行（播放方式/弹幕设置/线路/全屏长按/更多）。 */
     private static final int MAIN_ROWS = 5;
-    private static final int DM_ROWS = 9;
 
     private final Listener listener;
     private final SharedPreferences sp;
 
     private boolean open;
-    /** 0=主面板 1=弹幕子菜单。 */
-    private int level;
     private int selectedRow;
 
     private TextView titleView;
     private LinearLayout rowsContainer;
-    private final LinearLayout[] rowViews = new LinearLayout[DM_ROWS];
-    private final TextView[] rowLabels = new TextView[DM_ROWS];
-    private final TextView[] rowValues = new TextView[DM_ROWS];
-    private final ImageView[] rowArrows = new ImageView[DM_ROWS];
+    private final LinearLayout[] rowViews = new LinearLayout[MAIN_ROWS];
+    private final TextView[] rowLabels = new TextView[MAIN_ROWS];
+    private final TextView[] rowValues = new TextView[MAIN_ROWS];
+    private final ImageView[] rowArrows = new ImageView[MAIN_ROWS];
 
-    // 当前值（打开面板时从持久化/会话加载）
+    // 当前值（打开面板时从持久化加载）
     private boolean autoNext;
     private int line;          // 0=主线路 1=备用线路
     private int longPressOk;   // 0=一键三连 1=二倍速
-    private boolean dmEnabled;
-    private int opacityPercent;
-    private int fontStep;      // 0小 1中 2大
-    private int area;          // 0=1/4屏 1=半屏 2=全屏
-    private int dmSpeedStep;   // 0慢 1适中 2快
-    private int typeMask;      // 0x1滚动 0x2顶 0x4底 0x8彩色
 
     public PlayerSettingsPanel(Context context, Listener listener) {
         super(context);
@@ -116,17 +111,9 @@ public class PlayerSettingsPanel extends FrameLayout {
         return open;
     }
 
-    /**
-     * 打开面板：加载持久化值 → 主面板 → 显示并选中首行。
-     *
-     * <p>integration 修复：dmEnabled 以播放器当前弹幕开关状态初始化——旧实现
-     * 字段默认 false 且从不与 PlayerActivity.danmakuEnabled 同步，导致弹幕实际
-     * 开启时 L1「弹幕开关」行恒显「关」（状态显示与实际相反）。</p>
-     */
-    public void open(boolean danmakuOn) {
+    /** 打开面板：加载持久化值 → 显示并选中首行。 */
+    public void open() {
         loadValues();
-        dmEnabled = danmakuOn;
-        level = 0;
         open = true;
         setVisibility(VISIBLE);
         rebuildRows();
@@ -139,19 +126,30 @@ public class PlayerSettingsPanel extends FrameLayout {
             return;
         }
         open = false;
+        selectedRow = 0;
         setVisibility(GONE);
         android.util.Log.i("PlayerSettings", "settings panel close");
     }
+
+    /**
+     * 弹幕设置 overlay 关闭后回退焦点：选中「弹幕设置」行（index 1，与既有 level-1
+     * 返回主面板落回来源行的约定一致）并刷新高亮。仅设置选中态——overlay 打开期间
+     * 面板保持 open（仅视图 GONE），关闭时由 PlayerActivity 恢复 VISIBLE 并调本方法。
+     */
+    public void focusDanmakuSettingsRow() {
+        if (!open) {
+            return;
+        }
+        selectedRow = 1;
+        refreshRows();
+    }
+
+    // ---------------------------------------------------------------- 持久化加载
 
     private void loadValues() {
         autoNext = getAutoNext(getContext());
         line = getLineIndex(getContext());
         longPressOk = getLongPressOkEffect(getContext());
-        opacityPercent = Prefs.getDanmakuOpacity();
-        fontStep = clamp(Prefs.getDanmakuFontStep(), 2);
-        area = clamp(Prefs.getDanmakuDisplayArea(), 2);
-        dmSpeedStep = clamp(Prefs.getDanmakuSpeedStep(), 2);
-        typeMask = Prefs.getDanmakuTypeMask();
         selectedRow = 0;
     }
 
@@ -159,21 +157,19 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     /**
      * 按键路由（PlayerActivity 在面板打开时调用）。返回 true 表示已消费。
-     * UP/DOWN=选行；LEFT/RIGHT=调整；OK=确认（进子菜单/返回主面板）；
-     * BACK=逐层关闭（子菜单→主面板→关）；MENU=关闭。
+     * UP/DOWN=选行；LEFT/RIGHT=调整；OK=确认（弹幕设置行→开 overlay）；BACK/MENU=关闭。
      */
     public boolean onPanelKeyDown(int keyCode) {
         if (!open) {
             return false;
         }
-        int rows = level == 0 ? MAIN_ROWS : DM_ROWS;
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
-                selectedRow = (selectedRow + rows - 1) % rows;
+                selectedRow = (selectedRow + MAIN_ROWS - 1) % MAIN_ROWS;
                 refreshRows();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                selectedRow = (selectedRow + 1) % rows;
+                selectedRow = (selectedRow + 1) % MAIN_ROWS;
                 refreshRows();
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
@@ -187,13 +183,7 @@ public class PlayerSettingsPanel extends FrameLayout {
                 onConfirm();
                 return true;
             case KeyEvent.KEYCODE_BACK:
-                if (level == 1) {
-                    level = 0;
-                    selectedRow = 0;
-                    rebuildRows();
-                } else {
-                    close();
-                }
+                close();
                 return true;
             case KeyEvent.KEYCODE_MENU:
             case KeyEvent.KEYCODE_ESCAPE:
@@ -204,119 +194,52 @@ public class PlayerSettingsPanel extends FrameLayout {
         }
     }
 
-    /** OK：主面板「弹幕设置」行→子菜单；子菜单任意行→返回主面板。 */
+    /** OK：「弹幕设置」行→请求打开弹幕设置 overlay；其余行值已在 LEFT/RIGHT 即时生效，无附加动作。 */
     private void onConfirm() {
-        if (level == 0) {
-            if (selectedRow == 1) { // 弹幕设置（G-07 行序：播放方式0/弹幕设置1/线路2/全屏长按3/更多4）
-                level = 1;
-                selectedRow = 0;
-                rebuildRows();
+        // G-07 行序：播放方式0/弹幕设置1/线路2/全屏长按3/更多4
+        if (selectedRow == 1) {
+            if (listener != null) {
+                listener.onOpenDanmakuSettings();
             }
-            // 其余行值已在 LEFT/RIGHT 即时生效；「更多」官方无子页，OK 无附加动作
-        } else {
-            level = 0;
-            selectedRow = 1; // 返回主面板落回「弹幕设置」行（进入子菜单的来源行）
-            rebuildRows();
         }
     }
 
-    /** 左右调整当前行值并即时应用/持久化。 */
+    /** 左右调整当前行值并即时应用/持久化（弹幕项已迁出至 overlay，此处仅播放键）。 */
     private void adjust(int direction) {
         Context ctx = getContext();
-        if (level == 0) {
-            switch (selectedRow) {
-                case 0: { // 播放方式
-                    autoNext = !autoNext;
-                    setAutoNext(ctx, autoNext);
-                    if (listener != null) {
-                        listener.onPlayModeChanged(autoNext);
-                    }
-                    break;
+        switch (selectedRow) {
+            case 0: { // 播放方式
+                autoNext = !autoNext;
+                setAutoNext(ctx, autoNext);
+                if (listener != null) {
+                    listener.onPlayModeChanged(autoNext);
                 }
-                case 1: // 弹幕设置：左右无值可调（OK 进入子菜单）
-                    break;
-                case 2: { // 线路
-                    line = (line + direction + 2) % 2;
-                    setLineIndex(ctx, line);
-                    if (listener != null) {
-                        listener.onLineChanged(line);
-                    }
-                    break;
-                }
-                case 3: { // 全屏长按【OK】效果
-                    longPressOk = (longPressOk + direction + 2) % 2;
-                    setLongPressOkEffect(ctx, longPressOk);
-                    if (listener != null) {
-                        listener.onLongPressOkChanged(longPressOk);
-                    }
-                    break;
-                }
-                case 4: // 更多：官方 dump 无子页定义，无值可调（OK 亦无附加动作）
-                    break;
-                default:
-                    break;
+                break;
             }
-        } else {
-            switch (selectedRow) {
-                case 0: // 弹幕开关：左关右开
-                    dmEnabled = direction > 0;
-                    if (listener != null) {
-                        listener.onDanmakuToggle(dmEnabled);
-                    }
-                    break;
-                case 1: { // 不透明度
-                    int idx = indexOfInt(OPACITY_OPTIONS, opacityPercent);
-                    opacityPercent = OPACITY_OPTIONS[(idx + direction + OPACITY_OPTIONS.length) % OPACITY_OPTIONS.length];
-                    Prefs.setDanmakuOpacity(opacityPercent);
-                    notifyDanmakuChanged();
-                    break;
+            case 1: // 弹幕设置：无值可调（OK 打开 overlay）
+                break;
+            case 2: { // 线路
+                line = (line + direction + 2) % 2;
+                setLineIndex(ctx, line);
+                if (listener != null) {
+                    listener.onLineChanged(line);
                 }
-                case 2: // 字号
-                    fontStep = clampStep(fontStep + direction, 2);
-                    Prefs.setDanmakuFontStep(fontStep);
-                    notifyDanmakuChanged();
-                    break;
-                case 3: // 显示区域
-                    area = clampStep(area + direction, 2);
-                    Prefs.setDanmakuDisplayArea(area);
-                    notifyDanmakuChanged();
-                    break;
-                case 4: // 速度
-                    dmSpeedStep = clampStep(dmSpeedStep + direction, 2);
-                    Prefs.setDanmakuSpeedStep(dmSpeedStep);
-                    notifyDanmakuChanged();
-                    break;
-                case 5: // 滚动弹幕
-                    typeMask = setBit(typeMask, 0x1, direction > 0);
-                    Prefs.setDanmakuTypeMask(typeMask);
-                    notifyDanmakuChanged();
-                    break;
-                case 6: // 顶部弹幕
-                    typeMask = setBit(typeMask, 0x2, direction > 0);
-                    Prefs.setDanmakuTypeMask(typeMask);
-                    notifyDanmakuChanged();
-                    break;
-                case 7: // 底部弹幕
-                    typeMask = setBit(typeMask, 0x4, direction > 0);
-                    Prefs.setDanmakuTypeMask(typeMask);
-                    notifyDanmakuChanged();
-                    break;
-                case 8: // 彩色弹幕
-                    typeMask = setBit(typeMask, 0x8, direction > 0);
-                    Prefs.setDanmakuTypeMask(typeMask);
-                    notifyDanmakuChanged();
-                    break;
-                default:
-                    break;
+                break;
             }
+            case 3: { // 全屏长按【OK】效果
+                longPressOk = (longPressOk + direction + 2) % 2;
+                setLongPressOkEffect(ctx, longPressOk);
+                if (listener != null) {
+                    listener.onLongPressOkChanged(longPressOk);
+                }
+                break;
+            }
+            case 4: // 更多：官方 dump 无子页定义，无值可调（OK 亦无附加动作）
+                break;
+            default:
+                break;
         }
         refreshRows();
-    }
-
-    private void notifyDanmakuChanged() {
-        if (listener != null) {
-            listener.onDanmakuSettingsChanged();
-        }
     }
 
     // ---------------------------------------------------------------- 行构建/刷新
@@ -329,34 +252,17 @@ public class PlayerSettingsPanel extends FrameLayout {
         java.util.Arrays.fill(rowValues, null);
         java.util.Arrays.fill(rowArrows, null);
 
-        titleView.setText(level == 0
-                ? ctx.getString(R.string.player_settings_title)
-                : ctx.getString(R.string.player_menu_danmaku_settings));
+        titleView.setText(ctx.getString(R.string.player_settings_title));
 
-        String[] labels;
-        if (level == 0) {
-            // G-07：官方 off_setting2 行序 播放方式→弹幕设置→线路→全屏长按【OK】效果→更多
-            labels = new String[]{
-                    ctx.getString(R.string.player_play_mode),
-                    ctx.getString(R.string.player_menu_danmaku_settings),
-                    ctx.getString(R.string.player_line),
-                    ctx.getString(R.string.player_longpress_ok),
-                    ctx.getString(R.string.player_settings_more)};
-        } else {
-            labels = new String[]{
-                    ctx.getString(R.string.player_dm_switch),
-                    ctx.getString(R.string.player_dm_opacity),
-                    ctx.getString(R.string.player_dm_font),
-                    ctx.getString(R.string.player_dm_area),
-                    ctx.getString(R.string.player_dm_speed),
-                    ctx.getString(R.string.player_dm_type_scroll),
-                    ctx.getString(R.string.player_dm_type_top),
-                    ctx.getString(R.string.player_dm_type_bottom),
-                    ctx.getString(R.string.player_dm_type_color)};
-        }
+        // G-07：官方 off_setting2 行序 播放方式→弹幕设置→线路→全屏长按【OK】效果→更多
+        String[] labels = new String[]{
+                ctx.getString(R.string.player_play_mode),
+                ctx.getString(R.string.player_menu_danmaku_settings),
+                ctx.getString(R.string.player_line),
+                ctx.getString(R.string.player_longpress_ok),
+                ctx.getString(R.string.player_settings_more)};
 
-        int rows = level == 0 ? MAIN_ROWS : DM_ROWS;
-        for (int i = 0; i < rows; i++) {
+        for (int i = 0; i < MAIN_ROWS; i++) {
             LinearLayout row = buildRow(ctx, labels[i]);
             rowViews[i] = row;
             rowLabels[i] = (TextView) row.getChildAt(0);
@@ -364,7 +270,7 @@ public class PlayerSettingsPanel extends FrameLayout {
             rowArrows[i] = (ImageView) row.getChildAt(2);
             rowsContainer.addView(row, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, px(43)));
-            if (i < rows - 1) {
+            if (i < MAIN_ROWS - 1) {
                 // 行距 11px（官方 step54 = 43 行高 + 11 间距）：用 marginEnd 无效（纵向），改用占位 view
                 View gap = new View(ctx);
                 gap.setLayoutParams(new LinearLayout.LayoutParams(
@@ -404,33 +310,17 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     private void refreshRows() {
         Context ctx = getContext();
-        String[] values;
-        if (level == 0) {
-            // G-07 官方空态：弹幕设置/更多行无值（仅行尾 icon）；全屏长按默认二倍速
-            values = new String[]{
-                    autoNext ? ctx.getString(R.string.player_play_mode_auto)
-                            : ctx.getString(R.string.player_play_mode_single),
-                    "",
-                    line == 0 ? ctx.getString(R.string.player_line_main)
-                            : ctx.getString(R.string.player_line_backup),
-                    longPressOk == 1 ? ctx.getString(R.string.player_longpress_2x)
-                            : ctx.getString(R.string.player_fix_longpress_ok_triple),
-                    ""};
-        } else {
-            values = new String[]{
-                    dmEnabled ? ctx.getString(R.string.player_switch_on)
-                            : ctx.getString(R.string.player_switch_off),
-                    opacityPercent + "%",
-                    smallMidLarge(ctx, fontStep),
-                    areaLabel(ctx, area),
-                    speedLabelMid(ctx, dmSpeedStep),
-                    onOff(ctx, (typeMask & 0x1) != 0),
-                    onOff(ctx, (typeMask & 0x2) != 0),
-                    onOff(ctx, (typeMask & 0x4) != 0),
-                    onOff(ctx, (typeMask & 0x8) != 0)};
-        }
-        int rows = level == 0 ? MAIN_ROWS : DM_ROWS;
-        for (int i = 0; i < rows; i++) {
+        // G-07 官方空态：弹幕设置/更多行无值（仅行尾 icon）；全屏长按默认二倍速
+        String[] values = new String[]{
+                autoNext ? ctx.getString(R.string.player_play_mode_auto)
+                        : ctx.getString(R.string.player_play_mode_single),
+                "",
+                line == 0 ? ctx.getString(R.string.player_line_main)
+                        : ctx.getString(R.string.player_line_backup),
+                longPressOk == 1 ? ctx.getString(R.string.player_longpress_2x)
+                        : ctx.getString(R.string.player_fix_longpress_ok_triple),
+                ""};
+        for (int i = 0; i < MAIN_ROWS; i++) {
             if (rowViews[i] == null) {
                 continue;
             }
@@ -465,28 +355,6 @@ public class PlayerSettingsPanel extends FrameLayout {
         return String.format(Locale.US, "%.1fx", v);
     }
 
-    private static String smallMidLarge(Context ctx, int step) {
-        return step == 0 ? ctx.getString(R.string.player_dm_font_small)
-                : step == 2 ? ctx.getString(R.string.player_dm_font_big)
-                : ctx.getString(R.string.player_dm_font_mid);
-    }
-
-    private static String areaLabel(Context ctx, int area) {
-        return area == 0 ? ctx.getString(R.string.player_dm_area_quarter)
-                : area == 1 ? ctx.getString(R.string.player_dm_area_half)
-                : ctx.getString(R.string.player_dm_area_full);
-    }
-
-    private static String speedLabelMid(Context ctx, int step) {
-        return step == 0 ? ctx.getString(R.string.player_dm_speed_slow)
-                : step == 2 ? ctx.getString(R.string.player_dm_speed_fast)
-                : ctx.getString(R.string.player_dm_speed_mid);
-    }
-
-    private static String onOff(Context ctx, boolean on) {
-        return on ? ctx.getString(R.string.player_switch_on) : ctx.getString(R.string.player_switch_off);
-    }
-
     // ---------------------------------------------------------------- 工具
 
     /** 官方画布 px → 实际 px（Activity density 固定 240，dp=px/1.5 渲染 1:1）。 */
@@ -494,31 +362,6 @@ public class PlayerSettingsPanel extends FrameLayout {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, designPx / 1.5f,
                 getResources().getDisplayMetrics()));
-    }
-
-    private static int clamp(int v, int max) {
-        return Math.max(0, Math.min(max, v));
-    }
-
-    private static int clampStep(int v, int max) {
-        return Math.max(0, Math.min(max, v));
-    }
-
-    private static int setBit(int mask, int bit, boolean on) {
-        return on ? (mask | bit) : (mask & ~bit);
-    }
-
-    private static int indexOf(int[] arr, int v) {
-        for (int i = 0; i < arr.length; i++) {
-            if (arr[i] == v) {
-                return i;
-            }
-        }
-        return 0;
-    }
-
-    private static int indexOfInt(int[] arr, int v) {
-        return indexOf(arr, v);
     }
 
 

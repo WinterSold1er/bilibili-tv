@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹幕设置 overlay 选项行勾选标记（官方 0x7f0c021e fl_select_mark/iv_mark
+     0x7f080268 60x60 勾选 PNG 的矢量复刻，10.67dp=16px@1.5）。
+     白色填充为基准色；PlayerActivity.refreshDanmakuOverlayRows 按行聚焦态
+     setColorFilter 染色（聚焦行 #212121 深字浅底、非聚焦行 #eeeeee 浅字深底），
+     保证勾选标记在两种底色上均清晰可见。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z" />
+</vector>
