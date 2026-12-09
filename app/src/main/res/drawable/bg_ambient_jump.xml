@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- audit-baseline P1-2 Phase A：官方 fl_jump 内 pill 背景（0x7f08035b，
+     duplicateParentState 焦点态 drawable）的默认态近似。Phase A「查看详情」
+     focusable=false（焦点接线见 PHASE-A-REPORT.md backlog），默认态透明；
+     Phase B 接焦点时替换为官方焦点高亮 selector。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#00000000" />
+</shape>

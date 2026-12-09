@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- audit-baseline P1-2 Phase A：官方 v_shade（IdvShadeView，com.xiaodianshi.tv.yst）
+     压暗近似。官方自绘渐变观感不可恢复（无素材），按「上浅下深」黑渐变近似：
+     顶部 30% → 底部 60%，保证左列行卡文字在封面氛围层上的可读性。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:centerColor="#66000000"
+        android:endColor="#99000000"
+        android:startColor="#4D000000"
+        android:type="linear" />
+</shape>

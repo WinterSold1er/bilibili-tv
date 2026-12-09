@@ -10,6 +10,91 @@
     android:background="@color/root_black"
     android:focusable="true">
 
+    <!-- audit-baseline P1-2 Phase A：右侧预览氛围层（官方 off_h3/off_01 common_first_cover
+         家族：bg_cover 全屏封面 + fl_content/v_shade 压暗 + tab_br「查看详情」
+         [1034,651][1184,720]）。z-order：root 首子 = 绘制于 content_root（内容页/列表）
+         与 top_bar 之下；页面根无背景时透出，左列可读性由 ambient_shade 压暗保证。
+         初始 gone：仅「启用 tab + 选中卡封面可用」时由 MainActivity 氛围层控制器
+         置 VISIBLE（见 ambientEnabledFor / onAmbientFocusChanged）。
+         焦点零影响：全链路节点 focusable=false + focusableInTouchMode=false +
+         clickable=false —— FocusFinder 候选集只收 isFocusable() 视图，本层永不入集，
+         UP/DOWN/LEFT/RIGHT 落点与加层前完全一致（证明见 ambient-a/PHASE-A-REPORT.md）。 -->
+    <FrameLayout
+        android:id="@+id/preview_ambient"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone">
+
+        <!-- 官方 bg_cover（match_parent ImageView，fitXY 观感）：replica 用 centerCrop
+             + 低采样源位图（选中卡已解码封面，复用不重拉网络）实现模糊压暗观感。 -->
+        <ImageView
+            android:id="@+id/ambient_bg_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
+
+        <!-- 官方 v_shade（IdvShadeView）压暗近似：上浅下深黑渐变，保左列文字可读。 -->
+        <View
+            android:id="@+id/ambient_shade"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_ambient_shade"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no" />
+
+        <!-- 官方 tab_br fl_jump：容器 [1034,651][1184,720]，fl_jump 103x42
+             （padding 4.8px）+ 内 pill 92.8x32（padding 13.33px）+ tv_jump 14.93px。
+             边距按「距屏幕角」换算（translation-invariant）：marginEnd 46.93px=31.29dp
+             （root marginRight 43.2 + fl_jump marginRight 3.73）、marginBottom 27.2px
+             =18.13dp。官方 fl_jump focusable=true 带 nextFocus 链——Phase A 不做焦点
+             接线（不可构建验证），focusable=false 纯视觉入口；点击/焦点链接入见
+             PHASE-A-REPORT.md backlog（Phase B 与信息栏一并做）。 -->
+        <FrameLayout
+            android:id="@+id/ambient_jump"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="@dimen/ambient_jump_margin_end"
+            android:layout_marginBottom="@dimen/ambient_jump_margin_bottom"
+            android:clickable="false"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:importantForAccessibility="no"
+            android:padding="@dimen/ambient_jump_padding"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="@dimen/ambient_jump_pill_w"
+                android:layout_height="@dimen/ambient_jump_pill_h"
+                android:background="@drawable/bg_ambient_jump"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/ambient_jump_pill_pad_h"
+                android:paddingEnd="@dimen/ambient_jump_pill_pad_h">
+
+                <TextView
+                    android:id="@+id/ambient_jump_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/ambient_jump_text_margin_start"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:text="@string/ambient_jump_text"
+                    android:textColor="@color/ambient_jump_text"
+                    android:textSize="@dimen/ambient_jump_text_size" />
+            </LinearLayout>
+        </FrameLayout>
+    </FrameLayout>
+
     <FrameLayout
         android:id="@+id/content_root"
         android:layout_width="match_parent"

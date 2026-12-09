@@ -7,4 +7,6 @@
     <string name="region_adjust_badge">↑↓ 移动 · → 置顶</string>
     <!-- P2-B：停用分区行「已停用」标签（启用行不显示） -->
     <string name="region_disabled_tag">已停用</string>
+    <!-- audit-baseline P1-2 Phase A：氛围层右下入口（官方 off_h3 tv_jump） -->
+    <string name="ambient_jump_text">查看详情</string>
 </resources>

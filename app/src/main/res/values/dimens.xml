@@ -445,4 +445,16 @@
     <dimen name="channel_list_margin_top">2dp</dimen>          <!-- 3px（115-112） -->
     <dimen name="channel_list_w">258.67dp</dimen>              <!-- 388px（官方固定宽，右侧留黑=官方同构） -->
     <dimen name="channel_list_pad_h">14dp</dimen>              <!-- 21px（卡片 x=168=147+21） -->
+    <!-- ===== audit-baseline P1-2 Phase A：右侧预览氛围层「查看详情」（官方 off_h3 tab_br）=====
+         换算口径（报告 §0 规则 2）：官方 values-nodpi-1024x600 桶 px ÷1.5 = dp；
+         官方 dump px 与桶 px 1:1（gl_item 346x91 ↔ pgc_row_root 345.6x91.2 实证），
+         画布 px = 桶 px，故边距/尺寸直接按桶 px ÷1.5 落 dimen。 -->
+    <dimen name="ambient_jump_margin_end">31.29dp</dimen>      <!-- 46.93px = root marginRight 43.2 (0x7f0704d1) + fl_jump marginRight 3.73 (0x7f070456) -->
+    <dimen name="ambient_jump_margin_bottom">18.13dp</dimen>   <!-- 27.2px root marginBottom (0x7f070384) -->
+    <dimen name="ambient_jump_padding">3.2dp</dimen>           <!-- 4.8px fl_jump padding (0x7f070534) -->
+    <dimen name="ambient_jump_pill_w">61.87dp</dimen>          <!-- 92.8px 内层 LinearLayout 宽 (0x7f07020f) -->
+    <dimen name="ambient_jump_pill_h">21.33dp</dimen>          <!-- 32px 内层 LinearLayout 高 (0x7f0703e8) -->
+    <dimen name="ambient_jump_pill_pad_h">8.89dp</dimen>       <!-- 13.33px LinearLayout paddingLeft/Right (0x7f070263) -->
+    <dimen name="ambient_jump_text_margin_start">2.84dp</dimen><!-- 4.27px tv_jump marginLeft (0x7f0704c5) -->
+    <dimen name="ambient_jump_text_size">9.96sp</dimen>        <!-- 14.93px tv_jump textSize (0x7f070284) -->
 </resources>

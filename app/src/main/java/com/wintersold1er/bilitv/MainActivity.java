@@ -3,6 +3,9 @@ package com.wintersold1er.bilitv;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -174,6 +177,47 @@ public class MainActivity extends ScaledActivityBase {
     private final SimpleDateFormat clockFormat =
             new SimpleDateFormat("HH:mm", Locale.CHINA);
 
+    // ---------------------------------------------------------------- 右侧预览氛围层
+    // audit-baseline P1-2 Phase A：官方首页/分区页右半屏氛围层（off_h3
+    // common_first_cover：bg_cover 全屏封面 + v_shade 压暗 + tab_br「查看详情」）。
+    // replica Phase A = 静态氛围层：选中卡封面（复用卡片已解码位图，低采样模糊
+    // 观感）+ 压暗渐变 + 右下「查看详情」视觉入口；不接真实播放器（Phase B）。
+    // 视图节点在 activity_main.xml（root 首子 = 列表/z-order 之下，初始 gone）；
+    // 显隐/换图由下方全局焦点监听驱动（onAmbientFocusChanged），不触碰
+    // swapContentPage/selectTab/contentMutating/不变量检查。
+    private View previewAmbient;
+    private ImageView ambientBgCover;
+    private View ambientJump;
+    /** 当前氛围层源位图标识（节流：同一封面不重刷）。 */
+    private Bitmap lastAmbientBitmap;
+    private final Handler ambientHandler = new Handler(Looper.getMainLooper());
+    private Runnable ambientPendingUpdate;
+
+    // fix-ambient-d1：封面未就绪有界重试状态。冷启动初始焦点事件早于封面 Glide
+    // 解码完成（或被 contentMutating 窗口挡掉）→ 唯一驱动源（全局焦点监听）没有
+    // 「封面就绪」重触发。数据/焦点收敛点经 requestAmbientConverge 补触发；封面
+    // 未就绪时按本梯子上限重试——fix-ambient-retry-reset：计数重置只发生在外部
+    // 触发入口（tryAmbientConverge fromRetry=false）与 cancelAmbientCoverRetry，
+    // 重试链自维持不重置；单梯至多 AMBIENT_COVER_MAX_RETRIES 次 × 300ms，超限
+    // 放弃、等下一次外部事件，保持既有降级观感。
+    private static final int AMBIENT_COVER_RETRY_DELAY_MS = 300;
+    private static final int AMBIENT_COVER_MAX_RETRIES = 3;
+    private int ambientCoverRetries = 0;
+    private Runnable ambientCoverRetryPending;
+    /** fix-ambient-d2：未决防抖更新所属的 tab 类型（-1 = 无未决更新）。切 tab 竞态：
+     *  180ms 防抖窗口内切页，旧 pageKind 的 pending 更新落地会把 pill/封面刷回旧 tab
+     *  状态 → 收敛时按当前 tab 取消过期 pending（见 tryAmbientConverge）。 */
+    private int ambientPendingPageKind = -1;
+
+    /** 全局焦点监听：氛围层显隐/换图的唯一驱动源（decor 级 = 全窗口焦点事件）。 */
+    private final ViewTreeObserver.OnGlobalFocusChangeListener ambientFocusListener =
+            new ViewTreeObserver.OnGlobalFocusChangeListener() {
+                @Override
+                public void onGlobalFocusChanged(View oldFocus, View newFocus) {
+                    onAmbientFocusChanged(newFocus);
+                }
+            };
+
     // ---------------------------------------------------------------- 生命周期
 
     @Override
@@ -188,6 +232,15 @@ public class MainActivity extends ScaledActivityBase {
         tabRow = findViewById(R.id.tab_row);
         bubbleList = findViewById(R.id.bubble_list);
         tvTime = findViewById(R.id.tv_time);
+
+        // audit-baseline P1-2 Phase A：右侧预览氛围层引用 + 全局焦点监听注册。
+        // 氛围层节点为 activity_main root 首子（z-order 在 content_root/top_bar
+        // 之下），初始 gone；显隐/换图全部由 onAmbientFocusChanged 驱动。
+        previewAmbient = findViewById(R.id.preview_ambient);
+        ambientBgCover = findViewById(R.id.ambient_bg_cover);
+        ambientJump = findViewById(R.id.ambient_jump);
+        getWindow().getDecorView().getViewTreeObserver()
+                .addOnGlobalFocusChangeListener(ambientFocusListener);
 
         contentRoot.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
@@ -1851,6 +1904,20 @@ public class MainActivity extends ScaledActivityBase {
      *  会被 ViewRootImpl 扣住），等 onWindowFocusChanged(true) 再触发。
      *  放置优先级：内容区首个可见卡 → tab 行 → 窗口内任意可聚焦视图。 */
     private void ensureInitialFocus(String reason) {
+        // fix-ambient-d2：焦点收敛触发点（含 selectTab 的 page-switch）post 一次氛围层
+        // 收敛——「查看详情」pill 显隐按 ambientJumpEnabledFor(当前 tab) 在收敛时机
+        // 立即判定，不只靠焦点事件：切 tab 窗口期焦点事件被 contentMutating 丢弃或
+        // 尚未到达（焦点停留 tab 行时本方法有效焦点守卫直接早退、runInitialFocus 不
+        // 执行），旧 pill 会短暂残留。只读视图状态 + 防抖 setVisibility，不触碰焦点
+        // 放置与页面切换核心（swapContentPage/selectTab/contentMutating/不变量检查）。
+        if (contentRoot != null) {
+            contentRoot.post(new Runnable() {
+                @Override
+                public void run() {
+                    requestAmbientConverge("ensure:" + reason);
+                }
+            });
+        }
         if (initialFocusPending) {
             return;
         }
@@ -1901,11 +1968,18 @@ public class MainActivity extends ScaledActivityBase {
                 if (isValidFocus(getCurrentFocus())) {
                     if (!pastValidGuard || userNavigatedFocus
                             || !initialFocusFallbackActive) {
+                        // fix-ambient-d1：「不移动焦点」路径也补一次氛围层收敛——
+                        // 切页窗口期焦点变化被 contentMutating 丢弃时，此处是重触发点。
+                        requestAmbientConverge(reason + ":ambient");
                         return;
                     }
                     // tab 占位仍未被用户触碰 → 继续收敛到首卡
                 }
                 attemptInitialFocus(reason);
+                // fix-ambient-d1：焦点放置后复检——冷启动初始焦点事件早于封面 Glide
+                // 解码完成（或被 contentMutating 丢弃），唯一驱动源无「封面就绪」
+                // 重触发；本数据/焦点收敛点补触发氛围层（封面未就绪走有界重试）。
+                requestAmbientConverge(reason + ":ambient");
             }
         });
     }
@@ -2045,6 +2119,363 @@ public class MainActivity extends ScaledActivityBase {
         }
         return focused.getClass().getSimpleName() + "@0x"
                 + Integer.toHexString(focused.getId());
+    }
+
+    // ---------------------------------------------------------------- 右侧预览氛围层
+    // audit-baseline P1-2 Phase A 控制器。设计要点：
+    // ① 唯一驱动源 = decor 级全局焦点监听（onGlobalFocusChanged），不侵入
+    //    swapContentPage/selectTab/contentMutating/不变量检查任何一行；
+    // ② 封面源 = 选中卡 iv_cover 上已解码位图（卡片适配器 Glide 请求的共享
+    //    Bitmap）：零额外网络、零新依赖、低采样上采样即「模糊压暗」观感；
+    // ③ 节流 = 180ms 防抖 + 同位图标识跳过；
+    // ④ 失败降级 = 封面未就绪/加载失败 → 保持现状（首帧前为 gone = 右半黑，
+    //    与官方封面加载失败观感一致，papercut 05-content-loaded 实证），不崩溃；
+    // ⑤ 焦点零影响 = 氛围层全节点 focusable=false，永不入 FocusFinder 候选集。
+
+    /** Phase A 启用开关（集中控制，便于后续扩展）：启用右半屏氛围层的页面类型。
+     *  推荐/影视/推广位(蓝色星球3)/精选 = 右半屏全黑的四个场景（报告场景 01/02/03/05）。
+     *  番剧(PAGE_PGC)不启用：PgcPartitionPage 右半屏已有详情区（pgc_detail_cover
+     *  [503,148][1280,586] + 信息栏 tv_score/fl_tags/pgc_desc_row，golden-v1
+     *  04_tab_anime.xml 实证），已承担官方 bg_cover 角色；且官方 tab 页预览容器
+     *  之外背景为纯黑（off_tab_fanju：bg_cover 仅 [562,118][1184,469]），全屏封面
+     *  反而偏离官方。Phase B（内嵌预览 + 追剧按钮 + 完整信息栏）落地后一行开启。 */
+    private static boolean ambientEnabledFor(int pageKind) {
+        return pageKind == HomeTabs.PAGE_RCMD
+                || pageKind == HomeTabs.PAGE_POPULAR
+                || pageKind == HomeTabs.PAGE_PROMO
+                || pageKind == HomeTabs.PAGE_JX;
+    }
+
+    /** 「查看详情」入口启用开关：仅首页/推荐页。官方 off_h3/off_01 的 tab_br
+     *  fl_jump [1034,651][1184,720] 存在于首页；官方 tab 页（off_tab_fanju）右下
+     *  为信息栏 mPlayAllTv「追剧」[1043,656][1136,688]（Phase B 目标），无「查看
+     *  详情」——tab 页放该入口会与 Phase B 信息栏/追剧钮同角落冲突。 */
+    private static boolean ambientJumpEnabledFor(int pageKind) {
+        return pageKind == HomeTabs.PAGE_RCMD;
+    }
+
+    /** 全局焦点变化入口：氛围层显隐/换图的唯一决策点。 */
+    private void onAmbientFocusChanged(View newFocus) {
+        if (previewAmbient == null || ambientBgCover == null) {
+            return;
+        }
+        // 页面切换重入窗口内的焦点重分配事件跳过：切换完成后 ensureInitialFocus
+        // 会再发一次焦点事件收敛氛围层（避免 swap 中途读到半切换状态）。
+        if (contentMutating) {
+            return;
+        }
+        // 搜索/我的等覆盖页打开：氛围层让位（覆盖页自有背景语义）。
+        if (overlayPage != null) {
+            hideAmbientLayer();
+            return;
+        }
+        int pageKind = currentTabPageKind();
+        if (pageKind < 0) {
+            return;
+        }
+        View card = findCardItemView(newFocus);
+        if (card == null) {
+            // 焦点不在卡片上：未启用页面的任何持焦位（rail tab/容器/状态视图等）
+            // 一律隐藏，避免旧封面透出到未启用页面；
+            // 启用页面内：仅当落在 tab 行且目标 tab 未启用时隐藏（页面切换随
+            // selectTab 跟进，此处先隐藏）；其余位置（气泡行/根容器/失焦）保持
+            // 现状——官方氛围层在页内导航期间常驻，不随焦点离卡消失。
+            if (!ambientEnabledFor(pageKind)) {
+                hideAmbientLayer();
+                return;
+            }
+            if (newFocus != null && tabRow instanceof ViewGroup
+                    && isDescendantOf(newFocus, (ViewGroup) tabRow)) {
+                int tabIdx = indexOfTabView(newFocus);
+                if (tabIdx >= 0 && !ambientEnabledFor(homeTabs.get(tabIdx).page)) {
+                    hideAmbientLayer();
+                }
+            }
+            return;
+        }
+        if (!ambientEnabledFor(pageKind)) {
+            // 焦点落在未启用页面的卡片上（如在追/频道）：隐藏氛围层。
+            hideAmbientLayer();
+            return;
+        }
+        Bitmap cover = coverBitmapOf(card);
+        if (cover == null || cover == lastAmbientBitmap) {
+            // 封面未解码/加载失败 → 保持现状（不隐藏、不崩溃）；同封面 → 节流跳过。
+            return;
+        }
+        scheduleAmbientUpdate(cover, pageKind);
+    }
+
+    /** 当前选中 tab 的页面类型（-1 = 非法/未初始化）。 */
+    private int currentTabPageKind() {
+        int idx = selectedTab;
+        if (idx < 0 || homeTabs == null || idx >= homeTabs.size()) {
+            return -1;
+        }
+        return homeTabs.get(idx).page;
+    }
+
+    /** 从焦点视图上溯到 RecyclerView 直接子视图 = 卡片 item 视图；
+     *  途中触及 contentRoot（页根本身持焦）或非卡结构 → null。 */
+    private View findCardItemView(View v) {
+        View cur = v;
+        while (cur != null) {
+            ViewParent parent = cur.getParent();
+            if (parent instanceof RecyclerView) {
+                return cur;
+            }
+            if (parent == contentRoot) {
+                return null;
+            }
+            cur = parent instanceof View ? (View) parent : null;
+        }
+        return null;
+    }
+
+    /** 卡片封面源位图：item 根内 iv_cover 的已解码 Bitmap（与卡片共用同一
+     *  Bitmap 实例，零额外解码/网络）；非位图源/过小/未加载 → null（降级）。 */
+    private Bitmap coverBitmapOf(View cardView) {
+        if (!(cardView instanceof ViewGroup)) {
+            return null;
+        }
+        View cover = ((ViewGroup) cardView).findViewById(R.id.iv_cover);
+        if (!(cover instanceof ImageView)) {
+            return null;
+        }
+        Drawable d = ((ImageView) cover).getDrawable();
+        if (d instanceof BitmapDrawable) {
+            Bitmap b = ((BitmapDrawable) d).getBitmap();
+            if (b != null && !b.isRecycled() && b.getWidth() >= 48
+                    && b.getHeight() >= 27) {
+                return b;
+            }
+        }
+        return null;
+    }
+
+    /** 防抖 180ms 应用氛围层：置位图 + 显隐容器/「查看详情」入口。 */
+    private void scheduleAmbientUpdate(final Bitmap cover, final int pageKind) {
+        // fix-ambient-d1：新的氛围更新已接管 → 取消未决的封面重试（避免旧梯子
+        // 在更新落地后再跑一轮无谓复检；复检幂等，取消只为收敛时机清晰）。
+        cancelAmbientCoverRetry();
+        if (ambientPendingUpdate != null) {
+            ambientHandler.removeCallbacks(ambientPendingUpdate);
+        }
+        ambientPendingUpdate = new Runnable() {
+            @Override
+            public void run() {
+                ambientPendingUpdate = null;
+                ambientPendingPageKind = -1;
+                if (isFinishing() || previewAmbient == null || ambientBgCover == null) {
+                    return;
+                }
+                lastAmbientBitmap = cover;
+                ambientBgCover.setImageBitmap(cover);
+                previewAmbient.setVisibility(View.VISIBLE);
+                ambientJump.setVisibility(ambientJumpEnabledFor(pageKind)
+                        ? View.VISIBLE : View.GONE);
+            }
+        };
+        ambientPendingPageKind = pageKind;
+        ambientHandler.postDelayed(ambientPendingUpdate, 180);
+    }
+
+    /** fix-ambient-d1/d2：氛围层收敛触发入口——为唯一驱动源（全局焦点监听）补
+     *  「数据/焦点收敛点」重触发。冷启动盲区（D1）：初始焦点事件早于封面 Glide
+     *  解码完成（或被切页 contentMutating 窗口丢弃），此后无焦点事件再触发 →
+     *  右半屏全黑直到首次按键；切 tab 窗口期（D2）：焦点事件被丢弃/未到达，
+     *  「查看详情」pill 短暂残留。调用点：runInitialFocus post 收敛体（两出口）
+     *  与 ensureInitialFocus 触发点（含 selectTab 的 page-switch）。 */
+    private void requestAmbientConverge(String reason) {
+        if (isFinishing() || contentRoot == null
+                || previewAmbient == null || ambientBgCover == null) {
+            return;
+        }
+        if (contentMutating) {
+            // 被页面切换窗口挡住（切换中焦点事件已被 onAmbientFocusChanged 丢弃）
+            // → post 延后到下一消息一次性复检；届时仍在窗口内则放弃（不递归、不轮询）。
+            contentRoot.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (!contentMutating) {
+                        tryAmbientConverge(reason);
+                    }
+                }
+            });
+            return;
+        }
+        tryAmbientConverge(reason);
+    }
+
+    /** fix-ambient-d1/d2：单次氛围收敛检查（只读视图状态 + 防抖 setVisibility，
+     *  焦点零影响）。口径与 onAmbientFocusChanged 对齐：覆盖页让位 → 未启用页隐藏
+     *  → pill 按当前 tab 立即收敛（D2，不等封面）→ 焦点卡/内容区首卡封面 →
+     *  未解码有界重试（D1）。
+     *  fix-ambient-retry-reset：单参版 = 外部触发入口（仅 requestAmbientConverge
+     *  调用），收敛前无条件重置重试梯子；重试链自维持走双参版 fromRetry=true
+     *  不重置 → 梯子保持有界。 */
+    private void tryAmbientConverge(String reason) {
+        tryAmbientConverge(reason, false);
+    }
+
+    private void tryAmbientConverge(String reason, boolean fromRetry) {
+        if (!fromRetry) {
+            // fix-ambient-retry-reset：外部触发 = 新梯子——无条件重置计数并取消旧
+            // pending 重试。旧实现只在 scheduleAmbientCoverRetry 的「pending !=
+            // null」分支重置：梯子耗尽（3×300ms）后 pending==null、count==3 永不
+            // 复位 → 之后所有收敛触发（含 feed-data:ambient）直奔 exhausted 分支
+            // 放弃 → 慢封面场景氛围层永不出现（v36 实测）。
+            resetAmbientCoverLadder();
+        }
+        if (isFinishing() || previewAmbient == null || ambientBgCover == null) {
+            return;
+        }
+        // 覆盖页让位：覆盖页打开期间不动氛围层状态（同 onAmbientFocusChanged）。
+        if (overlayPage != null) {
+            return;
+        }
+        int pageKind = currentTabPageKind();
+        if (pageKind < 0) {
+            return;
+        }
+        // D2 竞态加固：180ms 防抖窗口内切 tab 时，旧 pageKind 的 pending 更新落地
+        // 会把 pill/封面刷回旧 tab 状态（残留复现）→ 取消过期 pending，状态收敛到
+        // 当前 tab（同 tab 的 pending 不取消，保留防抖语义）。
+        if (ambientPendingUpdate != null && ambientPendingPageKind != pageKind) {
+            ambientHandler.removeCallbacks(ambientPendingUpdate);
+            ambientPendingUpdate = null;
+            ambientPendingPageKind = -1;
+        }
+        if (!ambientEnabledFor(pageKind)) {
+            // 未启用页：收敛到隐藏（同 onAmbientFocusChanged「焦点不在卡片」分支
+            // 口径），防切 tab 窗口期旧封面 + pill 透出（D2）。
+            hideAmbientLayer();
+            return;
+        }
+        // D2：pill 显隐按当前 tab 立即收敛——ambient_jump 是 preview_ambient 子节点，
+        // 容器 gone 时 pill 自然不可见，提前置位无副作用；全部节点 focusable=false。
+        if (ambientJump != null) {
+            ambientJump.setVisibility(ambientJumpEnabledFor(pageKind)
+                    ? View.VISIBLE : View.GONE);
+        }
+        View card = findCardItemView(getCurrentFocus());
+        if (card == null) {
+            // 焦点不在卡上（收敛点早于焦点放置/焦点在别处）：回退内容区首个可见卡
+            // （与 placeInitialFocus 首卡搜索同口径；contentRoot 单页不变量保证
+            // 搜到的必是当前页卡片）。
+            card = findFirstFocusableCard(contentRoot);
+        }
+        Bitmap cover = card == null ? null : coverBitmapOf(card);
+        if (cover == null) {
+            // 封面未解码（Glide 在途）/无卡 → 有界重试（D1）；超限放弃 = 既有降级
+            // 观感（右半黑直到下次焦点事件/数据触发），不崩溃、不无限轮询。
+            Log.i(TAG, "ambientConverge[" + reason + "] cover not ready"
+                    + " (card=" + (card == null ? "null" : card.getClass().getSimpleName())
+                    + ") → bounded retry");
+            scheduleAmbientCoverRetry(reason);
+            return;
+        }
+        if (cover == lastAmbientBitmap) {
+            return; // 节流：同封面不重刷（pill 已在上方收敛）。
+        }
+        scheduleAmbientUpdate(cover, pageKind);
+    }
+
+    /** fix-ambient-d1/retry-reset：封面未就绪有界重试调度。梯子重置只属于外部触发
+     *  入口（tryAmbientConverge fromRetry=false → resetAmbientCoverLadder）与
+     *  cancelAmbientCoverRetry；本方法只调度并递增计数——重试链
+     *  （retry → tryAmbientConverge(_, true) → scheduleAmbientCoverRetry）不重置，
+     *  计数单调递增至 AMBIENT_COVER_MAX_RETRIES 后在 exhausted 分支停止，必然终止；
+     *  闭包只持 String reason，不持有 Bitmap。 */
+    private void scheduleAmbientCoverRetry(String reason) {
+        if (ambientCoverRetryPending != null) {
+            // 防御：到达此处 pending 通常应为空（外部入口已清；重试链在复检前
+            // 置空）。若仍有残留则取消旧重试避免双链——但不得在此重置计数：
+            // 计数重置只属于外部触发与 cancelAmbientCoverRetry。
+            ambientHandler.removeCallbacks(ambientCoverRetryPending);
+            ambientCoverRetryPending = null;
+        }
+        if (ambientCoverRetries >= AMBIENT_COVER_MAX_RETRIES) {
+            Log.i(TAG, "ambientConverge[" + reason + "] retry ladder exhausted ("
+                    + AMBIENT_COVER_MAX_RETRIES + ") — keeping existing degradation");
+            return;
+        }
+        ambientCoverRetries++;
+        ambientCoverRetryPending = new Runnable() {
+            @Override
+            public void run() {
+                ambientCoverRetryPending = null;
+                // 重试链自维持：fromRetry=true → 不重置计数 → 梯子有界。
+                tryAmbientConverge(reason + ":retry", true);
+            }
+        };
+        ambientHandler.postDelayed(ambientCoverRetryPending,
+                AMBIENT_COVER_RETRY_DELAY_MS);
+    }
+
+    /** fix-ambient-d1：取消未决封面重试（收敛成功/氛围层主动隐藏/新更新接管）。
+     *  fix-ambient-retry-reset：取消 = 梯子结束 → 计数复位，下次外部触发按全新
+     *  梯子起算（否则耗尽/取消后 count==MAX 会让后续所有触发直奔 exhausted）。 */
+    private void cancelAmbientCoverRetry() {
+        resetAmbientCoverLadder();
+    }
+
+    /** fix-ambient-retry-reset：重试梯子归零——取消并清空 pending + 计数清零。
+     *  调用点仅限两处：① 外部触发入口（tryAmbientConverge fromRetry=false）；
+     *  ② cancelAmbientCoverRetry（隐藏/新更新接管 = 梯子结束）。重试链自维持
+     *  不得调用本方法——否则每次复检都重置计数，梯子将无限循环。 */
+    private void resetAmbientCoverLadder() {
+        ambientCoverRetries = 0;
+        if (ambientCoverRetryPending != null) {
+            ambientHandler.removeCallbacks(ambientCoverRetryPending);
+            ambientCoverRetryPending = null;
+        }
+    }
+
+    /** 隐藏氛围层并释放位图引用（回到右半黑现状；下次卡焦点再显示）。 */
+    private void hideAmbientLayer() {
+        if (ambientPendingUpdate != null) {
+            ambientHandler.removeCallbacks(ambientPendingUpdate);
+            ambientPendingUpdate = null;
+        }
+        // fix-ambient-d1：主动隐藏（覆盖页/未启用页/焦点离开启用页）= 取消未决封面
+        // 重试——重试只服务「封面就绪后显示」，隐藏语义下不得再复检重显。
+        cancelAmbientCoverRetry();
+        if (previewAmbient != null
+                && previewAmbient.getVisibility() == View.VISIBLE) {
+            previewAmbient.setVisibility(View.GONE);
+            ambientBgCover.setImageDrawable(null);
+            lastAmbientBitmap = null;
+        }
+    }
+
+    private static boolean isDescendantOf(View v, ViewGroup potentialAncestor) {
+        if (v == null || potentialAncestor == null) {
+            return false;
+        }
+        View cur = v;
+        while (cur != null) {
+            if (cur == potentialAncestor) {
+                return true;
+            }
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+        return false;
+    }
+
+    /** 焦点视图 → tab 行内下标（图片 tab/文本 tab 通用；-1 = 不在 tab 行）。 */
+    private int indexOfTabView(View v) {
+        if (tabViews == null) {
+            return -1;
+        }
+        for (int i = 0; i < tabViews.length; i++) {
+            if (tabViews[i] instanceof ViewGroup
+                    && isDescendantOf(v, (ViewGroup) tabViews[i])) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     // ---------------------------------------------------------------- 页面工厂
