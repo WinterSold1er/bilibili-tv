@@ -59,6 +59,15 @@
             android:focusableInTouchMode="true"
             android:nextFocusLeft="@id/btn_mode_cookie"
             android:text="@string/login_mode_sms" />
+
+        <Button
+            android:id="@+id/btn_mode_tvqr"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:text="@string/login_mode_tvqr" />
     </LinearLayout>
 
     <!-- 二维码登录区 -->
@@ -278,5 +287,60 @@
             android:layout_marginTop="12dp"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- TV 端扫码登录区：官方 TV 客户端协议（passport-tv-login），
+         成功后 access_key 存独立 prefs（bilitv_tv_auth），与 Web Cookie 登录并存 -->
+    <LinearLayout
+        android:id="@+id/panel_tvqr"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <!-- 白底+8dp padding：与位图内 4 模块静区共同构成白色 quiet zone；
+             边长由 LoginActivity.fitQrImage 按 panel 实测可用高运行时收敛 -->
+        <ImageView
+            android:id="@+id/iv_tv_qrcode"
+            android:layout_width="300dp"
+            android:layout_height="300dp"
+            android:background="@android:color/white"
+            android:contentDescription="TV 登录二维码"
+            android:padding="8dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="32dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_tv_qr_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/login_tvqr_status_idle"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/login_tvqr_hint"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_tv_qr_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:focusable="true"
+                android:text="@string/login_tvqr_refresh"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

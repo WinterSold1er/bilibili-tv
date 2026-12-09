@@ -9,4 +9,10 @@
     <string name="login_sms_code_hint">验证码</string>
     <string name="login_sms_login">登录</string>
     <string name="login_sms_status_idle">验证码已发送至手机，5 分钟内有效</string>
+
+    <!-- TV 端扫码登录（官方 TV 客户端 passport-tv-login 协议） -->
+    <string name="login_mode_tvqr">TV 扫码登录</string>
+    <string name="login_tvqr_status_idle">正在生成二维码…</string>
+    <string name="login_tvqr_hint">用哔哩哔哩手机 App 扫一扫上图二维码，在手机上确认后即可在 TV 端登录（追番/追更/开播提醒等 TV 专属能力）。</string>
+    <string name="login_tvqr_refresh">刷新二维码</string>
 </resources>
