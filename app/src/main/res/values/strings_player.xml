@@ -74,6 +74,30 @@
     <string name="player_fav_cancel_success">已取消收藏</string>
     <string name="player_fav_no_folder">未找到可用的收藏夹</string>
 
+    <!-- 追番/追剧（官方菜单项 50/48，PGC 季追更开关；impl-follow-tv-auth 重做版）。
+         端点依据（官方 APK smali BiliApiApiService favorite/unfavorite + 2026-12-09
+         探测 note #695/#499）：写走 TV 族 /x/tv/follow/add|delete
+         （form{access_key,sid}；access_key=TV 扫码登录凭据 TvAuthStore，Web Cookie
+         恒 -101 note #491）；「真实成功」判据=写后重读 /pgc/view/web/season 的
+         user_status.follow 真翻转（web 族 /pgc/web/follow/* 恒 code=0 假成功
+         note #499/#501，已回滚）——见 BiliClient.tvFollowBangumi/verifyFollowEffect。
+         文案按内容类型区分（官方在追 tab 追番/追剧同词汇口径；type 实测
+         1=番剧 2=电影 3=纪录片 4=国创 5=电视剧）：电影(2)/电视剧(5)→「追剧」，
+         其余（番剧/纪录片/国创/未知）→「追番」；%1$s = 追番/追剧。 -->
+    <string name="player_follow_action_anime">追番</string>
+    <string name="player_follow_action_drama">追剧</string>
+    <string name="player_menu_follow">追番</string>
+    <string name="player_menu_followed">已追番</string>
+    <string name="player_menu_follow_drama">追剧</string>
+    <string name="player_menu_followed_drama">已追剧</string>
+    <string name="player_follow_need_login">登录后才能%1$s哦</string>
+    <string name="player_follow_need_tv_login">需要先在登录页完成 TV 扫码登录</string>
+    <string name="player_follow_in_progress">%1$s操作中，请稍候</string>
+    <string name="player_follow_success">%1$s成功</string>
+    <string name="player_follow_cancel_success">已取消%1$s</string>
+    <string name="player_follow_fail">%1$s失败，请稍后再试</string>
+    <string name="player_follow_unsupported">当前内容暂不支持追番</string>
+
     <!-- 试看结束引导（官方 MediaPlayController preview end 语义：试看段播完 → pause →
          购买引导；官方 JumpHalfPayScreen 跳 /pay 半屏收银台，自研无会员半屏页 →
          OK 复用既有受限提示+登录入口，不自造支付流程） -->

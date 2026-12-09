@@ -1,5 +1,6 @@
 package com.wintersold1er.bilitv;
 
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -50,6 +51,14 @@ public final class BiliClient {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                     + "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
     public static final String REFERER = "https://www.bilibili.com/";
+
+    /**
+     * 官方 TV 客户端公共参数 build 值（云视听小电视 v1.9.0 的 versionCode=109000，
+     * ibili-spec/decoded/apktool.yml:10 实证；官方拦截器公共参数 build=
+     * BiliConfig.getBiliVersionCode()，DefaultRequestInterceptor.smali:145-152）。
+     * TV 族端点按官方客户端口径携带——协议常量，非本应用版本号。
+     */
+    public static final String TV_CLIENT_BUILD = "109000";
 
     private static final OkHttpClient HTTP = new OkHttpClient.Builder()
             .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
@@ -1756,6 +1765,352 @@ public final class BiliClient {
     }
 
     /**
+     * 追番/取消追番（官方菜单项 50/48，PGC 季追更开关；impl-follow-tv-auth 重做版，
+     * fix-tv-follow-101 补齐官方拦截器口径，fix-follow-criterion 修正成功判据）。
+     * 端点与参数依据（官方 APK smali com/xiaodianshi/tv/yst/api/BiliApiApiService）：
+     * favorite(access_key, sid) → @FormUrlEncoded @POST("/x/tv/follow/add")
+     * @Field("access_key")+@Field("sid")；unfavorite → @POST("/x/tv/follow/delete")
+     * 同参数。但官方客户端的 OkHttp 拦截器 DefaultRequestInterceptor 会在发送前
+     * ① 加 TV UA/Buvid 头、② 把公共参数（platform/mobi_app/appkey/build/channel/
+     * sys_ver/brand/model/uid/tv_brand）与 form 字段合并后 LibBili.signQuery 整体
+     * 加签替换 body——只发 {access_key, sid} 时服务端不认 access_key（-101，
+     * note #707 实测），故本方法按拦截器口径补参（详见方法内注释与逐条 smali 出处）。
+     * access_key = TV 扫码登录凭据（TvAuthStore，passport-tv-login poll 的
+     * access_token，note #695）；sid = season_id。
+     *
+     * 成功判据（fix-follow-criterion——「写成功但 UI 报失败」bug 的修复点；
+     * 为什么不用 web user_status，实测结论，勿回退）：
+     * TV 族写端点（/x/tv/follow/add|delete）与 web 会话状态不同步——note #499
+     * 实测：TV add 真写入 TV 追番系统（进入 /x/tv/follow 列表），但 web
+     * /pgc/view/web/season 的 user_status.follow 恒 0；note #715（tv-follow-probe2）
+     * 实测：add 返回 code=0 后重读 web user_status.follow 仍 0 → 旧实现以 web
+     * user_status.follow 为写后判据（verifyFollowEffect），写真成功时也必走
+     * 「未翻转」分支误报「追番失败：服务器状态未变为已追番」——判据错配，非功能坏。
+     * web user_status 因此只作进播放页「追番/已追番」的初始化来源
+     * （PlayerActivity.schedulePgcEpisodeFetch），不再当写后判据。
+     * 新判据（详见 verifyFollowEffect）：① 首选——TV 侧可读判据 GET /x/tv/follow
+     * 查列表判断目标 sid 是否在列（确认即最强成功证据）；② 兜底——列表读不到
+     * （端点不可用/参数不通/code!=0/解析失败）或无法确认时，以写 code=0 为成功，
+     * 中性文案（如「已追番」），不声称服务端状态已确认。
+     * 铁律：code=0 时绝不报失败（写失败 code!=0 仍如实报错）。
+     *
+     * 与已回滚 web 版（/pgc/web/follow/add|del）的本质区别：web 族写端点恒
+     * code=0 假成功（对从未追过的季也返回 code=0，服务端状态不变，note #499/#501
+     * 实测）；TV 族端点 Web Cookie 鉴权恒 -101（note #491），必须走 access_key →
+     * 本方法不复用 postForm（其必带登录 Cookie）：不带 Cookie 的表单 POST 与官方
+     * TV 客户端口径一致（官方仅 access_key 鉴权；附带过期 web Cookie 反而可能令
+     * 服务端走 Cookie 路径 -101）。
+     * 前置守卫（不发请求直接 onError）：未 web 登录（追番菜单状态源缺失）/
+     * season_id 缺失/TV 凭据缺失或过期（提示先去登录页 TV 扫码）。
+     *
+     * @param seasonId 季编号（PlayerActivity.EXTRA_SEASON_ID；必填，<=0 报错不发）
+     * @param follow   true=追番（add），false=取消追番（delete）
+     * @param cb       成功回调 Callback&lt;String&gt; 收判据决定的轻提示文案
+     *                 （TV 列表确认 →「追番成功」；兜底 code=0 → 中性「已追番」/
+     *                 「已取消追番」，不声称服务端状态已确认），由 PlayerActivity
+     *                 消费展示；失败 onError 携带中文原因（写失败透传服务端文案）
+     */
+    public static void tvFollowBangumi(final long seasonId, final boolean follow,
+                                       final Callback<String> cb) {
+        if (cb == null) {
+            return;
+        }
+        final String action = follow ? "追番" : "取消追番";
+        // web 登录守卫：追番菜单的初始状态来自 web user_status（PlayerActivity
+        // 初始化），未 web 登录则状态源缺失 → 不发请求。注意：本守卫与写后判据
+        // 无关——判据已不读 web 状态（TV 写与 web user_status 不同步，见 verifyFollowEffect）
+        if (!AuthSession.isLogin()) {
+            postError(cb, "登录后才能" + action + "哦");
+            return;
+        }
+        if (seasonId <= 0) {
+            postError(cb, "缺少季编号（season_id），" + action + "未完成");
+            return;
+        }
+        // TV 凭据守卫（本次重做核心）：/x/tv/follow/* 需 TV OAuth access_key。
+        // 未 TV 扫码登录/凭据过期：不发请求，明确提示去登录页完成 TV 扫码登录
+        // （TvAuthStore.isValid/accessKey 未 init 时安全返回 false/null，不抛异常）。
+        String accessKey = TvAuthStore.accessKey();
+        if (!TvAuthStore.isValid() || accessKey == null || accessKey.trim().isEmpty()) {
+            postError(cb, "需要先在登录页完成 TV 扫码登录");
+            return;
+        }
+        // ---- 官方 TV 客户端请求口径补齐（fix-tv-follow-101；smali 取证 2026-12-09）----
+        // 官方拦截器 com/bilibili/okretro/interceptor/DefaultRequestInterceptor 对
+        // 所有请求生效（smali_classes4/.../DefaultRequestInterceptor.smali）：
+        // ① addHeader（:667-739）：User-Agent=BiliConfig.getAppDefaultUA()
+        //    （"Mozilla/5.0 BiliTV/1.9.0"）、Buvid=Buvid.get()（设备标识，有则带）、
+        //    Display-ID/Device-ID（有则带）；官方请求无 Referer、无 Cookie；
+        // ② POST FormBody 走 addCommonParamToBody（:349-577）：form 字段与公共参数
+        //    （addCommonParam :100-347：platform=android、mobi_app、appkey、build、
+        //    channel、sys_ver、brand、model、uid、tv_brand 等）合并后交
+        //    LibBili.signQuery（md5(字典序 k=v&… + appsec)，:560-563）整体加签，
+        //    加签串（含 sign）替换整个 body（:565-575）。
+        // 即官方 /x/tv/follow/add 实际请求 = {access_key, sid} + 公共参数 + sign。
+        // 本应用此前只发 {access_key, sid}（UA 还是 Chrome web 口径）——服务端
+        // 不认该 access_key（-101）的候选根因即缺 appkey/sign 作用域参数。
+        // appkey 用签发本 access_key 的同款 TV appkey（TvAuthClient.APPKEY=
+        // 4409e2ce8ffd12b8；libbili.so 内 "android_tv"/"4409e2ce8ffd12b8" 字符串
+        // 实证 LibBili.getAppKey("android_tv_yst")→a("android_tv") 的映射）。
+        String url = BASE + (follow ? "/x/tv/follow/add" : "/x/tv/follow/delete");
+        Map<String, String> tvParams = new HashMap<String, String>();
+        tvParams.put("access_key", accessKey);
+        tvParams.put("sid", String.valueOf(seasonId));
+        tvParams.put("platform", "android");         // interceptor:111-113 固定常量
+        tvParams.put("mobi_app", "android_tv_yst");  // BiliConfig.getMobiApp()（Delegate:423-428）
+        tvParams.put("appkey", TvAuthClient.APPKEY);
+        tvParams.put("build", TV_CLIENT_BUILD);      // 官方 TV v1.9.0 versionCode（apktool.yml:10）
+        tvParams.put("channel", "master");           // BiliConfig.getChannel()（note #695 实证）
+        tvParams.put("sys_ver", String.valueOf(Build.VERSION.SDK_INT)); // interceptor:165-170
+        String brand = Build.BRAND == null ? "" : Build.BRAND;
+        tvParams.put("brand", brand);                // interceptor:172-176（Build.BRAND）
+        tvParams.put("model", Build.MODEL == null ? "" : Build.MODEL); // interceptor:181-185
+        tvParams.put("uid", "0");                    // BiliConfig.getBrandUid() 常量（Delegate:155-160）
+        tvParams.put("tv_brand", brand);             // interceptor:213-217（getBrand()=Build.BRAND）
+        // 官方 addCommonParam 的其余设备/特性参数（memory、mode_switch、build_sn、
+        // statistics、guest_* 等）依赖官方 App 的 Foundation/BiliConfig 运行时，
+        // 本应用无法忠实生成，暂不携带；若补参后仍 -101 再按候选清单逐项排查。
+        tvParams.put("sign", TvAuthClient.signParams(tvParams, TvAuthClient.APPSEC));
+        FormBody.Builder fb = new FormBody.Builder();
+        for (Map.Entry<String, String> e : tvParams.entrySet()) {
+            fb.add(e.getKey(), e.getValue());
+        }
+        // 头部对齐官方 addHeader：TV UA + Buvid（用扫码会话同一 local_id——buvid
+        // 格式，若服务端按 local_id/buvid 绑定校验 access_key 则口径一致）；
+        // 不带 Referer/Cookie（官方 TV 客户端两者皆无）。
+        Request.Builder rb = new Request.Builder()
+                .url(url)
+                .header("User-Agent", TV_UA)
+                .header("Accept", "application/json, text/plain, */*");
+        try {
+            String buvid = TvAuthStore.localId();
+            if (buvid != null && !buvid.trim().isEmpty()) {
+                rb.header("Buvid", buvid);
+            }
+        } catch (RuntimeException re) {
+            // TvAuthStore 未 init 等：缺 Buvid 头不阻断请求（头部尽力而为）
+        }
+        Request request = rb.post(fb.build()).build();
+        Log.d(TAG, "POST " + url);
+        // allowNullData=true——写端点 code==0 即进入核验（成功响应可无 data 字段）
+        HTTP.newCall(request).enqueue(new JsonCallback<com.google.gson.JsonElement>(url,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), new Callback<com.google.gson.JsonElement>() {
+                    @Override
+                    public void onSuccess(com.google.gson.JsonElement data) {
+                        // fix-follow-criterion：写 code=0 即成功基准（旧判据「重读 web
+                        // user_status.follow 真翻转才计成功」必然误报——TV 族写与 web
+                        // 状态不同步，note #499/#715 实测，详见 verifyFollowEffect）。
+                        // verifyFollowEffect：首选 TV 列表判据确认，读不到/不确认即
+                        // 兜底 code=0 成功；code=0 时绝不报失败。
+                        verifyFollowEffect(seasonId, follow, cb);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        deliverError(cb, friendlyInteractError(reason, action));
+                    }
+                }, true));
+    }
+
+    /**
+     * 追番写后核验（fix-follow-criterion：判据修正——「写成功但 UI 报失败」的修复点）。
+     *
+     * 为什么不再用 web user_status.follow 当写后判据（实测结论，勿回退）：
+     * TV 族写端点（/x/tv/follow/add|delete）与 web 会话状态不同步——note #499 实测：
+     * TV add 真写入 TV 追番系统（进入 /x/tv/follow 列表），但 web /pgc/view/web/season
+     * 的 user_status.follow 恒 0（25+ 条 TV 列表项全部 follow=0）；note #715
+     * （tv-follow-probe2）实测：add 返回 code=0 后重读 web user_status.follow 仍 0。
+     * 旧实现以 web user_status.follow 翻转与否为判据，写真成功时也必走「未翻转」
+     * 分支误报「追番失败：服务器状态未变为已追番」——判据错配，非功能坏。
+     * web user_status 只保留为进播放页时的初始化来源
+     * （PlayerActivity.schedulePgcEpisodeFetch），不再当写后判据。
+     *
+     * 新判据（优先级）：
+     * 1. 首选——TV 侧可读判据：fetchTvFollowList（GET /x/tv/follow，与写端点同一套
+     *    TV 参数/头部，access_key 鉴权）查询列表，判断目标 sid 是否在追番列表——
+     *    确认即最强成功证据，文案「追番成功」；
+     * 2. 兜底——列表读不到（端点不可用/参数不通/code!=0（如探测提及的 -400 组合）/
+     *    解析失败）或无法确认（不在列/分页未覆盖）：以写 code=0 为成功，中性文案
+     *    （「已追番」），不声称服务端状态已确认。
+     * 铁律：写 code=0 时绝不报失败（旧 web 判据 bug 的修复点；写失败 code!=0
+     * 仍在 tvFollowBangumi 的 onError 如实报错，不走本方法）。
+     *
+     * 取消方向（target=false）不查列表：「不在列表」因分页/可见滞后不构成确定证据，
+     * 「仍在列表」同样不得报失败（同一铁律）——code=0 即成功，文案「已取消追番」
+     * （Lead 指令：delete 方向以 code=0 为准，web 读不做硬判据）。
+     *
+     * @param cb Callback&lt;String&gt;：成功收判据决定的轻提示文案；失败语义见 tvFollowBangumi
+     */
+    private static void verifyFollowEffect(final long seasonId, final boolean target,
+                                           final Callback<String> cb) {
+        if (!target) {
+            // 取消方向：code=0 即成功（不查列表的理由见方法注释）
+            deliverSuccess(cb, "已取消追番");
+            return;
+        }
+        // 追番方向：首选 TV 列表判据（尽力而为——只升级确认度，绝不因读不到而降级为失败）
+        fetchTvFollowList(seasonId, new Callback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean inList) {
+                // TRUE=TV 列表确认追番已生效；FALSE=列表可读但未见目标（分页/可见
+                // 滞后/字段口径差异）——同样兜底，绝不报失败（铁律）
+                deliverSuccess(cb, Boolean.TRUE.equals(inList) ? "追番成功" : "已追番");
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 列表读不到（端点不可用/参数不通/-400 等）：兜底——code=0 即成功，
+                // 中性文案、不声称服务端状态已确认、绝不报失败（铁律，见方法注释）
+                Log.i(TAG, "follow list unverifiable, fallback to code=0 success: " + reason);
+                deliverSuccess(cb, "已追番");
+            }
+        });
+    }
+
+    /**
+     * TV 追番列表读取（首选判据数据源）：GET /x/tv/follow，与写端点同一套 TV 参数/
+     * 头部（access_key + 公共参数 + sign，TV UA + Buvid，不带 Cookie/Referer——官方
+     * TV 客户端口径，见 tvFollowBangumi 的拦截器取证注释）。
+     * smali 依据：BiliApiApiService ~:1369 @GET("/x/tv/follow") @Query
+     * follow_type/pn/ps/login_guide_type/input_scene；note #499 §3 实测：
+     * access_key+pn+ps 可用、返回 data.data[]（追番列表）——探测提及的 -400/-101
+     * 是 Web Cookie 版组合，与本路径（access_key 鉴权、无 Cookie）无关。
+     * 回调 Boolean：TRUE=目标 sid 确定在列表；FALSE=列表可读但未见目标。
+     * 任何失败（网络/code!=0/结构无法解析）走 onError——调用方按兜底设计以
+     * code=0 判成功，「列表读不到」绝不作为写失败。
+     * 注意：本端点在本沙箱无实测条件（TV access_key 无任何可用副本，note #715 §5），
+     * 参数口径沿上述实测记录；响应结构防御性解析（locateSeasonInFollowList），
+     * 结构不符按「读不到」处理走兜底——不赌端点可用性。
+     */
+    private static void fetchTvFollowList(final long seasonId, final Callback<Boolean> cb) {
+        String accessKey = TvAuthStore.accessKey();
+        if (accessKey == null || accessKey.trim().isEmpty()) {
+            postError(cb, "TV 凭据缺失，无法读取追番列表");
+            return;
+        }
+        // 与 tvFollowBangumi 写请求同一套 TV 公共参数（官方拦截器口径，逐项出处见彼处注释）
+        Map<String, String> tvParams = new HashMap<String, String>();
+        tvParams.put("access_key", accessKey);
+        tvParams.put("pn", "1");   // 列表页码（smali @Query pn）
+        tvParams.put("ps", "50");  // 页大小：单页放宽，覆盖常规追番数量
+        tvParams.put("platform", "android");
+        tvParams.put("mobi_app", "android_tv_yst");
+        tvParams.put("appkey", TvAuthClient.APPKEY);
+        tvParams.put("build", TV_CLIENT_BUILD);
+        tvParams.put("channel", "master");
+        tvParams.put("sys_ver", String.valueOf(Build.VERSION.SDK_INT));
+        String brand = Build.BRAND == null ? "" : Build.BRAND;
+        tvParams.put("brand", brand);
+        tvParams.put("model", Build.MODEL == null ? "" : Build.MODEL);
+        tvParams.put("uid", "0");
+        tvParams.put("tv_brand", brand);
+        tvParams.put("sign", TvAuthClient.signParams(tvParams, TvAuthClient.APPSEC));
+        okhttp3.HttpUrl parsed = okhttp3.HttpUrl.parse(BASE + "/x/tv/follow");
+        if (parsed == null) {
+            postError(cb, "追番列表地址非法");
+            return;
+        }
+        okhttp3.HttpUrl.Builder ub = parsed.newBuilder();
+        for (Map.Entry<String, String> e : tvParams.entrySet()) {
+            ub.addQueryParameter(e.getKey(), e.getValue()); // HttpUrl 负责 query 编码
+        }
+        Request.Builder rb = new Request.Builder()
+                .url(ub.build())
+                .header("User-Agent", TV_UA)
+                .header("Accept", "application/json, text/plain, */*");
+        try {
+            String buvid = TvAuthStore.localId();
+            if (buvid != null && !buvid.trim().isEmpty()) {
+                rb.header("Buvid", buvid);
+            }
+        } catch (RuntimeException re) {
+            // TvAuthStore 未 init 等：缺 Buvid 头不阻断请求（头部尽力而为，与写请求同）
+        }
+        Request request = rb.get().build();
+        Log.d(TAG, "GET " + BASE + "/x/tv/follow (TV 追番列表核验)");
+        // GET 读口径（allowNullData=false）：code==0 且 data 非空才成功；data 空/
+        // code!=0/网络失败一律 onError → 调用方兜底 code=0 判据（绝不报失败）
+        HTTP.newCall(request).enqueue(new JsonCallback<com.google.gson.JsonElement>(
+                BASE + "/x/tv/follow",
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), new Callback<com.google.gson.JsonElement>() {
+                    @Override
+                    public void onSuccess(com.google.gson.JsonElement data) {
+                        deliverSuccess(cb, locateSeasonInFollowList(data, seasonId));
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        postError(cb, "追番列表读取失败："
+                                + (reason == null || reason.isEmpty() ? "未知错误" : reason));
+                    }
+                }));
+    }
+
+    /**
+     * 在追番列表 JSON 中防御性定位目标 sid（本端点响应结构在本沙箱不可实测，
+     * 兼容多种常见结构；均不符返回 null=「结构不可识别」，按列表读不到走兜底）：
+     * 数组位置：data 本身为数组，或 data.data / data.list / data.items / data.seasons；
+     * 条目 ID 字段：season_id / sid / id（顶层；另兼容 season/season_info 嵌套对象，
+     * 仅下探一层防病理 JSON 深递归）。
+     *
+     * @return TRUE=确定找到目标；FALSE=列表可读但未见目标（含空列表）；
+     *         null=结构不可识别（列表读不到，调用方兜底）
+     */
+    private static Boolean locateSeasonInFollowList(com.google.gson.JsonElement data,
+                                                    final long seasonId) {
+        com.google.gson.JsonArray arr = null;
+        if (data != null && data.isJsonArray()) {
+            arr = data.getAsJsonArray();
+        } else if (data != null && data.isJsonObject()) {
+            com.google.gson.JsonObject obj = data.getAsJsonObject();
+            String[] keys = {"data", "list", "items", "seasons"};
+            for (String key : keys) {
+                com.google.gson.JsonElement v = obj.get(key);
+                if (v != null && v.isJsonArray()) {
+                    arr = v.getAsJsonArray();
+                    break;
+                }
+            }
+        }
+        if (arr == null) {
+            return null; // 结构不可识别 → 调用方兜底
+        }
+        String target = String.valueOf(seasonId);
+        for (com.google.gson.JsonElement item : arr) {
+            if (item != null && item.isJsonObject()
+                    && itemMatchesSeason(item.getAsJsonObject(), target, 0)) {
+                return Boolean.TRUE;
+            }
+        }
+        return Boolean.FALSE; // 列表可读但未见目标（含空列表）
+    }
+
+    /** 单个追番条目命中目标 sid：顶层 season_id/sid/id，或 season/season_info 嵌套对象下探一层。 */
+    private static boolean itemMatchesSeason(com.google.gson.JsonObject item,
+                                             String target, int depth) {
+        String[] keys = {"season_id", "sid", "id"};
+        for (String key : keys) {
+            com.google.gson.JsonElement v = item.get(key);
+            if (v != null && v.isJsonPrimitive() && target.equals(v.getAsString())) {
+                return true;
+            }
+        }
+        if (depth < 1) { // 嵌套仅下探一层：防病理 JSON 深递归
+            String[] nest = {"season", "season_info"};
+            for (String key : nest) {
+                com.google.gson.JsonElement v = item.get(key);
+                if (v != null && v.isJsonObject()
+                        && itemMatchesSeason(v.getAsJsonObject(), target, depth + 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * 默认收藏夹 id（deal 端点需显式收藏夹）：先找名为「默认收藏夹」的夹，
      * 未找到取列表首个（list-all 按创建序，默认收藏夹恒为首个）。
      * 未登录/无收藏夹/缺 DedeUserID 时 onError（调用方提示，不发 deal 请求）。
@@ -1855,7 +2210,14 @@ public final class BiliClient {
     // Referer + buvid3 Cookie。调用方须经 HomeFetchGate（≥2s 串行）+ 10min 缓存
     // （ServerTabSource）控风控；失败由调用方回退静态数据（不重试放大请求量）。
 
-    /** 官方电视端 UA（smali 常量，勘察报告 §0 实测）。 */
+    /**
+     * 官方电视端 UA（smali 常量，勘察报告 §0 实测）。fix-tv-follow-101 补充取证：
+     * 官方拦截器 DefaultRequestInterceptor.addHeader 用它设 User-Agent
+     * （smali_classes4/com/bilibili/okretro/interceptor/DefaultRequestInterceptor.smali:718-721，
+     * 值来自 BiliConfig.getAppDefaultUA() → Delegate 实现
+     * smali/com/xiaodianshi/tv/yst/startup/StartupTaskHelper$attachBaseContext$1.smali:81-86）。
+     * /x/tv/follow/* 等 TV 族端点必须用本 UA（web Chrome UA 口径已被 -101 实测排除）。
+     */
     private static final String TV_UA = "Mozilla/5.0 BiliTV/1.9.0";
 
     private static Request.Builder baseTv(String url) {

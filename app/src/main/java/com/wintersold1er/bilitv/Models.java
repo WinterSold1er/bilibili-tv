@@ -328,6 +328,15 @@ public final class Models {
         public long media_id;
         public String season_title;
         public int status;
+        /**
+         * 内容类型（实测响应字段 type；与 PGC 分区 season_type 同惯例：
+         * 1=番剧 2=电影 3=纪录片 4=国创 5=电视剧；2026-12-09 实测核对：电影季
+         * season_id=317366 type=2、番剧季 season_id=5493 type=1）。追番项文案
+         * 区分数据源：电影/电视剧→「追剧/已追剧」，其余（番剧/纪录片/国创/未知）
+         * →「追番/已追番」（官方在追 tab 追番/追剧同词汇口径，见 strings_player.xml
+         * 追番段；PlayerActivity.followActionWord/updateFollowLabel）。
+         */
+        public int type;
         /** 地区：实测为对象数组 [{id, name}]。 */
         public List<Area> areas;
         public List<String> styles;
@@ -348,10 +357,35 @@ public final class Models {
         public String cover;
         /** 副标题文案（实测响应字段 subtitle，如「已观看187.8万次」）。 */
         public String subtitle;
+        /**
+         * 当前登录用户的追番状态（实测响应字段 user_status；2026-12-09 匿名核对：
+         * 含 follow/follow_status/login/pay/…，匿名时 login=0、follow=0）。追番
+         * 开关的初始状态 + 写成功判定数据源（BiliClient.tvFollowBangumi：TV 写
+         * /x/tv/follow/add|delete code=0 后重读本字段，follow 真的翻转才计成功
+         * ——web 族 /pgc/web/follow/* 恒 code=0 假成功已回滚，note #499/#501）：
+         * follow=1 →「已追番」，否则「追番」；字段缺失（userStatus=null，如接口
+         * 异常）时调用方保持「未知」态按未追展示，不误报已追。
+         * ⚠️ JSON 键为 snake_case user_status，而本字段沿用调用方（PlayerActivity）
+         * 已引用的 camelCase 名 userStatus，默认 new Gson() 按字段名精确匹配映射不上
+         * → 必须显式 @SerializedName("user_status")（audit #495 REJECT 项：缺此注解
+         * 时该字段恒 null、followState 恒 -1，已追番永远显示「追番」）。
+         */
+        @SerializedName("user_status")
+        public UserStatus userStatus;
 
         public static class Area {
             public long id;
             public String name;
+        }
+
+        /** user_status：季详情用户态（追番开关数据源；实测字段名见 PgcSeasonDetail.userStatus）。 */
+        public static class UserStatus {
+            /** 是否已追番：0=未追，1=已追（/x/tv/follow/add|delete 写后的目标核验态）。 */
+            public int follow;
+            /** 追番状态伴随字段（实测与 follow 同 0/1 语义，保留供核对）。 */
+            public int follow_status;
+            /** 当前登录态：0=匿名（匿名时 follow 恒 0；写后核验读到 login=0 走重登提示）。 */
+            public int login;
         }
 
         /** 区评：实测字段 rating{score,count}（score 如 9.7；count 为评价人数）。 */

@@ -370,6 +370,32 @@ public class PlayerActivity extends ScaledActivityBase {
     private TextView tvMenuCoinLabel;
     private View btnMenuFav;
     private TextView tvMenuFavLabel;
+    // impl-follow-tv-auth：追番/追剧（官方菜单项 50/48，PGC 季追更开关；重做版——
+    // 真端点 TV 族）：行2 播控行条目，仅 PGC 可追形态（非直播且 epId>0 且 seasonId>0，
+    // season_id 是 /x/tv/follow/* 必填参数）显示，VOD/直播 GONE（不占焦点位，
+    // applyMenuVisibilityForContent + 既有焦点跳过机制）。端点与成功判据
+    // （fix-follow-criterion：TV 列表核验优先 / 写 code=0 兜底，web user_status
+    // 仅作初始化）见 BiliClient.tvFollowBangumi / verifyFollowEffect。
+    private View btnMenuFollow;
+    private TextView tvMenuFollowLabel;
+    /**
+     * 追番状态（与 likeState/favState 同构）：-1=未知——未拉到季详情前按「追番」
+     * 展示，不误报已追；0=未追；1=已追。初始化来源=fetchPgcSeasonDetail 的
+     * user_status.follow（web 读）——仅作初始化：TV 族写与 web user_status 不同步
+     * （note #499/#715 实测），web user_status 不能当写后判据（见 BiliClient.
+     * verifyFollowEffect）；写后状态以 tvFollowBangumi 回调为准（followResultCallback）。
+     * 换内容复位 -1（见 onNewIntent）。
+     */
+    private int followState = -1;
+    /** 追番进行中（防重入：与 likeInProgress/coinInProgress/favInProgress 同构，结果回调后复位）。 */
+    private boolean followInProgress;
+    /**
+     * 已发起过追番切换动作的季号（-1=无）：季详情初始化回调（schedulePgcEpisodeFetch）
+     * 据此跳过状态回填——初始化响应携带的是请求时刻的 user_status 快照，若追番动作
+     * 已在同季发起（其写后核验拥有最新状态），晚到的初始化旧快照不得覆盖核验结果
+     * （与 fix-coin-stale-refresh 的 stale 快照防护同口径）。换内容复位 -1。
+     */
+    private long followTouchedSeason = -1;
     // 互动状态（-1=未知：默认按未点赞/未收藏展示，菜单打开时静默刷新，首次点击后必刷新；
     // 0=未做；1=已做）。状态读取：/x/web-interface/archive/relation（like/favorite/coin）
     // + /x/tv/pgc/coin（had_coin + 官方钱包文案 coin_msg_buttom）。
@@ -702,6 +728,11 @@ public class PlayerActivity extends ScaledActivityBase {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
         AuthSession.init(this);
+        // impl-follow-tv-auth：TV 凭据存储初始化（幂等；LoginActivity TV 扫码登录已
+        // init 过则直接复用）。追番项的 TvAuthStore.isValid/accessKey 守卫依赖它——
+        // 未经 LoginActivity 直达播放页时未 init 会令守卫恒 false（isValid 对未 init
+        // 安全返回 false，不抛异常），此处 init 保证凭据可用时必能读到。
+        TvAuthStore.init(this);
         setContentViewScaled(R.layout.activity_player);
         enterImmersive();
 
@@ -793,6 +824,8 @@ public class PlayerActivity extends ScaledActivityBase {
         tvMenuCoinLabel = findViewById(R.id.tv_menu_coin_label);
         btnMenuFav = findViewById(R.id.btn_menu_fav);
         tvMenuFavLabel = findViewById(R.id.tv_menu_fav_label);
+        btnMenuFollow = findViewById(R.id.btn_menu_follow);
+        tvMenuFollowLabel = findViewById(R.id.tv_menu_follow_label);
 
         tvTimeCurrent = findViewById(R.id.tv_time_current);
         tvTimeTotal = findViewById(R.id.tv_time_total);
@@ -1322,6 +1355,20 @@ public class PlayerActivity extends ScaledActivityBase {
                         // rating/styles/evaluate）。在空剧集早退之前缓存——episodes 为空
                         // 不妨碍简介浮层展示区评/风格/封面。
                         pgcSeasonDetail = data;
+                        // impl-follow-tv-auth / fix-follow-criterion：追番状态初始化——
+                        // user_status.follow（0/1）。web user_status 仅作初始化来源：
+                        // TV 族写（/x/tv/follow/*）与 web 状态不同步（note #499/#715
+                        // 实测），不能当写后判据（写后判据见 BiliClient.verifyFollowEffect）。
+                        // userStatus 缺失（接口异常/字段裁剪）保持 -1 未知态→「追番」
+                        // 文案，不误报已追；type 字段同于此处落地，供「追番/追剧」
+                        // 文案区分（updateFollowLabel）。
+                        // followTouchedSeason 守卫：同季已发起过切换动作时，晚到的
+                        // 初始化旧快照（请求时刻生成）不得覆盖动作核验结果。
+                        if (data != null && data.userStatus != null
+                                && followTouchedSeason != fetchSeason) {
+                            followState = data.userStatus.follow == 1 ? 1 : 0;
+                            updateFollowLabel();
+                        }
                         List<Episode> eps = data == null ? null : data.episodes;
                         if (eps == null || eps.isEmpty()) {
                             // 空态：面板显「暂无选集」，不影响播放
@@ -3169,6 +3216,18 @@ public class PlayerActivity extends ScaledActivityBase {
         favState = -1;
         coinHad = -1;
         interactStateAid = -1;
+        // impl-follow-tv-auth：换内容复位追番状态（与 likeState/favState 同构）——
+        // followState=-1（未知→「追番」，不误报已追；新季 user_status.follow 由
+        // schedulePgcEpisodeFetch 重拉回填）+ followInProgress=false（在途旧季请求的
+        // 响应携带 reqSeason 过期判定在 followResultCallback 丢弃、自身不复位标志——
+        // 若换内容时不复位，旧请求在途期间切内容会让新内容的防重入闸门永久卡死）
+        // + followTouchedSeason=-1（新季初始化回填闸门）+ 文案按新内容复位
+        // （pgcSeasonDetail 已置 null → type 未知 →「追番」）。可见性由下方
+        // applyMenuVisibilityForContent 按新内容形态重判（同一调用链）。
+        followState = -1;
+        followInProgress = false;
+        followTouchedSeason = -1;
+        updateFollowLabel();
         // fix-coin-stale-refresh：换内容自增代际并移除待执行的投币延迟校正任务——
         // 旧内容排期的校正与在途校正响应（代际校验失败）整体作废，不污染新内容状态。
         interactRefreshGen++;
@@ -4888,6 +4947,14 @@ public class PlayerActivity extends ScaledActivityBase {
         setMenuButtonVisible(btnMenuNext, !isLive);
         setMenuButtonVisible(btnMenuSpeed, !isLive);
         setMenuButtonVisible(btnMenuLiveSquare, isLive);
+        // impl-follow-tv-auth：追番（官方菜单项 50/48）仅 PGC 可追形态显示——非直播
+        // 且 epId>0 且 seasonId>0（season_id 是 /x/tv/follow/* 必填参数，缺失无从
+        // 追起；门槛与 schedulePgcEpisodeFetch 一致）。VOD/直播 GONE——GONE 项由既有
+        // 焦点机制自动跳过（focusMenuButton/moveMenuFocusVertical 的 VISIBLE 校验、
+        // recoverMenuFocus 的 isShown 校验，与 直播广场/下一集 同构），不占焦点位。
+        // 换内容复位（followState/防重入/文案）见 onNewIntent 复位段——本方法只管
+        // 显隐，与 like/coin/fav 行的形态门控职责划分一致。
+        setMenuButtonVisible(btnMenuFollow, !isLive && epId > 0 && seasonId > 0);
         // impl-live-info-block：直播形态 UI 统一收口——本方法三调用点（onCreate /
         // onNewIntent / startLiveFlow）即信息块与 B 表控件显隐的全部入口，切内容
         // 复位完整（REPORT §5.0/§6.2）。
@@ -5309,7 +5376,9 @@ public class PlayerActivity extends ScaledActivityBase {
     private View[] iconRowItems;
     private View[] progressRowItems;
     private View[] menuRowItems;
-    /** 两行菜单行2（播控行）：下一集/清晰度/倍速/设置（ROW_MENU2 焦点行）。 */
+    /** 两行菜单行2（播控行）：下一集/清晰度/倍速/追番/设置/直播广场（ROW_MENU2 焦点行；
+     * 追番仅 PGC 可追形态可见、直播广场仅直播可见，GONE 时导航自动跳过，见
+     * applyMenuVisibilityForContent）。 */
     private View[] menuRow2Items;
     private View[] tabRowItems;
 
@@ -5520,16 +5589,21 @@ public class PlayerActivity extends ScaledActivityBase {
         progressRowItems = new View[]{seekBar};
         // audit-player-menu-parity P1：官方底栏两行菜单（line 字段）——行1 互动（上，
         // 邻进度行）弹幕/点赞/投币/收藏/三连/视频简介/分享（官方 type=44，impl-share 置
-        // 行1 末尾）；行2 播控（下，邻 tab 行）下一集/清晰度/倍速/设置。
+        // 行1 末尾）；行2 播控（下，邻 tab 行）下一集/清晰度/倍速/追番/设置。
         // 数组顺序 = 行内 LEFT/RIGHT 环形序 = XML nextFocus 链序，两者必须一致。
+        // impl-follow-tv-auth：追番（官方菜单项 50/48）仅 PGC 可追形态可见——GONE 时
+        // focusMenuButton（LEFT/RIGHT）与 moveMenuFocusVertical（UP/DOWN 进入行2）的
+        // VISIBLE 校验自动跳过，不占焦点位（见 applyMenuVisibilityForContent）。
         menuRowItems = new View[]{btnMenuDanmaku, btnMenuLike, btnMenuCoin, btnMenuFav,
                 btnMenuTriple, btnMenuDetail, btnMenuShare};
         // impl-live-menu：行2 追加「直播广场」（官方 common_live_v2 type=41；默认 GONE，
         // 仅直播形态 VISIBLE——applyMenuVisibilityForContent）。数组顺序 = XML nextFocus
-        // 链序（设置→直播广场→回下一集）= focusMenuButton 行内环形序，三者一致；直播形态
-        // 下一集/倍速 GONE 被既有机制跳过，可见项环形 = 清晰度→设置→直播广场→清晰度。
-        menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuSpeed, btnMenuSettings,
-                btnMenuLiveSquare};
+        // 链序（下一集→清晰度→倍速→追番→设置→直播广场→回下一集）= focusMenuButton
+        // 行内环形序，三者一致；直播形态 下一集/倍速/追番 GONE 被既有机制跳过，可见项
+        // 环形 = 清晰度→设置→直播广场→清晰度；PGC 形态 直播广场 GONE，可见项环形 =
+        // 下一集→清晰度→倍速→追番→设置→回下一集。
+        menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuSpeed, btnMenuFollow,
+                btnMenuSettings, btnMenuLiveSquare};
         tabRowItems = new View[]{btnTabEpisodes, btnTabSeries, btnTabExtras};
 
         wireSeekBarFocusKeys();
@@ -5549,6 +5623,9 @@ public class PlayerActivity extends ScaledActivityBase {
         setClick(btnMenuFav, MENU_FAV);
         setClick(btnMenuQuality, MENU_QUALITY);
         setClick(btnMenuSpeed, MENU_SPEED);
+        setClick(btnMenuFollow, MENU_FOLLOW);
+        android.util.Log.i(TAG, "follow-trace: wire follow wired=" + (btnMenuFollow != null)
+                + " hasListener=" + (btnMenuFollow != null && btnMenuFollow.hasOnClickListeners()));
         setClick(btnMenuSettings, MENU_SETTINGS);
         setClick(btnMenuTriple, MENU_TRIPLE);
         setClick(btnMenuDetail, MENU_DETAIL);
@@ -5719,6 +5796,15 @@ public class PlayerActivity extends ScaledActivityBase {
         @Override
         public void onClick(View v) {
             requestFavToggle();
+        }
+    };
+    // impl-follow-tv-auth：行2 追番/追剧项（官方菜单项 50/48；仅 PGC 可追形态可见，
+    // 点击切换 add/delete——TV 族真端点，见 BiliClient.tvFollowBangumi）
+    private final View.OnClickListener MENU_FOLLOW = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            android.util.Log.i(TAG, "follow-trace: MENU_FOLLOW onClick fired");
+            requestFollowToggle();
         }
     };
     private final View.OnClickListener MENU_COMMENT = new View.OnClickListener() {
@@ -6178,6 +6264,131 @@ public class PlayerActivity extends ScaledActivityBase {
                 favInProgress = false;
                 showCenterHint(reason == null || reason.isEmpty()
                         ? "收藏失败，请稍后再试" : reason);
+            }
+        };
+    }
+
+    // ------------------------------------------- impl-follow-tv-auth：追番/追剧（官方菜单项
+    // 50/48，PGC 季追更开关；重做版——TV 族真端点 + 写后核验；端点与判据依据见
+    // BiliClient.tvFollowBangumi / verifyFollowEffect，官方 smali
+    // BiliApiApiService favorite/unfavorite @Field("access_key")+@Field("sid")）
+
+    /**
+     * 追番项文案（官方两态切换形态，与点赞/收藏同构）：未追/未知 →「追番」；已追 →「已追番」。
+     * 内容类型区分（官方在追 tab 追番/追剧同词汇口径；type 实测 1=番剧 2=电影 3=纪录片
+     * 4=国创 5=电视剧，见 Models.PgcSeasonDetail.type）：电影(2)/电视剧(5) →「追剧/已追剧」；
+     * 其余（番剧/纪录片/国创/未知）→「追番/已追番」。type 未落地（pgcSeasonDetail=null，
+     * 如换内容复位后/接口异常）按未知 →「追番」，不误报。
+     */
+    private void updateFollowLabel() {
+        if (tvMenuFollowLabel == null) {
+            return;
+        }
+        int pgcType = pgcSeasonDetail != null ? pgcSeasonDetail.type : 0;
+        boolean drama = pgcType == 2 || pgcType == 5; // 电影/电视剧 →「追剧」；其余 →「追番」
+        if (followState == 1) {
+            tvMenuFollowLabel.setText(drama
+                    ? R.string.player_menu_followed_drama : R.string.player_menu_followed);
+        } else {
+            tvMenuFollowLabel.setText(drama
+                    ? R.string.player_menu_follow_drama : R.string.player_menu_follow);
+        }
+    }
+
+    /** 追番动作词（提示文案用）：电影/电视剧 →「追剧」；其余 →「追番」（与 updateFollowLabel 同口径）。 */
+    private String followActionWord() {
+        int pgcType = pgcSeasonDetail != null ? pgcSeasonDetail.type : 0;
+        return getString((pgcType == 2 || pgcType == 5)
+                ? R.string.player_follow_action_drama : R.string.player_follow_action_anime);
+    }
+
+    /**
+     * 追番切换（官方菜单项 50/48；与 requestLikeToggle/requestFavToggle 同构）：
+     * - followInProgress 防重入，结果回调后复位；
+     * - 未 web 登录 →「登录后才能追番哦」（追番菜单初始状态来自 web user_status 读，
+     *   BiliClient 另有同口径守卫双保险），不发请求；
+     * - 未 TV 扫码登录/凭据过期 →「需要先在登录页完成 TV 扫码登录」（/x/tv/follow/*
+     *   需 TV OAuth access_key；BiliClient.tvFollowBangumi 另有守卫双保险），不发请求；
+     * - 状态未知(-1)/未追(0) → 发 add；已追(1) → 发 delete（/x/tv/follow/add|delete）；
+     * - 成功判定由 BiliClient 内置（fix-follow-criterion）：写 code=0 即成功基准——
+     *   首选 TV 列表（GET /x/tv/follow）确认 sid 在列，读不到/不确认即兜底 code=0
+     *   成功（中性文案）；code=0 时绝不报失败（旧 web user_status 判据因 TV/web
+     *   不同步必然误报，note #499/#715）——本回调只消费判据结果；
+     * - 失败透传原因（写失败 code!=0 经 friendlyInteractError 映射）。
+     */
+    private void requestFollowToggle() {
+        android.util.Log.i(TAG, "follow-trace: requestFollowToggle enter inProgress="
+                + followInProgress + " live=" + isLive + " epId=" + epId + " seasonId=" + seasonId);
+        if (followInProgress) {
+            android.util.Log.i(TAG, "follow-trace: return guard=in-progress");
+            showCenterHint(getString(R.string.player_follow_in_progress, followActionWord()));
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            android.util.Log.i(TAG, "follow-trace: return guard=web-login-missing");
+            showCenterHint(getString(R.string.player_follow_need_login, followActionWord()));
+            return;
+        }
+        if (!TvAuthStore.isValid()) {
+            // TV 凭据守卫（本次重做核心前提）：未 TV 扫码登录/过期——不发请求，提示明确
+            android.util.Log.i(TAG, "follow-trace: return guard=tv-login-missing");
+            showCenterHint(getString(R.string.player_follow_need_tv_login));
+            return;
+        }
+        if (isLive || epId <= 0 || seasonId <= 0) {
+            // 防御：该项仅在 PGC 可追形态 VISIBLE（applyMenuVisibilityForContent），正常不可达
+            android.util.Log.i(TAG, "follow-trace: return guard=unsupported-content");
+            showCenterHint(getString(R.string.player_follow_unsupported));
+            return;
+        }
+        followInProgress = true;
+        followTouchedSeason = seasonId; // 初始化回填闸门：晚到的季详情旧快照不得覆盖本动作核验结果
+        final long reqSeason = seasonId;
+        final boolean targetFollow = followState != 1; // 未知(-1)/未追(0)→追番；已追(1)→取消
+        android.util.Log.i(TAG, "follow-trace: dispatch request season=" + reqSeason
+                + " targetFollow=" + targetFollow);
+        BiliClient.tvFollowBangumi(seasonId, targetFollow,
+                followResultCallback(reqSeason, targetFollow));
+    }
+
+    /**
+     * 追番结果回调：过期判定前置（已切内容/季 → 旧响应丢弃且不动任何标志——与
+     * schedulePgcEpisodeFetch 同理；在途标志已由换内容的 onNewIntent 复位段复位，
+     * 此处再清会误清新内容在途请求的闸门）。onSuccess = BiliClient 判据通过
+     * （fix-follow-criterion：写 code=0 即成功基准——TV 列表确认或兜底，见
+     * BiliClient.verifyFollowEffect）→ 置位 followState 并刷新文案 + 轻提示；
+     * 轻提示文案由 BiliClient 按判据给出（列表确认 →「追番成功」；兜底 code=0 →
+     * 中性「已追番」/「已取消追番」，不声称服务端状态已确认），本回调只消费展示；
+     * onError 透传原因（写失败 code!=0）；成功/失败两条路径均复位 followInProgress。
+     */
+    private BiliClient.Callback<String> followResultCallback(final long reqSeason,
+                                                            final boolean targetFollow) {
+        return new BiliClient.Callback<String>() {
+            @Override
+            public void onSuccess(String hint) {
+                if (isFinishing() || reqSeason != seasonId) {
+                    return; // 已切内容/季：旧响应丢弃
+                }
+                followInProgress = false;
+                followState = targetFollow ? 1 : 0;
+                updateFollowLabel();
+                // 文案由 BiliClient 按判据给出（判据相关文案单一来源）；
+                // 空则回退既有字符串资源（防御，正常不触发）
+                showCenterHint(hint == null || hint.isEmpty()
+                        ? getString(targetFollow
+                                ? R.string.player_follow_success : R.string.player_follow_cancel_success,
+                                followActionWord())
+                        : hint);
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (isFinishing() || reqSeason != seasonId) {
+                    return; // 已切内容/季：旧响应丢弃
+                }
+                followInProgress = false;
+                showCenterHint(reason == null || reason.isEmpty()
+                        ? getString(R.string.player_follow_fail, followActionWord()) : reason);
             }
         };
     }
@@ -7926,8 +8137,10 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private void showCenterHint(String text) {
         long now = SystemClock.uptimeMillis();
-        if (text != null && text.equals(lastCenterHintText)
-                && now - lastCenterHintAt < 3_000L) {
+        boolean deduped = text != null && text.equals(lastCenterHintText)
+                && now - lastCenterHintAt < 3_000L;
+        android.util.Log.i(TAG, "follow-trace: showCenterHint text=" + text + " deduped=" + deduped);
+        if (deduped) {
             return;
         }
         lastCenterHintText = text;

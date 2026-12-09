@@ -471,7 +471,7 @@
 
         <!-- 官方底栏两行菜单（audit-player-menu-parity P1，官方 unite_menu_layout line 字段
              架构）：行1（上，互动行，邻进度行）弹幕/点赞/投币/收藏/三连/视频简介；行2（下，
-             播控行，邻 tab 行）下一集/清晰度/倍速/设置。焦点模型对应 ROW_MENU（行1）/
+             播控行，邻 tab 行）下一集/清晰度/倍速/追番/设置。焦点模型对应 ROW_MENU（行1）/
              ROW_MENU2（行2）（PlayerActivity 焦点段：UP/DOWN 行间移动、LEFT/RIGHT 行内环形；
              行序自上而下 图标→进度→行1互动→行2播控→tab，与 UP=-1/DOWN=+1 语义一致，验收
              路径「DOWN 唤菜单 → 默认焦点=进度条 → OK 直接暂停（VOD/PGC）；直播态因进度行 GONE，默认焦点=首个可见菜单项（行1 弹幕），见 PlayerActivity.menuDefaultFocusTarget」）。
@@ -485,7 +485,11 @@
              OgvDetailDialog 入口，MenuViewHolder 服务端驱动），本复刻固定为「视频简介」项。
              几何（自上而下 marginBottom）：图标行 140dp、进度行 104dp、行1互动 68dp、
              行2播控 32dp、tab 行 0dp；全部行仍落在底部渐变（231.33dp）内。 -->
-        <!-- 行2（播控行，下，邻 tab 行）：下一集/清晰度/倍速/设置（官方 line=2） -->
+        <!-- 行2（播控行，下，邻 tab 行）：下一集/清晰度/倍速/追番/设置（官方 line=2；
+             追番=官方菜单项 50/48，仅 PGC 可追形态显示——默认 gone，由
+             PlayerActivity.applyMenuVisibilityForContent 置显隐；GONE 项不占焦点位，
+             focusMenuButton/moveMenuFocusVertical 均跳过非 VISIBLE 项，见 PlayerActivity
+             焦点段注释与下方 btn_menu_follow 注释） -->
         <LinearLayout
             android:id="@+id/player_menu_row2"
             android:layout_width="wrap_content"
@@ -543,7 +547,7 @@
             <LinearLayout
                 android:id="@+id/btn_menu_speed"
                 android:nextFocusLeft="@id/btn_menu_quality"
-                android:nextFocusRight="@id/btn_menu_settings"
+                android:nextFocusRight="@id/btn_menu_follow"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -563,9 +567,45 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
+            <!-- impl-follow-tv-auth：追番/追剧（官方菜单项 50/48；仅 PGC 可追形态
+                 显示，默认 gone，由 PlayerActivity.applyMenuVisibilityForContent 按
+                 !isLive&&epId>0&&seasonId>0 置显隐；文案两态由 updateFollowLabel 切换：
+                 追番↔已追番 / 追剧↔已追剧；端点与「真实成功」判据见
+                 BiliClient.tvFollowBangumi——TV /x/tv/follow/add|delete 写 +
+                 user_status.follow 翻转核验）。GONE 项不占焦点位：focusMenuButton/
+                 moveMenuFocusVertical 跳过非 VISIBLE 项，框架 nextFocus 链亦不落
+                 GONE 视图（与 直播广场/下一集 同机制）。间距 marginEnd 同 倍速 结构：
+                 GONE 时 LinearLayout 完全不应用其 margin，VOD/直播 下行2 布局不变。
+                 链序 = menuRow2Items 数组序（下一集→清晰度→倍速→追番→设置→直播广场
+                 →回下一集），与 focusMenuButton 行内环形序一致。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_follow"
+                android:nextFocusLeft="@id/btn_menu_speed"
+                android:nextFocusRight="@id/btn_menu_settings"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_menu_follow_label"
+                    android:fontFamily="@font/din_medium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_follow"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/btn_menu_settings"
-                android:nextFocusLeft="@id/btn_menu_speed"
+                android:nextFocusLeft="@id/btn_menu_follow"
                 android:nextFocusRight="@id/btn_menu_live_square"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
