@@ -12,11 +12,24 @@ import android.widget.TextView;
 
 /**
  * G-08 退出确认弹窗（官方 APKTOOL_RENAMED_0x7f0c00b0 同构）：居中黑色圆角面板 +
- * 标题「确定退出云视听小电视?」（官方 lib_exit_app 同文）+ 「取消/确定」两枚焦点按钮
- * （官方 exit_cancel/exit_sure，170.67x48 设计 px）。
+ * 标题「确定退出云视听小电视?」（官方 lib_exit_app 同文）+ 「确定/取消」两枚焦点按钮
+ * （官方 exit_sure/exit_cancel，170.67x48 设计 px）。
  *
- * <p>官方语义：首页按 BACK 退出应用时弹此确认；焦点默认「取消」（安全侧），
- * D-pad 左右切换，OK 触发，BACK/取消仅关闭弹窗——确认才退出。</p>
+ * <p>官方语义：首页按 BACK 退出应用时弹此确认；D-pad 左右切换，OK 触发，
+ * BACK/取消仅关闭弹窗——确认才退出。</p>
+ *
+ * <p>fix-exit-button-order（fix-small-deltas 备案）：按钮视觉顺序对齐官方
+ * [确定][取消]——dialog_exit_main_no_boot(0x7f0c00b1) 中 exit_sure
+ * constraintLeft_toLeftOf=parent（左）、exit_cancel constraintLeft_toRightOf=exit_sure（右）；
+ * nextFocus 照官方 dialog_exit(0xae) 接线（左钮 LEFT=自身/RIGHT=取消，右钮反向，UP/DOWN=自身）。
+ * 默认焦点：官方实证在「确定」侧——首页 BACK 退出实际走 MainActivity.C1() 的 YstDialog
+ * （未调 setDefaultFocusButton→q 恒 -1→onShow 后 y() 令 btnLeft=positive=确定
+ * requestFocus+setFocusedByDefault）；TvDialog.typeExitMainWithoutBoot 在 mDefaultCancel
+ * 未被退出路径设置（恒 false）时同样 exit_sure.requestFocus()（注：mDefaultCancel 的
+ * setter setCancelClickFocus 在 APK 内仅 PlayerLab/DynamicPlayerLab 两个 type=1 警告弹窗
+ * 调用，与退出路径无关）。故本组件默认焦点也在「确定」侧——对齐官方行为而非我方安全侧
+ * 取舍；官方确认亦无二次确认/长按保护（xw2→D1→Q0 直接 finish+kill 进程），用户按 OK
+ * 即直接退出应用。</p>
  *
  * <p>接线说明：首页 MainActivity 的 BACK 退出分支不在本批写范围（Lead 约束），
  * 本组件作为公开退出确认入口提供：{@code ExitConfirmDialog.show(activity, exitAction)}。
@@ -94,11 +107,17 @@ public final class ExitConfirmDialog extends Dialog {
                 }
             });
         }
-        // 焦点默认「取消」（安全侧）；左右 D-pad 在取消/确定间切换（焦点搜索）
-        if (cancel != null) {
-            cancel.requestFocus();
-        } else if (confirm != null) {
+        // 默认焦点在「确定」侧：对齐官方 TvDialog/YstDialog 行为——官方首页 BACK 退出弹窗
+        // （MainActivity.C1 的 YstDialog）默认焦点即落 positive=确定（q 恒 -1→btnLeft），
+        // TvDialog.typeExitMainWithoutBoot 在 mDefaultCancel 未设置（恒 false）时同样
+        // exit_sure.requestFocus()。这不是我们选的安全侧，是官方行为；官方确认按钮也无
+        // 二次确认/长按保护（xw2→D1→Q0 直接 finish），按 OK 即退出。
+        // 按钮行=[确定][取消]，nextFocus 已在布局中按官方接线：
+        // 确定 LEFT=自身/RIGHT=取消，取消 LEFT=确定/RIGHT=自身。
+        if (confirm != null) {
             confirm.requestFocus();
+        } else if (cancel != null) {
+            cancel.requestFocus();
         }
     }
 }

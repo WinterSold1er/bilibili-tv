@@ -379,7 +379,7 @@ public class PlayerSettingsPanel extends FrameLayout {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(px(16), 0, px(10), 0); // 官方 label@行左+16；行尾 icon 16x16@236
+        row.setPadding(px(16), 0, px(16), 0); // 官方 label@行左+16；行尾 icon 16x16@236 → 距行右 16（off_setting2 实测）
         row.setFocusable(false);
 
         TextView tv = new TextView(ctx);

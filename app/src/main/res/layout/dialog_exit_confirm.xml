@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- G-08 退出确认弹窗（官方 APKTOOL_RENAMED_0x7f0c00b0 同构：居中黑色圆角面板 +
-     exit_title「确定退出云视听小电视?」23.47px + exit_cancel/exit_confirm 170.67x48 焦点按钮）。
+<!-- G-08 退出确认弹窗（官方 dialog_exit_main_no_boot 0x7f0c00b1 同构：居中黑色圆角面板 +
+     exit_title「确定退出云视听小电视?」+ exit_sure/exit_cancel 焦点按钮；
+     TvDialog.smali:650-680 实证 inflate dialog_exit_main_no_boot 并绑定 exit_title/exit_sure/exit_cancel）。
+     audit-baseline F-H 修正（官方 0x7f0c00b1:4-6，佐证 0x7f0c00ae:5,7,9）：
+     标题 21.33px=14.22sp（0x7f07030a）、marginTop 32px=21.33dp（0x7f0703e8）、
+     按钮行上下 margin 32px=21.33dp、钮间 gap 21.33px=14.22dp（0x7f07030a）；
+     按钮为固定尺寸 170.67x48px=113.78x32dp（0x7f0702b2/0x7f070535），非 wrap——保持 114x32dp。
      尺寸换算：官方 1024 桶 px ÷1.5 = dp（画布 density 240）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/exit_dialog_root"
@@ -21,41 +26,61 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="33dp"
+            android:layout_marginTop="21.33dp"
             android:text="@string/player_exit_dialog_title"
             android:textColor="@color/white_text"
-            android:textSize="15.65sp" />
+            android:textSize="14.22sp" />
 
+        <!-- fix-exit-button-order：按钮顺序改为官方顺序 [确定][取消]。
+             官方证据（ibili-spec/decoded/res/layout/APKTOOL_RENAMED_0x7f0c00b1.xml =
+             dialog_exit_main_no_boot，R$layout.smali:178 实名）：
+             exit_sure constraintLeft_toLeftOf=parent（左）、exit_cancel
+             constraintLeft_toRightOf=@id/exit_sure（右）→ 视觉序 [确定][取消]；
+             dialog_exit(0xae)/dialog_exit_2(0xaf) 同为 confirm_view 左、cancel_view 右，
+             且带官方 nextFocus：左钮 LEFT=自身/RIGHT=对侧，右钮 LEFT=对侧/RIGHT=自身，
+             UP/DOWN=自身（焦点锁在钮行内）——本布局照此接线。
+             官方默认焦点实证在确定侧（TvDialog mDefaultCancel 恒 false → exit_sure.requestFocus；
+             YstDialog q 恒 -1 → btnLeft(positive)），我方按 Lead 安全铁律保持取消侧默认焦点
+             （见 ExitConfirmDialog.onCreate），仅对齐视觉顺序与 nextFocus。 -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="18dp"
-            android:layout_marginBottom="18dp"
+            android:layout_marginTop="21.33dp"
+            android:layout_marginBottom="21.33dp"
             android:orientation="horizontal">
+
+            <!-- 官方钮固定 170.67x48px（0x7f0702b2/0x7f070535）= 113.78x32dp ≈ 114x32dp，非 wrap -->
+            <TextView
+                android:id="@+id/exit_confirm"
+                android:layout_width="114dp"
+                android:layout_height="32dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:nextFocusDown="@id/exit_confirm"
+                android:nextFocusLeft="@id/exit_confirm"
+                android:nextFocusRight="@id/exit_cancel"
+                android:nextFocusUp="@id/exit_confirm"
+                android:text="@string/player_exit_dialog_confirm"
+                android:textColor="@color/white_text"
+                android:textSize="12.8sp" />
 
             <TextView
                 android:id="@+id/exit_cancel"
                 android:layout_width="114dp"
                 android:layout_height="32dp"
+                android:layout_marginStart="14.22dp"
                 android:background="@drawable/dialog_exit_btn_bg"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
                 android:gravity="center"
+                android:nextFocusDown="@id/exit_cancel"
+                android:nextFocusLeft="@id/exit_confirm"
+                android:nextFocusRight="@id/exit_cancel"
+                android:nextFocusUp="@id/exit_cancel"
                 android:text="@string/player_exit_dialog_cancel"
-                android:textColor="@color/white_text"
-                android:textSize="12.8sp" />
-
-            <TextView
-                android:id="@+id/exit_confirm"
-                android:layout_width="114dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="18dp"
-                android:background="@drawable/dialog_exit_btn_bg"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:gravity="center"
-                android:text="@string/player_exit_dialog_confirm"
                 android:textColor="@color/white_text"
                 android:textSize="12.8sp" />
         </LinearLayout>

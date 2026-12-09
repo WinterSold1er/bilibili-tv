@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- pgcstruct-p1：在追页分区标题（官方 tv_title 1017x29「你可能想添加的更新提醒」，
-     横跨整行 → GridLayoutManager spanSize=列数）。 -->
+     横跨整行 → GridLayoutManager spanSize=列数）。
+     audit-baseline F-M：官方标题右缘 1140/1184 → 右余 44px；我方网格右缘≈画布右缘
+     （1023.2/1024，右余 0.8）→ marginEnd 43.2px=28.8dp 使右余=44px。 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tv_section_title"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/follow_section_gap"
+    android:layout_marginEnd="28.8dp"
     android:ellipsize="end"
     android:maxLines="1"
     android:text="@string/follow_section_update"

@@ -115,9 +115,9 @@ public class FeedPage<T> extends FrameLayout implements PageController {
         grid = new RecyclerView(context);
         grid.setId(View.generateViewId());
         if (rowCardMode) {
-            // 官方单列行卡：左缩进 27px（rv_list x=27），单列垂直滚动，行卡 346x91。
+            // 官方单列行卡：rv_list x=27 + 列表内边距 16 → 行卡 x=43（off_h3 实测），单列垂直滚动，行卡 346x91。
             grid.setLayoutManager(new LinearLayoutManager(context));
-            int indent = dp(context, 18f);   // 27px
+            int indent = dp(context, 28.67f);   // 43px（与 dimen/feed_indent 同口径）
             grid.setPadding(indent, 0, indent, dp(context, 16f));
             grid.setClipToPadding(false);
         } else {

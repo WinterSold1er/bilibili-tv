@@ -205,7 +205,7 @@
     <dimen name="row_text_margin_start">8.67dp</dimen><!-- 13px（x206-193） -->
     <dimen name="row_source_margin_top">2.67dp</dimen><!-- 4px（title 底 → source 顶） -->
     <dimen name="row_play_icon">7.33dp</dimen>     <!-- lv_play 11px -->
-    <dimen name="feed_indent">18dp</dimen>         <!-- rv_list x=27px -->
+    <dimen name="feed_indent">28.67dp</dimen>      <!-- 43px：官方 rv_list x=27 + 列表内边距 16 → 行卡 x=43（off_h3 实测） -->
 
     <!-- ================= fix-acct P0：账号页（GM-033 官方 VIP 中心复刻） =================
          证据 off_08_home2.xml（官方窗口 1184x720，top_bar 0..112）。
