@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- impl-live-chat-column：直播页右侧聊天列消息项（官方 LiveChatList 的 item
+     0x7f0c0366 等价）。官方结构 = 横向 LinearLayout [tvDMName TextView：
+     textSize 12.8px=8.53sp（0x7f070258）、textColor grey_white #ffeeeeee
+     （= 项目 white_text #FFEEEEEE 同值）、lineSpacingExtra 2.67px=1.78dp
+     （0x7f070378）；ivDMEmoticon 表情槽 16px 高、默认 gone]。本复刻无表情
+     数据源/资产 → 省略表情槽，根即消息 TextView；文案 = 「用户 ：内容」
+     （官方 hp2 binder 格式：uname + " ：" + content，纯文本单色——用户名
+     不着色；着色是飞行弹幕/LiveDanmakuOverlay 的职责）。
+     官方 item 无 maxLines/ellipsize → 长消息按官方行为自然换行（窄带
+     161.42dp 内多行）。全链路 focusable=false：消息项不入 DPAD 焦点链。 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusable="false"
+    android:focusableInTouchMode="false"
+    android:lineSpacingExtra="@dimen/live_chat_msg_ls"
+    android:textColor="@color/white_text"
+    android:textSize="@dimen/live_chat_msg_text" />

@@ -457,4 +457,18 @@
     <dimen name="ambient_jump_pill_pad_h">8.89dp</dimen>       <!-- 13.33px LinearLayout paddingLeft/Right (0x7f070263) -->
     <dimen name="ambient_jump_text_margin_start">2.84dp</dimen><!-- 4.27px tv_jump marginLeft (0x7f0704c5) -->
     <dimen name="ambient_jump_text_size">9.96sp</dimen>        <!-- 14.93px tv_jump textSize (0x7f070284) -->
+
+    <!-- ==================== impl-live-chat-column：直播页右侧聊天列
+         （官方 layout_live_decoration_widget 0x7f0c0191 右侧聊天列；px 取
+         values-nodpi-1024x600 桶实测值 ÷1.5 = dp/sp，与 UiScale 画布同口径） ==================== -->
+    <dimen name="live_chat_col_w">284.44dp</dimen>         <!-- 426.66px 0x7f0704c7 聊天列宽（gravity=end） -->
+    <dimen name="live_chat_title_text">11.38sp</dimen>     <!-- 17.07px 0x7f0702b1 liveChatTitle 字号 -->
+    <dimen name="live_chat_title_ms">108.8dp</dimen>       <!-- 163.2px 0x7f0702a2 标题 marginStart（与消息带左缘对齐） -->
+    <dimen name="live_chat_title_me">7.11dp</dimen>        <!-- 10.67px 0x7f07022c 标题 marginEnd -->
+    <dimen name="live_chat_title_mv">14.22dp</dimen>       <!-- 21.33px 0x7f07030a 标题 marginTop/Bottom -->
+    <dimen name="live_chat_list_ms">108.8dp</dimen>        <!-- 163.2px 0x7f0702a2 消息带 marginStart -->
+    <dimen name="live_chat_list_me">14.22dp</dimen>        <!-- 21.33px 0x7f07030a 消息带 marginEnd -->
+    <dimen name="live_chat_list_mb">21.33dp</dimen>        <!-- 32px 0x7f0703e8 消息带 marginBottom -->
+    <dimen name="live_chat_msg_text">8.53sp</dimen>        <!-- 12.8px 0x7f070258 消息字号（0x7f0c0366 tvDMName） -->
+    <dimen name="live_chat_msg_ls">1.78dp</dimen>          <!-- 2.67px 0x7f070378 消息 lineSpacingExtra -->
 </resources>

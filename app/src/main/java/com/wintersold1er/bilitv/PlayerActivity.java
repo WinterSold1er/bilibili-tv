@@ -48,6 +48,8 @@ import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -187,6 +189,14 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 直播弹幕列表覆盖层（右下角，最近 N 条）。 */
     private LiveDanmakuOverlay liveDanmakuOverlay;
+    // impl-live-chat-column：直播页右侧聊天列（官方 layout_live_decoration_widget
+    // 0x7f0c0191 右侧聊天列，audit-from-baseline P2）。XML 初始 gone，仅 isLive 置
+    // VISIBLE（applyLiveInfoBlockUi 收口），VOD/PGC 恒 GONE 零影响；全链路
+    // focusable=false 不入焦点链。数据流复用 onDanmakuEx（与 overlay 同源，不新建
+    // 连接）；LiveChatAdapter 合并刷新（100ms 窗口、50 条上限、自动滚底不抢焦点）。
+    private View liveChatColumn;
+    private RecyclerView liveChatList;
+    private LiveChatAdapter liveChatAdapter;
     /** 直播弹幕 WS 客户端（一次会话一个实例；close 后不复用）。 */
     private LiveDanmakuClient liveDanmakuClient;
     /** 直播弹幕是否应处于运行态（切房间/退出时清除；onPause 关闭连接但保留标记）。 */
@@ -684,6 +694,28 @@ public class PlayerActivity extends ScaledActivityBase {
         hintView = findViewById(R.id.tv_player_hint);
         liveBadge = findViewById(R.id.tv_live_badge);
         liveDanmakuOverlay = findViewById(R.id.live_danmaku_overlay);
+        // impl-live-chat-column：右侧聊天列接线（XML 初始 gone；仅 isLive 置 VISIBLE——
+        // applyLiveInfoBlockUi 收口）。LinearLayoutManager stackFromEnd=true：消息自底端
+        // 起排、新消息自动锚定底部（聊天日志语义）；适配器 attach 驱动 flush 后滚底。
+        // 不入 DPAD 焦点链、滚底纯程序化不抢焦点。注意：XML 的 focusable="false"
+        // 对 RecyclerView 无效——androidx.recyclerview 1.3.2 构造器内部调
+        // setFocusableInTouchMode(true)，View.setFocusableInTouchMode(true) 又连带
+        // setFocusable(true)，运行时把 XML 声明翻回可聚焦（v41 真机实证：直播态首个
+        // DPAD_DOWN 焦点被聊天列吸收、菜单唤不出）。故必须在代码里显式去焦。
+        liveChatColumn = findViewById(R.id.live_chat_column);
+        liveChatList = findViewById(R.id.live_chat_list);
+        if (liveChatList != null) {
+            // 代码级去焦（构造器覆盖 XML 后的唯一可靠手段）：容器与后代全部不持焦。
+            liveChatList.setFocusable(false);
+            liveChatList.setFocusableInTouchMode(false);
+            liveChatList.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            liveChatAdapter = new LiveChatAdapter();
+            liveChatAdapter.attach(liveChatList);
+            LinearLayoutManager chatLm = new LinearLayoutManager(this);
+            chatLm.setStackFromEnd(true);
+            liveChatList.setLayoutManager(chatLm);
+            liveChatList.setAdapter(liveChatAdapter);
+        }
         topBar = findViewById(R.id.top_bar);
         bottomBar = findViewById(R.id.bottom_bar);
         // 评论面板宽度 = 设计画布宽一半（面板在 ScaledLayout 画布内，
@@ -3793,6 +3825,12 @@ public class PlayerActivity extends ScaledActivityBase {
                 startLiveDanmaku(); // 关闭期间可能已断连，重新拉起
             }
         }
+        // impl-live-chat-column：弹幕总开关关 → 清右侧聊天列内容（与 overlay clear
+        // 同口径：弹幕关 → 任何弹幕文字不再渲染）。列本身是 persistent 装饰，可见性
+        // 不受本开关影响（空列 = 官方空聊天日志形态）；重开弹幕后新消息恢复流入。
+        if (!danmakuEnabled && liveChatAdapter != null) {
+            liveChatAdapter.clear();
+        }
         showHint(getString(danmakuEnabled ? R.string.player_hint_danmaku_on
                 : R.string.player_hint_danmaku_off));
         updateMenuDanmakuLabel();
@@ -4428,6 +4466,12 @@ public class PlayerActivity extends ScaledActivityBase {
                 if (liveDanmakuOverlay != null && liveChatListEnabled && danmakuEnabled) {
                     liveDanmakuOverlay.addDanmaku(text, user, color);
                 }
+                // impl-live-chat-column：右侧聊天列（同 overlay 口径喂同一条流；
+                // 当前 client 仅回调 onDanmakuEx，此路径为兼容保留，与 overlay 对称）
+                if (liveChatAdapter != null && liveChatColumn != null
+                        && liveChatColumn.isShown() && danmakuEnabled) {
+                    liveChatAdapter.addMessage(text, user, color);
+                }
             }
 
             @Override
@@ -4446,6 +4490,15 @@ public class PlayerActivity extends ScaledActivityBase {
                 // 聊天列表（可选，默认关）：右下列表
                 if (liveDanmakuOverlay != null && liveChatListEnabled && danmakuEnabled) {
                     liveDanmakuOverlay.addDanmaku(text, user, color);
+                }
+                // impl-live-chat-column：右侧聊天列（官方 persistent 装饰，独立于
+                // 「弹幕列表」开关 liveChatListEnabled——两者分工见 REPORT）。门控：
+                // 列已显示（isShown 含 isLive+祖先链）&& 弹幕总开关开（与 overlay
+                // 同口径：弹幕关 → 任何弹幕文字不再渲染）。适配器内 100ms 窗口合并
+                // 刷新、50 条上限，无逐条 UI 抖动；主线程回调（client 已 post main）。
+                if (liveChatAdapter != null && liveChatColumn != null
+                        && liveChatColumn.isShown() && danmakuEnabled) {
+                    liveChatAdapter.addMessage(text, user, color);
                 }
             }
 
@@ -4490,6 +4543,11 @@ public class PlayerActivity extends ScaledActivityBase {
         liveDanmakuWanted = false;
         if (liveDanmakuOverlay != null) {
             liveDanmakuOverlay.clear();
+        }
+        // impl-live-chat-column：清右侧聊天列（旧房间/旧内容消息不得残留）。
+        // onDestroy 经本方法 → 适配器同时移除待执行 flush 任务（Handler 回调清零）。
+        if (liveChatAdapter != null) {
+            liveChatAdapter.clear();
         }
     }
 
@@ -4707,6 +4765,9 @@ public class PlayerActivity extends ScaledActivityBase {
             // VOD/PGC：信息块恒 GONE + B 表控件逆操作恢复（XML 默认态）
             setMenuButtonVisible(liveInfoBlock, false);
             setMenuButtonVisible(vLiveTitleBg, false);
+            // impl-live-chat-column：右侧聊天列 VOD/PGC 恒 GONE（XML 初始 gone 即默认态；
+            // 此处显式置 GONE 覆盖直播→VOD/PGC 切内容的残留 VISIBLE，GONE→GONE 幂等 no-op）
+            setMenuButtonVisible(liveChatColumn, false);
             setMenuButtonVisible(topBar, true);
             if (topBar != null) {
                 topBar.setAlpha(1f);
@@ -4725,6 +4786,11 @@ public class PlayerActivity extends ScaledActivityBase {
         setMenuButtonVisible(playerKeyHint, false);
         setMenuButtonVisible(btnIconNext, false);
         setMenuButtonVisible(btnIconSpeed, false);
+        // impl-live-chat-column：右侧聊天列仅直播形态显示（官方 persistent 装饰，
+        // 不随菜单开合收放——与左下信息块的选项 B 口径不同，见 REPORT）。z-order 在
+        // 底栏之下（XML 紧跟 player_view）：菜单行/时间组（直播「● 直播中」）绘制于
+        // 其上，无遮挡；全节点 focusable=false，焦点落点零变化。
+        setMenuButtonVisible(liveChatColumn, true);
         // 信息块 + 底部遮光按选项 B 显隐（isLive && 菜单关 && 叠层隐藏 && 数据到达）
         syncLiveInfoBlockVisibility();
     }
@@ -4814,8 +4880,10 @@ public class PlayerActivity extends ScaledActivityBase {
     // 快进/快退（见 wireSeekBarFocusKeys），不进入行内移动。
     // audit-player-menu-parity P1：官方底栏为两行菜单（unite_menu_layout line 字段：
     // 行1 互动=弹幕/点赞/投币/收藏/三连/简介，行2 播控=下一集/清晰度/倍速/设置），
-    // 原 ROW_MENU 拆为 ROW_MENU（行1，下）+ ROW_MENU2（行2，上，邻进度行）；
-    // UP/DOWN 五行间移动（图标↔进度↔行2↔行1↔tab）、LEFT/RIGHT 行内环形不变。
+    // 原 ROW_MENU 拆为 ROW_MENU（行1 互动，上，邻进度行）+ ROW_MENU2（行2 播控，下，邻 tab 行）；
+    // 几何自上而下 图标(0)→进度(1)→行1互动(2)→行2播控(3)→tab(4)（与 XML marginBottom
+    // 140/104/68/32/0dp 一致）；UP=-1（行号-1，视觉向上）/DOWN=+1（行号+1，视觉向下）：
+    // 行1 UP 一步直达进度行、行2 UP 先到行1 再 UP 到进度行；LEFT/RIGHT 行内环形不变。
     private static final int ROW_ICON = 0;
     private static final int ROW_PROGRESS = 1;
     private static final int ROW_MENU = 2;
@@ -4936,12 +5004,17 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 焦点行切换（UP/DOWN：图标行↔进度行↔行2 播控↔行1 互动↔剧集tab行，严格按行上下
-     * 移动、尽量保持列）。fix-player-seekbar-focus：进度行（player_seek_bar）按官方几何序
-     * 插入图标行与菜单行之间——行1 按 UP 即达行2、再 UP 达进度条（验收路径：DOWN 唤菜单
-     * → UP 选到播放条 → OK 暂停）。audit-player-menu-parity P1：官方底栏为两行菜单
-     * （line 字段），ROW_MENU 拆为 ROW_MENU（行1 互动，下）+ ROW_MENU2（行2 播控，上，
-     * 邻进度行），行数 4→5，本方法按 ROW_COUNT 泛化、无需改动行序逻辑。
+     * 焦点行切换（UP/DOWN，严格按行上下移动、尽量保持列）。行序自上而下=行号升序：
+     * 图标行(ROW_ICON=0)→进度行(ROW_PROGRESS=1)→行1 互动(ROW_MENU=2)→行2 播控
+     * (ROW_MENU2=3)→剧集tab行(ROW_TAB=4)，与 XML marginBottom 140/104/68/32/0dp 一致。
+     * 方向语义：direction=UP=-1（行号-1，视觉向上）/DOWN=+1（行号+1，视觉向下）——
+     * 行1 按 UP 一步直达进度行；行2 按 UP 先到行1、再 UP 才到进度行。
+     * fix-player-seekbar-focus：进度行（player_seek_bar）按官方几何序插入图标行与行1 之间。
+     * audit-player-menu-parity P1：官方底栏为两行菜单（line 字段），ROW_MENU 拆为
+     * ROW_MENU（行1 互动，上，邻进度行）+ ROW_MENU2（行2 播控，下，邻 tab 行），
+     * 行数 4→5，本方法按 ROW_COUNT 泛化、无需改动行序逻辑。
+     * 验收路径（fix-menu-default-seekbar）：DOWN 唤菜单 → 默认焦点=进度条 → OK 直接暂停
+     * （VOD/PGC）；直播态进度行 GONE，默认焦点=首个可见菜单项（menuDefaultFocusTarget）。
      * P2-⑥（越行/环绕修复）：旧实现用 (row+direction+ROW_COUNT)%ROW_COUNT 做行环绕——
      * 首行按 UP 跳末行 tab、末行按 DOWN 跳首行图标行，表现为「越行/环绕异常」；且目标行
      * 全不可用时兜底 recoverMenuFocus() 会把焦点甩到菜单行（同样越行）。现在：
@@ -5030,9 +5103,9 @@ public class PlayerActivity extends ScaledActivityBase {
         // focusable=true）。seekBar 为 null（布局损坏）时数组含 null 元素，moveMenuFocusVertical
         // 的 null 守卫 + recoverMenuFocus 兜底会跳过该行，不影响其余三行导航。
         progressRowItems = new View[]{seekBar};
-        // audit-player-menu-parity P1：官方底栏两行菜单（line 字段）——行1 互动（下）
-        // 弹幕/点赞/投币/收藏/三连/视频简介/分享（官方 type=44，impl-share 置行1 末尾）；
-        // 行2 播控（上，邻进度行）下一集/清晰度/倍速/设置。
+        // audit-player-menu-parity P1：官方底栏两行菜单（line 字段）——行1 互动（上，
+        // 邻进度行）弹幕/点赞/投币/收藏/三连/视频简介/分享（官方 type=44，impl-share 置
+        // 行1 末尾）；行2 播控（下，邻 tab 行）下一集/清晰度/倍速/设置。
         // 数组顺序 = 行内 LEFT/RIGHT 环形序 = XML nextFocus 链序，两者必须一致。
         menuRowItems = new View[]{btnMenuDanmaku, btnMenuLike, btnMenuCoin, btnMenuFav,
                 btnMenuTriple, btnMenuDetail, btnMenuShare};

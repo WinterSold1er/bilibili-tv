@@ -119,4 +119,9 @@
          （LiveExt.getPopularityText / EgBroadcastTopPeople.text，「N人气」式）；本复刻
          用 formatOnlineCount(online) 本地格式化 + 「人气」后缀同口径。 -->
     <string name="player_live_info_hot">%1$s 人气</string>
+
+    <!-- impl-live-chat-column：直播页右侧聊天列标题（官方 layout_live_decoration_widget
+         0x7f0c0191 的 liveChatTitle，11.38sp white_text）。官方标题文案运行时取自
+         LiveChatList 所在 widget 的 chatTitle 数据；本复刻用固定「聊天」标题。 -->
+    <string name="player_live_chat_title">聊天</string>
 </resources>

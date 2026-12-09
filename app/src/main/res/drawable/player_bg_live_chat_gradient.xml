@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- impl-live-chat-column：直播页右侧聊天列黑渐变底。
+     来源：官方 drawable 0x7f0803f7（decoded res/drawable/APKTOOL_RENAMED_0x7f0803f7.xml）
+     —— <gradient android:startColor="@android:color/black" android:angle="180.0"/>。
+     angle=180 = 起点在右侧 → 右缘纯黑 #000000 → 向左透明渐变（endColor 缺省
+     #00000000，与 player_bg_live_title_scrim 复刻官方 0x7f080417 同约定）。
+     聊天列 gravity=end 贴右缘，黑在右、向左渐隐，压暗视频右缘衬托聊天文字。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="180"
+        android:startColor="#000000" />
+</shape>

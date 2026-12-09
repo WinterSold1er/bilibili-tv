@@ -21,6 +21,74 @@
         android:layout_height="match_parent"
         app:surface_type="texture_view" />
 
+    <!-- ===== impl-live-chat-column：直播页右侧聊天列（官方 layout_live_decoration_widget
+          0x7f0c0191 右侧聊天列 1:1，audit-from-baseline P2）。官方证据（px@1024x600 桶
+          ÷1.5 = dp/sp，与 UiScale 画布同口径，逐项见 dimens.xml 注释）：
+          列宽 426.66px=284.44dp（0x7f0704c7）、gravity=end、背景黑渐变 0x7f0803f7
+          （angle=180：右缘纯黑→向左透明，复刻 player_bg_live_chat_gradient）；
+          标题 liveChatTitle 17.07px=11.38sp（0x7f0702b1）/white_text，marginStart
+          163.2px=108.8dp（0x7f0702a2，与消息带左缘对齐）/marginEnd 10.67px=7.11dp
+          （0x7f07022c）/marginTop·Bottom 21.33px=14.22dp（0x7f07030a）；
+          消息带 chatList marginStart 163.2px / marginEnd 21.33px（0x7f07030a）/
+          marginBottom 32px=21.33dp（0x7f0703e8）→ 距右缘 [21.33, 263.46]px 窄带
+          （宽 242.13px=161.42dp）。官方 liveNotify 未读徽标（默认 gone）无数据源，省略。
+          z-order：紧跟 player_view = 最底层 UI（仅高于视频面）——官方装饰层语义
+          （decoration 在控制层之下）：飞行弹幕（danmaku_view）、右下弹幕列表
+          （live_danmaku_overlay）、底栏菜单/时间组（bottom_bar，直播含「● 直播中」）、
+          信息块、评论/设置等面板全部绘制于本列之上，本列不遮挡任何控制项。
+          焦点面：全链路 focusable=false + RecyclerView descendantFocusability=
+          blockDescendants，纯展示不入 DPAD 焦点链（iconRowItems/menuRowItems 等
+          焦点数组零改动）。初始 gone，仅 isLive 置 VISIBLE（applyLiveInfoBlockUi
+          收口），VOD/PGC 恒 GONE 零影响。数据流：复用 LiveDanmakuClient.onDanmakuEx
+          主线程回调（与 overlay 同源，不新建连接），LiveChatAdapter 合并刷新
+          （100ms 窗口、50 条上限、自动滚底不抢焦）。 -->
+    <LinearLayout
+        android:id="@+id/live_chat_column"
+        android:layout_width="@dimen/live_chat_col_w"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:background="@drawable/player_bg_live_chat_gradient"
+        android:clickable="false"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <!-- liveChatTitle（官方标题 11.38sp / white_text #ffeeeeee）。官方文案服务端
+             下发（AutoPlayCard.getLiveExt().getChatTitle()，smali a.smali 接线）；
+             本复刻无该字段数据通路 → 静态「聊天」兜底（player_live_chat_title）。 -->
+        <TextView
+            android:id="@+id/liveChatTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/live_chat_title_ms"
+            android:layout_marginTop="@dimen/live_chat_title_mv"
+            android:layout_marginEnd="@dimen/live_chat_title_me"
+            android:layout_marginBottom="@dimen/live_chat_title_mv"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:text="@string/player_live_chat_title"
+            android:textColor="@color/white_text"
+            android:textSize="@dimen/live_chat_title_text" />
+
+        <!-- chatList（官方 LiveChatList=RecyclerView；消息带 margin 取官方值 →
+             距右缘 [21.33, 263.46]px 窄带）。不可聚焦 + blockDescendants：消息
+             不入焦点链，自动滚底纯程序化（scrollToPosition）不抢焦点。消息项 =
+             item_live_chat_message.xml（官方 0x7f0c0366 等价：单 TextView
+             8.53sp grey_white，「用户 ：内容」格式）。 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/live_chat_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/live_chat_list_ms"
+            android:layout_marginEnd="@dimen/live_chat_list_me"
+            android:layout_marginBottom="@dimen/live_chat_list_mb"
+            android:descendantFocusability="blocksDescendants"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:scrollbars="none" />
+    </LinearLayout>
+
     <!-- 弹幕覆盖层（DanmakuView 自绘，不拦截焦点/按键） -->
     <com.wintersold1er.bilitv.DanmakuView
         android:id="@+id/danmaku_view"
@@ -405,8 +473,8 @@
              架构）：行1（上，互动行，邻进度行）弹幕/点赞/投币/收藏/三连/视频简介；行2（下，
              播控行，邻 tab 行）下一集/清晰度/倍速/设置。焦点模型对应 ROW_MENU（行1）/
              ROW_MENU2（行2）（PlayerActivity 焦点段：UP/DOWN 行间移动、LEFT/RIGHT 行内环形；
-             行序自上而下 图标→进度→行1互动→行2播控→tab，与 UP=行号-1 语义一致，保住验收
-             路径「DOWN 唤菜单 →（默认焦点弹幕）UP 一步到进度条 → OK 暂停」）。
+             行序自上而下 图标→进度→行1互动→行2播控→tab，与 UP=-1/DOWN=+1 语义一致，验收
+             路径「DOWN 唤菜单 → 默认焦点=进度条 → OK 直接暂停（VOD/PGC）；直播态因进度行 GONE，默认焦点=首个可见菜单项（行1 弹幕），见 PlayerActivity.menuDefaultFocusTarget」）。
              点赞/投币/收藏三项（官方菜单 26/27/28）为纯文字条目（与三连/视频简介同形态，
              不新增 drawable——写范围限制），状态文案由 PlayerActivity.updateInteractionLabels
              切换（点赞↔已点赞、收藏↔已收藏、投币(已投N)）；端点与实测依据见 BiliClient
