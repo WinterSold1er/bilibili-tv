@@ -15,6 +15,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewStub;
 import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
@@ -96,6 +97,15 @@ public class MainActivity extends ScaledActivityBase {
 
     /** fix-home：覆盖页（搜索/我的——气泡 CENTER 进入，非 tab；BACK 返回内容 tab）。 */
     private View overlayPage;
+    /** fix-tab-overlay-heal-crash（P0）：contentRoot 变更窗口标志。swapContentPage /
+     *  showSearchOverlay / showMineOverlay 的 removeAllViews/addView 期间，框架焦点重分配
+     *  （旧焦点位于被移除视图内时同步触发）可重入 selectTab/swapContentPage → 嵌套 addView
+     *  破坏子数组/父指针（verify-v30 A' 崩溃：heal 路径 addView 遇陈旧父）。窗口内的
+     *  重入 selectTab/swap/heal 一律跳过（用户事件为独立消息，不受影响）。 */
+    private boolean contentMutating;
+    /** fix-tab-overlay-heal-crash：只读不变量观察（{@link #logPageInvariantIfBroken(String)}）
+     *  累计「不变量破坏」计数——为将来竞态定位留证据，本身不收敛、不 swap。 */
+    private int invariantBrokenCount;
     private View searchPageView;
     private View minePageView;
     /** P3-5/G3-10：最近一次打开「我的」覆盖页的顶栏气泡（个人中心气泡）——
@@ -1076,6 +1086,15 @@ public class MainActivity extends ScaledActivityBase {
         if (page == null) {
             return;
         }
+        // fix-tab-overlay-heal-crash（P0）L3：重入守卫——contentRoot 变更窗口内，框架
+        // 焦点重分配可同步重入 swapContentPage（旧焦点在被移除视图内 → 焦点重分配 →
+        // 持焦 tab onFocusChange → selectTab → swap；verify-v30 A' 实证根因：嵌套
+        // addView 破坏子数组/父指针）→ 跳过本次重入，外层变更自身收敛到终态。
+        if (contentMutating) {
+            Log.w(TAG, "swap[reentrant-skip] page=" + page.getClass().getSimpleName()
+                    + " (content mutation in flight)");
+            return;
+        }
         // fix-tab-overlay（audit-visual-gaps2 P1-2 实证：点「在追」/「预约」后 rcmd
         // 行卡页与新页在 content_root 内并存叠合渲染、tab 选中态滞留旧 tab）：
         // content_root 的不变量是「任意时刻仅承载一个页面 View」。旧守卫
@@ -1086,8 +1105,42 @@ public class MainActivity extends ScaledActivityBase {
         if (contentRoot.getChildCount() == 1 && contentRoot.getChildAt(0) == page) {
             return;
         }
-        contentRoot.removeAllViews();
-        contentRoot.addView(page);
+        // fix-tab-overlay-heal-crash（P0）L1：防御性 detach + 变更窗口——「残留父
+        // detach → removeAllViews → addView」整个序列置于 contentMutating 窗口内
+        // （重入被方法首部守卫拦截）。addView 前把 page 从其真实父显式移除：父指针
+        // 残留（含 contentRoot 自身陈旧父指针/子数组不一致）时 addView 必抛
+        // IllegalStateException（verify-v30 A' 实证 2/2：checkPageInvariant heal 路径
+        // 的 addView 遇陈旧父）。类型检查：仅 ViewGroup 父走 removeView；ViewParent
+        // 接口契约不含 removeView，非 ViewGroup 父交由下方 detach-stuck 兜底。
+        contentMutating = true;
+        try {
+            ViewParent staleParent = page.getParent();
+            if (staleParent != null) {
+                Log.w(TAG, "swap[detach] page=" + page.getClass().getSimpleName()
+                        + " parent=" + (staleParent == contentRoot ? "contentRoot"
+                            : staleParent.getClass().getSimpleName())
+                        + " inParentArray=" + (staleParent instanceof ViewGroup
+                            ? ((ViewGroup) staleParent).indexOfChild(page) : -1)
+                        + " contentChildCount=" + contentRoot.getChildCount());
+                if (staleParent instanceof ViewGroup) {
+                    ((ViewGroup) staleParent).removeView(page);
+                }
+                if (page.getParent() != null) {
+                    // 残留幽灵：父指针非空但父子数组不含该视图（重入 addView 破坏
+                    // 数组——verify-v30 A' 崩溃现场）——removeView 无法 detach。
+                    // 废弃引用它的缓存槽位（下次访问重建新实例），放弃本次 swap，
+                    // 绝不崩溃。
+                    Log.w(TAG, "swap[detach-stuck] page=" + page.getClass().getSimpleName()
+                            + " — parent unremovable; invalidating cache slot");
+                    invalidateStalePageCache(page);
+                    return;
+                }
+            }
+            contentRoot.removeAllViews();
+            contentRoot.addView(page);
+        } finally {
+            contentMutating = false;
+        }
         page.setAlpha(0f);
         page.setTranslationX(48f);
         page.animate().alpha(1f).translationX(0f)
@@ -1097,16 +1150,21 @@ public class MainActivity extends ScaledActivityBase {
     }
 
     /**
-     * fix-tab-overlay：content_root 单页不变量自愈校验。
+     * fix-tab-overlay-heal-crash：只读不变量观察（不收敛、不 swap）。
      *
-     * <p>校验「无覆盖页打开时 content_root 的唯一子 View == pages[selectedTab]」；
-     * 不变量被破坏（残留多子 View 叠合，audit-visual-gaps2 P1-2 的现场态）时打
-     * tabInvariant[heal] 日志并经 {@link #swapContentPage(View)} 强制收敛 + 重刷
-     * tab 视觉态。挂载点：{@link #syncTabRowVisibility()}（每次按键/焦点事件后
-     * post）与 {@link #selectTab(int)} 末尾 one-shot post——即使未知交错再次产生
-     * 多子 View 并存，也会在一个帧内收敛，且 heal 日志为定位触发路径留下证据。</p>
+     * <p>旧 checkPageInvariant 的 heal（不变量破坏时经 {@link #swapContentPage(View)}
+     * 强制收敛）已删除：swapContentPage 守卫已改为 getChildCount()==1 &amp;&amp;
+     * getChildAt(0)==page，下一次任何 swap 自身就会强制收敛到单页——heal 是冗余的
+     * 第二条收敛路径，且该路径（heal → swap）正是 verify-v30 A' 崩溃的直接触发者
+     * （在覆盖页与焦点重分配的交错窗口里跑）。冗余收敛路径 = 额外崩溃面。</p>
+     *
+     * <p>本方法只读观察：发现「无覆盖页打开时 content_root 唯一子 View !=
+     * pages[selectedTab]」只打 tabInvariant[broken] 日志 + 累计计数（含 expect 是否
+     * 直接子——区分「残留多子叠合」与「幽灵父指针」两类异常态），为将来竞态定位留
+     * 证据；收敛交由下一次 swapContentPage 的强制单页守卫。挂载点同旧 heal：
+     * {@link #selectTab(int)} 与 {@link #syncTabRowVisibility()} post。</p>
      */
-    private void checkPageInvariant(String reason) {
+    private void logPageInvariantIfBroken(String reason) {
         if (overlayPage != null || contentRoot == null) {
             return;
         }
@@ -1117,11 +1175,12 @@ public class MainActivity extends ScaledActivityBase {
         if (contentRoot.getChildCount() == 1 && contentRoot.getChildAt(0) == expect) {
             return;
         }
-        Log.i(TAG, "tabInvariant[heal] reason=" + reason
+        invariantBrokenCount++;
+        Log.w(TAG, "tabInvariant[broken] reason=" + reason
                 + " selectedTab=" + selectedTab
-                + " childCount=" + contentRoot.getChildCount());
-        swapContentPage(expect);
-        updateTabVisuals();
+                + " childCount=" + contentRoot.getChildCount()
+                + " expectDirectChild=" + (contentRoot.indexOfChild(expect) >= 0)
+                + " count=" + invariantBrokenCount);
     }
 
     /**
@@ -1207,6 +1266,17 @@ public class MainActivity extends ScaledActivityBase {
         if (index < 0 || index >= homeTabs.size()) {
             return;
         }
+        // fix-tab-overlay-heal-crash（P0）L3：重入守卫——contentRoot 变更窗口内
+        // （覆盖页开合/swapContentPage），框架焦点重分配可同步重入 selectTab（旧焦点
+        // 在被移除视图内 → 焦点重分配 → 持焦 tab onFocusChange）。重入会清空
+        // overlayPage（覆盖页 View 仍在 content_root 内时状态被抹）并再触发 swap
+        // （嵌套 addView 破坏子数组——verify-v30 A' 根因）→ 跳过本次焦点驱动的切页。
+        // 用户点击触发的 tab 切换是独立事件消息（当前消息处理完后才分发），不受本守卫影响。
+        if (contentMutating) {
+            Log.w(TAG, "selectTab[reentrant-skip] index=" + index
+                    + " (content mutation in flight)");
+            return;
+        }
         // fix-home：从覆盖页（搜索/我的，气泡 CENTER 进入）返回内容 tab
         overlayPage = null;
         selectedTab = index;
@@ -1234,8 +1304,9 @@ public class MainActivity extends ScaledActivityBase {
         // integration12：切页后焦点收敛——缓存页重挂时容器（rv）可能恢复持焦，
         // isValidFocus 判无效后重放到内容区首个可见卡（幂等守卫：焦点已有效不抢占）。
         ensureInitialFocus("page-switch");
-        // fix-tab-overlay：切页后 one-shot 自愈校验单页不变量（见 checkPageInvariant）。
-        contentRoot.post(() -> checkPageInvariant("select-tab"));
+        // fix-tab-overlay-heal-crash：切页后 one-shot 只读不变量观察（见 logPageInvariantIfBroken；
+        // heal 已删——收敛交由下一次 swapContentPage 的强制单页守卫）。
+        contentRoot.post(() -> logPageInvariantIfBroken("select-tab"));
     }
 
     /** fix-tabscroll：仅当目标 tab 实际被裁切时才滚动 tab 行。
@@ -1280,9 +1351,9 @@ public class MainActivity extends ScaledActivityBase {
         if (tabScroll.getVisibility() != View.VISIBLE) {
             tabScroll.setVisibility(View.VISIBLE);
         }
-        // fix-tab-overlay：焦点/按键事件后的单页不变量自愈校验挂载点（post 到帧末，
-        // 不干扰本方法的显隐同步语义；覆盖页打开时 checkPageInvariant 自行跳过）。
-        contentRoot.post(() -> checkPageInvariant("focus-sync"));
+        // fix-tab-overlay-heal-crash：焦点/按键事件后的只读不变量观察挂载点（post 到帧末，
+        // 不干扰本方法的显隐同步语义；覆盖页打开时 logPageInvariantIfBroken 自行跳过）。
+        contentRoot.post(() -> logPageInvariantIfBroken("focus-sync"));
     }
 
     private void restoreTabFocus() {
@@ -1995,6 +2066,35 @@ public class MainActivity extends ScaledActivityBase {
         return page;
     }
 
+    /** fix-tab-overlay-heal-crash：废弃引用给定视图的页面缓存槽位（pages/feedPages
+     *  置 null + tabStarted 复位，下次 getOrCreatePage 重建新实例并由 selectTab 正常
+     *  start()）。
+     *
+     *  <p>为何无法避免（仅 {@link #swapContentPage(View)} 的 detach-stuck 分支调用）：
+     *  「幽灵」态（视图 mParent 非空、但父子数组不含它——重入 addView 遗留的数组/指针
+     *  不一致）下 removeView 无法 detach，swapContentPage 只能放弃本次 swap。若不废弃
+     *  缓存槽位，pages[index] 仍引用该幽灵视图 → 此后每次选中该 tab 都重蹈「detach
+     *  失败 → 放弃 swap」→ 该 tab 永久白屏直至进程重启。废弃槽位把「永久卡死」降级为
+     *  「一次 swap 跳过 + 下次访问重建」，是 detach-stuck 分支保住可用性的最小必要恢复。
+     *  重入守卫（contentMutating）已从源头阻止幽灵态产生，本分支是最后防线。</p> */
+    private void invalidateStalePageCache(View page) {
+        if (pages == null || page == null) {
+            return;
+        }
+        for (int i = 0; i < pages.length; i++) {
+            if (pages[i] == page) {
+                pages[i] = null;
+                if (feedPages != null && i < feedPages.length) {
+                    feedPages[i] = null;
+                }
+                if (tabStarted != null && i < tabStarted.length) {
+                    tabStarted[i] = false;
+                }
+                return;
+            }
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private View buildFeedPage(int index) {
         final int tab = index;
@@ -2492,8 +2592,16 @@ public class MainActivity extends ScaledActivityBase {
             searchPageView = buildSearchPage();
         }
         overlayPage = searchPageView;
-        contentRoot.removeAllViews();
-        contentRoot.addView(searchPageView);
+        // fix-tab-overlay-heal-crash（P0）L3：变更窗口——removeAllViews/addView 期间
+        // 焦点重分配（旧焦点在被移除页内）可重入 selectTab 清空 overlayPage/破坏子数组
+        // （verify-v30 A' 根因）→ 重入被 selectTab/swapContentPage 首部守卫拦截。
+        contentMutating = true;
+        try {
+            contentRoot.removeAllViews();
+            contentRoot.addView(searchPageView);
+        } finally {
+            contentMutating = false;
+        }
         syncTabRowVisibility();
         if (!searchOverlayStarted && searchFeed != null) {
             searchOverlayStarted = true;
@@ -2512,8 +2620,17 @@ public class MainActivity extends ScaledActivityBase {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         overlayPage = minePageView;
-        contentRoot.removeAllViews();
-        contentRoot.addView(minePageView);
+        // fix-tab-overlay-heal-crash（P0）L3：变更窗口——移除内容页（持焦卡所在页）时
+        // 框架同步焦点重分配 → 持焦 tab onFocusChange → 重入 selectTab 清空 overlayPage
+        // 并嵌套 swap（verify-v30 A' 崩溃根因：影视持焦 → 个人中心 → 崩溃）→ 窗口内
+        // 重入一律被守卫拦截，overlayPage 不被抹、子数组不被破坏。
+        contentMutating = true;
+        try {
+            contentRoot.removeAllViews();
+            contentRoot.addView(minePageView);
+        } finally {
+            contentMutating = false;
+        }
         syncTabRowVisibility();
         refreshMine();
         // fix-auth G3-10：账号页初始焦点——旧实现打开覆盖页后无任何焦点放置，
