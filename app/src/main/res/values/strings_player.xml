@@ -98,6 +98,17 @@
     <string name="player_follow_fail">%1$s失败，请稍后再试</string>
     <string name="player_follow_unsupported">当前内容暂不支持追番</string>
 
+    <!-- fix-tv-login-cta：「追番需要 TV 端登录」引导面板——tv-login-missing 守卫的反馈
+         从 1.6s 瞬态胶囊（用户几乎注意不到，观感「按了没反应」）升级为带动作的持久面板。
+         仅该守卫走面板；其它提示（弹幕开关等）保持胶囊原样。标题 %1$s = 追番/追剧
+         （followActionWord()，与菜单项措辞同口径）；「去登录」跳 LoginActivity 并自动
+         定位 TV 扫码登录模式（EXTRA_MODE=tv_qr），「稍后」/BACK 关闭、焦点回「追番」项。 -->
+    <string name="player_tv_login_dialog_title">%1$s需要 TV 端登录</string>
+    <string name="player_tv_login_dialog_desc">在登录页选择「TV 扫码登录」，用手机哔哩哔哩扫一下即可</string>
+    <string name="player_tv_login_dialog_go">去登录</string>
+    <string name="player_tv_login_dialog_later">稍后</string>
+    <string name="player_tv_login_dialog_close_hint">按【返回】键关闭</string>
+
     <!-- 试看结束引导（官方 MediaPlayController preview end 语义：试看段播完 → pause →
          购买引导；官方 JumpHalfPayScreen 跳 /pay 半屏收银台，自研无会员半屏页 →
          OK 复用既有受限提示+登录入口，不自造支付流程） -->

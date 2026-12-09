@@ -520,6 +520,24 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 分享二维码位图边长（px，与 LoginActivity 扫码登录二维码同口径 640）。 */
     private static final int SHARE_QR_SIZE_PX = 640;
 
+    // fix-tv-login-cta「追番需要 TV 端登录」引导面板：tv-login-missing 守卫的反馈从
+    // 1.6s 瞬态胶囊（用户几乎注意不到，观感「按了没反应」）升级为带动作的持久面板
+    // （「去登录」跳 LoginActivity 自动定位 TV 扫码模式 /「稍后」关闭）。仅该守卫走
+    // 面板，其它提示（弹幕开关等）保持胶囊原样。布局 dialog_tv_login.xml 由 onCreate
+    // 程序化 inflate 挂 root_player（同分享/OGV 浮层方式）；打开/关闭/键路由约定同
+    // impl-share 分享面板（onKeyDown tvLoginDialogOpen 分支 + isOkRoutedToActivity +
+    // onKeyUp OK-UP 守卫三处同步）。
+    private View tvLoginDialogOverlay;
+    private boolean tvLoginDialogOpen;
+    /** 关闭面板后焦点回退的目标菜单项（打开时记录=「追番」，同 shareReturnFocus 约定）。 */
+    private View tvLoginDialogReturnFocus;
+    private TextView tvLoginDialogTitle;
+    private View btnTvLoginGo;
+    private View btnTvLoginLater;
+    /** 一次性标志：「去登录」跳登录页返回后把焦点收回「追番」菜单项（onResume 消费，
+     *  同 liveSquareReturnFocusPending 约定——TV 登录完成后用户可直接再按 OK 追番）。 */
+    private boolean tvLoginGoReturnFocusPending;
+
     // P2-10 屏幕中央暂停反馈图标（暂停期间常驻，恢复/错误态收起）
     private View pauseCenterIcon;
     // P2-11/P3-13 加载/错误态全屏黑底（官方 rec.png 观感）+ 加载文案
@@ -919,6 +937,38 @@ public class PlayerActivity extends ScaledActivityBase {
             shareOverlay.setVisibility(View.GONE);
             shareQrImage = shareOverlay.findViewById(R.id.share_qr_image);
             shareUrlView = shareOverlay.findViewById(R.id.share_dialog_url);
+        }
+
+        // fix-tv-login-cta「追番需要 TV 端登录」引导面板：dialog_tv_login.xml 程序化
+        // inflate 挂根容器（同分享/OGV 浮层方式，activity_player.xml 写范围仅菜单项），
+        // 默认 GONE。按键路由经 onKeyDown tvLoginDialogOpen 分支等价实现（官方 Dialog 语义）。
+        FrameLayout tvLoginRoot = findViewById(R.id.root_player);
+        if (tvLoginRoot != null) {
+            tvLoginDialogOverlay = LayoutInflater.from(this)
+                    .inflate(R.layout.dialog_tv_login, tvLoginRoot, false);
+            tvLoginRoot.addView(tvLoginDialogOverlay, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            tvLoginDialogOverlay.setVisibility(View.GONE);
+            tvLoginDialogTitle = tvLoginDialogOverlay.findViewById(R.id.tv_login_dialog_title);
+            btnTvLoginGo = tvLoginDialogOverlay.findViewById(R.id.tv_login_go);
+            btnTvLoginLater = tvLoginDialogOverlay.findViewById(R.id.tv_login_later);
+            if (btnTvLoginGo != null) {
+                btnTvLoginGo.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        onTvLoginDialogGo();
+                    }
+                });
+            }
+            if (btnTvLoginLater != null) {
+                btnTvLoginLater.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        closeTvLoginDialog();
+                    }
+                });
+            }
         }
 
         // P2 弹幕设置全屏 overlay（官方 0x7f0c021f 形态）：dialog_danmaku_settings.xml 程序化
@@ -2591,7 +2641,7 @@ public class PlayerActivity extends ScaledActivityBase {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int keyCode = event.getKeyCode();
-        if (dmSettingsOpen && !ogvDetailOpen && !shareOpen
+        if (dmSettingsOpen && !ogvDetailOpen && !shareOpen && !tvLoginDialogOpen
                 && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 activateDmOption();
@@ -2613,6 +2663,9 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (shareOpen) {
             return false; // 分享面板：模态，OK 不触发播/暂（onKeyDown 分支吞键）
+        }
+        if (tvLoginDialogOpen) {
+            return false; // fix-tv-login-cta TV 登录引导面板：模态，OK 由焦点按钮消费（去登录/稍后），不触发播/暂
         }
         if (dmSettingsOpen) {
             return false; // 弹幕设置 overlay：模态，OK 不触发播/暂（dispatchKeyEvent dmSettingsOpen 分支消费 → activateDmOption）
@@ -2684,6 +2737,37 @@ public class PlayerActivity extends ScaledActivityBase {
                     closeShareDialog();
                     menuKeySwallowUp = true;
                     return true;
+                default:
+                    return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
+            }
+        }
+        // fix-tv-login-cta「追番需要 TV 端登录」引导面板打开（模态，同分享面板键语义）：
+        // BACK/「稍后」关闭（焦点回「追番」菜单项，closeTvLoginDialog）；MENU 吞 UP 防
+        // 误触弹幕开关（同分享/OGV 语义）；←→↑↓ 显式在「去登录」/「稍后」间切焦
+        // （focusTvLoginDialogButton——同 focusMenuButton/moveOptionFocus 的确定性放置
+        // 口径，不依赖几何焦点搜索）；OK 由焦点按钮消费（dispatchKeyEvent isOkRoutedToActivity
+        // 对本分支返回 false → super 焦点分发 → 按钮 performClick；焦点不在按钮上时
+        // 兜底交回系统）；其余键模态吞掉（不暂停播放、不 seek、不触发播/暂）。
+        if (tvLoginDialogOpen) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_BACK:
+                    closeTvLoginDialog();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    closeTvLoginDialog();
+                    menuKeySwallowUp = true;
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    focusTvLoginDialogButton(true);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    focusTvLoginDialogButton(false);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                    return super.onKeyDown(keyCode, event); // 焦点按钮消费 OK（点击）；焦点不在按钮上时交回系统
                 default:
                     return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
             }
@@ -2982,11 +3066,12 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
             if (menuVisible || previewShowing || optionPanelOpen || ogvDetailOpen || shareOpen
-                    || dmSettingsOpen || liveEndedPageShowing
+                    || tvLoginDialogOpen || dmSettingsOpen || liveEndedPageShowing
                     || (settingsPanel != null && settingsPanel.isOpen())) {
-                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/弹幕设置 overlay/
-                // 结束页终态/设置面板：DOWN 已被路由，UP 交回系统（防终态/面板期间
-                // OK-UP 误触播/暂；结束页 OK 由焦点条目消费，见 isOkRoutedToActivity）
+                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/TV 登录引导面板/
+                // 弹幕设置 overlay/结束页终态/设置面板：DOWN 已被路由，UP 交回系统
+                // （防终态/面板期间 OK-UP 误触播/暂；结束页 OK 由焦点条目消费，
+                // 见 isOkRoutedToActivity；TV 登录面板 OK 由焦点按钮消费）
                 return super.onKeyUp(keyCode, event);
             }
             if (player != null) {
@@ -3407,6 +3492,13 @@ public class PlayerActivity extends ScaledActivityBase {
         if (liveSquareReturnFocusPending) {
             liveSquareReturnFocusPending = false;
             restoreMenuFocusAfterLiveSquareReturn();
+        }
+        // fix-tv-login-cta：「去登录」跳登录页返回后的焦点恢复（面板打开时菜单已收起 →
+        // showMenu + 焦点回「追番」，TV 登录完成后用户可直接再按 OK 追番；见
+        // restoreFocusAfterTvLoginReturn）。
+        if (tvLoginGoReturnFocusPending) {
+            tvLoginGoReturnFocusPending = false;
+            restoreFocusAfterTvLoginReturn();
         }
         // impl-live-end-page：结束页态下从直播广场返回（结束页「直播广场」钮跳转，
         // 未置 liveSquareReturnFocusPending——菜单钮 GONE 非来源）→ 焦点收回结束页
@@ -6330,9 +6422,14 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         if (!TvAuthStore.isValid()) {
-            // TV 凭据守卫（本次重做核心前提）：未 TV 扫码登录/过期——不发请求，提示明确
+            // TV 凭据守卫（本次重做核心前提）：未 TV 扫码登录/过期——不发请求。
+            // fix-tv-login-cta：反馈从 1.6s 瞬态胶囊（用户几乎注意不到，观感「按了
+            // 没反应」）升级为带动作的持久引导面板——「去登录」跳 LoginActivity 并自动
+            // 定位 TV 扫码模式，「稍后」/BACK 关闭、焦点回本项。仅此守卫走面板，
+            // 其它守卫提示（in-progress/web-login-missing/unsupported-content）保持
+            // showCenterHint 胶囊原样。
             android.util.Log.i(TAG, "follow-trace: return guard=tv-login-missing");
-            showCenterHint(getString(R.string.player_follow_need_tv_login));
+            openTvLoginDialog();
             return;
         }
         if (isLive || epId <= 0 || seasonId <= 0) {
@@ -7771,6 +7868,135 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         shareReturnFocus = null;
         android.util.Log.i(TAG, "share dialog close");
+    }
+
+    // ---------------------------------------------------------------- fix-tv-login-cta「追番需要 TV 端登录」引导面板
+    /**
+     * 打开「追番需要 TV 端登录」引导面板（tv-login-missing 守卫反馈升级：1.6s 瞬态
+     * 胶囊 → 带动作的持久面板）。打开/关闭约定同 impl-share 分享面板：菜单打开时
+     * 先收菜单并记录来源项（「追番」）供关闭时回退焦点；打开不触碰播放态。
+     * 标题按 followActionWord() 填词（追番/追剧需要 TV 端登录，与菜单项措辞同口径）；
+     * 默认焦点=「去登录」（主行动，显式 requestFocus + post 兜底，同 LoginActivity.
+     * showMode 口径——不依赖默认焦点搜索）。仅 requestFollowToggle 的 tv-login-missing
+     * 守卫调用本面板；其它提示路径不变。
+     */
+    private void openTvLoginDialog() {
+        if (tvLoginDialogOverlay == null) {
+            return; // 布局损坏守卫：面板未挂载则静默（不阻塞其它菜单功能）
+        }
+        tvLoginDialogReturnFocus = menuVisible ? getCurrentFocus() : null;
+        if (menuVisible) {
+            hideMenu();
+        }
+        if (tvLoginDialogTitle != null) {
+            tvLoginDialogTitle.setText(getString(R.string.player_tv_login_dialog_title,
+                    followActionWord()));
+        }
+        tvLoginDialogOpen = true;
+        tvLoginDialogOverlay.setVisibility(View.VISIBLE);
+        tvLoginDialogOverlay.bringToFront(); // z-order：浮在设置面板/评论面板之上（官方顶层 Dialog 语义）
+        // 默认焦点落「去登录」：显式 requestFocus，失败 post 到首布局后重试
+        // （同 LoginActivity.showMode 焦点兜底——onCreate 后首次打开时视图树可能未布局完）。
+        if (btnTvLoginGo != null) {
+            if (!btnTvLoginGo.requestFocus()) {
+                btnTvLoginGo.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        btnTvLoginGo.requestFocus();
+                    }
+                });
+            }
+        } else if (btnTvLoginLater != null) {
+            btnTvLoginLater.requestFocus();
+        }
+        android.util.Log.i(TAG, "tv login dialog open: follow guard=tv-login-missing");
+    }
+
+    /**
+     * 关闭「追番需要 TV 端登录」引导面板（官方 Dialog dismiss 语义，同 closeShareDialog）：
+     * 重新显示控制条并把焦点交回打开它的菜单项「追番」（来源项优先；原条目不可用
+     * （布局变化）时兜底追番项——沿用既有焦点回退约定）。
+     */
+    private void closeTvLoginDialog() {
+        if (!tvLoginDialogOpen) {
+            return;
+        }
+        tvLoginDialogOpen = false;
+        if (tvLoginDialogOverlay != null) {
+            tvLoginDialogOverlay.setVisibility(View.GONE);
+        }
+        clearActivityFocus();
+        showMenu();
+        if (tvLoginDialogReturnFocus != null && tvLoginDialogReturnFocus.isShown()) {
+            tvLoginDialogReturnFocus.requestFocus();
+        } else if (btnMenuFollow != null) {
+            btnMenuFollow.requestFocus(); // 兜底：原条目不可用（布局变化）时回追番项
+        }
+        tvLoginDialogReturnFocus = null;
+        android.util.Log.i(TAG, "tv login dialog close");
+    }
+
+    /**
+     * 「去登录」动作：关闭面板（不复位焦点/不弹菜单——正跳转登录页），置一次性标志
+     * （onResume 返回后把焦点收回「追番」，见 restoreFocusAfterTvLoginReturn），再跳
+     * LoginActivity 并经 EXTRA_MODE=tv_qr 自动定位 TV 扫码登录模式（LoginActivity 仅
+     * 新增可选 extra 处理，既有默认 QR 模式流程不变）。
+     * TV 登录成功后 TvAuthStore 直接落 prefs（LoginActivity.handleTvLoginSuccess），
+     * 本页无需等待结果——下次追番按压时 TvAuthStore.isValid() 实时读取自然放行。
+     */
+    private void onTvLoginDialogGo() {
+        if (tvLoginDialogOpen) {
+            tvLoginDialogOpen = false;
+            if (tvLoginDialogOverlay != null) {
+                tvLoginDialogOverlay.setVisibility(View.GONE);
+            }
+            tvLoginDialogReturnFocus = null;
+        }
+        clearActivityFocus();
+        tvLoginGoReturnFocusPending = true;
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.putExtra(LoginActivity.EXTRA_MODE, LoginActivity.EXTRA_MODE_TV_QR);
+        startActivity(intent);
+        android.util.Log.i(TAG, "tv login dialog: go login -> LoginActivity(EXTRA_MODE=tv_qr)");
+    }
+
+    /**
+     * fix-tv-login-cta：引导面板内「去登录」/「稍后」显式切焦（同 focusMenuButton/
+     * moveOptionFocus 的确定性放置口径——焦点链/nextFocus 跨行不可靠的教训同样适用
+     * 于方向键，不依赖几何焦点搜索）。targetGo=true（←↑）→ 落「去登录」，否则（→↓）
+     * 落「稍后」；目标不可用/已持焦时保持不动（焦点不悬空）。
+     */
+    private void focusTvLoginDialogButton(boolean targetGo) {
+        View target = targetGo ? btnTvLoginGo : btnTvLoginLater;
+        if (target != null && target.isShown() && !target.hasFocus()) {
+            target.requestFocus();
+        }
+    }
+
+    /**
+     * fix-tv-login-cta：「去登录」跳登录页返回后的焦点恢复（onResume 消费一次性标志
+     * tvLoginGoReturnFocusPending）：面板打开时菜单已收起 → 先 showMenu() 唤出控制条，
+     * 再把焦点交回「追番」菜单项（TV 登录完成后用户可直接再按 OK 追番；同
+     * restoreMenuFocusAfterLiveSquareReturn 的失败安全三件套：残留焦点守卫 +
+     * requestFocus 返回值校验 + 失败清焦重试一次）。项不可用（内容形态已变、追番项
+     * GONE）→ 不抢焦点，保持 showMenu 默认焦点（后续 DPAD 导航经 recoverMenuFocus
+     * 自愈收回可见菜单项）。
+     */
+    private void restoreFocusAfterTvLoginReturn() {
+        if (!menuVisible) {
+            showMenu();
+        }
+        if (btnMenuFollow == null || !btnMenuFollow.isShown()) {
+            return; // 内容形态已变（追番项 GONE）：不抢焦点，保持 showMenu 默认焦点
+        }
+        View focused = getCurrentFocus();
+        if (focused != null && focused != btnMenuFollow && !focused.isShown()) {
+            focused.clearFocus();
+        }
+        if (!btnMenuFollow.requestFocus()) {
+            clearActivityFocus();
+            btnMenuFollow.requestFocus();
+        }
     }
 
     /**

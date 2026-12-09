@@ -44,6 +44,9 @@ import java.util.Map;
  *    （86039 未扫码 / 86038 失效自动重取 / 0 成功）→ data.access_token 即 TV
  *    access_key，存独立 prefs 文件 bilitv_tv_auth——与 Web Cookie 登录
  *    （AuthSession/bilitv_auth）并存互不覆盖；onPause/onDestroy 取消轮询不泄漏。
+ * 5. Intent extras（可选，不改既有流程）：cookies=adb Cookie 注入（见上 2）；
+ *    mode=tv_qr 进入页面自动定位 TV 扫码登录模式（fix-tv-login-cta：播放页
+ *    「追番需要 TV 端登录」引导面板「去登录」跳转携带）。
  * 登录成功后 nav 拉取用户信息（大会员状态）缓存，setResult(RESULT_OK) 返回。
  */
 public class LoginActivity extends ScaledActivityBase {
@@ -51,6 +54,18 @@ public class LoginActivity extends ScaledActivityBase {
     private static final String TAG = "BiliTV.Login";
     /** adb 注入 Cookie 的 intent extra。 */
     public static final String EXTRA_COOKIES = "cookies";
+    /**
+     * fix-tv-login-cta：指定初始登录模式的 intent extra（可选；取值见
+     * {@link #EXTRA_MODE_TV_QR}。不传时保持既有默认——QR 扫码模式入口不变）。
+     */
+    public static final String EXTRA_MODE = "mode";
+    /**
+     * {@link #EXTRA_MODE} 取值：进入页面自动定位 TV 扫码登录模式（等价点击
+     * 「TV 扫码登录」模式按钮：showMode(MODE_TV_QR) + startTvQrFlow()）。
+     * 播放页「追番需要 TV 端登录」引导面板「去登录」跳转携带（仅新增可选 extra
+     * 处理，不改既有登录流程）。
+     */
+    public static final String EXTRA_MODE_TV_QR = "tv_qr";
 
     /** 登录模式：扫码 / Cookie 导入 / 短信验证码 / TV 端扫码。 */
     private static final int MODE_QR = 0;
@@ -276,10 +291,17 @@ public class LoginActivity extends ScaledActivityBase {
 
         // adb 注入：--es cookies "SESSDATA=...; bili_jct=...; DedeUserID=..."
         String injected = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_COOKIES);
+        String modeExtra = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_MODE);
         if (!TextUtils.isEmpty(injected)) {
             showMode(MODE_COOKIE);
             cookieEdit.setText(injected.trim());
             doCookieLogin(injected);
+        } else if (EXTRA_MODE_TV_QR.equals(modeExtra)) {
+            // fix-tv-login-cta：可选 extra mode=tv_qr——进入页面自动定位 TV 扫码登录
+            // 模式（等价点击「TV 扫码登录」模式按钮：showMode + startTvQrFlow 起轮询）。
+            // 优先于默认 QR 模式、让位于 Cookie 注入（adb 注入语义不变）；既有流程不变。
+            showMode(MODE_TV_QR);
+            startTvQrFlow();
         } else {
             showMode(MODE_QR);
             startQrFlow();

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-tv-login-cta「追番需要 TV 端登录」引导面板：追番守卫 tv-login-missing 的反馈
+     从 1.6s 瞬态胶囊（用户几乎注意不到，观感「按了没反应」）升级为带动作的持久面板——
+     标题（追番/追剧需要 TV 端登录，运行时按 followActionWord() 填词）+ 操作指引 +
+     「去登录」/「稍后」两个焦点按钮。样式复用既有对话框语汇：半透明底（#B3000000
+     scrim）+ 居中黑色圆角卡片（@drawable/dialog_exit_bg，与 G-08 退出确认弹窗、
+     impl-share 分享面板同 bg）；按钮为官方钮尺寸 114x32dp + @drawable/dialog_exit_btn_bg
+     （dialog_exit_confirm.xml 同口径，nextFocus 锁在钮行内同其接线）。
+     画布口径：1024x576@240 设计画布，dp = 官方 dump px ÷ 1.5（与 activity_player.xml 同口径）。
+     几何预算：面板高 ≈170dp < 画布高 384dp、宽 340dp < 画布宽 682dp，居中不越界。
+     交互（PlayerActivity.onKeyDown tvLoginDialogOpen 分支等价实现官方 Dialog 语义）：
+     ←→↑↓ 显式在「去登录」/「稍后」间切焦（focusTvLoginDialogButton，不依赖几何焦点
+     搜索）、OK 由焦点按钮消费（「去登录」跳 LoginActivity 并自动定位 TV 扫码模式；
+     「稍后」关闭）；BACK/MENU 关闭——关闭后焦点回「追番」菜单项（既有焦点回退约定：
+     来源项优先、追番项兜底）；其余键模态吞掉（不暂停播放、不 seek，同分享/OGV 浮层语义）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tv_login_dialog_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#B3000000"
+    android:focusable="false">
+
+    <LinearLayout
+        android:id="@+id/tv_login_dialog_panel"
+        android:layout_width="340dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/dialog_exit_bg"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:orientation="vertical">
+
+        <!-- 标题：与分享面板标题同字号（15.65sp 白粗）；文案运行时按 followActionWord()
+             填充（追番/追剧需要 TV 端登录），XML 不留静态文本。 -->
+        <TextView
+            android:id="@+id/tv_login_dialog_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="20dp"
+            android:textColor="@color/white_text"
+            android:textSize="15.65sp"
+            android:textStyle="bold" />
+
+        <!-- 操作指引：与分享面板提示文本同字号（11.38sp 白 70%）；可换行（不设
+             singleLine），左右 20dp 边距内自然折行。 -->
+        <TextView
+            android:id="@+id/tv_login_dialog_desc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="20dp"
+            android:gravity="center"
+            android:text="@string/player_tv_login_dialog_desc"
+            android:textColor="#B3FFFFFF"
+            android:textSize="11.38sp" />
+
+        <!-- 关闭提示（TV 无鼠标，明示 BACK 关闭；与分享面板/OGV 浮层关闭提示同语汇） -->
+        <TextView
+            android:id="@+id/tv_login_dialog_close_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:text="@string/player_tv_login_dialog_close_hint"
+            android:textColor="#66FFFFFF"
+            android:textSize="10.67sp" />
+
+        <!-- 按钮行「去登录」「稍后」：官方钮尺寸 114x32dp（dialog_exit_confirm.xml
+             同口径），nextFocus 锁在钮行内（同退出确认弹窗接线——UP/DOWN=自身，
+             LEFT/RIGHT=对侧/自身）；PlayerActivity 方向键另有显式切焦兜底。
+             默认焦点=「去登录」（主行动，openTvLoginDialog 显式落焦）。 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="20dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_login_go"
+                android:layout_width="114dp"
+                android:layout_height="32dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:nextFocusDown="@id/tv_login_go"
+                android:nextFocusLeft="@id/tv_login_go"
+                android:nextFocusRight="@id/tv_login_later"
+                android:nextFocusUp="@id/tv_login_go"
+                android:text="@string/player_tv_login_dialog_go"
+                android:textColor="@color/white_text"
+                android:textSize="12.8sp" />
+
+            <TextView
+                android:id="@+id/tv_login_later"
+                android:layout_width="114dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="14.22dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:nextFocusDown="@id/tv_login_later"
+                android:nextFocusLeft="@id/tv_login_go"
+                android:nextFocusRight="@id/tv_login_later"
+                android:nextFocusUp="@id/tv_login_later"
+                android:text="@string/player_tv_login_dialog_later"
+                android:textColor="@color/white_text"
+                android:textSize="12.8sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
