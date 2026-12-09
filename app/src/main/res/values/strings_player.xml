@@ -113,4 +113,10 @@
     <string name="player_share_dialog_close_hint">按【返回】键关闭</string>
     <string name="player_share_qr_desc">分享二维码</string>
     <string name="player_share_url_fail">无法生成分享链接</string>
+
+    <!-- impl-live-info-block：直播页左下信息块人气行（官方 layout_live_decoration_widget
+         0x7f0c0191 的 tvLiveHot，grey_90 #e6eeeeee 9.95sp）。官方文案为服务端预格式化
+         （LiveExt.getPopularityText / EgBroadcastTopPeople.text，「N人气」式）；本复刻
+         用 formatOnlineCount(online) 本地格式化 + 「人气」后缀同口径。 -->
+    <string name="player_live_info_hot">%1$s 人气</string>
 </resources>

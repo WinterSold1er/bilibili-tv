@@ -939,6 +939,101 @@
         </LinearLayout>
     </FrameLayout>
 
+    <!-- ===== impl-live-info-block：直播页左下信息块（阶段 1，REPORT §5.1A）。
+         官方基准：layout_live_decoration_widget 0x7f0c0191（LiveDecorationWidget，
+         persistent(true)）的 video_title_fl（左下信息块）+ v_title_bg（底部遮光）。
+         几何：dp/sp = 官方 1024 桶 px ÷ 1.5（见 REPORT 坐标系约定）。
+         只增不删：本块为 root_player 新增直接子节点（bottom_bar 之后 → z 序在底栏
+         渐变之上），初始 visibility=gone；显隐全部由 PlayerActivity 代码 isLive 门控
+         （applyMenuVisibilityForContent → applyLiveInfoBlockUi，选项 B：isLive &&
+         菜单关 && 叠层隐藏 && 数据到达 才 VISIBLE）。VOD/PGC 路径零影响。
+         全节点 focusable=false / focusableInTouchMode=false：纯展示，不进 DPAD 路由、
+         不入 iconRowItems/menuRowItems 焦点数组（焦点面零变化）。 -->
+    <!-- v_title_bg：底部遮光，match × 213.33px(142.22dp)，gravity bottom；
+         背景=官方 0x7f080417 同款黑渐变（底黑→上透明，新建 player_bg_live_title_scrim） -->
+    <View
+        android:id="@+id/vLiveTitleBg"
+        android:layout_width="match_parent"
+        android:layout_height="142.22dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/player_bg_live_title_scrim"
+        android:focusable="false"
+        android:visibility="gone" />
+
+    <!-- video_title_fl：左下信息块（官方 marginLeft 48px=32dp、marginBottom 85.33px=56.89dp；
+         块底边=画布 y 490.67，与底栏菜单行几何冲突由选项 B「叠层隐藏态才显」消解） -->
+    <LinearLayout
+        android:id="@+id/live_info_block"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="32dp"
+        android:layout_marginBottom="56.89dp"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <!-- video_title（官方 BoldTextView）：宽 464px=309.33dp、21.33px=14.22sp、
+             white_text #eeeeee、bold、maxLines=2、ellipsize=end、lineSpacingExtra
+             5.33px=3.55dp。官方 live_alias 直播标识小图标（0x7f080203）本复刻无此
+             drawable，缺省不挂（REPORT §5.1A，P3 补）。 -->
+        <TextView
+            android:id="@+id/tvLiveTitle"
+            android:layout_width="309.33dp"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:lineSpacingExtra="3.55dp"
+            android:maxLines="2"
+            android:textColor="@color/white_text"
+            android:textSize="14.22sp"
+            android:textStyle="bold" />
+
+        <!-- sub_content（官方 gravity center_vertical、marginTop 6.4px=4.27dp）：
+             分区 + 分隔线 + 人气 -->
+        <LinearLayout
+            android:id="@+id/live_info_sub_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.27dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- subtitle（官方 UniteCategoryLayout，grey_white #ffeeeeee）：分区名
+                 （LiveRoomInfo.area_name，兜底 parent_area_name）；无数据时代码置 GONE -->
+            <TextView
+                android:id="@+id/tvLiveArea"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FFEEEEEE"
+                android:textSize="9.95sp"
+                android:visibility="gone" />
+
+            <!-- liveHotDivider（官方 1.07×8.53px=0.71×5.69dp，white_text_40 #66eeeeee，
+                 marginEnd 8px=5.33dp；两侧 margin 取 REPORT §5.1A 的 5.33dp）；
+                 官方 U() 语义：人气文案为空 → 分隔线 GONE（syncLiveInfoSubRow 同口径） -->
+            <View
+                android:id="@+id/vLiveHotDivider"
+                android:layout_width="0.71dp"
+                android:layout_height="5.69dp"
+                android:layout_marginStart="5.33dp"
+                android:layout_marginEnd="5.33dp"
+                android:background="@color/white_text_40"
+                android:visibility="gone" />
+
+            <!-- tvLiveHot（官方 14.93px=9.95sp，grey_90 #e6eeeeee）：人气
+                 （formatOnlineCount(online) + 「人气」后缀，player_live_info_hot）；
+                 无数据时代码置 GONE -->
+            <TextView
+                android:id="@+id/tvLiveHot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#E6EEEEEE"
+                android:textSize="9.95sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
     <!-- ===== VIP 试看提示叠层（官方 GM-043 preview_tip2_context 0,560 1184x160：
          preview_ll 黑→透明渐变底 + ll_guide_weak「按【OK】键」92x26@48,659 +
          tv_guide_btn「开通超级大会员」137x32@157,656；仅会员专享试看时显示。

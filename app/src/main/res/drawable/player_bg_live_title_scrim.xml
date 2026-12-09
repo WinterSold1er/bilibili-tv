@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- impl-live-info-block：直播页底部遮光 vLiveTitleBg（官方 layout_live_decoration_widget
+     0x7f0c0191 的 v_title_bg：match × 213.33px=142.22dp，gravity bottom）。
+     来源：官方 drawable 0x7f080417（decoded res/drawable/APKTOOL_RENAMED_0x7f080417.xml）
+     —— <gradient android:startColor="#000000" android:angle="90.0"/>：angle=90 起点在
+     底部 → 底边纯黑 #000000 → 顶部透明（endColor 缺省 #00000000），逐属性复刻官方。
+     与既有 player_bg_bottom_gradient（底部 70% 黑、VOD 底栏 v_bg 347px 用）区分：
+     官方直播 v_title_bg 底边为 100% 黑，故新建而不复用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="90"
+        android:startColor="#000000" />
+</shape>

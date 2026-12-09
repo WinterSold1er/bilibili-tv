@@ -237,6 +237,28 @@ public class PlayerActivity extends ScaledActivityBase {
     private View btnIconSettings;
     private View btnIconComment;
     private View btnIconChatlist;
+
+    // impl-live-info-block：直播页左下信息块（官方 layout_live_decoration_widget
+    // 0x7f0c0191 的 video_title_fl：标题/分区/人气 + v_title_bg 底部遮光）。
+    // XML 初始全 GONE；仅直播形态按选项 B 显隐（applyLiveInfoBlockUi /
+    // syncLiveInfoBlockVisibility），VOD/PGC 恒 GONE 零影响。
+    private View liveInfoBlock;
+    private View vLiveTitleBg;
+    private TextView tvLiveTitle;
+    private TextView tvLiveArea;
+    private View vLiveHotDivider;
+    private TextView tvLiveHot;
+    /** 信息块数据到达标志：false → 块恒 GONE（起播加载窗口/切内容复位后，
+     *  避免空块——标题/分区/人气未到达前不展示空信息块）。 */
+    private boolean liveInfoLoaded;
+
+    // 直播形态隐藏控件（官方直播页无：VOD 顶栏/进度行/选集 tab 行/按键提示/
+    // 下一集/倍速图标——REPORT §3.1 5559 实测泄漏）。applyLiveInfoBlockUi 直播
+    // 置 GONE、VOD/PGC 复位 VISIBLE（XML 默认态）；onNewIntent 直播⇄VOD 双向复位。
+    private View playerProgressRow;
+    private View playerTabRow;
+    private View playerKeyHint;
+
     // 进度行（官方 iv_play_state + SeekBar unite_progress_bar）
     private ImageView playStateButton;
     private SeekBar seekBar;
@@ -786,6 +808,19 @@ public class PlayerActivity extends ScaledActivityBase {
         if (btnIconChatlist != null) {
             btnIconChatlist.setVisibility(isLive ? View.VISIBLE : View.GONE);
         }
+        // impl-live-info-block：直播页左下信息块 + 直播形态隐藏控件。XML 初始全
+        // GONE（VOD/PGC 零影响）；下方 applyMenuVisibilityForContent →
+        // applyLiveInfoBlockUi 按形态决定 VISIBLE/GONE（含错误态早退分支，同
+        // impl-live-menu 口径）。null 守卫沿用 setMenuButtonVisible 风格。
+        liveInfoBlock = findViewById(R.id.live_info_block);
+        vLiveTitleBg = findViewById(R.id.vLiveTitleBg);
+        tvLiveTitle = findViewById(R.id.tvLiveTitle);
+        tvLiveArea = findViewById(R.id.tvLiveArea);
+        vLiveHotDivider = findViewById(R.id.vLiveHotDivider);
+        tvLiveHot = findViewById(R.id.tvLiveHot);
+        playerProgressRow = findViewById(R.id.player_progress_row);
+        playerTabRow = findViewById(R.id.player_tab_row);
+        playerKeyHint = findViewById(R.id.player_key_hint);
         // impl-live-menu：起播前应用底栏菜单形态（直播=仅 弹幕/清晰度/设置/直播广场；
         // VOD/PGC=既有两行菜单完全复原）。置于下方参数校验 early-return 分支之前，
         // 错误态（roomId<=0 / 缺参）下菜单形态亦正确。
@@ -963,7 +998,11 @@ public class PlayerActivity extends ScaledActivityBase {
                             // topBar（标题/UP/在线人数/清晰度/LIVE/Logo）在本次播放
                             // 剩余生命周期内永久 GONE。bottomBar 仍按 !menuVisible
                             // 守卫（菜单开着时本就 VISIBLE，由 showMenu 置显）。
-                            if (topBar != null) {
+                            // impl-live-info-block：直播形态顶栏恒 GONE（官方直播无顶栏，
+                            // applyLiveInfoBlockUi 已收口）——此处恢复加 !isLive 门控，
+                            // 否则直播缓冲结束（STATE_READY）顶栏又会从 GONE 冒出来。
+                            // VOD/PGC 行为不变。
+                            if (topBar != null && !isLive) {
                                 topBar.setVisibility(View.VISIBLE);
                             }
                             if (bottomBar != null && !menuVisible) {
@@ -2045,6 +2084,10 @@ public class PlayerActivity extends ScaledActivityBase {
             bottomBar.setVisibility(View.GONE);
             bottomBar.clearFocus();
         }
+        // impl-live-info-block：加载/错误/受限态（菜单关）两栏收起 = 叠层隐藏态达成
+        // → 直播形态信息块按选项 B 恢复可见（官方 persistent widget 不随状态叠层
+        // 隐藏；VOD/PGC 恒 GONE 无感）。
+        syncLiveInfoBlockVisibility();
     }
 
     private void showError(String message) {
@@ -2868,6 +2911,26 @@ public class PlayerActivity extends ScaledActivityBase {
         if (tvPlayerScore != null) {
             tvPlayerScore.setText("");
             tvPlayerScore.setVisibility(View.GONE);
+        }
+        // impl-live-info-block：切内容复位信息块——旧房间的标题/分区/人气不得残留
+        // 进新内容；liveInfoLoaded=false → 块保持 GONE（空块守卫），直到新内容
+        // startLiveFlow 数据到达再置 true。直播→VOD/PGC 时本复位 + 下方
+        // applyMenuVisibilityForContent → applyLiveInfoBlockUi 的逆操作（B 表控件
+        // 恢复 VISIBLE + 信息块 GONE）共同保证双向复位完整（REPORT §6.2）。
+        liveInfoLoaded = false;
+        if (tvLiveTitle != null) {
+            tvLiveTitle.setText("");
+        }
+        if (tvLiveArea != null) {
+            tvLiveArea.setText("");
+            tvLiveArea.setVisibility(View.GONE);
+        }
+        if (tvLiveHot != null) {
+            tvLiveHot.setText("");
+            tvLiveHot.setVisibility(View.GONE);
+        }
+        if (vLiveHotDivider != null) {
+            vLiveHotDivider.setVisibility(View.GONE);
         }
         updateSubTitleVisibility();
         if (commentPanel != null && commentPanel.isOpen()) {
@@ -3798,13 +3861,19 @@ public class PlayerActivity extends ScaledActivityBase {
         // （标题/UP/在线人数/清晰度/LIVE/Logo）会持续 GONE。与 syncStateOverlayBars
         // 语义成对：菜单打开 → 顶/底栏都可见并浮在遮罩之上（top_bar 无 focusable
         // 子项，置显不影响 DPAD 焦点路由）。
-        if (topBar != null) {
+        // impl-live-info-block：直播形态顶栏恒 GONE（官方直播无顶栏，信息在左下块）——
+        // 此处置显加 !isLive 门控，否则菜单一开 VOD 顶栏（标题/在线/清晰度/Logo）
+        // 又从 applyLiveInfoBlockUi 的 GONE 态冒出来。VOD/PGC 行为不变。
+        if (topBar != null && !isLive) {
             topBar.setVisibility(View.VISIBLE);
         }
         if (bottomBar != null) {
             bottomBar.setVisibility(View.VISIBLE);
             bottomBar.setAlpha(1f);
         }
+        // impl-live-info-block：菜单打开 → 信息块 GONE（选项 B：与底栏菜单行
+        // 几何零冲突；menuVisible 已置 true，syncLiveInfoBlockVisibility 据此收起）
+        syncLiveInfoBlockVisibility();
         showOverlay();
         // 官方焦点态：默认焦点在弹幕项（off_menu1：unite_menu_layout item2 focused）。
         // fix-coin-label-and-menu-focus O3：菜单默认焦点落点此前未校验 requestFocus 返回值
@@ -3844,6 +3913,9 @@ public class PlayerActivity extends ScaledActivityBase {
             episodePanel.setVisibility(View.GONE);
         }
         clearActivityFocus(); // 确保后续 OK 不被焦点条目截获、能到 Activity（播/暂）
+        // impl-live-info-block：菜单关闭 + bottomBar 已 GONE → 叠层隐藏态达成，
+        // 直播形态信息块恢复可见（选项 B；VOD/PGC 恒 GONE 无感）
+        syncLiveInfoBlockVisibility();
         scheduleOverlayHide();
         android.util.Log.i(TAG, "menu hidden");
     }
@@ -3881,6 +3953,10 @@ public class PlayerActivity extends ScaledActivityBase {
         setMenuButtonVisible(btnMenuNext, !isLive);
         setMenuButtonVisible(btnMenuSpeed, !isLive);
         setMenuButtonVisible(btnMenuLiveSquare, isLive);
+        // impl-live-info-block：直播形态 UI 统一收口——本方法三调用点（onCreate /
+        // onNewIntent / startLiveFlow）即信息块与 B 表控件显隐的全部入口，切内容
+        // 复位完整（REPORT §5.0/§6.2）。
+        applyLiveInfoBlockUi();
     }
 
     /** 菜单项可见性小助手：null 守卫（布局损坏兼容），与 setClick 同风格。 */
@@ -3888,6 +3964,88 @@ public class PlayerActivity extends ScaledActivityBase {
         if (v != null) {
             v.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
+    }
+
+    /**
+     * impl-live-info-block：直播形态 UI 收口（applyMenuVisibilityForContent 尾部调用，
+     * 三调用点 onCreate/onNewIntent/startLiveFlow 全覆盖）。
+     * - 直播：VOD 控件泄漏收口——top_bar 整条 / player_progress_row / player_tab_row /
+     *   player_key_hint / btn_icon_next / btn_icon_speed 置 GONE（官方直播页均无，
+     *   REPORT §3.1 5559 实测泄漏；btn_icon_comment 为我方增项，保留，P3 偏离记录）。
+     *   随后按选项 B 同步信息块显隐（syncLiveInfoBlockVisibility）。
+     * - VOD/PGC：逆操作——上述控件全部恢复 VISIBLE（XML 默认态），信息块 + 底部遮光
+     *   GONE。保证 onNewIntent 直播→VOD/PGC 切换后进度行/tab 行/按键提示/顶栏/图标
+     *   完整恢复（否则切内容后 VOD 丢控件——REPORT §6.2 镜像风险）。topBar 另复位
+     *   alpha=1：直播态 hideOverlay 可能把 alpha 动画到 0，恢复 VISIBLE 后若 alpha
+     *   残留 0 会「可见但全透明」；置 1 回到 XML 默认态（加载态 syncStateOverlayBars
+     *   仍会按既有逻辑收起，VOD 行为不变）。
+     * 焦点面：GONE 项由 focusMenuButton/moveMenuFocusVertical 的 VISIBLE+requestFocus
+     * 双校验跳过（iconRowItems 数组不动）；信息块全节点 focusable=false，不入任何
+     * 焦点数组——DPAD 路由零变化。
+     */
+    private void applyLiveInfoBlockUi() {
+        if (!isLive) {
+            // VOD/PGC：信息块恒 GONE + B 表控件逆操作恢复（XML 默认态）
+            setMenuButtonVisible(liveInfoBlock, false);
+            setMenuButtonVisible(vLiveTitleBg, false);
+            setMenuButtonVisible(topBar, true);
+            if (topBar != null) {
+                topBar.setAlpha(1f);
+            }
+            setMenuButtonVisible(playerProgressRow, true);
+            setMenuButtonVisible(playerTabRow, true);
+            setMenuButtonVisible(playerKeyHint, true);
+            setMenuButtonVisible(btnIconNext, true);
+            setMenuButtonVisible(btnIconSpeed, true);
+            return;
+        }
+        // 直播：VOD 控件泄漏收口（官方直播页无顶栏/进度条/选集 tab/按键提示/下一集/倍速）
+        setMenuButtonVisible(topBar, false);
+        setMenuButtonVisible(playerProgressRow, false);
+        setMenuButtonVisible(playerTabRow, false);
+        setMenuButtonVisible(playerKeyHint, false);
+        setMenuButtonVisible(btnIconNext, false);
+        setMenuButtonVisible(btnIconSpeed, false);
+        // 信息块 + 底部遮光按选项 B 显隐（isLive && 菜单关 && 叠层隐藏 && 数据到达）
+        syncLiveInfoBlockVisibility();
+    }
+
+    /**
+     * impl-live-info-block：信息块显隐（选项 B，REPORT §5.2）。
+     * 可见条件 = isLive && liveInfoLoaded（数据到达，防空块） && !menuVisible &&
+     * 叠层隐藏（bottomBar 非 VISIBLE——菜单开/3s 叠层窗口期 bottomBar 均 VISIBLE）。
+     * 官方 persistent(true) 常驻的对齐在阶段 2（选项 A）做；阶段 1 用本口径与底栏
+     * 菜单行几何零冲突、焦点面零变化。VOD/PGC：show 恒 false → GONE→GONE no-op，
+     * 行为与改动前一致。触点：applyLiveInfoBlockUi（三调用点）/ showMenu / hideMenu /
+     * hideOverlay endAction / syncStateOverlayBars——全部 isLive 门控。
+     */
+    private void syncLiveInfoBlockVisibility() {
+        if (liveInfoBlock == null) {
+            return;
+        }
+        boolean overlayHidden = !menuVisible
+                && (bottomBar == null || bottomBar.getVisibility() != View.VISIBLE);
+        boolean show = isLive && liveInfoLoaded && overlayHidden;
+        setMenuButtonVisible(liveInfoBlock, show);
+        setMenuButtonVisible(vLiveTitleBg, show);
+    }
+
+    /**
+     * impl-live-info-block：信息块分区/人气子行可见性（官方 U() 同口径：人气文案为空
+     * → 分隔线 GONE；分区无数据 → 分区 GONE）。分隔线仅在「分区与人气均可见」时显示，
+     * 避免空分区时行首孤线。startLiveFlow 数据接线与 updateLiveOnline 调用。
+     */
+    private void syncLiveInfoSubRow() {
+        if (vLiveHotDivider == null) {
+            return;
+        }
+        boolean areaShown = tvLiveArea != null
+                && tvLiveArea.getVisibility() == View.VISIBLE
+                && !TextUtils.isEmpty(tvLiveArea.getText());
+        boolean hotShown = tvLiveHot != null
+                && tvLiveHot.getVisibility() == View.VISIBLE
+                && !TextUtils.isEmpty(tvLiveHot.getText());
+        vLiveHotDivider.setVisibility(areaShown && hotShown ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -5554,7 +5712,10 @@ public class PlayerActivity extends ScaledActivityBase {
         if (previewOverlay != null) {
             previewOverlay.setVisibility(View.GONE);
         }
-        if (topBar != null) {
+        // impl-live-info-block：预览页 VOD 专属（直播直进播放，previewData 恒 null、
+        // 本方法直播不可达）；顶栏恢复仍加 !isLive 门控，使「topBar 置显全触点
+        // isLive 门控」不变式成立（防御性，直播零行为差异）。
+        if (topBar != null && !isLive) {
             topBar.setVisibility(View.VISIBLE);
         }
         if (bottomBar != null) {
@@ -5632,20 +5793,30 @@ public class PlayerActivity extends ScaledActivityBase {
         updateSubTitleVisibility();
     }
 
-    /** 直播在线人数（官方「300+人正在看」）。 */
+    /**
+     * 直播在线人数（官方「300+人正在看」）。
+     * impl-live-info-block：直播形态 top_bar 整条 GONE（官方直播无顶栏），在线/人气
+     * 改投左下信息块 tvLiveHot（官方 tvLiveHot 数据源同为房间信息 LiveRoomClientReceiver
+     * / 周期刷新 TopPeopleSumReceiver，REPORT §1.2）；tv_player_online 不再写入
+     * （VOD 专用，数据源 scheduleVodOnlineFetch 独立路径）。官方 tvLiveHot 文案为服务端
+     * 预格式化（LiveExt.getPopularityText）；本复刻用 formatOnlineCount + 「人气」后缀
+     * （player_live_info_hot）。原 updateSubTitleVisibility() 调用随顶栏 GONE 移除
+     * （本方法仅直播调用，playerSubTitle 位于恒 GONE 的 top_bar 内）。
+     */
     private void updateLiveOnline(long online) {
-        if (tvPlayerOnline != null) {
-            tvPlayerOnline.setText(getString(R.string.player_info_online,
+        if (tvLiveHot != null) {
+            tvLiveHot.setText(getString(R.string.player_live_info_hot,
                     formatOnlineCount(online)));
-            tvPlayerOnline.setVisibility(View.VISIBLE);
+            tvLiveHot.setVisibility(View.VISIBLE);
         }
+        syncLiveInfoSubRow();
         // gaps4-p1 G-18：预览态下在线人数到达时补显预览页「N人正在看」行。
+        // （预览页 VOD 专属、直播直进播放不经预览；既有分支原样保留，零行为变化）
         if (tvPreviewOnline != null && previewShowing) {
             tvPreviewOnline.setText(getString(R.string.player_info_online,
                     formatOnlineCount(online)));
             tvPreviewOnline.setVisibility(View.VISIBLE);
         }
-        updateSubTitleVisibility();
     }
 
     // ---------------------------------------------------------------- P2-6 VOD 在线人数
@@ -6552,6 +6723,9 @@ public class PlayerActivity extends ScaledActivityBase {
                     if (!menuVisible) {
                         bottomBar.setVisibility(View.GONE);
                         bottomBar.clearFocus();
+                        // impl-live-info-block：底栏淡出收起 = 叠层隐藏态达成 →
+                        // 直播形态信息块恢复可见（选项 B；VOD/PGC 恒 GONE 无感）
+                        syncLiveInfoBlockVisibility();
                     }
                 }
             }).start();
@@ -6585,12 +6759,39 @@ public class PlayerActivity extends ScaledActivityBase {
                         }
                         if (!TextUtils.isEmpty(info.title)) {
                             titleView.setText(info.title);
+                            // impl-live-info-block：标题同步投左下信息块（官方
+                            // video_title，BoldTextView 21.33px bold #eeeeee）
+                            if (tvLiveTitle != null) {
+                                tvLiveTitle.setText(info.title);
+                            }
+                        }
+                        // impl-live-info-block：分区（官方 subtitle=UniteCategoryLayout；
+                        // 数据源 LiveRoomInfo.area_name，兜底 parent_area_name——REPORT §4
+                        // 「area_name 现成未用」即此接线点）
+                        String areaName = !TextUtils.isEmpty(info.area_name)
+                                ? info.area_name : info.parent_area_name;
+                        if (tvLiveArea != null) {
+                            if (!TextUtils.isEmpty(areaName)) {
+                                tvLiveArea.setText(areaName);
+                                tvLiveArea.setVisibility(View.VISIBLE);
+                            } else {
+                                tvLiveArea.setText("");
+                                tvLiveArea.setVisibility(View.GONE);
+                            }
                         }
                         if (info.online > 0) {
-                            qualityView.setText(info.online + " 人气");
-                            // 顶栏信息行在线人数（官方 sub_title「N人正在看」）
+                            // impl-live-info-block：移除原 qualityView 直播写入
+                            // （top_bar 直播恒 GONE；人气改投信息块 tvLiveHot，
+                            // REPORT §5.1C；VOD qualityLabel 路径不受影响）
                             updateLiveOnline(info.online);
                         }
+                        syncLiveInfoSubRow();
+                        // impl-live-info-block：房间信息到达 → 允许信息块展示（选项 B
+                        // 显隐终判在 syncLiveInfoBlockVisibility；此刻加载态菜单关 →
+                        // bottomBar GONE → 块可见，叠加载/错误黑底上 = 官方
+                        // persistent 装饰语义；未开播 early-return 亦已拿到有效标题/分区）
+                        liveInfoLoaded = true;
+                        syncLiveInfoBlockVisibility();
                         if (!info.isLive()) {
                             android.util.Log.i(TAG, "room " + roomId + " not live, status="
                                     + info.live_status);
