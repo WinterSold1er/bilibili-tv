@@ -27,6 +27,11 @@ import java.util.List;
  * - 时间轴：内部时钟 clockMs 由 updatePlayback(posMs, playing) 驱动——播放时按真实帧间隔
  *   推进（60fps 平滑），每秒的播放器位置校正偏差 >1.5s（seek/缓冲跳变）时硬对齐：
  *   清空在屏弹幕、双指针跳到当前位置，暂停即时冻结；
+ * - 按需帧调度：帧循环仅在有工作（飞行/即将发射弹幕）时运行——暂停、关弹幕、池空
+ *   无飞行、直播队列空时停转（空闲零 CPU/GPU 帧，且恢复 UI idle 态使 uiautomator
+ *   dump 可用）；重启触发点=新弹幕到达（setItems→updatePlayback/appendItems/pushLive）、
+ *   seek（hardSync）、恢复播放与每秒 tick（updatePlayback）、开关打开（setEnabled）、
+ *   可见性变化（setPaused/onAttachedToWindow）、尺寸变化（onSizeChanged）；
  * - 位置推导无状态：滚动弹幕 x = width - (age/duration)*(width+textWidth)，
  *   顶/底弹幕居中固定 duration 后消失，无需逐帧积分速度；
  * - 对象池：MAX_ACTIVE 个 ActiveDanmaku 槽位复用，运行期零 new；同屏上限 80 条，
@@ -73,6 +78,9 @@ public class DanmakuView extends View {
     private final List<DanmakuItem> items = new ArrayList<>();
     private int cursor;                 // 双指针：下一条待处理弹幕下标
     private long clockMs = -1L;         // 内部时间轴（-1=未同步）
+    /** updatePlayback/hardSync 同步到的最近一次播放器位置（ms，-1=未同步）；
+     *  空闲停帧后唤醒时软对齐内部时钟用，防止停帧期间的新弹幕迟到发射。 */
+    private long lastPosMs = -1L;
     private boolean playing;
     private boolean danmakuEnabled = true;
     private boolean viewPaused;
@@ -210,7 +218,7 @@ public class DanmakuView extends View {
             });
         }
         Log.i(TAG, "appendItems: +" + added + ", total=" + items.size());
-        scheduleFrame();
+        wakeFromIdle(); // 新弹幕到达：按需唤醒（空闲停帧时先软对齐时钟再重启循环）
     }
 
     /** 弹幕开关。关闭时清屏并停发；重新打开从当前时间轴继续（过期弹幕不补发）。 */
@@ -221,7 +229,7 @@ public class DanmakuView extends View {
             invalidate();
         } else {
             lastFrameUptimeMs = 0;
-            scheduleFrame();
+            scheduleFrameIfActive(); // 开关打开：有工作才重启循环（暂停态不空转，等恢复播放 tick 唤醒）
         }
     }
 
@@ -249,7 +257,7 @@ public class DanmakuView extends View {
             clockMs = SystemClock.uptimeMillis();
             lastFrameUptimeMs = 0;
             Log.i(TAG, "live mode on (wall clock)");
-            scheduleFrame();
+            scheduleFrameIfActive(); // 队列已清空：pushLive 到达前循环不空转
         } else {
             clockMs = -1L; // 等待下次 updatePlayback 硬对齐
             Log.i(TAG, "live mode off (player clock)");
@@ -274,9 +282,7 @@ public class DanmakuView extends View {
             liveDroppedQueue++;
         }
         liveQueue.addLast(it);
-        if (danmakuEnabled && !viewPaused) {
-            scheduleFrame();
-        }
+        wakeFromIdle(); // 新弹幕到达：按需唤醒（loopShouldRun 覆盖 enabled/可见/队列非空判定）
     }
 
     /** 直播队列长度（日志/验收用）。 */
@@ -352,6 +358,7 @@ public class DanmakuView extends View {
         if (posMs < 0) {
             return;
         }
+        lastPosMs = posMs; // 记录播放器位置：空闲停帧后软对齐的基准
         if (!danmakuEnabled) {
             // 关闭态仍跟随时间轴，避免重新打开时补发海量过期弹幕
             clockMs = posMs;
@@ -366,9 +373,7 @@ public class DanmakuView extends View {
         if (playing && !wasPlaying) {
             lastFrameUptimeMs = 0; // 恢复播放时重置帧间隔基准，避免跳变
         }
-        if (playing || activeCount > 0) {
-            scheduleFrame();
-        }
+        wakeFromIdle(); // 恢复播放/状态变化：按需唤醒（暂停态拒绝重启=零帧）
     }
 
     /** 立即对齐到指定位置（seek 后调用，不等下一 tick）。 */
@@ -378,15 +383,17 @@ public class DanmakuView extends View {
         clockMs = posMs;
         cursor = upperBound(posMs);
         lastFrameUptimeMs = 0;
+        lastPosMs = posMs; // hardSync 即对齐基准：防止 wakeFromIdle 把时钟对齐回旧位置
         invalidate();
+        wakeFromIdle(); // seek 后若有即将发射弹幕且播放中，重启循环
     }
 
-    /** Activity 暂停/恢复：暂停时停帧循环，恢复时重启。 */
+    /** Activity 暂停/恢复：暂停时帧循环自停；恢复时按需重启（有工作才转，暂停态不空转）。 */
     public void setPaused(boolean paused) {
         viewPaused = paused;
         if (!paused) {
             lastFrameUptimeMs = 0;
-            scheduleFrame();
+            scheduleFrameIfActive();
         }
     }
 
@@ -437,15 +444,71 @@ public class DanmakuView extends View {
             if (changed || activeCount > 0) {
                 invalidate();
             }
-            scheduleFrame();
+            // 按需调度：仅在有工作（飞行/即将发射弹幕）时续帧；暂停、关弹幕、
+            // 池空无飞行时停止自调度——空闲零帧，避免恒定 60Hz 重绘
+            // （同时恢复 UI idle 态，uiautomator dump 可用）。
+            if (loopShouldRun()) {
+                scheduleFrame();
+            }
         }
     };
 
+    /** 原始调度入口（底层）：只负责防重复 post；是否该调度由调用方决定。 */
     private void scheduleFrame() {
         if (!loopScheduled && isAttachedToWindow() && !viewPaused) {
             loopScheduled = true;
             postOnAnimation(frameRunnable);
         }
+    }
+
+    /**
+     * 帧循环活性判定：此刻是否需要循环持续运行。false → frameRunnable 本帧后
+     * 停止自调度，且 scheduleFrameIfActive 拒绝调度——二者共同实现「按需调度」。
+     *
+     * 停转条件（任一即停）：
+     * - 未 attach / Activity 暂停（viewPaused）/ 弹幕开关关；
+     * - 直播：队列空且无在屏飞行项（积压消费与过期清理已完成）；
+     * - VOD：暂停（画面冻结无需重绘，即便有在屏弹幕）；
+     *   播放中但池空且无即将发射项（cursor 已到表尾）。
+     * 续转条件：VOD 播放中有在屏或即将发射的弹幕；直播有积压或在屏飞行。
+     */
+    private boolean loopShouldRun() {
+        if (!isAttachedToWindow() || viewPaused || !danmakuEnabled) {
+            return false;
+        }
+        if (liveMode) {
+            return !liveQueue.isEmpty() || activeCount > 0;
+        }
+        if (!playing) {
+            return false; // 暂停：画面冻结，无需重绘（在屏弹幕原地保留）
+        }
+        if (activeCount > 0) {
+            return true; // 在屏弹幕需要动画与过期清理
+        }
+        // 即将发射的弹幕（时钟未同步=尚未 hardSync，不空转，等 tick 对齐后唤醒）
+        return clockMs >= 0 && cursor < items.size();
+    }
+
+    /** 按需调度：loopShouldRun() 为真才调度；否则让循环保持停转。 */
+    private void scheduleFrameIfActive() {
+        if (loopShouldRun()) {
+            scheduleFrame();
+        }
+    }
+
+    /**
+     * 按需唤醒（新弹幕到达 / seek / 状态变化）。若循环正因「空闲停帧」停转且处于
+     * VOD 播放态，先把内部时钟软对齐到最近一次播放器位置，补齐停帧期间的空窗——
+     * 停转条件保证此刻池空（activeCount==0），对齐不产生视觉跳变；防止 clockMs
+     * 停帧期间冻结，导致唤醒后新弹幕迟到发射、或偏差累积误触 hardSync（>1.5s）。
+     */
+    private void wakeFromIdle() {
+        if (!loopScheduled && !liveMode && danmakuEnabled && playing
+                && clockMs >= 0 && activeCount == 0
+                && lastPosMs > clockMs && lastPosMs - clockMs < RESYNC_THRESHOLD_MS) {
+            clockMs = lastPosMs; // 软对齐：池空，无视觉跳变
+        }
+        scheduleFrameIfActive();
     }
 
     /** 发射时钟到达且未过期的弹幕；返回是否有状态变化。 */
@@ -764,10 +827,17 @@ public class DanmakuView extends View {
     }
 
     @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        // 尺寸变化：泳道几何/发射测量基准改变（布局完成后 spawn 才能拿到 w/h>0），按需唤醒。
+        wakeFromIdle();
+    }
+
+    @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         lastFrameUptimeMs = 0;
-        scheduleFrame();
+        scheduleFrameIfActive();
     }
 
     @Override
