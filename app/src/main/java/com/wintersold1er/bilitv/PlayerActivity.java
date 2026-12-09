@@ -43,6 +43,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.MediaSource;
@@ -1044,6 +1045,8 @@ public class PlayerActivity extends ScaledActivityBase {
         // 应用持久化倍速（设置面板「倍速」行；长按 OK 二倍速为临时覆盖）
         player.setPlaybackSpeed(PlayerSettingsPanel.getPlaybackSpeed(this));
         playerView.setPlayer(player);
+        // impl-4k-stutter-hint：掉帧统计监听（仅 4K 档计数，见 stutterAnalyticsListener）
+        player.addAnalyticsListener(stutterAnalyticsListener);
         player.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(@NonNull PlaybackException error) {
@@ -1073,7 +1076,13 @@ public class PlayerActivity extends ScaledActivityBase {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 android.util.Log.i(TAG, "onIsPlayingChanged: " + isPlaying);
+                // impl-4k-stutter-hint：isPlaying() 仅在 STATE_READY 为真（media3 1.3.1
+                // PlaybackInfo.isPlaying = state==READY && playWhenReady，javap 确认），
+                // 故本回调天然覆盖全部「播放中断/恢复」边界：进缓冲/暂停/抑制 → false
+                // （统计中断+宽限锚点）；起播/缓冲结束恢复/续播 → true（宽限锚点+确保
+                // 4K 掉帧 tick）。onPlaybackStateChanged 无需重复挂钩。
                 if (isPlaying) {
+                    onStutterPlaybackStarted();
                     hideState();
                     showOverlay();
                     scheduleOverlayHide();
@@ -1087,6 +1096,10 @@ public class PlayerActivity extends ScaledActivityBase {
                     if (vipPreviewActive) {
                         showVipPreviewOverlay();
                     }
+                } else {
+                    // impl-4k-stutter-hint：暂停/进入缓冲/音频焦点抑制=统计中断，
+                    // 清窗口并重置宽限锚点（恢复播放时 onStutterPlaybackStarted 重新锚定）
+                    onStutterPlaybackDisrupted();
                 }
             }
 
@@ -2209,6 +2222,10 @@ public class PlayerActivity extends ScaledActivityBase {
         stallTicks = 0;
         bufferingTicks = 0;
         lastPosition = -1;
+        // impl-4k-stutter-hint：新源=新统计周期（窗口/锚点复位；提示资格由
+        // restartPlayback 控制——停滞自愈重取不重置 stutterHintShown，保持
+        // 「同一视频只提示一次」）
+        resetStutterStats();
         boolean hls = isHlsUrl(url);
         android.util.Log.i(TAG, "prepare url=" + (hls ? "(HLS) " : "") + url
                 + (backupUrl == null ? "" : " (backup available)"));
@@ -3390,6 +3407,9 @@ public class PlayerActivity extends ScaledActivityBase {
             if (playerView != null) {
                 playerView.setPlayer(null);
             }
+            // impl-4k-stutter-hint：摘除掉帧统计监听（tick 已由上方
+            // removeCallbacksAndMessages(null) 清除；release 后不再有误投递风险）
+            player.removeAnalyticsListener(stutterAnalyticsListener);
             player.release();
             player = null;
         }
@@ -7132,6 +7152,11 @@ public class PlayerActivity extends ScaledActivityBase {
     private void restartPlayback() {
         // fix-stall-respect-pause：切清晰度/切集=用户显式重新起播，复位暂停意图
         userPaused = false;
+        // impl-4k-stutter-hint：重新选档/切集=新的提示资格（「同一视频只提示一次，
+        // 换内容或重新选档后可再次提示」）；同步复位统计窗口，避免旧窗口数据
+        // 在重取期间被 tick 误评估
+        stutterHintShown = false;
+        resetStutterStats();
         if (isLive) {
             startLiveFlow();
             return;
@@ -7929,6 +7954,150 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private static String qualitySourceCappedHint(int actualQn) {
         return "该视频最高支持 " + Prefs.qualityLabel(actualQn);
+    }
+
+    // ---------------------------------------------------------------- impl-4k-stutter-hint：4K 掉帧检测与一次性告知
+
+    /**
+     * 4K 播放掉帧告知（只告知不禁止）：用户选 4K 且实际稳定播放期掉帧严重时，
+     * 弹一次胶囊提示「4K 播放可能卡顿，可切换到 1080P」。不拦截选档、不自动降档。
+     *
+     * <p>数据源（media3 1.3.1，javap 自项目实际解析的 media3-exoplayer-1.3.1.aar 确认）：
+     * {@code androidx.media3.exoplayer.analytics.AnalyticsListener#onDroppedVideoFrames(
+     * AnalyticsListener.EventTime eventTime, int droppedFrames, long elapsedMs)}。
+     * 默认渲染路径 MediaCodecVideoRenderer（DefaultRenderersFactory.buildVideoRenderers，
+     * javap 确认其构造尾参 bipush 50 → maxDroppedFramesToNotify=50）按
+     * updateDroppedBufferCounters 累积 input+output 丢弃帧，每攒满 50 帧经
+     * maybeNotifyDroppedFrames → EventDispatcher 批量上报一次（elapsedMs=距上次上报的
+     * elapsedRealtime）。即：回调=真实渲染丢弃帧计数，与帧率节拍无关——24fps 内容
+     * 天然帧间隔 41.7ms 不会触发任何丢弃计数，不会把帧率当掉帧。</p>
+     *
+     * <p>线程：ExoPlayer.Builder.looper 默认 Util.getCurrentOrMainLooper()（javap 确认），
+     * buildPlayer 于主线程调用 → EventDispatcher 投递主线程，与本类 handler tick 同线程，
+     * 计数无需加锁。</p>
+     *
+     * <p>门控（三层，全部满足才可能提示）：
+     * ① 档位：actualQualityQn==QN_4K 且非直播（直播流不写 actualQualityQn，isLive
+     *   守卫防跨内容残留值；非 4K 档 listener/tick 均直接短路，零行为变化）；
+     * ② 稳定期：isPlaying()（media3 1.3.1 PlaybackInfo.isPlaying=state==READY&&
+     *   playWhenReady，javap 确认）为真才计数——起播/切档/缓冲/暂停/焦点抑制期间
+     *   onIsPlayingChanged(false) 中断统计；恢复播放重设 8s 宽限锚点（解码器预热
+     *   天然掉帧不计）；
+     * ③ 一次性：stutterHintShown 会话级门控，仅 restartPlayback（重新选档/切集=
+     *   换内容语义）复位——停滞自愈重取（prepareSource）不重置，同一视频不重复打扰。
+     * 阈值：窗口内每秒掉帧 > 5 帧（24fps 内容≈21% 丢帧、肉眼可感卡顿；健康播放
+     * 丢弃帧近 0）。弃用「掉帧比例」口径：总帧数无现成回调（DecoderCounters 内部
+     * 字段），按 frameRate 估算不可靠（常为 0/标称值）；且 5帧/s×12s=60 帧 > 渲染器
+     * 50 帧批量上报门槛，真阳性窗口必然产生回调数据，阈值与上报粒度自洽。</p>
+     */
+    // 掉帧统计窗口（ms）：攒满后评估一次（Lead 建议 10~15s，取 12s）。
+    private static final long STUTTER_WINDOW_MS = 12_000L;
+    /** 稳定期宽限（ms）：起播/恢复播放后 N ms 内不统计（解码器预热天然掉帧）。 */
+    private static final long STUTTER_GRACE_MS = 8_000L;
+    /** 判定阈值：窗口内每秒掉帧数 > 此值判定「真卡顿」（依据见上方类注释）。 */
+    private static final float STUTTER_DROPS_PER_SEC_THRESHOLD = 5f;
+
+    /** 最近一次播放中断/起播时刻（宽限锚点，uptimeMillis）。 */
+    private long stutterAnchorMs;
+    /** 当前统计窗口起点（0=未开始）。 */
+    private long stutterWindowStartMs;
+    /** 当前窗口累积掉帧数（渲染器每 50 帧批量上报一次，见 stutterAnalyticsListener）。 */
+    private int stutterWindowDrops;
+    /** 当前播放会话是否已提示过（restartPlayback 复位：重新选档/切集后可再次提示）。 */
+    private boolean stutterHintShown;
+    /** 1s tick 是否已在队列（防重复调度）。 */
+    private boolean stutterTickActive;
+
+    /**
+     * 掉帧数据源：仅 4K 档计数（非 4K 一次比较即返回，零行为变化）。
+     * 只累积计数，速率评估在 stutterTick（主线程）按自有窗口时间戳完成，
+     * 不依赖回调 elapsedMs 语义。
+     */
+    private final AnalyticsListener stutterAnalyticsListener = new AnalyticsListener() {
+        @Override
+        public void onDroppedVideoFrames(EventTime eventTime, int droppedFrames, long elapsedMs) {
+            if (!isLive && actualQualityQn == Prefs.QN_4K) {
+                stutterWindowDrops += droppedFrames;
+            }
+        }
+    };
+
+    /**
+     * 4K 掉帧统计 tick（1s 自续）：仅在「4K && 播放中 && 非直播 && 宽限期已过」
+     * 时累积评估；任一条件不满足即静默退出不自续（恢复播放由
+     * onIsPlayingChanged(true)→onStutterPlaybackStarted 重新拉起）。
+     */
+    private final Runnable stutterTick = new Runnable() {
+        @Override
+        public void run() {
+            stutterTickActive = false;
+            if (player == null || isLive || actualQualityQn != Prefs.QN_4K
+                    || !player.isPlaying()) {
+                return; // 非4K/直播/未播放（含缓冲中 isPlaying==false）：退出
+            }
+            long now = SystemClock.uptimeMillis();
+            if (now - stutterAnchorMs < STUTTER_GRACE_MS) {
+                stutterTickActive = true;
+                handler.postDelayed(stutterTick, 1_000L);
+                return; // 宽限期内：只等待不统计
+            }
+            if (stutterWindowStartMs == 0) {
+                // 窗口起点：同时清零累积计数——宽限期内渲染器已上报的预热掉帧
+                // 不计入首个统计窗口（否则 8s 预热掉帧会摊进 12s 窗口造成误判）
+                stutterWindowStartMs = now;
+                stutterWindowDrops = 0;
+            }
+            if (now - stutterWindowStartMs >= STUTTER_WINDOW_MS) {
+                evaluateStutterWindow(now);
+            }
+            stutterTickActive = true;
+            handler.postDelayed(stutterTick, 1_000L);
+        }
+    };
+
+    /** 起播/恢复播放（isPlaying true）：重设宽限锚点+清窗口+确保 tick（仅 4K 调度）。 */
+    private void onStutterPlaybackStarted() {
+        stutterAnchorMs = SystemClock.uptimeMillis();
+        stutterWindowStartMs = 0;
+        stutterWindowDrops = 0;
+        if (!isLive && actualQualityQn == Prefs.QN_4K && !stutterTickActive) {
+            stutterTickActive = true;
+            handler.post(stutterTick);
+        }
+    }
+
+    /** 播放中断（暂停/进入缓冲/焦点抑制，isPlaying false）：清窗口+锚点宽限。 */
+    private void onStutterPlaybackDisrupted() {
+        stutterAnchorMs = SystemClock.uptimeMillis();
+        stutterWindowStartMs = 0;
+        stutterWindowDrops = 0;
+    }
+
+    /** 新源准备（prepareSource）：复位统计周期。不重置 stutterHintShown——
+     * 「同一视频只提示一次」由 restartPlayback（重新选档/切集）控制，
+     * 停滞自愈重取不获得二次提示资格。 */
+    private void resetStutterStats() {
+        stutterAnchorMs = SystemClock.uptimeMillis();
+        stutterWindowStartMs = 0;
+        stutterWindowDrops = 0;
+    }
+
+    /** 窗口评估：每秒掉帧 > 阈值且本会话未提示过 → 一次性胶囊提示。 */
+    private void evaluateStutterWindow(long now) {
+        long windowMs = now - stutterWindowStartMs;
+        float dropsPerSec = windowMs > 0 ? stutterWindowDrops * 1000f / windowMs : 0f;
+        android.util.Log.i(TAG, "4k-stutter: window=" + windowMs + "ms drops="
+                + stutterWindowDrops + " rate="
+                + String.format(Locale.US, "%.1f", dropsPerSec) + "/s hintShown="
+                + stutterHintShown);
+        stutterWindowStartMs = now;
+        stutterWindowDrops = 0;
+        if (!stutterHintShown && dropsPerSec > STUTTER_DROPS_PER_SEC_THRESHOLD) {
+            stutterHintShown = true;
+            // 胶囊提示（非阻塞、不打断播放）：showCenterHint 自带同文案 3s 去重，
+            // 本侧另有会话级一次性门控，双保险不重复打扰
+            showCenterHint(getString(R.string.player_hint_4k_stutter));
+        }
     }
 
     // ---------------------------------------------------------------- 叠层淡出（3s 无操作）

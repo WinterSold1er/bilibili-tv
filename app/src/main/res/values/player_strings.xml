@@ -140,6 +140,9 @@
     <string name="player_switch_on">开</string>
     <string name="player_switch_off">关</string>
     <!-- 提示 -->
+    <!-- impl-4k-stutter-hint：4K 掉帧一次性告知（仅实际生效 4K 档且稳定播放期
+         掉帧超阈值时经 showCenterHint 弹出，不阻塞播放、不自动降档） -->
+    <string name="player_hint_4k_stutter">4K 播放可能卡顿，可切换到 1080P</string>
     <string name="player_hint_no_next">没有下一集</string>
     <string name="player_episode_switched">已切换到 P%1$d</string>
     <string name="player_hint_longpress_2x">二倍速</string>
