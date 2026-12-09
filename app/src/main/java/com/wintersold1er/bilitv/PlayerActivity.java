@@ -222,6 +222,13 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 设置面板（官方右侧 268x43 行式；UP/DOWN 选行、←→ 改值、OK 确认、BACK 逐层关）。 */
     private PlayerSettingsPanel settingsPanel;
+    /**
+     * fix-settings-close-focus：设置面板打开时记录的来源项（OK 点击时持焦的菜单行/图标行
+     * 「设置」条目，与 optionPanelReturnFocus/shareReturnFocus/commentReturnFocus 同口径）。
+     * BACK/MENU 关面板时焦点优先交还本项；来源不可用（布局变化/已隐藏）或未记录时兜底
+     * showMenu 默认焦点目标（VOD/PGC=player_seek_bar、直播=首个可见菜单项）。
+     */
+    private View settingsPanelReturnFocus;
 
     // ---------------------------------------------------------------- P2 弹幕设置全屏 overlay
     // 官方 0x7f0c021f/0220/021e 形态：左侧 334.93dp #141414 面板 + 分组标题/说明 + 选项行
@@ -2642,10 +2649,12 @@ public class PlayerActivity extends ScaledActivityBase {
                     // 面板用 MENU 关闭时吞掉对应 UP，防止 onKeyUp 误触短按弹幕开关
                     menuKeySwallowUp = true;
                 }
-                // 面板被按键关闭后若控制条仍可见（分层 BACK），恢复菜单焦点，
-                // 使菜单项 OK/导航正常（openSettingsPanel 开面板时已清焦点）。
-                if (!settingsPanel.isOpen() && menuVisible && btnMenuSettings != null) {
-                    btnMenuSettings.requestFocus();
+                // fix-settings-close-focus：本次按键关闭面板（BACK/MENU）后的确定性焦点
+                // 放置——来源项优先 → showMenu 默认兜底，失败安全三件套，绝不悬空 (none)。
+                // 注意：onPanelKeyDown 内部已调 settingsPanel.close()，此处面板已关，
+                // 直接执行放置（不经其打开态守卫）。
+                if (!settingsPanel.isOpen()) {
+                    placeSettingsCloseFocus();
                 }
                 return true;
             }
@@ -4366,8 +4375,66 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         // 保留控制条可见：设置面板是其子层，BACK 逐层关闭（面板 → 控制条 → 退出）
+        // fix-settings-close-focus：打开前记录来源项（同 openOptionPanel 口径：OK 点击时
+        // 持焦的菜单项；须在 open() 之前取、且菜单可见时才有效）。BACK/MENU 关面板时
+        // placeSettingsCloseFocus() 优先把焦点交还本项；非菜单打开（无焦点）不记录。
+        View sourceAtOpen = menuVisible ? getCurrentFocus() : null;
+        settingsPanelReturnFocus = sourceAtOpen != null && sourceAtOpen.isShown()
+                ? sourceAtOpen : null;
         settingsPanel.open();
         android.util.Log.i(TAG, "settings panel opened (menu kept visible for layered BACK)");
+    }
+
+    /**
+     * fix-settings-close-focus：设置面板关闭后的确定性焦点放置（BACK/MENU 关面板共用）。
+     *
+     * 旧路径（onKeyDown 设置分支）只在 menuVisible 时对 btnMenuSettings 裸 requestFocus：
+     * ① 无 isShown/返回值校验、无兜底——放置失败时焦点悬空原地（若此前已被清焦即 (none)）；
+     * ② 不记录来源项——从图标行「设置」打开也跳到菜单行「设置」（实测：btn_icon_settings
+     *    开面板 → BACK 后焦点跳 btn_menu_settings，跨行乱跳）；
+     * ③ menuVisible=false（面板打开期间控制条被收起的异常路径）时完全不放置。
+     *
+     * 现口径（沿用 closeOptionPanel/closeShareDialog/closeCommentPanel 的「来源项优先 →
+     * 兜底 showMenu 默认」约定与失败安全三件套，不改 showMenu 默认焦点逻辑本身）：
+     * - 优先回打开面板时记录的来源项（isShown 校验）；
+     * - 放置统一走 placeMenuDefaultFocus 三件套（残留焦点守卫 + requestFocus 返回值
+     *   校验 + 失败清焦重试一次）；
+     * - 来源不可用或放置失败 → 兜底 menuDefaultFocusTarget()（VOD/PGC=player_seek_bar、
+     *   直播=首个可见菜单项——与 showMenu 默认焦点完全一致）；进度条目标再失败时
+     *   firstVisibleMenuItem() 末级兜底（与 showMenu 的末级兜底同构）；
+     * - 面板打开期间控制条被收起（异常）→ showMenu() 重新唤出控制条并按默认口径放置，
+     *   来源项仍可用则再交还来源（同其它面板关闭时 showMenu() 的语义）。
+     * 关闭后焦点必有落点（来源项或 showMenu 默认目标），绝不悬空 (none)。
+     */
+    private void placeSettingsCloseFocus() {
+        View source = settingsPanelReturnFocus;
+        settingsPanelReturnFocus = null;
+        if (!menuVisible) {
+            // 异常路径：面板打开期间控制条被收起——showMenu() 重新唤出控制条并放置
+            // 默认焦点（与关闭其它面板时的 showMenu() 语义一致）；来源项随控制条恢复
+            // 可见后仍可用则优先交还来源。
+            showMenu();
+            if (source != null && source.isShown()) {
+                placeMenuDefaultFocus(source);
+            }
+            android.util.Log.i(TAG, "settings panel close: menu was hidden -> showMenu default focus");
+            return;
+        }
+        // 常规分层 BACK：控制条仍可见——优先回来源项，失败兜底 showMenu 默认焦点目标。
+        if (source != null && source.isShown()) {
+            if (placeMenuDefaultFocus(source)) {
+                android.util.Log.i(TAG, "settings panel close: focus returned to source");
+                return;
+            }
+        }
+        View fallback = menuDefaultFocusTarget();
+        if (fallback != null && !placeMenuDefaultFocus(fallback) && fallback == seekBar) {
+            View lastResort = firstVisibleMenuItem();
+            if (lastResort != null) {
+                placeMenuDefaultFocus(lastResort);
+            }
+        }
+        android.util.Log.i(TAG, "settings panel close: focus fell back to menu default target");
     }
 
     /** 直播「弹幕列表」开关（默认关）：开=右下聊天列表可见并拉起 WS。 */
