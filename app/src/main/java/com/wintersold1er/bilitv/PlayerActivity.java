@@ -8280,7 +8280,7 @@ public class PlayerActivity extends ScaledActivityBase {
             tag.setTextColor(0xB2EEEEEE); // 官方 selector_ogv_tag_text 非聚焦态近似（70% 白）
             tag.setBackgroundResource(R.drawable.player_bg_episode_chip);
             tag.setGravity(Gravity.CENTER);
-            tag.setPadding(canvasPx(12), canvasPx(6.4f), canvasPx(12), canvasPx(6.4f)); // 官方 z1() setPadding(px_24,px_12,px_24,px_12)：水平 0x7f070258 1024 桶 12.8px / 垂直 0x7f0701d2 1024 桶 6.4px
+            tag.setPadding(canvasPx(12.8f), canvasPx(6.4f), canvasPx(12.8f), canvasPx(6.4f)); // 官方 z1() setPadding(px_24,px_12,px_24,px_12)：水平 0x7f070258 1024 桶 12.8px / 垂直 0x7f0701d2 1024 桶 6.4px
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, canvasPx(33.07f)); // 官方 chip 高 px_62（0x7f0703fe）：1920 桶 62px / 1024 桶 33.07px→22.04dp；固定高=官方 LayoutParams(WRAP_CONTENT,px_62) 语义，非 minHeight
             if (i > 0) {

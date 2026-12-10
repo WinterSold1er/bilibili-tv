@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 播放页（iBiliTV 官方播放器 1:1 复刻，player-p0 批）。
-     画布 1280x720@240（ScaledLayout），dp = 官方 dump px ÷ 1.5，渲染 1:1。
+     画布 1024×576（ScaledLayout，densityDpi 240，1dp=1.5px），dp = 官方 dump px ÷ 1.5，运行时按密度缩放到实际屏幕。
      官方证据：states/off_player_ui.xml / off_setting2.xml / GM-038~060（GAP-MATRIX）。
      结构：video → 弹幕/直播列表 → 封面预览页 → 底部控制区（渐变底+图标行+进度行+
      5 键菜单行+分段计时+按键提示+剧集 tab+选集面板）→ 顶栏（160px 渐变+信息行）→

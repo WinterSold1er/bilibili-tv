@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- iBiliTV 像素规格 → dp。SPEC 画布为 1280x720（iBiliTV 实测窗口 1184x720，
-     density 320 时 dp=px÷2；本测试机 density 240，dp=px÷1.5，
-     保证 1280px 画布上原始像素 bounds 与 iBiliTV 一致）。 -->
+<!-- iBiliTV 像素规格 → dp。画布为 1024×576（densityDpi 240，1dp=1.5px），
+     dp = 官方 1024 桶 dump px ÷ 1.5，运行时按密度缩放到实际屏幕（UiScale/ScaledLayout）。 -->
 <resources>
     <!-- 顶部栏：气泡行 51px + tab 行 61.33px = 112px -->
     <dimen name="bubble_row_h">34dp</dimen>        <!-- 51px -->
