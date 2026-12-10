@@ -22,6 +22,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.Button;
@@ -593,7 +594,9 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 预览页数据（fetchView 结果；进入播放时复用）。 */
     private Models.ViewData previewData;
 
-    // 长按 OK 二倍速（设置面板「全屏长按【OK】效果」）
+    // 长按 OK（设置面板「全屏长按【OK】效果」：1=二倍速（默认）/ 0=一键三连；
+    // 对应官方菜单 58 子菜单 5801 二倍速 / 5802 一键三连，默认二倍速——
+    // 官方 TvPreferenceHelper.getLongPressOkAction 默认 1 且归一化到 {1,2}）
     private boolean okSpeedBurst;
     private boolean okLongPressFired;
     private long okPressTime;
@@ -3015,7 +3018,9 @@ public class PlayerActivity extends ScaledActivityBase {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
                 // 焦点在重试按钮上时由按钮消费，不会走到这里。
-                // 短按=播/暂（UP 触发）；长按≥500ms 且设置「全屏长按【OK】效果=二倍速」→ 按住期间二倍速
+                // 短按=播/暂（UP 触发）；长按（系统阈值，okLongPressThresholdMs）按设置
+                // 「全屏长按【OK】效果」分派：二倍速（默认）→ 按住期间临时二倍速；
+                // 一键三连 → 三连（见 handleOkKey/triggerOkLongPress）
                 handleOkKey(event);
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
@@ -3083,9 +3088,21 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
+     * OK 键长按阈值（ms）：对齐官方 PlayerKeyEventDelegate——计时通道用
+     * {@link ViewConfiguration#getLongPressTimeout()}（系统标准长按阈值，通常
+     * 500ms、随设备配置变化），与系统 FLAG_LONG_PRESS 通道（event.isLongPress()）
+     * 同源，两通道判定一致。MENU 键长按阈值不变（MENU_LONG_PRESS_MS=500）。
+     */
+    private long okLongPressThresholdMs() {
+        return ViewConfiguration.get(this).getLongPressTimeout();
+    }
+
+    /**
      * OK 键短按/长按判定（与 MENU 键同款双通道：系统 FLAG_LONG_PRESS + 计时兜底）。
-     * 短按=播/暂；长按且设置面板「全屏长按【OK】效果=二倍速」→ 按住期间二倍速，UP 恢复原速；
-     * 长按且效果=无 → 一键三连（FAIL#8 官方长按手势），不触发播/暂。
+     * 短按=播/暂；长按按设置面板「全屏长按【OK】效果」分派（官方 PlayerKeyEventDelegate.e()）：
+     * 二倍速（默认）→ 按住期间临时二倍速，UP 恢复原速；一键三连 → 一键三连。
+     * 官方门控 isPlaying() && !isControllerShowing()：暂停态长按无效；后者由
+     * dispatchKeyEvent/isOkRoutedToActivity 路由保证（菜单/面板可见时 OK 由焦点条目消费）。
      */
     private void handleOkKey(KeyEvent event) {
         final int action = event.getAction();
@@ -3100,22 +3117,25 @@ public class PlayerActivity extends ScaledActivityBase {
                 okLongPressFired = false;
                 okPressTime = System.currentTimeMillis();
                 handler.removeCallbacks(okLongPressRunnable);
-                handler.postDelayed(okLongPressRunnable, MENU_LONG_PRESS_MS);
+                handler.postDelayed(okLongPressRunnable, okLongPressThresholdMs());
             }
         } else if (action == KeyEvent.ACTION_UP) {
             handler.removeCallbacks(okLongPressRunnable);
             if (okLongPressFired) {
-                // 仅当长按确实触发过二倍速才恢复倍速并提示；长按三连（设置=无）
+                // 仅当长按确实触发过二倍速才恢复倍速并提示；长按三连（效果=一键三连）
                 // 不走倍速恢复，避免弹出无关的「倍速已恢复」提示（FAIL#8 适配）。
                 if (okSpeedBurst) {
                     restorePlaybackSpeed();
                 }
                 return;
             }
-            if (System.currentTimeMillis() - okPressTime >= MENU_LONG_PRESS_MS) {
+            if (System.currentTimeMillis() - okPressTime >= okLongPressThresholdMs()) {
                 // 按住≥阈值但双通道长按判定均漏判（系统标志与计时兜底都未触发）：
-                // 效果=无 → 仍按长按意图触发三连；效果=二倍速 → 吞掉（与原行为一致）。
-                if (PlayerSettingsPanel.getLongPressOkEffect(this) != 1) {
+                // 官方 e() 门控 isPlaying()——暂停态无效；效果=一键三连 → 仍按长按
+                // 意图触发三连；效果=二倍速 → 吞掉（倍速爆发语义需按住，松手后
+                // 已无法成立，与原行为一致）。
+                if (PlayerSettingsPanel.getLongPressOkEffect(this) != 1
+                        && player != null && player.isPlaying()) {
                     requestOneKeyTriple();
                 }
                 return;
@@ -3140,17 +3160,22 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 长按 OK 触发（FAIL#8 官方长按手势「可以一键三连」）：
-     * - 设置「全屏长按【OK】效果=二倍速」（默认）→ 保持原行为：按住期间临时二倍速，
-     *   用户显式选择优先，不触发三连；
-     * - 设置=无（原长按为空操作）→ 一键三连。
-     * 菜单/面板可见时 OK 由焦点条目消费，不会走到这里（dispatchKeyEvent 严格路由不变）。
+     * 长按 OK 触发（官方 PlayerKeyEventDelegate.e() 语义，FAIL#8 官方长按手势）：
+     * - 门控 isPlaying()：官方暂停态长按 OK 无效（e() 首判 !isPlaying → return，
+     *   二倍速与三连同受此门控）；官方另一门控 !isControllerShowing() 由
+     *   dispatchKeyEvent/isOkRoutedToActivity 路由等价保证（菜单/面板可见时 OK
+     *   由焦点条目消费，不会走到这里）；
+     * - 官方「倍速不支持 → 三连兜底」分支不适用：本应用 media3 恒支持倍速；
+     * - 效果=二倍速（默认，对应官方 5801）→ 按住期间临时 2.0x，UP 恢复原倍速
+     *   （官方 k()：burst 起始保存 getSpeed()、setSpeed(2.0f)、松手恢复保存值）；
+     * - 效果=一键三连（对应官方 5802）→ 既有三连逻辑（官方 j()：showTripleConnect）。
      */
     private void triggerOkLongPress() {
+        // 官方 e() 门控：播放中才响应长按 OK（暂停/播完态无效，两效果同受门控）。
+        if (player == null || !player.isPlaying()) {
+            return;
+        }
         if (PlayerSettingsPanel.getLongPressOkEffect(this) == 1) {
-            if (player == null || !player.isPlaying()) {
-                return;
-            }
             okSpeedBurst = true;
             player.setPlaybackSpeed(2.0f);
             showHint(getString(R.string.player_hint_longpress_2x));
@@ -3159,7 +3184,12 @@ public class PlayerActivity extends ScaledActivityBase {
         requestOneKeyTriple();
     }
 
-    /** 恢复设置面板持久化的倍速（长按二倍速结束后）。 */
+    /**
+     * 恢复长按二倍速前的倍速（长按 UP 时；官方 l()「stopLongPressSpeed: restored to …」
+     * 语义——恢复 burst 前倍速）。倍速唯一事实源为设置面板持久化值
+     * 「playback_speed」（起播应用 + 倍速面板写入同源），burst 期间不变，
+     * 故恢复持久化值即官方「恢复起始保存值」。
+     */
     private void restorePlaybackSpeed() {
         okSpeedBurst = false;
         if (player == null) {
@@ -4120,8 +4150,10 @@ public class PlayerActivity extends ScaledActivityBase {
 
                 @Override
                 public void onLongPressOkChanged(int effect) {
-                    // FAIL#8：效果=无 时长按 OK 不再是「无效果」，而是触发一键三连；
-                    // 提示文案随之更新（二倍速提示不变）。
+                    // 设置面板切换「全屏长按【OK】效果」即时提示当前效果：
+                    // 1=二倍速（长按 OK 按住期间临时二倍速）；0=一键三连（长按 OK
+                    // 触发三连，FAIL#8 官方长按手势）。对应官方菜单 58 子菜单
+                    // 5801/5802 两选项。
                     showHint(getString(effect == 1 ? R.string.player_longpress_2x
                             : R.string.player_triple_longpress_hint));
                 }
