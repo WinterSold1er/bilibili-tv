@@ -396,6 +396,12 @@ public class PlayerActivity extends ScaledActivityBase {
     /** impl-live-menu：直播专属菜单项「直播广场」（官方 common_live_v2 type=41，note #474）
      *  → LiveSquareActivity；默认 GONE，仅直播形态置 VISIBLE（applyMenuVisibilityForContent）。 */
     private View btnMenuLiveSquare;
+    /** impl-watch-on-phone：直播专属菜单项「用手机看」（官方 common_live_v2 type=51，
+     *  note #756 取证：官方点击 → C2() → GET /x/tv/live/share_qr → 服务端生成二维码图
+     *  → chronos 挂件渲染；TV 私有接口需官方 access_key 无法复刻 → 本地 ZXing 生成
+     *  直播间规范链接二维码等价实现）→ openWatchPhoneDialog()；默认 GONE，仅直播且
+     *  roomId>0 置 VISIBLE（applyMenuVisibilityForContent）。 */
+    private View btnMenuWatchPhone;
     // audit-player-menu-parity P1：官方底栏两行菜单行1互动项（点赞/投币/收藏）。
     // 端点与实测依据见 BiliClient 互动段注释（2026-12-09：官方 favorites/act Cookie
     // 鉴权恒 -400，收藏走 web 等价端点 deal；like_cancel/coin/add 需 upper_id）。
@@ -555,6 +561,23 @@ public class PlayerActivity extends ScaledActivityBase {
     private View shareReturnFocus;
     /** 分享二维码位图边长（px，与 LoginActivity 扫码登录二维码同口径 640）。 */
     private static final int SHARE_QR_SIZE_PX = 640;
+
+    // impl-watch-on-phone「用手机看」播放器内居中面板（官方菜单 type=51「用手机看」项的
+    // 落地形态，note #756）：官方链路 = 点击 → PlayerControlWidget.C2() → GET
+    // api.bilibili.com/x/tv/live/share_qr?access_key&mid&room_id → LiveShareBean
+    // {title, desc, qr_image_url} → 服务端生成二维码图经 chronos 挂件渲染——TV 私有
+    // 接口需官方 access_key，BiliClient 冻结无法加端点 → 等价实现：本地 ZXing 生成
+    // 直播间规范链接 https://live.bilibili.com/{room_id} 的二维码（同分享面板口径，
+    // 复用 makeShareQrBitmap + SHARE_QR_SIZE_PX），面板如实展示 URL、不伪造官方数据。
+    // BACK/MENU 关闭（焦点回「用手机看」菜单项）；打开不触碰播放态（同分享面板语义）。
+    // 布局 dialog_watch_phone.xml 由 onCreate 程序化 inflate 挂 root_player（同分享/OGV
+    // 浮层方式）。按键路由经 onKeyDown watchPhoneOpen 分支等价实现。
+    private View watchPhoneOverlay;
+    private ImageView watchPhoneQrImage;
+    private TextView watchPhoneUrlView;
+    private boolean watchPhoneOpen;
+    /** 关闭面板后焦点回退的目标菜单项（打开时记录，官方关闭后焦点仍在菜单）。 */
+    private View watchPhoneReturnFocus;
 
     // fix-tv-login-cta「追番需要 TV 端登录」引导面板：tv-login-missing 守卫的反馈从
     // 1.6s 瞬态胶囊（用户几乎注意不到，观感「按了没反应」）升级为带动作的持久面板
@@ -874,6 +897,9 @@ public class PlayerActivity extends ScaledActivityBase {
         btnMenuDetail = findViewById(R.id.btn_menu_detail);
         btnMenuShare = findViewById(R.id.btn_menu_share);
         btnMenuLiveSquare = findViewById(R.id.btn_menu_live_square);
+        // impl-watch-on-phone：「用手机看」须在 wireMenuControls()（构建 menuRow2Items
+        // 数组并逐项 setClick）之前完成赋值——同 fix-booking-wiring-order 契约。
+        btnMenuWatchPhone = findViewById(R.id.btn_menu_watch_phone);
         btnMenuLike = findViewById(R.id.btn_menu_like);
         tvMenuLikeLabel = findViewById(R.id.tv_menu_like_label);
         btnMenuCoin = findViewById(R.id.btn_menu_coin);
@@ -982,6 +1008,22 @@ public class PlayerActivity extends ScaledActivityBase {
             shareOverlay.setVisibility(View.GONE);
             shareQrImage = shareOverlay.findViewById(R.id.share_qr_image);
             shareUrlView = shareOverlay.findViewById(R.id.share_dialog_url);
+        }
+
+        // impl-watch-on-phone「用手机看」居中面板：dialog_watch_phone.xml 程序化
+        // inflate 挂根容器（同 OGV 浮层/分享面板方式，activity_player.xml 写范围仅
+        // 菜单项），默认 GONE。按键路由经 onKeyDown watchPhoneOpen 分支等价实现
+        // （官方独立 Dialog 语义）。
+        FrameLayout watchPhoneRoot = findViewById(R.id.root_player);
+        if (watchPhoneRoot != null) {
+            watchPhoneOverlay = LayoutInflater.from(this)
+                    .inflate(R.layout.dialog_watch_phone, watchPhoneRoot, false);
+            watchPhoneRoot.addView(watchPhoneOverlay, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            watchPhoneOverlay.setVisibility(View.GONE);
+            watchPhoneQrImage = watchPhoneOverlay.findViewById(R.id.watch_phone_qr_image);
+            watchPhoneUrlView = watchPhoneOverlay.findViewById(R.id.watch_phone_dialog_url);
         }
 
         // fix-tv-login-cta「追番需要 TV 端登录」引导面板：dialog_tv_login.xml 程序化
@@ -2695,14 +2737,15 @@ public class PlayerActivity extends ScaledActivityBase {
      * 永不执行。此处同 P1-1 治理点最早拦截：dmSettingsOpen 时 OK 不经焦点分发，
      * ACTION_DOWN 直接 activateDmOption()（不依赖焦点落点/布局时序）；UP/重复键仅
      * 消费不动作（防 OK-UP 误触播/暂、防长按重复翻转开关——与 onKeyUp dmSettingsOpen
-     * 分支「UP 交回系统、不动作」同语义）。!ogvDetailOpen/!shareOpen 守卫镜像
-     * onKeyDown 分支序（OGV 简介/分享面板先于 dmSettingsOpen 且与其互斥；设置面板在
+     * 分支「UP 交回系统、不动作」同语义）。!ogvDetailOpen/!shareOpen/!watchPhoneOpen
+     * 守卫镜像 onKeyDown 分支序（OGV 简介/分享面板/用手机看面板先于 dmSettingsOpen
+     * 且与其互斥；设置面板在
      * overlay 打开期间恒 open，dmSettingsOpen 分支须先于它——与 onKeyDown 既有次序一致）。
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int keyCode = event.getKeyCode();
-        if (dmSettingsOpen && !ogvDetailOpen && !shareOpen && !tvLoginDialogOpen
+        if (dmSettingsOpen && !ogvDetailOpen && !shareOpen && !watchPhoneOpen && !tvLoginDialogOpen
                 && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 activateDmOption();
@@ -2724,6 +2767,9 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (shareOpen) {
             return false; // 分享面板：模态，OK 不触发播/暂（onKeyDown 分支吞键）
+        }
+        if (watchPhoneOpen) {
+            return false; // 用手机看面板：模态，OK 不触发播/暂（onKeyDown 分支吞键）
         }
         if (tvLoginDialogOpen) {
             return false; // fix-tv-login-cta TV 登录引导面板：模态，OK 由焦点按钮消费（去登录/稍后），不触发播/暂
@@ -2797,6 +2843,23 @@ public class PlayerActivity extends ScaledActivityBase {
                     return true;
                 case KeyEvent.KEYCODE_MENU:
                     closeShareDialog();
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
+            }
+        }
+        // impl-watch-on-phone「用手机看」面板打开（模态，同分享面板键语义）：BACK/MENU
+        // 关闭（焦点回「用手机看」菜单项，closeWatchPhoneDialog）；MENU 吞 UP 防误触
+        // 弹幕开关（同选项面板/OGV 浮层/分享语义）；其余键（OK/←→/媒体键）一律吞掉
+        // ——面板期间不暂停播放、不 seek、不触发播/暂。
+        if (watchPhoneOpen) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_BACK:
+                    closeWatchPhoneDialog();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    closeWatchPhoneDialog();
                     menuKeySwallowUp = true;
                     return true;
                 default:
@@ -3130,7 +3193,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
             if (menuVisible || previewShowing || optionPanelOpen || ogvDetailOpen || shareOpen
-                    || tvLoginDialogOpen || dmSettingsOpen || liveEndedPageShowing
+                    || watchPhoneOpen || tvLoginDialogOpen || dmSettingsOpen || liveEndedPageShowing
                     || (settingsPanel != null && settingsPanel.isOpen())) {
                 // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/TV 登录引导面板/
                 // 弹幕设置 overlay/结束页终态/设置面板：DOWN 已被路由，UP 交回系统
@@ -3435,6 +3498,15 @@ public class PlayerActivity extends ScaledActivityBase {
             shareReturnFocus = null;
             if (shareOverlay != null) {
                 shareOverlay.setVisibility(View.GONE);
+            }
+            clearActivityFocus();
+        }
+        // impl-watch-on-phone：切内容同步关闭用手机看面板（旧房间的二维码/链接不得残留）
+        if (watchPhoneOpen) {
+            watchPhoneOpen = false;
+            watchPhoneReturnFocus = null;
+            if (watchPhoneOverlay != null) {
+                watchPhoneOverlay.setVisibility(View.GONE);
             }
             clearActivityFocus();
         }
@@ -5145,6 +5217,10 @@ public class PlayerActivity extends ScaledActivityBase {
         setMenuButtonVisible(btnMenuNext, !isLive);
         setMenuButtonVisible(btnMenuSpeed, !isLive);
         setMenuButtonVisible(btnMenuLiveSquare, isLive);
+        // impl-watch-on-phone：用手机看（官方 common_live_v2 type=51）仅直播且房间号
+        // 可用可见——roomId<=0（错误态/缺参）时无可编码链接，GONE（与开播提醒同治理：
+        // GONE 项由既有焦点机制跳过，不占焦点位）。VOD/PGC 恒 GONE。
+        setMenuButtonVisible(btnMenuWatchPhone, isLive && roomId > 0);
         // impl-follow-tv-auth：追番（官方菜单项 50/48）仅 PGC 可追形态显示——非直播
         // 且 epId>0 且 seasonId>0（season_id 是 /x/tv/follow/* 必填参数，缺失无从
         // 追起；门槛与 schedulePgcEpisodeFetch 一致）。VOD/直播 GONE——GONE 项由既有
@@ -5352,6 +5428,9 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (shareOpen) {
             closeShareDialog();
+        }
+        if (watchPhoneOpen) {
+            closeWatchPhoneDialog();
         }
         if (ogvDetailOpen) {
             closeOgvDetailDialog();
@@ -5813,15 +5892,20 @@ public class PlayerActivity extends ScaledActivityBase {
         // impl-live-menu：行2 追加「直播广场」（官方 common_live_v2 type=41；默认 GONE，
         // 仅直播形态 VISIBLE——applyMenuVisibilityForContent）。impl-live-booking：
         // 追加「开播提醒」（官方 common_live_v2 type=40；默认 GONE，仅直播且房间信息
-        // 确认 live_status==1 VISIBLE——applyMenuVisibilityForContent）。数组顺序 =
-        // XML nextFocus 链序（下一集→清晰度→倍速→追番→设置→开播提醒→直播广场→回
-        // 下一集）= focusMenuButton 行内环形序，三者一致；直播形态 下一集/倍速/追番
-        // GONE 被既有机制跳过，可见项环形 = 清晰度→设置→开播提醒→直播广场→清晰度
-        // （开播提醒未确认直播中时 GONE，环形 = 清晰度→设置→直播广场→清晰度）；
-        // PGC 形态 开播提醒/直播广场 GONE，可见项环形 = 下一集→清晰度→倍速→追番→
-        // 设置→回下一集。
-        menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuSpeed, btnMenuFollow,
-                btnMenuSettings, btnMenuLiveBooking, btnMenuLiveSquare};
+        // 确认 live_status==1 VISIBLE——applyMenuVisibilityForContent）。
+        // impl-watch-on-phone：追加「用手机看」（官方 common_live_v2 type=51；默认 GONE，
+        // 仅直播且 roomId>0 VISIBLE——applyMenuVisibilityForContent），插入位置 =
+        // 清晰度之后——官方直播菜单序 35弹幕/40开播提醒/41直播广场/8清晰度/51用手机看/
+        // 46更多，51 紧跟 8 清晰度（46 更多我方无对应项）；「设置」为我方增项保留原位。
+        // 数组顺序 = XML nextFocus 链序（下一集→清晰度→用手机看→倍速→追番→设置→
+        // 开播提醒→直播广场→回下一集）= focusMenuButton 行内环形序，三者一致；
+        // 直播形态 下一集/倍速/追番 GONE 被既有机制跳过，可见项环形 = 清晰度→用手机看
+        // →设置→开播提醒→直播广场→清晰度（开播提醒未确认直播中时 GONE，环形 = 清晰度
+        // →用手机看→设置→直播广场→清晰度；roomId<=0 时 用手机看 亦 GONE）；
+        // PGC 形态 用手机看/开播提醒/直播广场 GONE，可见项环形 = 下一集→清晰度→倍速→
+        // 追番→设置→回下一集（与改前一致）。
+        menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuWatchPhone, btnMenuSpeed,
+                btnMenuFollow, btnMenuSettings, btnMenuLiveBooking, btnMenuLiveSquare};
         tabRowItems = new View[]{btnTabEpisodes, btnTabSeries, btnTabExtras};
 
         wireSeekBarFocusKeys();
@@ -5851,6 +5935,8 @@ public class PlayerActivity extends ScaledActivityBase {
         setClick(btnMenuLiveSquare, MENU_LIVE_SQUARE, "btn_menu_live_square");
         // impl-live-booking：开播提醒（官方菜单项 40）——与结束页钮共用动作链
         setClick(btnMenuLiveBooking, MENU_LIVE_BOOKING, "btn_menu_live_booking");
+        // impl-watch-on-phone：用手机看（官方菜单项 51）→ 本地二维码面板
+        setClick(btnMenuWatchPhone, MENU_WATCH_PHONE, "btn_menu_watch_phone");
 
         setClick(btnTabEpisodes, TAB_EPISODES, "btn_tab_episodes");
         setClick(btnTabSeries, TAB_SERIES, "btn_tab_series");
@@ -6007,6 +6093,17 @@ public class PlayerActivity extends ScaledActivityBase {
         @Override
         public void onClick(View v) {
             requestLiveBookingToggle();
+        }
+    };
+    // impl-watch-on-phone：行2「用手机看」项（官方 common_live_v2 type=51；仅直播且
+    // roomId>0 可见，见 applyMenuVisibilityForContent）。点击 → 居中二维码面板
+    // （本地 ZXing 生成直播间规范链接二维码——官方 /x/tv/live/share_qr 服务端链路
+    // 无法复刻，见 openWatchPhoneDialog 注释）。不收菜单之外的任何状态：打开面板
+    // 不触碰播放态（同分享面板）。
+    private final View.OnClickListener MENU_WATCH_PHONE = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            openWatchPhoneDialog();
         }
     };
     // audit-player-menu-parity P1：行1 互动项（官方菜单 26 点赞 / 27 投币 / 28 收藏）
@@ -8127,6 +8224,93 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         shareReturnFocus = null;
         android.util.Log.i(TAG, "share dialog close");
+    }
+
+    // ---------------------------------------------------------------- impl-watch-on-phone「用手机看」面板
+
+    /**
+     * 打开「用手机看」居中面板（官方菜单 type=51「用手机看」项的落地形态，note #756）。
+     * 官方链路：点击 → PlayerControlWidget.C2() → GET api.bilibili.com/x/tv/live/
+     * share_qr?access_key&mid&room_id → LiveShareBean{title, desc, qr_image_url} →
+     * 服务端生成二维码图经 chronos 挂件渲染（失败 toast「正在努力准备中，请稍后再试
+     * 一次！」）——TV 私有接口需官方 access_key，BiliClient 冻结无法加端点 → 等价
+     * 实现：本地 ZXing 生成直播间规范链接 https://live.bilibili.com/{room_id} 的
+     * 二维码（同 LoginActivity 扫码登录/分享面板口径），面板如实展示该 URL，不伪造
+     * 官方服务端数据。菜单打开时先收菜单（官方全屏浮层与菜单互斥，同分享/OGV 浮层）；
+     * 记录原焦点菜单项供关闭时回退；打开不触碰播放态。
+     * roomId<=0 守卫：菜单项在该态 GONE（applyMenuVisibilityForContent），正常不可达；
+     * 若到达（时序异常）如实提示，不打开空面板、不伪造链接。
+     */
+    private void openWatchPhoneDialog() {
+        if (watchPhoneOverlay == null) {
+            return; // 布局损坏守卫：面板未挂载则静默（不阻塞其它菜单功能）
+        }
+        if (roomId <= 0) {
+            showHint(getString(R.string.player_watch_phone_url_fail));
+            android.util.Log.w(TAG, "watch phone dialog open aborted: roomId<=0");
+            return;
+        }
+        String url = "https://live.bilibili.com/" + roomId;
+        watchPhoneReturnFocus = menuVisible ? getCurrentFocus() : null;
+        if (menuVisible) {
+            hideMenu();
+        }
+        populateWatchPhoneDialog(url);
+        watchPhoneOpen = true;
+        watchPhoneOverlay.setVisibility(View.VISIBLE);
+        watchPhoneOverlay.bringToFront(); // z-order：浮在设置面板/评论面板之上（官方顶层 Dialog 语义）
+        // 焦点落面板容器（focusableInTouchMode，无子可聚焦项）：键事件经焦点分发后
+        // 冒泡到 Activity.onKeyDown watchPhoneOpen 分支（BACK/MENU 关闭、其余吞掉）。
+        View panel = watchPhoneOverlay.findViewById(R.id.watch_phone_dialog_panel);
+        if (panel != null) {
+            panel.requestFocus();
+        }
+        android.util.Log.i(TAG, "watch phone dialog open: url=" + url);
+    }
+
+    /**
+     * 填充「用手机看」面板：直播间链接文本 + ZXing 本地生成二维码位图（同分享面板
+     * populateShareDialog 口径：UTF-8、MARGIN=4 静区、纠错 M、640px，复用
+     * makeShareQrBitmap）。生成失败（WriterException，短 URL 理论上不可达）时二维码
+     * 置 GONE、仅留 URL 文本——不伪造空帧。
+     */
+    private void populateWatchPhoneDialog(String url) {
+        if (watchPhoneUrlView != null) {
+            watchPhoneUrlView.setText(url);
+        }
+        if (watchPhoneQrImage != null) {
+            Bitmap bmp = makeShareQrBitmap(url, SHARE_QR_SIZE_PX);
+            if (bmp != null) {
+                watchPhoneQrImage.setImageBitmap(bmp);
+                watchPhoneQrImage.setVisibility(View.VISIBLE);
+            } else {
+                watchPhoneQrImage.setVisibility(View.GONE);
+                android.util.Log.w(TAG, "watch phone qr bitmap unavailable, url text only");
+            }
+        }
+    }
+
+    /**
+     * 关闭「用手机看」面板（官方 BACK/MENU dismiss 语义，同分享面板）：重新显示控制条
+     * 并把焦点交回打开它的菜单项「用手机看」（官方关闭后焦点仍在菜单）。
+     */
+    private void closeWatchPhoneDialog() {
+        if (!watchPhoneOpen) {
+            return;
+        }
+        watchPhoneOpen = false;
+        if (watchPhoneOverlay != null) {
+            watchPhoneOverlay.setVisibility(View.GONE);
+        }
+        clearActivityFocus();
+        showMenu();
+        if (watchPhoneReturnFocus != null && watchPhoneReturnFocus.isShown()) {
+            watchPhoneReturnFocus.requestFocus();
+        } else if (btnMenuWatchPhone != null) {
+            btnMenuWatchPhone.requestFocus(); // 兜底：原条目不可用（布局变化）时回本项
+        }
+        watchPhoneReturnFocus = null;
+        android.util.Log.i(TAG, "watch phone dialog close");
     }
 
     // ---------------------------------------------------------------- fix-tv-login-cta「追番需要 TV 端登录」引导面板

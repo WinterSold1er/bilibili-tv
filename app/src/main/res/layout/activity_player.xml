@@ -525,7 +525,7 @@
             <LinearLayout
                 android:id="@+id/btn_menu_quality"
                 android:nextFocusLeft="@id/btn_menu_next"
-                android:nextFocusRight="@id/btn_menu_speed"
+                android:nextFocusRight="@id/btn_menu_watch_phone"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -545,9 +545,50 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
+            <!-- impl-watch-on-phone：用手机看（官方 common_live_v2 菜单项 type=51，
+                 note #756 取证：官方点击 → C2() → GET /x/tv/live/share_qr →
+                 服务端生成二维码图 → chronos 挂件渲染；TV 私有接口需官方
+                 access_key 无法复刻 → 本地 ZXing 生成直播间规范链接
+                 https://live.bilibili.com/{room_id} 二维码等价实现，见
+                 dialog_watch_phone.xml / PlayerActivity.openWatchPhoneDialog）。
+                 官方直播菜单序 35弹幕/40开播提醒/41直播广场/8清晰度/51用手机看/46更多
+                 ——51 紧跟 8 清晰度之后；我方插入 清晰度→用手机看 保持该相邻关系
+                 （「设置」为我方增项保留原位，见 menuRow2Items 注释）。
+                 默认 GONE，仅直播且 roomId>0 置 VISIBLE（applyMenuVisibilityForContent；
+                 VOD/PGC 复位 GONE——GONE 项被 focusMenuButton/moveMenuFocusVertical
+                 既有跳过机制忽略，框架 nextFocus 链亦不会落在 GONE 视图上，VOD/PGC
+                 菜单完全不变）。纯文字条目（与 直播广场/开播提醒 同形态，写范围限制
+                 不新增 drawable）；间距用 marginEnd 同 下一集/清晰度/倍速/追番 结构：
+                 GONE 时 LinearLayout 完全不应用其 margin，VOD 下行2 布局逐字节不变。
+                 链序 = menuRow2Items 数组序（下一集→清晰度→用手机看→倍速→追番→
+                 设置→开播提醒→直播广场→回下一集），与 focusMenuButton 行内环形序
+                 一致（数组顺序 = XML nextFocus 链序约定）。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_watch_phone"
+                android:nextFocusLeft="@id/btn_menu_quality"
+                android:nextFocusRight="@id/btn_menu_speed"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_watch_phone"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/btn_menu_speed"
-                android:nextFocusLeft="@id/btn_menu_quality"
+                android:nextFocusLeft="@id/btn_menu_watch_phone"
                 android:nextFocusRight="@id/btn_menu_follow"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"

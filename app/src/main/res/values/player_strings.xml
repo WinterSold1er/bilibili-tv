@@ -188,4 +188,20 @@
     <string name="player_live_booking_cancel_success">已取消开播提醒</string>
     <string name="player_live_booking_fail">开播提醒失败，请稍后再试</string>
     <string name="player_live_booking_cancel_fail">取消开播提醒失败，请稍后再试</string>
+
+    <!-- ===== impl-watch-on-phone：用手机看（官方 common_live_v2 菜单项 type=51，
+         note #756 取证：官方链路 = C2() → GET /x/tv/live/share_qr → 服务端生成
+         二维码图 qr_image_url → chronos 挂件渲染；TV 私有接口需官方 access_key，
+         我方无法复刻 → 本地 ZXing 生成直播间规范链接
+         https://live.bilibili.com/{room_id} 的二维码等价实现，面板如实展示）。
+         菜单文案 = 官方 menu_v2_default.json common_live_v2 type=51 name「用手机看」
+         （h34 PlayerUniteAssistant.kt i(I):435 本地兜底图标 selector_icon_use_phone）。
+         弹窗提示文案取官方口径：strings.xml bilibili_app_scan_qr_code
+         「请使用哔哩哔哩APP扫码」、text_share_back「按「返回」键退出」。 ===== -->
+    <string name="player_menu_watch_phone">用手机看</string>
+    <string name="player_watch_phone_dialog_title">用手机看</string>
+    <string name="player_watch_phone_dialog_hint">请使用哔哩哔哩App扫码，在手机继续观看</string>
+    <string name="player_watch_phone_dialog_close_hint">按【返回】键关闭</string>
+    <string name="player_watch_phone_qr_desc">用手机看二维码</string>
+    <string name="player_watch_phone_url_fail">无法生成观看链接</string>
 </resources>

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- impl-watch-on-phone「用手机看」播放器内居中面板（官方 common_live_v2 菜单项
+     type=51 的落地形态；note #756 取证：官方链路 = 点击 → PlayerControlWidget.C2()
+     → GET api.bilibili.com/x/tv/live/share_qr?access_key&mid&room_id →
+     LiveShareBean{title, desc, qr_image_url,...} → chronos 挂件渲染服务端生成的
+     二维码图。官方二维码图由服务端生成（qr_image_url），TV 私有接口需官方
+     access_key——我方 BiliClient 冻结无法复刻该链路 → 等价实现：本地 ZXing 生成
+     直播间规范链接 https://live.bilibili.com/{room_id} 的二维码（同
+     LoginActivity 扫码登录/impl-share 分享面板口径：UTF-8、MARGIN=4 静区、
+     纠错 M、640px，makeShareQrBitmap 生成），面板如实展示该 URL，不伪造官方
+     服务端数据。
+     样式复用既有对话框语汇：半透明底（#B3000000 scrim）+ 居中黑色圆角卡片
+     （@drawable/dialog_exit_bg，与 G-08 退出确认弹窗/分享面板同 bg）；二维码
+     白底+8dp padding 与位图内 4 模块静区共同构成 quiet zone。
+     文案取证：官方二维码面板底部提示 = strings.xml bilibili_app_scan_qr_code
+     「请使用哔哩哔哩APP扫码」，关闭提示 = text_share_back「按「返回」键退出」。
+     画布口径：1024x576@240 设计画布，dp = 官方 dump px ÷ 1.5（与
+     activity_player.xml/dialog_share.xml 同口径）。
+     交互：面板 focusableInTouchMode 持焦（无子可聚焦项）；BACK/MENU 关闭
+     （PlayerActivity.onKeyDown watchPhoneOpen 分支），关闭后焦点回「用手机看」
+     菜单项；其余键模态吞掉（不暂停播放、不 seek，同分享面板/OGV 浮层语义）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/watch_phone_dialog_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#B3000000"
+    android:focusable="false">
+
+    <LinearLayout
+        android:id="@+id/watch_phone_dialog_panel"
+        android:layout_width="340dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/dialog_exit_bg"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:orientation="vertical">
+
+        <!-- 标题「用手机看」：与菜单项文案同口径（官方 type=51 name「用手机看」，
+             menu_v2_default.json common_live_v2）；与分享面板标题同字号（15.65sp 白） -->
+        <TextView
+            android:id="@+id/watch_phone_dialog_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="20dp"
+            android:text="@string/player_watch_phone_dialog_title"
+            android:textColor="@color/white_text"
+            android:textSize="15.65sp"
+            android:textStyle="bold" />
+
+        <!-- 二维码：白底+8dp padding（quiet zone，同登录/分享二维码口径）；位图由
+             PlayerActivity.makeShareQrBitmap(url, 640) ZXing 生成后 setImageBitmap。
+             生成失败（WriterException，短 URL 理论上不可达）时 PlayerActivity 置
+             GONE，仅留 URL 文本——不伪造空帧。 -->
+        <ImageView
+            android:id="@+id/watch_phone_qr_image"
+            android:layout_width="184dp"
+            android:layout_height="184dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp"
+            android:background="@android:color/white"
+            android:contentDescription="@string/player_watch_phone_qr_desc"
+            android:padding="8dp"
+            android:scaleType="fitCenter" />
+
+        <!-- 直播间链接文本：单行省略（ellipsize=end），完整链接可由手机扫码获取 -->
+        <TextView
+            android:id="@+id/watch_phone_dialog_url"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="20dp"
+            android:ellipsize="end"
+            android:maxWidth="300dp"
+            android:singleLine="true"
+            android:textColor="#B3FFFFFF"
+            android:textSize="11.38sp" />
+
+        <!-- 提示「请使用哔哩哔哩App扫码，在手机继续观看」（官方底部提示口径
+             「请使用哔哩哔哩APP扫码」+ 功能语义补全） -->
+        <TextView
+            android:id="@+id/watch_phone_dialog_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:text="@string/player_watch_phone_dialog_hint"
+            android:textColor="#99FFFFFF"
+            android:textSize="10.67sp" />
+
+        <!-- 关闭提示（TV 无鼠标，明示 BACK 关闭；与分享面板/选项面板关闭提示同语汇） -->
+        <TextView
+            android:id="@+id/watch_phone_dialog_close_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="18dp"
+            android:text="@string/player_watch_phone_dialog_close_hint"
+            android:textColor="#66FFFFFF"
+            android:textSize="10.67sp" />
+    </LinearLayout>
+</FrameLayout>
