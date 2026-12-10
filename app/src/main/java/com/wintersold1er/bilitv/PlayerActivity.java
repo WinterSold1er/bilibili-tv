@@ -319,10 +319,12 @@ public class PlayerActivity extends ScaledActivityBase {
     // 官方 layout_live_end_page_widget（0x7f0c0192，audit-from-baseline P2 F-C）。
     // XML 初始 GONE（root_player 最顶层子节点）；仅直播流结束态置 VISIBLE
     // （showLiveEndedPage：STATE_ENDED 确认 / live_status=2 进入），VOD/PGC 恒 GONE
-    // （applyLiveInfoBlockUi 逆操作 + onNewIntent 复位段）。焦点链 = 直播广场钮 +
-    // 推荐卡（item_live_card 自身 focusable）；推荐 RV 容器 focusable=false。
-    // 「开播提醒」钮暂不实现：无直播预约/提醒能力（BookingClient 仅番剧/国创
-    // timeline types=1,4），不做无响应假按钮——任务报告说明。
+    // （applyLiveInfoBlockUi 逆操作 + onNewIntent 复位段）。焦点链 = 开播提醒钮
+    // （btnLiveEndBooking，首项）+ 直播广场钮 + 推荐卡（item_live_card 自身
+    // focusable）；推荐 RV 容器 focusable=false。
+    // 「开播提醒」钮：impl-live-booking 已实现——TV 语义 = 关注/取关主播
+    // （/x/tv/upper/follow|unfollow src=402，无状态查询端点，成功判据 = 写 code=0，
+    // 见 BiliClient.tvLiveBooking 取证注释），与底栏菜单项共用状态/动作链。
     private View liveEndPage;
     private TextView tvLiveEndTitle;
     private View btnLiveEndSquare;
@@ -332,6 +334,38 @@ public class PlayerActivity extends ScaledActivityBase {
     private boolean liveEndedPageShowing;
     /** STATE_ENDED 后房间信息确认「仍在直播」时的有界重试标志（防 EOF 误判 → 无限重连）。 */
     private boolean liveEndedRetryUsed;
+
+    // ---------------------------------------------------------------- impl-live-booking：开播提醒
+    // 官方 common_live_v2 菜单项 type=40 + 结束页 liveNotification 钮（note #747
+    // 取证：TV 语义 = 关注/取关主播 /x/tv/upper/follow|unfollow src=402）。底栏菜单项
+    // btnMenuLiveBooking（行2，设置↔直播广场之间，默认 GONE）与结束页钮
+    // btnLiveEndBooking 共用同一状态/动作链（requestLiveBookingToggle）。
+    private View btnMenuLiveBooking;
+    private TextView tvMenuLiveBookingLabel;
+    private View btnLiveEndBooking;
+    private TextView tvLiveEndBookingLabel;
+    /** 主播 uid（LiveRoomInfo.uid，startLiveFlow 房间信息到达回填；<=0=未知）。开播提醒写请求 fid 参数。 */
+    private long liveRoomUid;
+    /**
+     * 房间信息已确认 live_status==1（直播中）：菜单开播提醒项显隐条件
+     * （applyMenuVisibilityForContent：isLive && liveStreamingConfirmed）。
+     * 未开播（status=0 错误态）/已结束（status=2 结束页）/未知 = false → GONE——
+     * 官方语义：菜单 40 属直播播放器菜单；结束态由结束页自带「开播提醒」钮承载。
+     * startLiveFlow 房间信息回调回填后立即重判显隐；换内容复位 false。
+     */
+    private boolean liveStreamingConfirmed;
+    /**
+     * 本地预约状态：false=未预约（默认展示「开播提醒」）/ true=已预约。
+     * 无服务端初始状态源（TV 族无关注 UP 主状态查询端点，web get_info 无
+     * has_follow 字段——见 BiliClient.tvLiveBooking 注释）→ 写 code=0 后本地翻转，
+     * 换内容复位 false（不误报已预约）。已知局限：已在官方 App/web 关注过主播的
+     * 用户初始显示「开播提醒」，首次点击发关注，服务端幂等性未知（code!=0 如实报错）。
+     */
+    private boolean liveBooked;
+    /** 开播提醒进行中（防重入：与 followInProgress 同构，结果回调后复位；换内容复位段同复位）。 */
+    private boolean liveBookingInProgress;
+    /** 发起开播提醒动作时的房间号（-1=无）：异步回调过期判定（切房间丢弃旧响应）。 */
+    private long liveBookingReqRoom = -1;
 
     // 直播形态隐藏控件（官方直播页无：VOD 顶栏/进度行/选集 tab 行/按键提示/
     // 下一集/倍速图标——REPORT §3.1 5559 实测泄漏）。applyLiveInfoBlockUi 直播
@@ -848,6 +882,13 @@ public class PlayerActivity extends ScaledActivityBase {
         tvMenuFavLabel = findViewById(R.id.tv_menu_fav_label);
         btnMenuFollow = findViewById(R.id.btn_menu_follow);
         tvMenuFollowLabel = findViewById(R.id.tv_menu_follow_label);
+        // fix-booking-wiring-order：「开播提醒」菜单项必须在本块（wireMenuControls()
+        // 之前）完成赋值——wiring 构建 menuRow2Items 数组并逐项 setClick，字段为 null
+        // 时旧 setClick 静默跳过 → 无 listener + 焦点环跳过 null 项（verify-v58 实测：
+        // 按钮可见但 CENTER 无效、焦点两向跳过、视图树无 C 标志）。结束页钮仍留在下方
+        // impl-live-booking 块（赋值后即时内联接线，无顺序依赖）。
+        btnMenuLiveBooking = findViewById(R.id.btn_menu_live_booking);
+        tvMenuLiveBookingLabel = findViewById(R.id.tv_menu_live_booking_label);
 
         tvTimeCurrent = findViewById(R.id.tv_time_current);
         tvTimeTotal = findViewById(R.id.tv_time_total);
@@ -1055,6 +1096,22 @@ public class PlayerActivity extends ScaledActivityBase {
                 @Override
                 public void onClick(View v) {
                     openLiveSquareFromEndPage();
+                }
+            });
+        }
+        // impl-live-booking：开播提醒结束页 liveNotification 钮（底栏菜单项
+        // btnMenuLiveBooking/tvMenuLiveBookingLabel 已前移至上方菜单按钮块——
+        // fix-booking-wiring-order：必须在 wireMenuControls() 之前赋值）
+        btnLiveEndBooking = findViewById(R.id.btnLiveEndBooking);
+        tvLiveEndBookingLabel = findViewById(R.id.tvLiveEndBookingLabel);
+        if (btnLiveEndBooking != null) {
+            // 与底栏菜单项共用同一动作链（requestLiveBookingToggle）；官方结束页
+            // liveNotification 钮同语义（关注/取关主播 src=402，见 BiliClient.
+            // tvLiveBooking 取证注释）。
+            btnLiveEndBooking.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    requestLiveBookingToggle();
                 }
             });
         }
@@ -3345,6 +3402,20 @@ public class PlayerActivity extends ScaledActivityBase {
         followInProgress = false;
         followTouchedSeason = -1;
         updateFollowLabel();
+        // impl-live-booking：换内容复位开播提醒状态（与 followState 同构）——
+        // liveRoomUid=0 / liveStreamingConfirmed=false（菜单开播提醒项 GONE，待新
+        // 房间信息到达由 startLiveFlow 回调重判）+ liveBooked=false（默认「开播提醒」，
+        // 不误报已预约；无服务端初始状态源，见 BiliClient.tvLiveBooking 注释）
+        // + liveBookingInProgress=false（在途旧房间请求的响应携带 reqRoom 过期判定
+        // 在 liveBookingResultCallback 丢弃、自身不复位标志——若换内容时不复位，
+        // 旧请求在途期间切内容会让新内容的防重入闸门永久卡死）+ liveBookingReqRoom=-1
+        // + 文案复位（updateLiveBookingLabels）。
+        liveRoomUid = 0;
+        liveStreamingConfirmed = false;
+        liveBooked = false;
+        liveBookingInProgress = false;
+        liveBookingReqRoom = -1;
+        updateLiveBookingLabels();
         // fix-coin-stale-refresh：换内容自增代际并移除待执行的投币延迟校正任务——
         // 旧内容排期的校正与在途校正响应（代际校验失败）整体作废，不污染新内容状态。
         interactRefreshGen++;
@@ -5053,8 +5124,9 @@ public class PlayerActivity extends ScaledActivityBase {
      *   menuDefaultFocusTarget 兜底首个可见菜单项（互动行优先=行1 弹幕，与旧默认一致）。
      * - VOD/PGC：完全复原既有两行菜单（直播广场项 GONE），行为与改动前逐字节一致。
      * 「设置」为我方增项：官方直播底栏无此项，因更实用而保留（非官方 1:1，见任务报告）。
-     * 已知缺口（本轮不做，需 TV 鉴权/手机端配合）：开播提醒（type 40）、用手机看（type 51）、
-     * 举报（type 47，官方置于「更多」46 子菜单）。
+     * 已知缺口（本轮不做，需 TV 鉴权/手机端配合）：用手机看（type 51）、
+     * 举报（type 47，官方置于「更多」46 子菜单）。开播提醒（type 40）见
+     * impl-live-booking（btnMenuLiveBooking，官方语义 = 关注/取关主播）。
      * 调用点：onCreate 起播前（含错误态早退分支之前）/ onNewIntent 切内容 /
      * startLiveFlow（直播流重连/重取：restartPlayback 切清晰度、错误态重试均重入）。
      */
@@ -5081,6 +5153,15 @@ public class PlayerActivity extends ScaledActivityBase {
         // 换内容复位（followState/防重入/文案）见 onNewIntent 复位段——本方法只管
         // 显隐，与 like/coin/fav 行的形态门控职责划分一致。
         setMenuButtonVisible(btnMenuFollow, !isLive && epId > 0 && seasonId > 0);
+        // impl-live-booking：开播提醒（官方菜单项 40）仅直播且房间信息确认
+        // live_status==1 可见——未开播（status=0 错误态）/已结束（status=2 结束页）
+        // GONE（官方语义：菜单 40 属直播播放器菜单；结束态由结束页自带「开播提醒」
+        // 钮承载，菜单整体收起——见 BiliClient.tvLiveBooking 取证注释）。
+        // liveStreamingConfirmed 由 startLiveFlow 房间信息回调回填后立即重判显隐
+        // （回调内直接 setMenuButtonVisible，不等下一轮本方法）；换内容复位段置
+        // false → GONE，新房间信息到达再重判。GONE 项被既有焦点机制跳过（同
+        // 追番/直播广场项）。
+        setMenuButtonVisible(btnMenuLiveBooking, isLive && liveStreamingConfirmed);
         // impl-live-info-block：直播形态 UI 统一收口——本方法三调用点（onCreate /
         // onNewIntent / startLiveFlow）即信息块与 B 表控件显隐的全部入口，切内容
         // 复位完整（REPORT §5.0/§6.2）。
@@ -5317,23 +5398,30 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 进入结束页/从直播广场返回时的焦点落点：第一个可聚焦项 = 「直播广场」钮
-     * （「开播提醒」未实现——无直播预约/提醒能力，见字段注释；后续补提醒能力时
-     * 此处目标相应前移）。失败安全三件套与 placeMenuDefaultFocus 同套：残留
+     * 进入结束页/从直播广场返回时的焦点落点：第一个可聚焦项 = 「开播提醒」钮
+     * （impl-live-booking：官方 liveNotification 位于 liveSquare 之前，按钮前置
+     * 插入后焦点链首项相应前移——原注释预留口径）；布局缺失/不可见时回退
+     * 「直播广场」钮（防御）。失败安全三件套与 placeMenuDefaultFocus 同套：残留
      * 隐藏焦点先清 → 校验 requestFocus 返回值 → 失败清焦重试一次。
      */
     private void placeLiveEndFocus() {
-        if (!liveEndedPageShowing || btnLiveEndSquare == null
-                || !btnLiveEndSquare.isShown()) {
+        if (!liveEndedPageShowing) {
+            return;
+        }
+        View target = btnLiveEndBooking != null && btnLiveEndBooking.isShown()
+                ? btnLiveEndBooking
+                : (btnLiveEndSquare != null && btnLiveEndSquare.isShown()
+                        ? btnLiveEndSquare : null);
+        if (target == null) {
             return;
         }
         View focused = getCurrentFocus();
-        if (focused != null && focused != btnLiveEndSquare && !focused.isShown()) {
+        if (focused != null && focused != target && !focused.isShown()) {
             focused.clearFocus();
         }
-        if (!btnLiveEndSquare.requestFocus()) {
+        if (!target.requestFocus()) {
             clearActivityFocus();
-            btnLiveEndSquare.requestFocus();
+            target.requestFocus();
         }
     }
 
@@ -5723,46 +5811,52 @@ public class PlayerActivity extends ScaledActivityBase {
         menuRowItems = new View[]{btnMenuDanmaku, btnMenuLike, btnMenuCoin, btnMenuFav,
                 btnMenuTriple, btnMenuDetail, btnMenuShare};
         // impl-live-menu：行2 追加「直播广场」（官方 common_live_v2 type=41；默认 GONE，
-        // 仅直播形态 VISIBLE——applyMenuVisibilityForContent）。数组顺序 = XML nextFocus
-        // 链序（下一集→清晰度→倍速→追番→设置→直播广场→回下一集）= focusMenuButton
-        // 行内环形序，三者一致；直播形态 下一集/倍速/追番 GONE 被既有机制跳过，可见项
-        // 环形 = 清晰度→设置→直播广场→清晰度；PGC 形态 直播广场 GONE，可见项环形 =
-        // 下一集→清晰度→倍速→追番→设置→回下一集。
+        // 仅直播形态 VISIBLE——applyMenuVisibilityForContent）。impl-live-booking：
+        // 追加「开播提醒」（官方 common_live_v2 type=40；默认 GONE，仅直播且房间信息
+        // 确认 live_status==1 VISIBLE——applyMenuVisibilityForContent）。数组顺序 =
+        // XML nextFocus 链序（下一集→清晰度→倍速→追番→设置→开播提醒→直播广场→回
+        // 下一集）= focusMenuButton 行内环形序，三者一致；直播形态 下一集/倍速/追番
+        // GONE 被既有机制跳过，可见项环形 = 清晰度→设置→开播提醒→直播广场→清晰度
+        // （开播提醒未确认直播中时 GONE，环形 = 清晰度→设置→直播广场→清晰度）；
+        // PGC 形态 开播提醒/直播广场 GONE，可见项环形 = 下一集→清晰度→倍速→追番→
+        // 设置→回下一集。
         menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuSpeed, btnMenuFollow,
-                btnMenuSettings, btnMenuLiveSquare};
+                btnMenuSettings, btnMenuLiveBooking, btnMenuLiveSquare};
         tabRowItems = new View[]{btnTabEpisodes, btnTabSeries, btnTabExtras};
 
         wireSeekBarFocusKeys();
 
-        setClick(btnIconNext, MENU_NEXT);
-        setClick(btnIconDanmaku, MENU_DANMAKU);
-        setClick(btnIconQuality, MENU_QUALITY);
-        setClick(btnIconSpeed, MENU_SPEED);
-        setClick(btnIconSettings, MENU_SETTINGS);
-        setClick(btnIconComment, MENU_COMMENT);
-        setClick(btnIconChatlist, MENU_CHATLIST);
+        setClick(btnIconNext, MENU_NEXT, "btn_icon_next");
+        setClick(btnIconDanmaku, MENU_DANMAKU, "btn_icon_danmaku");
+        setClick(btnIconQuality, MENU_QUALITY, "btn_icon_quality");
+        setClick(btnIconSpeed, MENU_SPEED, "btn_icon_speed");
+        setClick(btnIconSettings, MENU_SETTINGS, "btn_icon_settings");
+        setClick(btnIconComment, MENU_COMMENT, "btn_icon_comment");
+        setClick(btnIconChatlist, MENU_CHATLIST, "btn_icon_chatlist");
 
-        setClick(btnMenuNext, MENU_NEXT);
-        setClick(btnMenuDanmaku, MENU_DANMAKU);
-        setClick(btnMenuLike, MENU_LIKE);
-        setClick(btnMenuCoin, MENU_COIN);
-        setClick(btnMenuFav, MENU_FAV);
-        setClick(btnMenuQuality, MENU_QUALITY);
-        setClick(btnMenuSpeed, MENU_SPEED);
-        setClick(btnMenuFollow, MENU_FOLLOW);
+        setClick(btnMenuNext, MENU_NEXT, "btn_menu_next");
+        setClick(btnMenuDanmaku, MENU_DANMAKU, "btn_menu_danmaku");
+        setClick(btnMenuLike, MENU_LIKE, "btn_menu_like");
+        setClick(btnMenuCoin, MENU_COIN, "btn_menu_coin");
+        setClick(btnMenuFav, MENU_FAV, "btn_menu_fav");
+        setClick(btnMenuQuality, MENU_QUALITY, "btn_menu_quality");
+        setClick(btnMenuSpeed, MENU_SPEED, "btn_menu_speed");
+        setClick(btnMenuFollow, MENU_FOLLOW, "btn_menu_follow");
         android.util.Log.i(TAG, "follow-trace: wire follow wired=" + (btnMenuFollow != null)
                 + " hasListener=" + (btnMenuFollow != null && btnMenuFollow.hasOnClickListeners()));
-        setClick(btnMenuSettings, MENU_SETTINGS);
-        setClick(btnMenuTriple, MENU_TRIPLE);
-        setClick(btnMenuDetail, MENU_DETAIL);
-        setClick(btnMenuShare, MENU_SHARE);
-        setClick(btnMenuLiveSquare, MENU_LIVE_SQUARE);
+        setClick(btnMenuSettings, MENU_SETTINGS, "btn_menu_settings");
+        setClick(btnMenuTriple, MENU_TRIPLE, "btn_menu_triple");
+        setClick(btnMenuDetail, MENU_DETAIL, "btn_menu_detail");
+        setClick(btnMenuShare, MENU_SHARE, "btn_menu_share");
+        setClick(btnMenuLiveSquare, MENU_LIVE_SQUARE, "btn_menu_live_square");
+        // impl-live-booking：开播提醒（官方菜单项 40）——与结束页钮共用动作链
+        setClick(btnMenuLiveBooking, MENU_LIVE_BOOKING, "btn_menu_live_booking");
 
-        setClick(btnTabEpisodes, TAB_EPISODES);
-        setClick(btnTabSeries, TAB_SERIES);
-        setClick(btnTabExtras, TAB_EXTRAS);
+        setClick(btnTabEpisodes, TAB_EPISODES, "btn_tab_episodes");
+        setClick(btnTabSeries, TAB_SERIES, "btn_tab_series");
+        setClick(btnTabExtras, TAB_EXTRAS, "btn_tab_extras");
 
-        setClick(btnPreviewPlay, PREVIEW_PLAY);
+        setClick(btnPreviewPlay, PREVIEW_PLAY, "btn_preview_play");
 
         // 焦点高亮：两菜单行文字聚焦变白（官方焦点态）；图标行靠 selector 背景高亮；
         // tab 行改官方 selector 状态色（G-17：焦点灰药丸+深字/选中白字），见 syncTabTextStates
@@ -5905,6 +5999,16 @@ public class PlayerActivity extends ScaledActivityBase {
             startActivity(new Intent(PlayerActivity.this, LiveSquareActivity.class));
         }
     };
+    // impl-live-booking：行2 开播提醒项（官方 common_live_v2 type=40；仅直播且房间
+    // 信息确认 live_status==1 可见，见 applyMenuVisibilityForContent）。点击切换
+    // 关注/取关主播（TV /x/tv/upper/follow|unfollow src=402，见 BiliClient.
+    // tvLiveBooking 取证注释）——与结束页「开播提醒」钮共用 requestLiveBookingToggle。
+    private final View.OnClickListener MENU_LIVE_BOOKING = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            requestLiveBookingToggle();
+        }
+    };
     // audit-player-menu-parity P1：行1 互动项（官方菜单 26 点赞 / 27 投币 / 28 收藏）
     private final View.OnClickListener MENU_LIKE = new View.OnClickListener() {
         @Override
@@ -5970,10 +6074,18 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     };
 
-    private void setClick(View v, View.OnClickListener l) {
-        if (v != null) {
-            v.setOnClickListener(l);
+    /**
+     * fix-booking-wiring-order 防御：挂 listener 前的非空检查 + 明确告警。旧实现对
+     * null 静默跳过（View 缺失 / 字段在 wireMenuControls() 之后才赋值），同类初始化
+     * 顺序缺陷会静默失效（无 listener + 焦点环跳过），难以定位。现 null 时打
+     * Log.w（含按钮 id），问题在 wiring 现场即暴露。仅 wireMenuControls() 调用。
+     */
+    private void setClick(View v, View.OnClickListener l, String id) {
+        if (v == null) {
+            android.util.Log.w(TAG, "menu button missing: " + id);
+            return;
         }
+        v.setOnClickListener(l);
     }
 
     /** 菜单行/tab行文字聚焦变白（官方焦点态：文字白+背景高亮）。 */
@@ -6520,6 +6632,119 @@ public class PlayerActivity extends ScaledActivityBase {
                 followInProgress = false;
                 showCenterHint(reason == null || reason.isEmpty()
                         ? getString(R.string.player_follow_fail, followActionWord()) : reason);
+            }
+        };
+    }
+
+    // ------------------------------------------- impl-live-booking：开播提醒（官方菜单项 40 +
+    // 结束页 liveNotification 钮；TV 语义 = 关注/取关主播 /x/tv/upper/follow|unfollow
+    // src=402，无状态查询端点——端点取证/成功判据/局限见 BiliClient.tvLiveBooking）
+
+    /**
+     * 开播提醒两态文案（底栏菜单项 + 结束页钮同步）：未预约 →「开播提醒」；
+     * 已预约 →「已预约」。无服务端初始状态源（BiliClient.tvLiveBooking 注释）——
+     * 初始恒「开播提醒」，写 code=0 后本地翻转，换内容复位（onNewIntent 复位段）。
+     */
+    private void updateLiveBookingLabels() {
+        int label = liveBooked
+                ? R.string.player_menu_live_booked : R.string.player_menu_live_booking;
+        if (tvMenuLiveBookingLabel != null) {
+            tvMenuLiveBookingLabel.setText(label);
+        }
+        if (tvLiveEndBookingLabel != null) {
+            tvLiveEndBookingLabel.setText(label);
+        }
+    }
+
+    /**
+     * 开播提醒切换（与 requestFollowToggle 同构；官方菜单项 40 语义 = 关注/取关
+     * 主播，见 BiliClient.tvLiveBooking 取证注释）：
+     * - liveBookingInProgress 防重入，结果回调后复位；
+     * - 未 web 登录 →「登录后才能预约哦」（BiliClient 另有同口径守卫双保险），不发请求；
+     * - 未 TV 扫码登录/凭据过期 → openTvLoginDialog()（与追番守卫同面板，不新建；
+     *   /x/tv/upper/* 需 TV OAuth access_key，BiliClient.tvLiveBooking 另有守卫双保险）；
+     * - 防御：非直播/主播 uid 缺失（房间信息未到达）→「当前直播间暂不支持开播提醒」
+     *   （该项仅在直播且 live_status==1 确认时 VISIBLE，正常不可达）；
+     * - 未预约 → 发关注（添加开播提醒）；已预约 → 发取关（取消开播提醒）；
+     * - 成功判定由 BiliClient 内置：写 code=0 即成功（无状态查询端点，文案取官方
+     *   toast 口径，中性）；code=0 时绝不报失败；失败透传原因；
+     * - 底栏菜单项与结束页钮共用本方法（状态单一来源 liveBooked）。
+     */
+    private void requestLiveBookingToggle() {
+        android.util.Log.i(TAG, "live-booking: toggle enter inProgress="
+                + liveBookingInProgress + " live=" + isLive + " room=" + roomId
+                + " uid=" + liveRoomUid + " booked=" + liveBooked);
+        if (liveBookingInProgress) {
+            android.util.Log.i(TAG, "live-booking: return guard=in-progress");
+            showCenterHint(getString(R.string.player_live_booking_in_progress));
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            android.util.Log.i(TAG, "live-booking: return guard=web-login-missing");
+            showCenterHint(getString(R.string.player_live_booking_need_login));
+            return;
+        }
+        if (!TvAuthStore.isValid()) {
+            // TV 凭据守卫（与追番守卫同口径同面板）：未 TV 扫码登录/过期——不发请求
+            android.util.Log.i(TAG, "live-booking: return guard=tv-login-missing");
+            openTvLoginDialog();
+            return;
+        }
+        if (!isLive || liveRoomUid <= 0) {
+            // 防御：该项仅在直播且房间信息确认 live_status==1 时 VISIBLE
+            // （applyMenuVisibilityForContent），正常不可达
+            android.util.Log.i(TAG, "live-booking: return guard=unsupported live="
+                    + isLive + " uid=" + liveRoomUid);
+            showCenterHint(getString(R.string.player_live_booking_unsupported));
+            return;
+        }
+        liveBookingInProgress = true;
+        liveBookingReqRoom = roomId;
+        final boolean targetBook = !liveBooked; // 未预约 → 关注（添加）；已预约 → 取关（取消）
+        android.util.Log.i(TAG, "live-booking: dispatch room=" + roomId
+                + " uid=" + liveRoomUid + " targetBook=" + targetBook);
+        BiliClient.tvLiveBooking(liveRoomUid, targetBook,
+                liveBookingResultCallback(liveBookingReqRoom, targetBook));
+    }
+
+    /**
+     * 开播提醒结果回调：过期判定前置（已切房间 → 旧响应丢弃且不动任何标志——在途
+     * 标志已由换内容的 onNewIntent 复位段复位，此处再清会误清新内容在途请求的闸门，
+     * 与 followResultCallback 同理）。onSuccess = BiliClient 判据通过（写 code=0 即
+     * 成功，文案官方口径）→ 置位 liveBooked 并刷新两钮文案 + 轻提示；onError 透传
+     * 原因（写失败 code!=0 经 friendlyInteractError 映射）；成功/失败均复位
+     * liveBookingInProgress。
+     */
+    private BiliClient.Callback<String> liveBookingResultCallback(final long reqRoom,
+                                                                  final boolean targetBook) {
+        return new BiliClient.Callback<String>() {
+            @Override
+            public void onSuccess(String hint) {
+                if (isFinishing() || reqRoom != roomId || !isLive) {
+                    return; // 已切房间/形态：旧响应丢弃
+                }
+                liveBookingInProgress = false;
+                liveBooked = targetBook;
+                updateLiveBookingLabels();
+                // 文案由 BiliClient 按官方口径给出（单一来源）；空则回退字符串资源（防御）
+                showCenterHint(hint == null || hint.isEmpty()
+                        ? getString(targetBook
+                                ? R.string.player_live_booking_success
+                                : R.string.player_live_booking_cancel_success)
+                        : hint);
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (isFinishing() || reqRoom != roomId || !isLive) {
+                    return; // 已切房间/形态：旧响应丢弃
+                }
+                liveBookingInProgress = false;
+                showCenterHint(reason == null || reason.isEmpty()
+                        ? getString(targetBook
+                                ? R.string.player_live_booking_fail
+                                : R.string.player_live_booking_cancel_fail)
+                        : reason);
             }
         };
     }
@@ -8686,6 +8911,18 @@ public class PlayerActivity extends ScaledActivityBase {
                         // persistent 装饰语义；未开播 early-return 亦已拿到有效标题/分区）
                         liveInfoLoaded = true;
                         syncLiveInfoBlockVisibility();
+                        // impl-live-booking：主播 uid + 直播中确认回填——开播提醒项
+                        // 显隐（isLive && liveStreamingConfirmed）与写请求 fid 参数
+                        // （BiliClient.tvLiveBooking）的数据源。status==2（结束页）/
+                        // status==0（未开播错误态）→ false → GONE；status==1 → VISIBLE。
+                        // 本方法亦在重连/切清晰度路径重入（startLiveFlow），同房间
+                        // 回填幂等；liveBooked 不在此复位（换内容复位段负责，防切
+                        // 清晰度丢「已预约」展示）。
+                        liveRoomUid = info.uid;
+                        liveStreamingConfirmed = info.live_status == 1;
+                        setMenuButtonVisible(btnMenuLiveBooking,
+                                isLive && liveStreamingConfirmed);
+                        updateLiveBookingLabels();
                         if (info.live_status == 2) {
                             // impl-live-end-page：轮播/已结束（LiveRoomInfo 注释「2=轮播」；
                             // 任务依据=服务端下发 live_status=2 即已结束）→ 直接进官方

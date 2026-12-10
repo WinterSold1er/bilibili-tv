@@ -2111,6 +2111,126 @@ public final class BiliClient {
     }
 
     /**
+     * impl-live-booking：直播间「开播提醒」（官方 common_live_v2 菜单项 type=40 +
+     * 结束页 liveNotification 钮）。
+     *
+     * 官方语义（decoded smali 取证 2026-12-09，note #747）：官方 TV 的「开播提醒」
+     * 不是独立预约 API，而是关注/取关主播——菜单项 40 点击 → bl/d20 L0 通用兜底 →
+     * video/unite/decoupling/d.smali type 0x28(40) 分支（:8483）→ N1(needFollow, card)
+     * （:1697）：未关注 → POST /x/tv/upper/follow；已关注 → POST /x/tv/upper/unfollow
+     * （BiliApiApiService :4952/:5031，FormUrlEncoded @Field：access_key、fid=up_mid、
+     * src=402、spmid、aid=0、from_spmid、action_id、track_id、entity、entity_id +
+     * 公共参数 + sign）。官方回调文案：成功「已添加开播提醒～下次开播提醒你～」/
+     * 取消「已取消开播提醒～」/失败「添加开播提醒失败，请稍后再试～」；未登录时
+     * 服务端可回 guest_window（登录引导）。结束页钮（unite/live/a.smali H :476）
+     * 同端点同语义（src=402，埋点 component_name=开播提醒）。
+     *
+     * 状态来源与局限（勿回退）：官方初始状态来自播放器视图接口（/x/tv/card/view_v2
+     * → AutoPlayCard.uploader.has_follow）——重接口且带播放统计等副作用，此处不复用；
+     * TV 族无「关注 UP 主状态查询」端点（BiliApiApiService 仅 follow/unfollow/videos），
+     * web 房间详情 room/v1/Room/get_info 实测 2026-12-09 亦无 has_follow 字段
+     * （仅 attention=关注度计数）→ 本应用无服务端初始状态源：PlayerActivity 用本地
+     * 状态（默认未预约，写 code=0 后本地翻转，换内容复位）。已知局限：用户若已在
+     * 官方 App/web 关注过主播，本应用初始仍显示「开播提醒」，首次点击发关注——
+     * 服务端幂等性未知，返回 code!=0 时如实报错，不虚报成功。
+     *
+     * 成功判据（与 tvFollowBangumi 同铁律）：无状态查询端点 → 写 code=0 即成功，
+     * 文案取官方 toast 口径（中性，不声称服务端已确认）；code=0 时绝不报失败；
+     * 写失败 code!=0 如实报错（friendlyInteractError 映射）。
+     *
+     * 请求口径：完全复用 b68da17 验证过的 TV 请求构造（逐项出处见 tvFollowBangumi
+     * 注释）——UA=BiliTV/1.9.0 + Buvid 头、无 Referer/Cookie；form = 业务参数 +
+     * TV 公共参数 + sign。官方追踪字段（spmid/aid/from_spmid/action_id/track_id/
+     * entity/entity_id）本应用无播放器上报管线，不携带（与 tvFollowBangumi 公共
+     * 参数注释同处理；若服务端因缺字段报错按候选清单逐项排查）。
+     *
+     * 前置守卫（不发请求直接 onError）：未 web 登录 / upMid 缺失 / TV 凭据缺失或过期。
+     *
+     * @param upMid 主播 uid（LiveRoomInfo.uid；必填，<=0 报错不发）
+     * @param book  true=添加开播提醒（关注），false=取消（取关）
+     * @param cb    成功 Callback&lt;String&gt; 收官方口径提示文案；失败 onError 携带中文原因
+     */
+    public static void tvLiveBooking(final long upMid, final boolean book,
+                                     final Callback<String> cb) {
+        if (cb == null) {
+            return;
+        }
+        final String action = book ? "添加开播提醒" : "取消开播提醒";
+        // web 登录守卫（与 tvFollowBangumi 同口径；PlayerActivity 侧另有同判据门控双保险）
+        if (!AuthSession.isLogin()) {
+            postError(cb, "登录后才能预约哦");
+            return;
+        }
+        if (upMid <= 0) {
+            postError(cb, "缺少主播编号（uid），" + action + "未完成");
+            return;
+        }
+        // TV 凭据守卫（/x/tv/upper/* 需 TV OAuth access_key；未 init 安全返回 false/null）
+        String accessKey = TvAuthStore.accessKey();
+        if (!TvAuthStore.isValid() || accessKey == null || accessKey.trim().isEmpty()) {
+            postError(cb, "需要先在登录页完成 TV 扫码登录");
+            return;
+        }
+        // ---- 请求构造：与 tvFollowBangumi 同一套已验证 TV 口径（fix-tv-follow-101；
+        // 官方拦截器 DefaultRequestInterceptor 出处见彼处注释）----
+        String url = BASE + (book ? "/x/tv/upper/follow" : "/x/tv/upper/unfollow");
+        Map<String, String> tvParams = new HashMap<String, String>();
+        tvParams.put("access_key", accessKey);
+        tvParams.put("fid", String.valueOf(upMid));
+        // src=402：官方 N1 const/16 0x192——「开播提醒」来源标识（decoupling/d.smali）
+        tvParams.put("src", "402");
+        tvParams.put("platform", "android");         // interceptor:111-113 固定常量
+        tvParams.put("mobi_app", "android_tv_yst");  // BiliConfig.getMobiApp()
+        tvParams.put("appkey", TvAuthClient.APPKEY);
+        tvParams.put("build", TV_CLIENT_BUILD);      // 官方 TV v1.9.0 versionCode
+        tvParams.put("channel", "master");           // BiliConfig.getChannel()
+        tvParams.put("sys_ver", String.valueOf(Build.VERSION.SDK_INT)); // interceptor:165-170
+        String brand = Build.BRAND == null ? "" : Build.BRAND;
+        tvParams.put("brand", brand);                // interceptor:172-176（Build.BRAND）
+        tvParams.put("model", Build.MODEL == null ? "" : Build.MODEL); // interceptor:181-185
+        tvParams.put("uid", "0");                    // BiliConfig.getBrandUid() 常量
+        tvParams.put("tv_brand", brand);             // interceptor:213-217（getBrand()=Build.BRAND）
+        tvParams.put("sign", TvAuthClient.signParams(tvParams, TvAuthClient.APPSEC));
+        FormBody.Builder fb = new FormBody.Builder();
+        for (Map.Entry<String, String> e : tvParams.entrySet()) {
+            fb.add(e.getKey(), e.getValue());
+        }
+        // 头部对齐官方 addHeader：TV UA + Buvid；不带 Referer/Cookie（官方 TV 客户端两者皆无）
+        Request.Builder rb = new Request.Builder()
+                .url(url)
+                .header("User-Agent", TV_UA)
+                .header("Accept", "application/json, text/plain, */*");
+        try {
+            String buvid = TvAuthStore.localId();
+            if (buvid != null && !buvid.trim().isEmpty()) {
+                rb.header("Buvid", buvid);
+            }
+        } catch (RuntimeException re) {
+            // TvAuthStore 未 init 等：缺 Buvid 头不阻断请求（头部尽力而为）
+        }
+        Request request = rb.post(fb.build()).build();
+        Log.d(TAG, "POST " + url);
+        // allowNullData=true——写端点 code==0 即成功（成功响应可无 data 字段）
+        HTTP.newCall(request).enqueue(new JsonCallback<com.google.gson.JsonElement>(url,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), new Callback<com.google.gson.JsonElement>() {
+                    @Override
+                    public void onSuccess(com.google.gson.JsonElement data) {
+                        // 无状态查询端点 → 写 code=0 即成功（方法注释）；文案 = 官方
+                        // toast 口径（中性，不声称服务端已确认）。
+                        deliverSuccess(cb, book
+                                ? "已添加开播提醒～下次开播提醒你～"
+                                : "已取消开播提醒～");
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        deliverError(cb, friendlyInteractError(reason, action));
+                    }
+                }, true));
+    }
+
+    /**
      * 默认收藏夹 id（deal 端点需显式收藏夹）：先找名为「默认收藏夹」的夹，
      * 未找到取列表首个（list-all 按创建序，默认收藏夹恒为首个）。
      * 未登录/无收藏夹/缺 DedeUserID 时 onError（调用方提示，不发 deal 请求）。

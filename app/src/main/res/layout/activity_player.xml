@@ -485,7 +485,8 @@
              OgvDetailDialog 入口，MenuViewHolder 服务端驱动），本复刻固定为「视频简介」项。
              几何（自上而下 marginBottom）：图标行 140dp、进度行 104dp、行1互动 68dp、
              行2播控 32dp、tab 行 0dp；全部行仍落在底部渐变（231.33dp）内。 -->
-        <!-- 行2（播控行，下，邻 tab 行）：下一集/清晰度/倍速/追番/设置（官方 line=2；
+        <!-- 行2（播控行，下，邻 tab 行）：下一集/清晰度/倍速/追番/设置/开播提醒/直播广场
+             （官方 line=2；
              追番=官方菜单项 50/48，仅 PGC 可追形态显示——默认 gone，由
              PlayerActivity.applyMenuVisibilityForContent 置显隐；GONE 项不占焦点位，
              focusMenuButton/moveMenuFocusVertical 均跳过非 VISIBLE 项，见 PlayerActivity
@@ -576,8 +577,8 @@
                  moveMenuFocusVertical 跳过非 VISIBLE 项，框架 nextFocus 链亦不落
                  GONE 视图（与 直播广场/下一集 同机制）。间距 marginEnd 同 倍速 结构：
                  GONE 时 LinearLayout 完全不应用其 margin，VOD/直播 下行2 布局不变。
-                 链序 = menuRow2Items 数组序（下一集→清晰度→倍速→追番→设置→直播广场
-                 →回下一集），与 focusMenuButton 行内环形序一致。 -->
+                 链序 = menuRow2Items 数组序（下一集→清晰度→倍速→追番→设置→开播提醒
+                 →直播广场→回下一集），与 focusMenuButton 行内环形序一致。 -->
             <LinearLayout
                 android:id="@+id/btn_menu_follow"
                 android:nextFocusLeft="@id/btn_menu_speed"
@@ -606,7 +607,7 @@
             <LinearLayout
                 android:id="@+id/btn_menu_settings"
                 android:nextFocusLeft="@id/btn_menu_follow"
-                android:nextFocusRight="@id/btn_menu_live_square"
+                android:nextFocusRight="@id/btn_menu_live_booking"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:background="@drawable/player_bg_menu_key"
@@ -631,6 +632,45 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
+            <!-- impl-live-booking：开播提醒（官方 common_live_v2 菜单项 type=40，
+                 note #474/#747 取证：TV 语义 = 关注/取关主播 /x/tv/upper/follow|
+                 unfollow src=402，无状态查询端点——见 BiliClient.tvLiveBooking）。
+                 默认 GONE，仅直播且房间信息确认 live_status==1 置 VISIBLE
+                 （PlayerActivity.applyMenuVisibilityForContent；未开播/已结束 GONE
+                 ——官方语义：菜单 40 属直播播放器菜单，结束态由结束页自带
+                 「开播提醒」钮承载，菜单整体收起）。GONE 项被
+                 focusMenuButton/moveMenuFocusVertical 既有跳过机制忽略，框架
+                 nextFocus 链亦不落 GONE 视图，VOD/PGC 菜单完全不变。
+                 文案两态由 PlayerActivity.updateLiveBookingLabels 切换：
+                 开播提醒↔已预约。纯文字条目（与 直播广场 同形态，写范围限制
+                 不新增 drawable）；间距用 marginStart 而非 marginEnd：GONE 时
+                 LinearLayout 完全不应用其 margin，VOD/直播 下行2 布局不变。
+                 链序 = menuRow2Items 数组序（…→设置→开播提醒→直播广场→回…），
+                 与 focusMenuButton 行内环形序一致（数组顺序 = XML nextFocus 链序约定）。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_live_booking"
+                android:nextFocusLeft="@id/btn_menu_settings"
+                android:nextFocusRight="@id/btn_menu_live_square"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginStart="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_menu_live_booking_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_live_booking"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
             <!-- impl-live-menu：直播专属底栏菜单项（官方 common_live_v2 / _square
                  type=41「直播广场」，note #474）。默认 GONE，仅直播形态置 VISIBLE
                  （PlayerActivity.applyMenuVisibilityForContent；VOD/PGC 复位 GONE——
@@ -641,11 +681,11 @@
                  纯文字条目（与 下一集/清晰度/倍速 同形态，写范围限制不新增 drawable）；
                  间距用 marginStart 而非 marginEnd：GONE 时 LinearLayout 完全不应用其
                  margin，VOD 下行2 布局逐字节不变。链序 = menuRow2Items 数组序
-                 （下一集→清晰度→倍速→设置→直播广场→回下一集），与 focusMenuButton
-                 行内环形序一致（数组顺序 = XML nextFocus 链序约定）。 -->
+                 （下一集→清晰度→倍速→追番→设置→开播提醒→直播广场→回下一集），
+                 与 focusMenuButton 行内环形序一致（数组顺序 = XML nextFocus 链序约定）。 -->
             <LinearLayout
                 android:id="@+id/btn_menu_live_square"
-                android:nextFocusLeft="@id/btn_menu_settings"
+                android:nextFocusLeft="@id/btn_menu_live_booking"
                 android:nextFocusRight="@id/btn_menu_next"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -1549,14 +1589,17 @@
           「为你推荐相关精彩内容」→ liveRecommendList 横列 RecyclerView。
           官方 live_end_page_bg_cover/bg_mask（默认 gone）与 liveTip（自动连播
           倒计时，gone）无数据通路/非结束主形态，省略。
-          「开播提醒」钮暂不实现：本仓库无直播预约/提醒能力（BookingClient 仅
-          番剧/国创 timeline types=1,4），不做无响应假按钮——任务报告说明。
+          「开播提醒」钮（官方 liveNotification）：impl-live-booking 已实现——
+          TV 语义 = 关注/取关主播（/x/tv/upper/follow|unfollow src=402，无状态
+          查询端点，成功判据 = 写 code=0，见 BiliClient.tvLiveBooking），与底栏
+          菜单项 btn_menu_live_booking 共用同一状态/动作链（requestLiveBookingToggle）。
           z-order：root_player 最后一个直接子节点 = 最顶层（盖住底栏/面板/信息块，
           官方结束页 widget 同为全屏覆盖层语义）。
           触发与复位：仅 isLive 且直播流结束（STATE_ENDED 确认 / live_status=2）
           置 VISIBLE；VOD/PGC 恒 GONE（applyLiveInfoBlockUi 逆操作 + onNewIntent
           复位段双保险）；初始 gone。
-          焦点面：仅「直播广场」钮（focusable/focusableInTouchMode 双开，官方钮
+          焦点面：「开播提醒」钮（btnLiveEndBooking，焦点链首项，placeLiveEndFocus
+          落点）+「直播广场」钮（focusable/focusableInTouchMode 双开，官方钮
           同口径）与推荐卡（item_live_card 自身 focusable）入焦点链；推荐 RV
           容器 focusable=false（官方 RV focusable=true 的偏离——卡可聚焦时焦点
           搜索直达卡片，容器不抢焦，见任务报告焦点链）。进入结束页焦点落第一个
@@ -1598,9 +1641,11 @@
 
             <!-- 动作钮行（官方 baseContent 内 liveNotification「开播提醒」+
                  liveSquare「直播广场」横排居中，钮高 25.6dp、marginTop 10.67dp、
-                 钮间距 marginStart 10.67dp。开播提醒未实现见上方块注释——
-                 本行仅存直播广场钮；后续补提醒能力时在此前置插入同形态钮即可，
-                 焦点链首项相应前移） -->
+                 钮间距 marginStart 10.67dp。impl-live-booking：开播提醒钮已前置
+                 插入（官方 liveNotification 同位）；间距以新钮 marginEnd 承载
+                 （官方 liveSquare marginStart 同值 10.67dp）——开播提醒钮 GONE
+                 时（防御态，正常结束页恒显）间距不生效、直播广场钮回到居中首钮，
+                 布局不塌。焦点链首项 = btnLiveEndBooking（placeLiveEndFocus 落点）。 -->
             <LinearLayout
                 android:id="@+id/live_end_actions"
                 android:layout_width="wrap_content"
@@ -1613,6 +1658,31 @@
                      0x7f08030a selector）——本仓库无对应 drawable，省略图标仅
                      留文字（不造假素材；官方钮文字 marginStart 3.55dp 随图标
                      省略一并取消） -->
+                <LinearLayout
+                    android:id="@+id/btnLiveEndBooking"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/live_end_pill_h"
+                    android:layout_marginEnd="10.67dp"
+                    android:background="@drawable/player_bg_live_end_pill"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/live_end_pill_pad_s"
+                    android:paddingEnd="@dimen/live_end_pill_pad_e">
+
+                    <!-- duplicateParentState 同 btnLiveEndSquare 口径：焦点在直接
+                         父级 btnLiveEndBooking 上，文字镜像父焦点态（focused 深字）。 -->
+                    <TextView
+                        android:id="@+id/tvLiveEndBookingLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:duplicateParentState="true"
+                        android:text="@string/player_menu_live_booking"
+                        android:textColor="@color/player_live_end_pill_text"
+                        android:textSize="@dimen/live_end_pill_text" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/btnLiveEndSquare"
                     android:layout_width="wrap_content"

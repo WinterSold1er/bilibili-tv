@@ -168,11 +168,24 @@
     <!-- ===== impl-live-end-page：直播结束页（官方 layout_live_end_page_widget
          0x7f0c0192）。liveTitle 官方固定文案 = 结束页标题唯一文案源（官方静态
          字符串：decoded layout liveTitle n0:text + endPage/c.smali 运行期无
-         setText；不显示房间标题）；「开播提醒」钮（官方 type 见
-         0x7f0c0191/0192 liveNotification）暂不实现——本仓库无直播预约/提醒
-         能力（BookingClient 仅番剧/国创 timeline types=1,4），不做无响应假
-         按钮，见任务报告。 ===== -->
+         setText；不显示房间标题）。「开播提醒」钮（官方 tvLiveNotify）见
+         impl-live-booking：TV 语义 = 关注/取关主播（/x/tv/upper/follow|unfollow
+         src=402），成功判据 = 写 code=0（无状态查询端点），文案中性。 ===== -->
     <string name="player_live_end_title">直播已结束，不要错过下次直播哦~</string>
     <string name="player_live_end_sub_title">为你推荐相关精彩内容</string>
     <string name="player_live_end_room_invalid">房间信息不完整，无法播放</string>
+
+    <!-- ===== impl-live-booking：开播提醒（官方 common_live_v2 菜单项 type=40 +
+         结束页 liveNotification 钮；TV 语义 = 关注/取关主播，见
+         BiliClient.tvLiveBooking 取证注释——无状态查询端点，成功判据 = 写
+         code=0，提示文案取官方 toast 口径，中性不声称服务端已确认）。 ===== -->
+    <string name="player_menu_live_booking">开播提醒</string>
+    <string name="player_menu_live_booked">已预约</string>
+    <string name="player_live_booking_need_login">登录后才能预约哦</string>
+    <string name="player_live_booking_in_progress">开播提醒操作中，请稍候</string>
+    <string name="player_live_booking_unsupported">当前直播间暂不支持开播提醒</string>
+    <string name="player_live_booking_success">已添加开播提醒</string>
+    <string name="player_live_booking_cancel_success">已取消开播提醒</string>
+    <string name="player_live_booking_fail">开播提醒失败，请稍后再试</string>
+    <string name="player_live_booking_cancel_fail">取消开播提醒失败，请稍后再试</string>
 </resources>
