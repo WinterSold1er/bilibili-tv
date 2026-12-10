@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- OGV「视频简介」播放器内浮层（官方 com.xiaodianshi.tv.yst.video.unite.OgvDetailDialog
      / layout video_player_ogv_detail_v2 = 0x7f0c0357 1:1 复刻）。
-     几何换算：官方 1080p dump px ÷ 1.5 = 画布 dp（与 activity_player.xml 同口径）。
+     几何换算（audit-ogv-width 2026-12-10 修正）：本仓库视口 = ScaledLayout 1024x576px
+     画布（density 强制 240，dp=px÷1.5）再等比缩放 1.875x 到 1080p 屏，故画布 dp 的
+     唯一正确口径 = 官方 values-nodpi-1024x600 桶 px ÷ 1.5（与 dimens.xml/activity_player.xml
+     /fix-small-deltas 同口径；等价于官方 1920x1080 桶 px ÷ 1.875 ÷ 1.5）。
+     旧版误用「1920 桶 px ÷ 1.5」，全浮层放大 1.875x（面板 628dp=画布 942px=92% 屏宽，
+     v42 dump [103,370][1280,608] 实证），本版全部改回 1024 桶口径。
      官方证据：decoded res/layout/APKTOOL_RENAMED_0x7f0c0357.xml + OgvDetailDialog.smali
      （E1=initOgvData、A1=UP/DOWN smoothScrollBy、z1=风格 tags、B1=tag 点击跳 /index/bangumi）。
      根：horizontal LinearLayout gravity=end match_parent——右侧不透明 #212121 面板
-     （官方宽 942px→628dp）贴右缘，左侧关闭提示浮在视频上（官方不遮罩视频，播放不受影响）。
+     （官方 1920 桶 942px = 1024 桶 502.4px → 334.93dp）贴右缘，左侧关闭提示浮在视频上
+     （官方不遮罩视频，播放不受影响）。
      ⚠️ 差异（写范围限制）：官方关闭提示为「按」+返回键 vector 图标（drawable 0x7f08016b，
-     33x28dp）+「键关闭」；本批写范围不含 drawable 资源，图标以文字【返回】近似。
-     ⚠️ 视口自适应（verify-round20 缺陷1）：右侧面板为「固定高度上栈 + desc_scroll
-     (0dp+weight=1)」结构；ScaledLayout 画布高固定 576px，上栈满配 642px 时简介加权
-     分配为 0。minHeight=120dp + PlayerActivity.adaptOgvDetailPanel 布局后实测收敛
-     （空间不足先藏封面、再藏风格段）保证简介恒 ≥120dp 可滚动；空间充足时官方几何不变。 -->
+     1024 桶 17.07x14.93px）+「键关闭」；本批写范围不含 drawable 资源，图标以文字【返回】近似。
+     ⚠️ 视口自适应：desc_scroll 为「0dp+weight=1」结构；修正几何后满配上栈
+     （标题 58.67px + 封面 136.53px + 内容 117.47px + desc 上下 margin 58.67px ≈ 371px）
+     < 画布高 576px，简介加权分配 ≈205px，正常显示；minHeight=120dp +
+     PlayerActivity.adaptOgvDetailPanel 保留为空间不足时的收敛兜底（官方几何下不触发）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ogv_detail_overlay"
     android:layout_width="match_parent"
@@ -19,16 +25,17 @@
     android:gravity="end"
     android:orientation="horizontal">
 
-    <!-- close_hint（官方 id close_hint）：「按[返回键图标]键关闭」，textSize 22px→14.67sp、
-         #eeeeee、alpha 0.7；marginTop 30px→20dp、marginEnd 20px→13.33dp（官方 marginEnd 在
-         close_hint 容器上，把面板与提示隔开）。图标位官方 32x28px、marginH 6px→4dp。 -->
+    <!-- close_hint（官方 id close_hint）：「按[返回键图标]键关闭」，textSize 1024 桶
+         11.73px→7.82sp、#eeeeee、alpha 0.7；marginTop 16px→10.67dp、marginEnd
+         10.67px→7.11dp（官方 marginEnd 在 close_hint 容器上，把面板与提示隔开）。
+         图标位官方 17.07x14.93px、marginH 3.2px→2.13dp。 -->
     <LinearLayout
         android:id="@+id/ogv_close_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:layout_marginTop="20dp"
-        android:layout_marginEnd="13.33dp"
+        android:layout_marginTop="10.67dp"
+        android:layout_marginEnd="7.11dp"
         android:alpha="0.7"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -39,18 +46,18 @@
             android:gravity="center_vertical"
             android:text="@string/player_ogv_detail_close_hint_prefix"
             android:textColor="#eeeeee"
-            android:textSize="14.67sp" />
+            android:textSize="7.82sp" />
 
-        <!-- 官方返回键 vector 图标位（无 drawable 资源可引，文字近似；marginH 4dp 同官方图标边距） -->
+        <!-- 官方返回键 vector 图标位（无 drawable 资源可引，文字近似；marginH 2.13dp 同官方图标边距） -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
+            android:layout_marginStart="2.13dp"
+            android:layout_marginEnd="2.13dp"
             android:gravity="center_vertical"
             android:text="@string/player_ogv_detail_close_hint_key"
             android:textColor="#eeeeee"
-            android:textSize="14.67sp" />
+            android:textSize="7.82sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -58,59 +65,63 @@
             android:gravity="center_vertical"
             android:text="@string/player_ogv_detail_close_hint_suffix"
             android:textColor="#eeeeee"
-            android:textSize="14.67sp" />
+            android:textSize="7.82sp" />
     </LinearLayout>
 
-    <!-- 右侧面板（官方 bg #212121、宽 px_942=942px→628dp、match_parent 高） -->
+    <!-- 右侧面板（官方 bg #212121、宽 dimen 0x7f070564：1920 桶 942px / 1024 桶
+         502.4px→334.93dp、match_parent 高） -->
     <LinearLayout
-        android:layout_width="628dp"
+        android:layout_width="334.93dp"
         android:layout_height="match_parent"
         android:background="#212121"
         android:orientation="vertical">
 
         <!-- title（官方 id title）：静态文案「视频简介」（video_detail_v2 0x7f1003f1），
-             36px→24sp bold #eeeeee alpha 0.7、高 50px→33.33dp、marginTop 60px→40dp。
+             1024 桶 19.2px→12.8sp bold #eeeeee alpha 0.7、高 26.67px→17.78dp、
+             marginTop 32px→21.33dp。
              官方 E1() 在数据到达后用作品标题（ExtendedDesc.getTitle()）替换本 TextView——
              PlayerActivity.populateOgvDetail 同语义：有标题则替换，无则保留静态文案。 -->
         <TextView
             android:id="@+id/ogv_detail_title"
             android:layout_width="wrap_content"
-            android:layout_height="33.33dp"
+            android:layout_height="17.78dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="40dp"
+            android:layout_marginTop="21.33dp"
             android:alpha="0.7"
             android:gravity="center"
             android:text="@string/player_ogv_detail_title"
             android:textColor="#eeeeee"
-            android:textSize="24sp"
+            android:textSize="12.8sp"
             android:textStyle="bold" />
 
-        <!-- cover_icon（官方 id cover_icon，BiliImageView 263x216px→175.33x144dp，
-             初始 gone、fitCenter；官方 E1 加载 ExtendedDesc.getIcon()，失败保持 gone）。
-             我方数据源：PgcSeasonDetail.cover（VOD 兜底 ViewData.pic），Glide 加载。 -->
+        <!-- cover_icon（官方 id cover_icon，BiliImageView 1024 桶 140.27x115.2px→
+             93.51x76.8dp，初始 gone、fitCenter；官方 E1 加载 ExtendedDesc.getIcon()，
+             失败保持 gone）。我方数据源：PgcSeasonDetail.cover（VOD 兜底 ViewData.pic），
+             Glide 加载。 -->
         <ImageView
             android:id="@+id/ogv_detail_cover"
-            android:layout_width="175.33dp"
-            android:layout_height="144dp"
+            android:layout_width="93.51dp"
+            android:layout_height="76.8dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="26.67dp"
+            android:layout_marginTop="14.22dp"
             android:contentDescription="@string/player_ogv_detail_title"
             android:scaleType="fitCenter"
             android:visibility="gone" />
 
-        <!-- content_container（官方 marginTop 40px→26.67dp、marginStart/End 60px→40dp） -->
+        <!-- content_container（官方 marginTop 21.33px→14.22dp、marginStart/End
+             32px→21.33dp） -->
         <LinearLayout
             android:id="@+id/ogv_detail_content_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="40dp"
-            android:layout_marginTop="26.67dp"
-            android:layout_marginEnd="40dp"
+            android:layout_marginStart="21.33dp"
+            android:layout_marginTop="14.22dp"
+            android:layout_marginEnd="21.33dp"
             android:orientation="vertical">
 
             <!-- first_line_container（官方 horizontal + center_vertical）：
                  评分 | 分隔 | 奖项 | 分隔 | 榜单 | 分隔 | 剧集信息。
-                 正文统一 28px→18.67sp、行高 38px→25.33dp（官方各项 height=38px）。 -->
+                 正文统一 1024 桶 14.93px→9.95sp、行高 20.27px→13.51dp（官方各项 height=0x7f0702f3）。 -->
             <LinearLayout
                 android:id="@+id/ogv_detail_first_line"
                 android:layout_width="wrap_content"
@@ -122,20 +133,20 @@
                 <TextView
                     android:id="@+id/ogv_detail_score"
                     android:layout_width="wrap_content"
-                    android:layout_height="25.33dp"
+                    android:layout_height="13.51dp"
                     android:gravity="center_vertical"
                     android:textColor="#e9653a"
-                    android:textSize="18.67sp"
+                    android:textSize="9.95sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
-                <!-- divider_score：官方 2x16px→1.33x10.67dp #eeeeee alpha 0.4、marginH 16px→10.67dp -->
+                <!-- divider_score：官方 1.07x8.53px→0.71x5.69dp #eeeeee alpha 0.4、marginH 8.53px→5.69dp -->
                 <View
                     android:id="@+id/ogv_detail_divider_score"
-                    android:layout_width="1.33dp"
-                    android:layout_height="10.67dp"
-                    android:layout_marginStart="10.67dp"
-                    android:layout_marginEnd="10.67dp"
+                    android:layout_width="0.71dp"
+                    android:layout_height="5.69dp"
+                    android:layout_marginStart="5.69dp"
+                    android:layout_marginEnd="5.69dp"
                     android:alpha="0.4"
                     android:background="#eeeeee"
                     android:visibility="gone" />
@@ -153,10 +164,10 @@
 
                 <View
                     android:id="@+id/ogv_detail_divider_award_rank"
-                    android:layout_width="1.33dp"
-                    android:layout_height="10.67dp"
-                    android:layout_marginStart="10.67dp"
-                    android:layout_marginEnd="10.67dp"
+                    android:layout_width="0.71dp"
+                    android:layout_height="5.69dp"
+                    android:layout_marginStart="5.69dp"
+                    android:layout_marginEnd="5.69dp"
                     android:alpha="0.4"
                     android:background="#eeeeee"
                     android:visibility="gone" />
@@ -171,37 +182,39 @@
 
                 <View
                     android:id="@+id/ogv_detail_divider_episode"
-                    android:layout_width="1.33dp"
-                    android:layout_height="10.67dp"
-                    android:layout_marginStart="10.67dp"
-                    android:layout_marginEnd="10.67dp"
+                    android:layout_width="0.71dp"
+                    android:layout_height="5.69dp"
+                    android:layout_marginStart="5.69dp"
+                    android:layout_marginEnd="5.69dp"
                     android:alpha="0.4"
                     android:background="#eeeeee"
                     android:visibility="gone" />
 
-                <!-- episode_text_inline：官方 28px #eeeeee alpha 0.7 高 38px、初始 gone；
+                <!-- episode_text_inline：官方 14.93px #eeeeee alpha 0.7 高 20.27px、初始 gone；
                      数据源 ExtendedDesc.getEpisodeInfo 无对应接口字段——恒 gone 占位。 -->
                 <TextView
                     android:id="@+id/ogv_detail_episode_inline"
                     android:layout_width="wrap_content"
-                    android:layout_height="25.33dp"
+                    android:layout_height="13.51dp"
                     android:alpha="0.7"
                     android:gravity="center_vertical"
                     android:textColor="#eeeeee"
-                    android:textSize="18.67sp"
+                    android:textSize="9.95sp"
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- style_section（官方 marginTop 26px→17.33dp、初始 gone）：
+            <!-- style_section（官方 marginTop 13.87px→9.24dp、初始 gone）：
                  「风格:」标签 + 动态 tags。官方 tags=z1() buildStyleTagButton 渲染
-                 PgcIndexEntry（textSize 28px、selector_ogv_tag_bg 底、可聚焦、点击 B1()
-                 跳 router /index/bangumi）；我方无 /index/bangumi 页面 → tags 仅展示
-                 不可点、不可聚焦（PlayerActivity 程序化构建，底 player_bg_episode_chip）。 -->
+                 PgcIndexEntry（textSize px_28=14.93px@1024、chip 高 px_62=33.07px@1024、
+                 selector_ogv_tag_bg 底、可聚焦、点击 B1() 跳 router /index/bangumi）；
+                 我方无 /index/bangumi 页面 → tags 仅展示不可点、不可聚焦
+                 （PlayerActivity 程序化构建，底 player_bg_episode_chip；Java 侧 chip
+                 几何仍为旧口径 18.67sp/62px，超本批写范围，另报 Lead）。 -->
             <LinearLayout
                 android:id="@+id/ogv_detail_style_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="17.33dp"
+                android:layout_marginTop="9.24dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
@@ -209,11 +222,11 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="10.67dp"
+                    android:layout_marginEnd="5.69dp"
                     android:alpha="0.7"
                     android:text="@string/player_ogv_detail_style_label"
                     android:textColor="#eeeeee"
-                    android:textSize="18.67sp" />
+                    android:textSize="9.95sp" />
 
                 <LinearLayout
                     android:id="@+id/ogv_detail_style_container"
@@ -223,45 +236,42 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- desc_scroll（官方 ScrollView：weight 1、marginTop 20px→13.33dp、
-             marginBottom 90px→60dp、focusableInTouchMode + blocksDescendants、
+        <!-- desc_scroll（官方 ScrollView：weight 1、marginTop 10.67px→7.11dp、
+             marginBottom 48px→32dp、focusableInTouchMode + blocksDescendants、
              scrollbarThumb 白）：UP/DOWN 由 PlayerActivity 路由 smoothScrollBy（官方
-             A1()：keyCode 19/20 → smoothScrollBy(0, ∓60px)，步长 60px→40dp）。
-             verify-round20 缺陷1（视口自适应）：本 ScrollView 为 0dp+weight=1，官方几何
-             下上栈满配（标题 110px + 封面 256px + 评分/风格 166px + 上下 margin 110px
-             = 642px）已超出 ScaledLayout 画布高 576px（1024x576@240 固定画布，720p/1080p
-             布局分配相同，仅视觉缩放 1.25x/1.875x 不同），加权分配被挤为 0（实测
-             visible:false，PGC 正文不显示不可滚动）。minHeight=120dp 为简介区高度下限
+             A1()：keyCode 19/20 → smoothScrollBy(0, ∓60px@1920 桶)；Java 侧步长
+             canvasPx(60) 仍为旧口径，超本批写范围，另报 Lead）。
+             视口自适应：本 ScrollView 为 0dp+weight=1；修正几何后满配上栈 ≈371px <
+             画布 576px，简介分配 ≈205px 正常显示。minHeight=120dp 为简介区高度下限
              （声明式契约；0dp+weight 在 EXACTLY 规格下框架不强制 minHeight，真正兜底由
              PlayerActivity.adaptOgvDetailPanel 在每次布局后实测收敛：空间不足时先隐藏
-             封面——让出 256px 后简介分配 190px≥180px(120dp)——仍不足再隐藏风格段）。
-             空间充足时（UGC/空态）全部官方几何不变，不触发任何收缩。 -->
+             封面、再隐藏风格段）。官方几何下不触发任何收缩。 -->
         <ScrollView
             android:id="@+id/ogv_detail_desc_scroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:minHeight="120dp"
-            android:layout_marginTop="13.33dp"
-            android:layout_marginBottom="60dp"
+            android:layout_marginTop="7.11dp"
+            android:layout_marginBottom="32dp"
             android:layout_weight="1"
             android:descendantFocusability="blocksDescendants"
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:scrollbarThumbVertical="@android:color/white">
 
-            <!-- video_detail（官方 28px→18.67sp #ffffff alpha 0.7、lineSpacingExtra
-                 6px→4dp、marginStart/End 60px→40dp、初始 gone=官方空态语义）：
+            <!-- video_detail（官方 14.93px→9.95sp #ffffff alpha 0.7、lineSpacingExtra
+                 3.2px→2.13dp、marginStart/End 32px→21.33dp、初始 gone=官方空态语义）：
                  数据源 PgcSeasonDetail.evaluate（区评）/ VOD ViewData.desc。 -->
             <TextView
                 android:id="@+id/ogv_detail_desc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="40dp"
-                android:layout_marginEnd="40dp"
+                android:layout_marginStart="21.33dp"
+                android:layout_marginEnd="21.33dp"
                 android:alpha="0.7"
-                android:lineSpacingExtra="4dp"
+                android:lineSpacingExtra="2.13dp"
                 android:textColor="#ffffff"
-                android:textSize="18.67sp"
+                android:textSize="9.95sp"
                 android:visibility="gone" />
         </ScrollView>
     </LinearLayout>

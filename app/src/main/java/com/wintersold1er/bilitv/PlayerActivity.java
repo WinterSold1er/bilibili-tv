@@ -493,9 +493,10 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 关闭浮层后焦点回退的目标菜单项（打开时记录，官方关闭后焦点仍在菜单）。 */
     private View ogvDetailReturnFocus;
     /**
-     * verify-round20 缺陷1：简介滚动区高度下限（dp）。上栈满配（标题+封面+评分/风格+
-     * margin=642px）超出 ScaledLayout 画布高 576px 时 desc_scroll（0dp+weight=1）加权
-     * 分配为 0（实测 visible:false）。adaptOgvDetailPanel 每次布局后实测：分配 &lt; 下限
+     * verify-round20 缺陷1：简介滚动区高度下限（dp）。当前 1024 桶几何满配上栈（标题+封面+
+     * 评分/风格+margin）≈342px；画布高不足时 desc_scroll（0dp+weight=1）加权分配会跌破
+     * 下限（旧 1920 桶几何满配 642px&gt;画布 576px 时实测 visible:false）。
+     * adaptOgvDetailPanel 每次布局后实测：分配 &lt; 下限
      * 时单调收敛上栈（先隐藏封面、再隐藏风格段），保证简介恒 ≥ 本下限。
      */
     private static final float OGV_DESC_MIN_HEIGHT_DP = 120f;
@@ -2700,20 +2701,21 @@ public class PlayerActivity extends ScaledActivityBase {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         // OGV「视频简介」浮层打开（官方 OgvDetailDialog A1() 键监听等价）：
-        // ↑↓ = ACTION_DOWN 时 smoothScrollBy(∓60px→40dp) 滚动简介（官方步长 px_60=60px，
-        // 仅 ACTION_DOWN 消费，重复键也吞掉防冒泡）；BACK/MENU 关闭（MENU 吞 UP 防误触
+        // ↑↓ = ACTION_DOWN 时 smoothScrollBy(∓32px→21.33dp) 滚动简介（官方步长 px_60
+        // (0x7f0703e8)：1920 桶 60px / 1024 桶 32px，仅 ACTION_DOWN 消费，重复键也吞掉
+        // 防冒泡）；BACK/MENU 关闭（MENU 吞 UP 防误触
         // 弹幕开关，同选项面板语义）；其余键（OK/←→/媒体键）一律吞掉——浮层模态，
         // 打开期间不暂停播放、不 seek、不触发播/暂（官方 FullScreenDialog 不触碰播放态）。
         if (ogvDetailOpen) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_DPAD_UP:
                     if (event.getAction() == KeyEvent.ACTION_DOWN && ogvDetailDescScroll != null) {
-                        ogvDetailDescScroll.smoothScrollBy(0, -canvasPx(60));
+                        ogvDetailDescScroll.smoothScrollBy(0, -canvasPx(32));
                     }
                     return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN:
                     if (event.getAction() == KeyEvent.ACTION_DOWN && ogvDetailDescScroll != null) {
-                        ogvDetailDescScroll.smoothScrollBy(0, canvasPx(60));
+                        ogvDetailDescScroll.smoothScrollBy(0, canvasPx(32));
                     }
                     return true;
                 case KeyEvent.KEYCODE_BACK:
@@ -8254,10 +8256,13 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 风格 tags（官方 z1()=buildStyleTagButton 渲染 PgcIndexEntry：textSize 28px→18.67sp、
-     * chip 底 selector_ogv_tag_bg、高 62px→41.33dp、可聚焦可点击 → B1() router 跳
+     * 风格 tags（官方 z1()=buildStyleTagButton 渲染 PgcIndexEntry：textSize px_28
+     * (0x7f070284) 1024 桶 14.93px→9.95sp、chip 底 selector_ogv_tag_bg、高 px_62
+     * (0x7f0703fe) 1024 桶 33.07px→22.04dp、可聚焦可点击 → B1() router 跳
      * /index/bangumi）。本复刻无 bangumi 页面 → tags 仅展示：不可聚焦、不设点击监听
      * （差异已在实现报告说明）；chip 底用既有 player_bg_episode_chip（同族焦点 selector）。
+     * 几何口径=官方 values-nodpi-1024x600/768 桶 px÷1.5（1920 桶值偏大 1.875x，
+     * audit-ogv-width 修正，同 dialog_ogv_detail.xml）。
      */
     private void buildOgvStyleTags(List<String> styles) {
         if (ogvDetailStyleContainer == null) {
@@ -8271,15 +8276,15 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             TextView tag = new TextView(this);
             tag.setText(s);
-            tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.67f); // 官方 px_28（28px）
+            tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f); // 官方 px_28（0x7f070284）：1920 桶 28px / 1024 桶 14.93px→9.95sp
             tag.setTextColor(0xB2EEEEEE); // 官方 selector_ogv_tag_text 非聚焦态近似（70% 白）
             tag.setBackgroundResource(R.drawable.player_bg_episode_chip);
             tag.setGravity(Gravity.CENTER);
-            tag.setPadding(canvasPx(12), canvasPx(8), canvasPx(12), canvasPx(8));
+            tag.setPadding(canvasPx(12), canvasPx(6.4f), canvasPx(12), canvasPx(6.4f)); // 官方 z1() setPadding(px_24,px_12,px_24,px_12)：水平 0x7f070258 1024 桶 12.8px / 垂直 0x7f0701d2 1024 桶 6.4px
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, canvasPx(62)); // 官方 chip 高 px_62
+                    LinearLayout.LayoutParams.WRAP_CONTENT, canvasPx(33.07f)); // 官方 chip 高 px_62（0x7f0703fe）：1920 桶 62px / 1024 桶 33.07px→22.04dp；固定高=官方 LayoutParams(WRAP_CONTENT,px_62) 语义，非 minHeight
             if (i > 0) {
-                lp.setMarginStart(canvasPx(12)); // 官方 tags 间距近似（px_12）
+                lp.setMarginStart(canvasPx(6.4f)); // 官方 tags 间距 px_12（0x7f0701d2）：1920 桶 12px / 1024 桶 6.4px（官方 z1() 用 marginEnd，等价间距）
             }
             ogvDetailStyleContainer.addView(tag, lp);
         }
@@ -8290,13 +8295,15 @@ public class PlayerActivity extends ScaledActivityBase {
      * 实测 desc_scroll（0dp+weight=1）的加权分配高度，低于 {@link #OGV_DESC_MIN_HEIGHT_DP}
      * 时对固定高度上栈做单调收敛：
      * <ol>
-     *   <li>① 封面可见 → 隐藏封面（让出封面块 ≈256px=170.67dp，上栈最大可收项；官方
+     *   <li>① 封面可见 → 隐藏封面（让出封面块 ≈136.5px=91.02dp，上栈最大可收项；官方
      *       语义本就允许封面 GONE——「加载失败保持 gone」，此处只是空间不足时的同款降级。
-     *       收敛后 PGC 简介分配 190px≈126.7dp ≥ 180px=120dp）；</li>
+     *       收敛后简介分配 ≈370px ≥ 180px=120dp）；</li>
      *   <li>② 仍不足 → 隐藏风格段（防御性二级；当前画布几何下①已达标，不会触发）。</li>
      * </ol>
-     * 标题/评分/首行与全部官方几何（942px→628dp、封面 144dp 等）一律不变——空间充足时
-     * （UGC/空态/1080p 与 720p 同画布）desc 分配 ≥ 下限，本方法零改动。收敛标记
+     * 标题/评分/首行与全部官方几何（1024 桶口径：面板宽=屏宽 49.0625%，dimen
+     * 0x7f070564 1920 桶 942px / 1024 桶 502.4px→334.93dp、封面 93.51x76.8dp 等）
+     * 一律不变——空间充足时（UGC/空态/1080p 与 720p 同画布）满配上栈 ≈342px、
+     * desc 分配 ≈234px ≥ 下限 180px，本方法零改动。收敛标记
      * {@link #ogvCoverSuppressed} 令 Glide 晚到的成功回调不再恢复封面（见 populateOgvDetail）。
      * 触发源：onCreate 挂载的 OnGlobalLayoutListener（浮层 GONE 时 ogvDetailOpen 守卫空跑）。
      */
