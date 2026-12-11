@@ -76,7 +76,10 @@ public final class Prefs {
      * 证据：官方 off_player_ui.xml「480P 标清」；等级名映射官方
      * smali_classes5/com/xiaodianshi/tv/yst/thirdparty/a.smali：
      * 360P→流畅 / 480P→标清 / 720P→高清 / 1080P→蓝光 / 4K→4K（无后缀）。
-     * 顶部指示器（官方 pd.png 顶右「720P」）仍用 {@link #qualityLabel} 纯分辨率。
+     * 顶右分辨率角标已随 GM-057 移除；{@link #qualityLabel} 纯分辨率现用于
+     * 源封顶提示（qualitySourceCappedHint「该视频最高支持 720P」）与 DASH 轨
+     * 日志标签（dashTrackResLabel），并作为 {@link #qualityLabelDesc}（底栏/
+     * 清晰度面板「480P 标清」）的分辨率前缀。
      */
     public static String qualityLabelDesc(int qn) {
         String res = qualityLabel(qn);

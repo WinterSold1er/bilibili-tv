@@ -1322,7 +1322,8 @@
     </FrameLayout>
 
     <!-- ===== 顶栏（官方 v_top_bg 0,0 1184x160 渐变：标题 21.33px@48,29 +
-         信息行 14.93px@48,69：全84集|9.9分|300+人正在看；右侧：LIVE 标识+清晰度） ===== -->
+         信息行 14.93px@48,69：全84集|9.9分|300+人正在看；右侧：LIVE 标识。
+         GM-057 对齐官方：右上仅时间/分隔线/ystLogo/字标/备案号，无清晰度角标） ===== -->
     <LinearLayout
         android:id="@+id/top_bar"
         android:layout_width="match_parent"
@@ -1422,15 +1423,6 @@
             android:textColor="@color/white"
             android:textSize="9.95sp"
             android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/tv_quality"
-            android:fontFamily="@font/din_medium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:textColor="#B3EEEEEE"
-            android:textSize="9.95sp" />
 
         <!-- P2-5 顶栏右侧 TV 品牌标志（官方 logo_img_for_absolute [909,38][1035,78]
              126x40@1184 画布：等比 84x26.67dp）。

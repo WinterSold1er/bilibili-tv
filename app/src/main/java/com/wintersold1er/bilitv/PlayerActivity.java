@@ -140,6 +140,8 @@ public class PlayerActivity extends ScaledActivityBase {
     private static final long MENU_LONG_PRESS_MS = 500L;
     /** 顶/底叠层无操作淡出延迟（ms）。 */
     private static final long OVERLAY_HIDE_DELAY_MS = 3_000L;
+    /** fix-overlay-auto-hide：控制条自动隐藏延迟（ms）——显示后 3s 无按键活动自动收起（官方 GM-040 对齐）。 */
+    private static final long MENU_AUTO_HIDE_DELAY_MS = 3_000L;
     /** 弹幕加载段数上限：seg.so 每段 6 分钟，20 段覆盖前 2 小时（安全上限）。 */
     private static final int DANMAKU_MAX_SEGMENTS = 20;
     /** seg.so 单段覆盖时长（秒）：段数按视频时长计算，避免越界段请求。 */
@@ -310,7 +312,6 @@ public class PlayerActivity extends ScaledActivityBase {
     private ExoPlayer player;
     private HttpDataSource.Factory dataSourceFactory;
     private TextView titleView;
-    private TextView qualityView;
     private View centerState;
     private ProgressBar playerProgress;
     private TextView stateText;
@@ -881,6 +882,31 @@ public class PlayerActivity extends ScaledActivityBase {
             hideOverlay();
         }
     };
+    /**
+     * fix-overlay-auto-hide：控制条自动隐藏——showMenu 显示后 3s 无按键活动收起
+     * （对齐官方 TV 播放器；旧缺陷：menuVisible=true 时 scheduleOverlayHide/hideOverlay
+     * 双双早退且 showMenu 不排定任何回调，控制条唤出后永不自动隐藏）。
+     * 模态（设置面板/选集面板/弹幕设置 overlay）打开期间保持显示并周期重排，
+     * 关闭后自然恢复隐藏；关态落地（pausedLanding && userPaused）与
+     * {@link #overlayHideRunnable} 同闸门——控制层常显至用户起播，起播后由
+     * togglePlayPause 重排恢复计时。
+     */
+    private final Runnable menuHideRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!menuVisible) {
+                return;
+            }
+            if (pausedLanding && userPaused) {
+                return; // 关态落地控制层常显：跳过本次，起播（togglePlayPause）后重排
+            }
+            if (isMenuModalOpen()) {
+                handler.postDelayed(this, MENU_AUTO_HIDE_DELAY_MS); // 模态期间不隐藏，周期复查
+                return;
+            }
+            hideMenu();
+        }
+    };
     private final Runnable hintHideRunnable = new Runnable() {
         @Override
         public void run() {
@@ -921,7 +947,8 @@ public class PlayerActivity extends ScaledActivityBase {
     /**
      * 会话级「实际生效清晰度」（0=尚无 playurl 回调落地）：四处 playurl 回调
      * （prepareDash/durl/pgc/pgcDurl）以实际生效档回写。面板 ✓ / 底栏标签 /
-     * 右上角标签统一经 {@link #displayQuality()} 读取；Prefs 始终保留用户请求
+     * 右上角标签统一经 {@link #displayQuality()} 读取（GM-057 对齐官方：右上
+     * 清晰度角标已移除，仅余面板 ✓ 与底栏标签两处）；Prefs 始终保留用户请求
      * 偏好（audit-quality-silent 方案 A：不回写钳回值——用户仍偏好请求档，
      * 对支持该档的下一个视频照常生效）。
      */
@@ -1166,7 +1193,6 @@ public class PlayerActivity extends ScaledActivityBase {
 
         playerView = findViewById(R.id.player_view);
         titleView = findViewById(R.id.tv_player_title);
-        qualityView = findViewById(R.id.tv_quality);
         centerState = findViewById(R.id.center_state);
         playerProgress = findViewById(R.id.player_progress);
         stateText = findViewById(R.id.tv_player_state);
@@ -1530,9 +1556,6 @@ public class PlayerActivity extends ScaledActivityBase {
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
         }
-        // 右上角标签读取口径与面板 ✓ / 底栏统一（displayQuality）：起播前
-        // actualQualityQn=0 → 回退 effectiveQuality=请求偏好，与旧行为一致。
-        qualityView.setText(Prefs.qualityLabel(displayQuality()));
 
         retryButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2904,8 +2927,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     buildPlayer();
                 }
                 int actual = playData.quality > 0 ? playData.quality : requestedQn;
-                actualQualityQn = actual; // 会话级回写实际生效档（三处标签经 displayQuality() 读取）
-                qualityView.setText(Prefs.qualityLabel(actual));
+                actualQualityQn = actual; // 会话级回写实际生效档（面板 ✓ / 底栏标签经 displayQuality() 读取）
                 // audit-quality-silent 方案 A：源封顶钳回提示——实际生效档<请求档时
                 // 给出明确反馈（旧行为：标签静默改写回低档、全程无提示，用户以为
                 // 切换生效）。关键提示走 Critical 通道绕 3s 同文案去重。
@@ -2992,7 +3014,6 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
                 int actual = data.quality > 0 ? data.quality : requestedQn;
                 actualQualityQn = actual; // 会话级回写实际生效档
-                qualityView.setText(Prefs.qualityLabel(actual));
                 // audit-quality-silent 方案 A：源封顶钳回提示（实际生效档<请求档）。
                 if (actual < requestedQn) {
                     showCenterHintCritical(qualitySourceCappedHint(actual));
@@ -3051,7 +3072,6 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
                 int actual = data.quality > 0 ? data.quality : requestedQn;
                 actualQualityQn = actual; // 会话级回写实际生效档
-                qualityView.setText(Prefs.qualityLabel(actual));
                 // audit-quality-silent 方案 A：源封顶钳回提示（实际生效档<请求档）。
                 if (actual < requestedQn) {
                     showCenterHintCritical(qualitySourceCappedHint(actual));
@@ -3107,7 +3127,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * 展示口径清晰度（audit-quality-silent 方案 A）：优先返回会话级实际生效档
      * （actualQualityQn，由四处 playurl 回调回写）；尚无回调落地（起播前/预览页）
      * 时回退 {@link #effectiveQuality()}（=Prefs 请求偏好+VIP 钳位，旧行为）。
-     * 面板 ✓ / 底栏标签 / 右上角标签三处统一走本方法，保证与「实际生效档」一致；
+     * 面板 ✓ / 底栏标签两处统一走本方法，保证与「实际生效档」一致
+     * （GM-057 对齐官方：右上角清晰度角标已移除）；
      * Prefs 不回写钳回值——用户偏好保留，对支持该档的下一个视频仍生效。
      */
     private int displayQuality() {
@@ -3492,8 +3513,7 @@ public class PlayerActivity extends ScaledActivityBase {
             player.setPlayWhenReady(true);
         }
         scheduleSelectedFormatLog(); // 一次性打印实际解析格式，TV 侧定性硬解
-        actualQualityQn = actual; // 会话级回写实际生效档（三处标签经 displayQuality() 读取）
-        qualityView.setText(Prefs.qualityLabel(actual));
+        actualQualityQn = actual; // 会话级回写实际生效档（面板 ✓ / 底栏标签经 displayQuality() 读取）
         hideState();
         // P2-6：DASH 路径起播后同样拉取 VOD 在线人数
         scheduleVodOnlineFetch();
@@ -4093,7 +4113,15 @@ public class PlayerActivity extends ScaledActivityBase {
             handleOkKey(event);
             return true;
         }
-        return super.dispatchKeyEvent(event);
+        boolean handled = super.dispatchKeyEvent(event);
+        // fix-overlay-auto-hide：菜单可见期间的任何按键活动重置自动隐藏计时——
+        // 含被焦点条目/seekbar OnKeyListener/面板消费的键（不经 onKeyDown 到达本类），
+        // 故以 dispatchKeyEvent 为唯一收口点；收口置于 super 之后：本次按键若已收起
+        // 菜单（BACK/MENU），menuVisible 已为 false，自然跳过不排定。
+        if (menuVisible && event.getAction() == KeyEvent.ACTION_DOWN) {
+            scheduleMenuAutoHide();
+        }
+        return handled;
     }
 
     /** OK 是否应由 Activity 路由（播/暂）：无菜单/面板/预览/错误态且播放器就绪。 */
@@ -4701,14 +4729,17 @@ public class PlayerActivity extends ScaledActivityBase {
             // fix-stall-respect-pause：手动播放清除暂停意图（含播完重播路径）
             userPaused = false;
             // fix-pause-hud P1-1：显式起播=关态落地窗口结束——清控制层常显标志。
-            // 关态落地按 OK 起播后，控制层即回到正常播放态时序（菜单开着不隐藏；
-            // 关菜单后 3s 淡出），与改前一致。
+            // 关态落地按 OK 起播后，控制层即回到正常播放态时序（控制条显示后 3s
+            // 无操作自动收起；关菜单后顶/底叠层 3s 淡出）。
             pausedLanding = false;
             player.play();
         }
         updatePlayStateIcon();
         showOverlay();
         scheduleOverlayHide();
+        // fix-overlay-auto-hide：播/暂切换后重排控制条自动隐藏——关态落地起播
+        // （pausedLanding 清除）后菜单恢复 3s 计时；常规暂停同样 3s 收起（与叠层同语义）。
+        scheduleMenuAutoHide();
     }
 
     /**
@@ -5117,10 +5148,17 @@ public class PlayerActivity extends ScaledActivityBase {
         if (liveEndedPageShowing) {
             placeLiveEndFocus();
         }
+        // fix-overlay-auto-hide：onPause 已移除自动隐藏回调——回前台若控制条仍可见
+        // （如直播广场跳转返回）重排计时，避免回前台后控制条常显。
+        if (menuVisible) {
+            scheduleMenuAutoHide();
+        }
     }
 
     @Override
     protected void onPause() {
+        // fix-overlay-auto-hide：退后台移除控制条自动隐藏回调（回前台 onResume 重排）
+        handler.removeCallbacks(menuHideRunnable);
         // 进入后台：暂停播放并释放音频焦点，杜绝后台出声；弹幕同步停帧
         if (danmakuView != null) {
             danmakuView.setPaused(true);
@@ -5140,6 +5178,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     @Override
     protected void onStop() {
+        // fix-overlay-auto-hide：双保险——onPause 已移除，此处防漏排路径
+        handler.removeCallbacks(menuHideRunnable);
         // 兜底：确保进入后台时已暂停（onPause 已处理，双保险）。
         // 回到前台不自动续播，由用户按 OK 恢复，避免自动重播循环
         pauseForLifecycle("onStop");
@@ -5152,6 +5192,9 @@ public class PlayerActivity extends ScaledActivityBase {
         // + 对已释放播放器的指令。detach 按实例匹配，误删不了新实例）
         CastPlaybackBridge.get().detach(castController);
         handler.removeCallbacksAndMessages(null);
+        // fix-overlay-auto-hide：显式双保险（上一行 removeCallbacksAndMessages(null) 已
+        // 覆盖；与 historyReportTick 显式 removeCallbacks 同口径，防未来重排遗漏）
+        handler.removeCallbacks(menuHideRunnable);
         // P0 修复防御：销毁前恢复图标行 focusable（不留状态泄漏到视图复用/重建路径）。
         // 注：上方 removeCallbacksAndMessages(null) 已移除 overlay 打开时 post 的焦点守卫，
         // 不会有 post 在销毁后把焦点拉回。
@@ -6431,7 +6474,7 @@ public class PlayerActivity extends ScaledActivityBase {
         if (tvMenuQualityLabel != null) {
             // G5-07：底栏清晰度 = 分辨率+等级名（官方「480P 标清」）
             // audit-quality-silent 方案 A：按实际生效档展示（displayQuality）——
-            // 源封顶钳回后不再停留请求档，与面板 ✓ / 右上角标签一致；起播前回退请求偏好。
+            // 源封顶钳回后不再停留请求档，与面板 ✓ 一致；起播前回退请求偏好。
             tvMenuQualityLabel.setText(Prefs.qualityLabelDesc(displayQuality()));
         }
     }
@@ -6606,6 +6649,10 @@ public class PlayerActivity extends ScaledActivityBase {
         // 几何零冲突；menuVisible 已置 true，syncLiveInfoBlockVisibility 据此收起）
         syncLiveInfoBlockVisibility();
         showOverlay();
+        // fix-overlay-auto-hide：控制条显示即排定 3s 自动隐藏（无按键活动收起，对齐
+        // 官方 TV 播放器）；关态落地（pausedLanding && userPaused）不排定——控制层
+        // 常显至起播（与 overlayHideRunnable 同闸门）。
+        scheduleMenuAutoHide();
         // fix-menu-default-seekbar：默认焦点 = 进度条 player_seek_bar（进度行可见时）。
         // 官方 TV 语义：唤出控制条后按 OK 应直接暂停——旧默认焦点 btnMenuDanmaku（行1 互动
         // 首项）使 DOWN 唤条后 OK 误触弹幕开关，暂停需 DOWN→UP→OK 三步（TCL 真机 2026-12-09
@@ -6692,6 +6739,9 @@ public class PlayerActivity extends ScaledActivityBase {
 
     private void hideMenu() {
         menuVisible = false;
+        // fix-overlay-auto-hide：菜单收起即撤销自动隐藏回调（BACK/MENU 手动收起或
+        // 自动隐藏自身触发均适用；防残留回调在后续显示周期误触）。
+        handler.removeCallbacks(menuHideRunnable);
         if (bottomBar != null) {
             bottomBar.setVisibility(View.GONE);
             bottomBar.clearFocus();
@@ -10175,10 +10225,9 @@ public class PlayerActivity extends ScaledActivityBase {
             return; // 未变化：不重启播放
         }
         // 切档=新的待定请求：旧实际生效档清零，切换窗口期底栏/面板 ✓ 显示请求档
-        // （与旧行为一致），回调落地后三处标签统一按实际生效档。
+        // （与旧行为一致），回调落地后统一按实际生效档。
         actualQualityQn = 0;
         Prefs.setQuality(qn);
-        qualityView.setText(Prefs.qualityLabel(qn));
         updateMenuQualityLabel();
         // audit-quality-silent 方案 A：中性化选中提示——旧「清晰度：1080P」是肯定式
         // 口径，源封顶钳回时变成「先肯定后静默否定」的误导；是否实际生效由回调处
@@ -11234,6 +11283,32 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
             }).start();
         }
+    }
+
+    /**
+     * fix-overlay-auto-hide：排定控制条自动隐藏（幂等重排）。菜单不可见或关态落地
+     * （pausedLanding && userPaused，控制层常显至起播）时仅移除待执行回调。
+     * 模态打开时照常排定——{@link #menuHideRunnable} 内部周期重排保持显示，关闭后
+     * 自然恢复隐藏（各关闭路径无需逐一重排）。
+     */
+    private void scheduleMenuAutoHide() {
+        handler.removeCallbacks(menuHideRunnable);
+        if (!menuVisible || (pausedLanding && userPaused)) {
+            return;
+        }
+        handler.postDelayed(menuHideRunnable, MENU_AUTO_HIDE_DELAY_MS);
+    }
+
+    /**
+     * fix-overlay-auto-hide：控制条自动隐藏的模态判定——仅计与菜单可见态共存的模态：
+     * 设置面板（打开时控制条保留可见）、弹幕设置 overlay（设置面板的模态子层）、
+     * 选集面板（菜单 tab 展开的子层）。选项/简介/分享/用手机看/TV 登录/评论面板
+     * 打开前均先 hideMenu()、关闭时 showMenu() 重排，不在此列。
+     */
+    private boolean isMenuModalOpen() {
+        return (settingsPanel != null && settingsPanel.isOpen())
+                || dmSettingsOpen
+                || (episodePanel != null && episodePanel.getVisibility() == View.VISIBLE);
     }
 
     // ---------------------------------------------------------------- 直播
