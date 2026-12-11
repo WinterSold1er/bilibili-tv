@@ -1030,16 +1030,8 @@ public class MainActivity extends ScaledActivityBase {
             tabRow.addView(tab);
         }
 
-        // ---- 「有更新」角标（官方 follow_update_tex，显隐由追更接口按 tab 驱动，P1 接入） ----
-        // fix-home：在追现居位 1（HomeTabs：位 0 为首页图片 tab）。本批在「在追」tab
-        // 展示占位，验证角标视觉规格（34.13x14.93px 等）。
-        int followTab = tabIndexByPage(HomeTabs.PAGE_FOLLOW);
-        if (followTab >= 0 && followTab < tabViews.length && tabViews[followTab] != null) {
-            View badge = tabViews[followTab].findViewById(R.id.tab_update_badge);
-            if (badge != null) {
-                badge.setVisibility(View.VISIBLE);
-            }
-        }
+        // GM-015：「有更新」角标（官方 follow_update_tex，item_tab.xml 默认 gone、tab 右上）
+        // 不再占位常显——显隐由追更接口数据到位后按 tab 驱动接入（P1）。
 
         // ---- p3b-p1 G3-05：分区管理入口恢复（官方 tab1/rec/home 截图右端「✎ 分区管理」；
         // 252945c R-20 误删——旧 dump 判据有误，replica-audit4 截图实证官方存在）。
@@ -3097,6 +3089,7 @@ public class MainActivity extends ScaledActivityBase {
         column.addView(row2, row2Lp);
 
         // 区块标题：官方「会员影视榜奉上~精彩一键直达」(48,561)-(432,588)，
+        // GM-064：固定宽 384px=256dp acct_section_w（官方 off_08_home2 dump 384x29@48,561），gravity start；
         // 列 padding 43.2 + marginStart 4.8 对齐官方 x=48
         TextView sectionTitle = new TextView(this);
         sectionTitle.setText(R.string.home_section_title);
@@ -3104,8 +3097,10 @@ public class MainActivity extends ScaledActivityBase {
                 this, R.color.white));
         sectionTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.section_title));
+        sectionTitle.setGravity(Gravity.START);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                getResources().getDimensionPixelSize(R.dimen.acct_section_w),
+                ViewGroup.LayoutParams.WRAP_CONTENT);
         titleLp.topMargin = 24;
         titleLp.setMarginStart(getResources().getDimensionPixelSize(R.dimen.card_pad));
         column.addView(sectionTitle, titleLp);

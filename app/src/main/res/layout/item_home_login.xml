@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 首页马赛克用户/VIP 卡（vip_header 218x265px 复刻的本地功能版）：
+     GM-051 底色 = 官方 vip_header 底 0x7f080476 advance_content_bk #1D2837
+     （bg_acct_vip_card；旧 bg_home_card=card_bg #1E1E28 为错值）。
      头像 + 昵称 + 大会员状态 + 登录/退出按钮。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card_root"
@@ -14,7 +16,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_home_card"
+        android:background="@drawable/bg_acct_vip_card"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingTop="16dp">
