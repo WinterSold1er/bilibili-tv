@@ -44,6 +44,8 @@
     <color name="key_focused_bg">#33FFFFFF</color>        <!-- 键盘键焦点底（白 20%） -->
     <color name="overlay_panel_bg">#1AFFFFFF</color>      <!-- 未登录浮层面板底（白 10%） -->
     <color name="search_underline">#4DFFFFFF</color>      <!-- 搜索框下划线（白 30%） -->
-    <!-- ===== audit-baseline P1-2 Phase A：氛围层「查看详情」文字 ===== -->
+    <!-- ===== audit-baseline P1-2 Phase A：氛围层「查看详情」文字；GM-030：pill 底 selector 双色 ===== -->
     <color name="ambient_jump_text">#B3FFFFFF</color>   <!-- 官方 lib_focus_text_color_white_70_new（白 70%） -->
+    <color name="ambient_jump_pill_bg_default">#99212121</color><!-- GM-030：官方 black_grey_60 (0x7f0601d0)，0x7f08035b default 项 -->
+    <color name="ambient_jump_pill_bg_focused">#eeeeee</color> <!-- GM-030：官方 tipsColor (0x7f060439)，0x7f08035b focused 项 -->
 </resources>

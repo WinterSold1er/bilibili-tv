@@ -1,9 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- audit-baseline P1-2 Phase A：官方 fl_jump 内 pill 背景（0x7f08035b，
-     duplicateParentState 焦点态 drawable）的默认态近似。Phase A「查看详情」
-     focusable=false（焦点接线见 PHASE-A-REPORT.md backlog），默认态透明；
-     Phase B 接焦点时替换为官方焦点高亮 selector。 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="#00000000" />
-</shape>
+<!-- GM-030 对齐官方：fl_jump 内 pill 背景 = 官方 0x7f08035b selector 复刻
+     （官方 layout 0x7f0c0182 fl_jump>LinearLayout background，duplicateParentState）：
+     focused → tipsColor #eeeeee；default → black_grey_60 #99212121；
+     圆角 0x7f0702d2 = 18.67px ÷1.5 = 12.44dp（渲染时按 pill 高 32px 夹取为全圆角胶囊）。
+     Phase A 口径：fl_jump focusable=false（焦点/点击接线 = PHASE-A-REPORT backlog #3，
+     官方 nextFocusRight=fl_right 簇本 replica 未建），focused 态暂不触发；
+     两态按官方资源原样保留，Phase B 接焦点时无需改本 drawable。
+     注：GM-030 行引用的 0x7f080311 实为直播布局（tvChatRoom/liveNotification）selector，
+     fl_jump pill 的权威证据是 0x7f08035b（同双色、圆角 18.67px 异）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/ambient_jump_pill_radius" />
+            <solid android:color="@color/ambient_jump_pill_bg_focused" />
+        </shape>
+    </item>
+    <item android:state_focused="false">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/ambient_jump_pill_radius" />
+            <solid android:color="@color/ambient_jump_pill_bg_default" />
+        </shape>
+    </item>
+</selector>

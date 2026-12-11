@@ -454,6 +454,7 @@
     <dimen name="ambient_jump_pill_w">61.87dp</dimen>          <!-- 92.8px 内层 LinearLayout 宽 (0x7f07020f) -->
     <dimen name="ambient_jump_pill_h">21.33dp</dimen>          <!-- 32px 内层 LinearLayout 高 (0x7f0703e8) -->
     <dimen name="ambient_jump_pill_pad_h">8.89dp</dimen>       <!-- 13.33px LinearLayout paddingLeft/Right (0x7f070263) -->
+    <dimen name="ambient_jump_pill_radius">12.44dp</dimen>     <!-- GM-030：18.67px pill 底圆角 (0x7f08035b corners 0x7f0702d2=18.666656px ÷1.5) -->
     <dimen name="ambient_jump_text_margin_start">2.84dp</dimen><!-- 4.27px tv_jump marginLeft (0x7f0704c5) -->
     <dimen name="ambient_jump_text_size">9.96sp</dimen>        <!-- 14.93px tv_jump textSize (0x7f070284) -->
 
