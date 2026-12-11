@@ -43,7 +43,7 @@ import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
-import androidx.media3.datasource.HttpDataSource;
+
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.RenderersFactory;
@@ -92,8 +92,10 @@ import okhttp3.Response;
  *   DASH 失败自动回退 durl 720P 并提示；非大会员选高清晰度钳回 720P 并提示；
  * - 会员专享（pgc ep_id）：/pgc/player/web/playurl；-403/-404 或 is_preview=1
  *   显示“该内容需要大会员”并可跳登录页；
- * - HttpDataSource 注入 UA/Referer（CDN 无 UA 会 403），登录后附 Cookie；
- *   投屏直链入口（EXTRA_PLAY_URL）按目标域条件注入（cast.BiliHeaderHttpDataSourceFactory）；
+ * - HttpDataSource 头注入双模式（cast.BiliHeaderHttpDataSourceFactory，fix-pgc-cdn）：
+ *   播放链路（本应用 playurl 响应）无条件注入 UA/Referer（B 站 CDN 与合作 CDN
+ *   均需浏览器头，无头 403；Cookie 仅 B 站域注入）；投屏直链入口
+ *   （EXTRA_PLAY_URL）按目标域条件注入（非 B 站域清头，防凭据/错误 Referer 外发）；
  * - DLNA 投屏接收（「云视听小电视」）：DlnaCastService 推直链 → 本 Activity
  *   startDirectUrlFlow 起播 + CastPlaybackBridge 供控制点查询/指令；
  * - 控件极简：标题、实际清晰度、进度时间（1s 刷新）、加载 spinner、错误 + 重试；
@@ -311,7 +313,9 @@ public class PlayerActivity extends ScaledActivityBase {
     @Nullable
     private Drawable windowBgOriginal;
     private ExoPlayer player;
-    private HttpDataSource.Factory dataSourceFactory;
+    // fix-pgc-cdn：具体工厂类型（原 HttpDataSource.Factory 接口无法触达
+    // setTrustedPlayback 模式切换）；工厂实现该接口，媒体源接线不变。
+    private BiliHeaderHttpDataSourceFactory dataSourceFactory;
     private TextView titleView;
     private View centerState;
     private ProgressBar playerProgress;
@@ -1772,11 +1776,15 @@ public class PlayerActivity extends ScaledActivityBase {
 
     private void buildPlayer() {
         // CDN 流地址必须带 UA/Referer；登录后附 Cookie（部分会员流校验）。
-        // 投屏直链入口（EXTRA_PLAY_URL）可能是非 B 站域：B 站头（UA/Referer/
-        // Cookie）改由 BiliHeaderHttpDataSourceFactory 按目标域条件注入
-        // （B 站 CDN 需浏览器头；非 B 站域不带 B 站头，防凭据/错误 Referer
-        // 外发）。既有 bvid/pgc/live 流目标恒为 B 站域，行为与旧实现等价。
-        dataSourceFactory = new BiliHeaderHttpDataSourceFactory(10_000, 15_000);
+        // fix-pgc-cdn：URL 来源分信任级——播放链路（本应用 playurl 响应）目标
+        // 可能是 B 站合作 CDN（非 bilibili.com 系域，如 edge.mountaintoys.cn），
+        // 同样需浏览器头（无头 403，bughunt-3 根因）；投屏直链入口
+        // （EXTRA_PLAY_URL）可能是任意公网直链（不应带 B 站头）。BiliHeaderHttpDataSourceFactory
+        // 按信任级注入（见其类注释）。初始模式=当前入口是否直链；两种播放模式
+        // 入口（startPlaybackFlow/startDirectUrlFlow）各自再置位，模式切换经
+        // setTrustedPlayback 生效。
+        dataSourceFactory = new BiliHeaderHttpDataSourceFactory(10_000, 15_000,
+                directPlayUrl == null);
 
         // impl-4k-decoder-fallback：显式启用解码器回退（media3 1.3.1 javap 验证：
         // DefaultRenderersFactory(Context) 构造 + setEnableDecoderFallback(boolean)
@@ -2465,6 +2473,12 @@ public class PlayerActivity extends ScaledActivityBase {
      * 供控制点查询状态/下发指令（onDestroy detach）。
      */
     private void startDirectUrlFlow() {
+        // fix-pgc-cdn：外部来源模式——投屏直链按域条件注入（B 站域带头；
+        // 非 B 站域清头，防错误 Referer/凭据外发）。null 守卫：resumeOrReplayDirectUrl
+        // 在 player==null（工厂同 null）路径也会进入本方法。
+        if (dataSourceFactory != null) {
+            dataSourceFactory.setTrustedPlayback(false);
+        }
         userPaused = false;
         pausedLanding = false;
         stallRetries = 0;
@@ -2476,6 +2490,13 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     private void startPlaybackFlow() {
+        // fix-pgc-cdn：可信播放链路模式——playurl/liveinfo URL 无条件注入
+        // UA/Referer（B 站 CDN 与合作 CDN 均需浏览器头，无头 403），Cookie
+        // 仅 B 站域注入（隐私最小化）。置于 fetching 守卫之前：守卫短路
+        // 本次进入时模式也已按新入口置位。null 守卫同 startDirectUrlFlow。
+        if (dataSourceFactory != null) {
+            dataSourceFactory.setTrustedPlayback(true);
+        }
         // fix-stall-respect-pause：新内容起播=新的播放意图，复位用户暂停标志
         // （否则上一内容的暂停会错误压制新内容的自动起播）
         userPaused = false;
@@ -8352,8 +8373,20 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    /** 追番动作词（提示文案用）：电影/电视剧 →「追剧」；其余 →「追番」（与 updateFollowLabel 同口径）。 */
+    /**
+     * 追番动作词（提示文案用）：直播 →「开播提醒」；电影/电视剧 →「追剧」；
+     * 其余 →「追番」（与 updateFollowLabel 同口径）。
+     * fix-p2-live-wording：直播「开播提醒」与追番共用 openTvLoginDialog 守卫
+     * 面板（requestLiveBookingToggle 的 tv-login-missing 分支）——原实现无直播
+     * 分支，直播语境误弹「追番需要 TV 端登录」。其它调用点（requestFollowToggle
+     * 的 in-progress/need-login 守卫、followResultCallback 文案）仅 PGC 形态
+     * 可达（btnMenuFollow 显隐 !isLive，applyMenuVisibilityForContent），
+     * isLive=false 走原分支，语义不变。
+     */
     private String followActionWord() {
+        if (isLive) {
+            return getString(R.string.player_follow_action_live);
+        }
         int pgcType = pgcSeasonDetail != null ? pgcSeasonDetail.type : 0;
         return getString((pgcType == 2 || pgcType == 5)
                 ? R.string.player_follow_action_drama : R.string.player_follow_action_anime);

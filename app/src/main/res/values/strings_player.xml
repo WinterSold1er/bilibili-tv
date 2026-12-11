@@ -86,6 +86,10 @@
          其余（番剧/纪录片/国创/未知）→「追番」；%1$s = 追番/追剧。 -->
     <string name="player_follow_action_anime">追番</string>
     <string name="player_follow_action_drama">追剧</string>
+    <!-- fix-p2-live-wording：直播语境动作词（开播提醒，与 player_menu_live_booking
+         菜单项措辞同口径）。followActionWord() 直播分支用——原无直播分支时，
+         直播「开播提醒」的 TV 登录守卫面板误弹「追番需要 TV 端登录」。 -->
+    <string name="player_follow_action_live">开播提醒</string>
     <string name="player_menu_follow">追番</string>
     <string name="player_menu_followed">已追番</string>
     <string name="player_menu_follow_drama">追剧</string>
@@ -100,8 +104,9 @@
 
     <!-- fix-tv-login-cta：「追番需要 TV 端登录」引导面板——tv-login-missing 守卫的反馈
          从 1.6s 瞬态胶囊（用户几乎注意不到，观感「按了没反应」）升级为带动作的持久面板。
-         仅该守卫走面板；其它提示（弹幕开关等）保持胶囊原样。标题 %1$s = 追番/追剧
-         （followActionWord()，与菜单项措辞同口径）；「去登录」跳 LoginActivity 并自动
+         仅该守卫走面板；其它提示（弹幕开关等）保持胶囊原样。标题 %1$s = 追番/追剧/
+         开播提醒（followActionWord()，与菜单项措辞同口径；fix-p2-live-wording
+         直播分支）；「去登录」跳 LoginActivity 并自动
          定位 TV 扫码登录模式（EXTRA_MODE=tv_qr），「稍后」/BACK 关闭、焦点回「追番」项。 -->
     <string name="player_tv_login_dialog_title">%1$s需要 TV 端登录</string>
     <string name="player_tv_login_dialog_desc">在登录页选择「TV 扫码登录」，用手机哔哩哔哩扫一下即可</string>

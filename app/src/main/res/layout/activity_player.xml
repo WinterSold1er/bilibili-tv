@@ -374,11 +374,16 @@
                 android:background="@drawable/player_bg_menu_key"
                 android:focusable="true">
 
+                <!-- fix-p2-danmaku-desc：本图标动作 = 弹幕开关（MENU_DANMAKU →
+                     toggleDanmaku，PlayerActivity wireMenuControls），原
+                     contentDescription=「弹幕设置」与动作不符（uiautomator/TalkBack
+                     误播报）；改为「弹幕开关」（复用 player_dm_switch）。真正的
+                     弹幕设置入口在设置面板「弹幕设置」行，不动。 -->
                 <ImageView
                     android:layout_width="12dp"
                     android:layout_height="12dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/player_menu_danmaku_settings"
+                    android:contentDescription="@string/player_dm_switch"
                     android:src="@drawable/ic_player_danmaku" />
             </FrameLayout>
 
