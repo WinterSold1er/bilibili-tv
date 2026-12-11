@@ -10,7 +10,7 @@ import org.junit.Test;
 
 /**
  * {@link SsdpMessage} 纯函数单测：M-SEARCH 解析（ST/MAN/MX、\n 换行宽容）、
- * 应答决策、USN 层级、延迟上界、应答/alive 报文构造。
+ * 应答决策、USN 层级、延迟上界、应答/alive/byebye 报文构造。
  */
 public class SsdpMessageTest {
 
@@ -205,6 +205,91 @@ public class SsdpMessageTest {
         String resp = SsdpMessage.buildResponse("uuid:abc", "http://h/l.xml",
                 DlnaProtocol.NIRVANA_CONTROL_TYPE);
         assertTrue(resp.contains("USN: uuid:abc::" + DlnaProtocol.NIRVANA_CONTROL_TYPE + "\r\n"));
+    }
+
+    // ---------------------------------------------------------------- byebye 构造
+
+    @Test
+    public void buildByebyeNotifies_sevenPacketsNtsUsnHierarchy() {
+        // UPnP DA §1.3.2：下线主动 byebye。报文集 7 条，NTS 必须为 ssdp:byebye
+        java.util.List<String> notifies = SsdpMessage.buildByebyeNotifies("uuid:abc");
+        assertEquals(7, notifies.size());
+        String joined = String.join("\n", notifies);
+        // USN/NT 层级与 alive 一致：rootdevice / 裸 uuid（无 :: 后缀）/ 设备类型 / 四服务
+        assertTrue(joined.contains("NT: upnp:rootdevice\r\n"));
+        assertTrue(joined.contains("USN: uuid:abc::upnp:rootdevice\r\n"));
+        assertTrue(joined.contains("NT: uuid:abc\r\n"));
+        assertTrue(joined.contains("USN: uuid:abc\r\n"));
+        assertTrue(joined.contains("NT: " + DlnaProtocol.DEVICE_TYPE + "\r\n"));
+        assertTrue(joined.contains("USN: uuid:abc::" + DlnaProtocol.DEVICE_TYPE + "\r\n"));
+        assertTrue(joined.contains("NT: " + DlnaProtocol.AV_TRANSPORT_TYPE + "\r\n"));
+        assertTrue(joined.contains("NT: " + DlnaProtocol.RENDERING_CONTROL_TYPE + "\r\n"));
+        assertTrue(joined.contains("NT: " + DlnaProtocol.CONNECTION_MANAGER_TYPE + "\r\n"));
+        assertTrue(joined.contains("NT: " + DlnaProtocol.NIRVANA_CONTROL_TYPE + "\r\n"));
+        assertTrue(joined.contains("USN: uuid:abc::" + DlnaProtocol.NIRVANA_CONTROL_TYPE + "\r\n"));
+        for (String notify : notifies) {
+            assertTrue("NTS 必须为 ssdp:byebye", notify.contains("NTS: ssdp:byebye\r\n"));
+            assertFalse("不得出现 ssdp:alive 残留", notify.contains("ssdp:alive"));
+        }
+    }
+
+    @Test
+    public void buildByebyeNotifies_noLocationNoCacheControl() {
+        // byebye 不带 LOCATION（地址不可达/即将下线）与 CACHE-CONTROL（下线
+        // 声明不承载缓存语义）；其余头集与 alive 同风格（HOST/SERVER/BOOTID/CONFIGID）
+        java.util.List<String> notifies = SsdpMessage.buildByebyeNotifies(
+                "uuid:deadbeef-0000-0000-0000-000000000001");
+        for (String notify : notifies) {
+            assertTrue(notify.startsWith("NOTIFY * HTTP/1.1\r\n"));
+            assertTrue(notify.contains("HOST: 239.255.255.250:1900\r\n"));
+            assertFalse("byebye 不得携带 LOCATION", notify.contains("LOCATION"));
+            assertFalse("byebye 不得携带 CACHE-CONTROL", notify.contains("CACHE-CONTROL"));
+            assertTrue(notify.contains("SERVER: " + DlnaProtocol.SERVER + "\r\n"));
+            assertTrue(notify.contains("BOOTID.UPNP.ORG: 1\r\n"));
+            assertTrue(notify.contains("CONFIGID.UPNP.ORG: 1\r\n"));
+            assertTrue("以空行结束", notify.endsWith("\r\n\r\n"));
+        }
+    }
+
+    @Test
+    public void buildByebyeNotifies_ntUsnIdenticalToAlivePerPacket() {
+        // 逐条对照：byebye 与 alive 同序同构，仅 NTS 与 LOCATION/CACHE-CONTROL 差异
+        String udn = "uuid:deadbeef-0000-0000-0000-000000000001";
+        String location = "http://192.168.1.5:18080/bilibili/description.xml";
+        java.util.List<String> alive = SsdpMessage.buildAliveNotifies(udn, location);
+        java.util.List<String> byebye = SsdpMessage.buildByebyeNotifies(udn);
+        assertEquals(alive.size(), byebye.size());
+        for (int i = 0; i < byebye.size(); i++) {
+            assertEquals("第 " + i + " 条 NT 与 alive 一致",
+                    headerOf(alive.get(i), "NT"), headerOf(byebye.get(i), "NT"));
+            assertEquals("第 " + i + " 条 USN 与 alive 一致",
+                    headerOf(alive.get(i), "USN"), headerOf(byebye.get(i), "USN"));
+            assertEquals("NTS 为 byebye", "ssdp:byebye", headerOf(byebye.get(i), "NTS"));
+            assertEquals("alive NTS 对照", "ssdp:alive", headerOf(alive.get(i), "NTS"));
+        }
+    }
+
+    @Test
+    public void buildByebyeNotifies_udnPrefixNotDoubled() {
+        // 传入已带 uuid: 前缀的 UDN 不应产生 "uuid:uuid:"；与裸 uuid 输入等价
+        java.util.List<String> withPrefix = SsdpMessage.buildByebyeNotifies("uuid:abc");
+        java.util.List<String> bare = SsdpMessage.buildByebyeNotifies("abc");
+        assertEquals(withPrefix, bare);
+        for (String notify : withPrefix) {
+            assertFalse(notify.contains("uuid:uuid:"));
+        }
+        assertTrue(withPrefix.get(0).contains("USN: uuid:abc::upnp:rootdevice\r\n"));
+    }
+
+    /** 从报文中提取指定头的值（大小写不敏感；缺失返回 null）。测试辅助。 */
+    private static String headerOf(String packet, String name) {
+        for (String line : packet.split("\r\n")) {
+            int colon = line.indexOf(':');
+            if (colon > 0 && line.substring(0, colon).trim().equalsIgnoreCase(name)) {
+                return line.substring(colon + 1).trim();
+            }
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- DATE 格式

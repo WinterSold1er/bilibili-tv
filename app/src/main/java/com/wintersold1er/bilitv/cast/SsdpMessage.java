@@ -221,6 +221,57 @@ public final class SsdpMessage {
         return out;
     }
 
+    /**
+     * 构造 NOTIFY ssdp:byebye 报文组（网络丢失 SUPPRESS / 服务优雅停止）。
+     *
+     * <p>UPnP DA 1.1 §1.3.2（Device Shutdown）：设备下线应对其发过的每条
+     * alive 公告立即发 byebye，令控制点无需等 max-age 过期即判离线。报文
+     * 集与 USN/NT 层级与 {@link #buildAliveNotifies} 完全同构（7 条：
+     * rootdevice、裸 uuid、设备类型、四个服务，同序）；差异：NTS 为
+     * ssdp:byebye、<b>不带 LOCATION</b>（地址已不可达/即将下线，携带无
+     * 意义）、<b>不带 CACHE-CONTROL</b>（下线声明不承载缓存语义，Cling
+     * 等主流栈同此口径）。
+     */
+    public static List<String> buildByebyeNotifies(String udn) {
+        String bareUdn = udn != null && udn.startsWith("uuid:") ? udn.substring(5) : udn;
+        List<String> out = new ArrayList<>(7);
+        // 1. rootdevice
+        out.add(byebyePacket(bareUdn, "upnp:rootdevice",
+                "uuid:" + bareUdn + "::upnp:rootdevice"));
+        // 2. 裸 uuid（USN 无 :: 后缀）
+        out.add(byebyePacket(bareUdn, "uuid:" + bareUdn,
+                "uuid:" + bareUdn));
+        // 3. 设备类型
+        out.add(byebyePacket(bareUdn, DlnaProtocol.DEVICE_TYPE,
+                "uuid:" + bareUdn + "::" + DlnaProtocol.DEVICE_TYPE));
+        // 4-7. 四个服务（与 alive 同序：AVTransport → RenderingControl →
+        // ConnectionManager → NirvanaControl）
+        out.add(byebyePacket(bareUdn, DlnaProtocol.AV_TRANSPORT_TYPE,
+                "uuid:" + bareUdn + "::" + DlnaProtocol.AV_TRANSPORT_TYPE));
+        out.add(byebyePacket(bareUdn, DlnaProtocol.RENDERING_CONTROL_TYPE,
+                "uuid:" + bareUdn + "::" + DlnaProtocol.RENDERING_CONTROL_TYPE));
+        out.add(byebyePacket(bareUdn, DlnaProtocol.CONNECTION_MANAGER_TYPE,
+                "uuid:" + bareUdn + "::" + DlnaProtocol.CONNECTION_MANAGER_TYPE));
+        out.add(byebyePacket(bareUdn, DlnaProtocol.NIRVANA_CONTROL_TYPE,
+                "uuid:" + bareUdn + "::" + DlnaProtocol.NIRVANA_CONTROL_TYPE));
+        return out;
+    }
+
+    private static String byebyePacket(String bareUdn, String nt, String usn) {
+        StringBuilder sb = new StringBuilder(256);
+        sb.append("NOTIFY * HTTP/1.1\r\n");
+        sb.append("HOST: ").append(DlnaProtocol.SSDP_GROUP).append(":")
+                .append(DlnaProtocol.SSDP_PORT).append("\r\n");
+        sb.append("NT: ").append(nt).append("\r\n");
+        sb.append("NTS: ssdp:byebye\r\n");
+        sb.append("USN: ").append(usn).append("\r\n");
+        sb.append("SERVER: ").append(DlnaProtocol.SERVER).append("\r\n");
+        sb.append("BOOTID.UPNP.ORG: 1\r\n");
+        sb.append("CONFIGID.UPNP.ORG: 1\r\n");
+        sb.append("\r\n");
+        return sb.toString();
+    }
+
     private static String alivePacket(String bareUdn, String location, String nt, String usn) {
         StringBuilder sb = new StringBuilder(512);
         sb.append("NOTIFY * HTTP/1.1\r\n");

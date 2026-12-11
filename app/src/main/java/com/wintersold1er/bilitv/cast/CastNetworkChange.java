@@ -15,7 +15,8 @@ package com.wintersold1er.bilitv.cast;
  *       baseUrl/locationUrl（HTTP 端口不变），立即重播 ssdp:alive；</li>
  *   <li>{@link Action#SUPPRESS}：IP 丢失（→null）→ locationUrl 置 null，
  *       handleSsdpDatagram / sendAliveNotify 既有守卫停止应答与广播
- *       （绝不广播 127.0.0.1 等不可达地址）。</li>
+ *       （绝不广播 127.0.0.1 等不可达地址）；服务层随后主动发 ssdp:byebye
+ *       令控制点即时判离线（见 DlnaCastService.sendByebyeBurst）。</li>
  * </ul>
  */
 public final class CastNetworkChange {
@@ -26,7 +27,7 @@ public final class CastNetworkChange {
         NONE,
         /** 出现可用新 IP（含首次已知）：更新 LOCATION 并重播 alive。 */
         UPDATE,
-        /** 丢失可用 IP：停止 SSDP 应答/广播（locationUrl 置 null）。 */
+        /** 丢失可用 IP：停止 SSDP 应答/广播（locationUrl 置 null）并主动 byebye。 */
         SUPPRESS
     }
 

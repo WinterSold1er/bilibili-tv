@@ -88,6 +88,15 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      * 否则控制点在两次广播之间判离线；取 15s（官方抓包为高频重播形态）。
      */
     private static final int ALIVE_INTERVAL_SECONDS = 15;
+    /**
+     * SUPPRESS（网络丢失）时 ssdp:byebye 发送轮数：UPnP DA 1.1 §1.3.2 要求
+     * 设备下线主动 byebye（不等控制点 max-age=30 过期判离线）；组播有损
+     * （控制点可能恰错过一轮/刚切换接收组），多轮小间隔提高到达率。间隔
+     * 非协议语义（与 alive 突发同口径，见 SsdpMessage.buildAliveNotifies）。
+     */
+    private static final int BYEBYE_ROUNDS = 3;
+    /** byebye 轮次间隔（毫秒）：小间隔错开发送、提高组播到达率，非协议语义。 */
+    private static final long BYEBYE_ROUND_INTERVAL_MS = 60L;
     /** 轮询播放器状态周期（毫秒）：1Hz 足够控制点显示进度。 */
     private static final long POLL_INTERVAL_MS = 1000L;
     /**
@@ -239,6 +248,16 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         destroyed = true;
         unregisterNetworkMonitoring();
         stopScheduler();
+        // UPnP DA 1.1 §1.3.2 优雅停止：SSDP socket 关闭前发 ssdp:byebye 令
+        // 控制点即时判离线（而非等 max-age=30 过期）。仅在此前在广播时发
+        // （locationUrl 非 null；从未广播则无公告可撤销）；单轮无间隔（主
+        // 线程快出，7 条 UDP 亚毫秒级）。调度器已停（无并发 alive）、网络
+        // 回调已注销（无并发 byebye 突发），multicastLock 尚未释放。
+        MulticastSocket byebyeSocket = ssdpSocket;
+        if (byebyeSocket != null && locationUrl != null) {
+            Log.i(TAG, "onDestroy: sending ssdp:byebye");
+            sendByebyeNotify(byebyeSocket);
+        }
         stopHttpServer();
         stopSsdp();
         releaseMulticastLock();
@@ -534,7 +553,8 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      *       周期 alive 与 M-SEARCH 应答自然覆盖；</li>
      *   <li>SUPPRESS（IP 丢失 → null）→ locationUrl 置 null，
      *       handleSsdpDatagram / sendAliveNotify 既有守卫停止应答与广播
-     *       （绝不广播不可达地址）。</li>
+     *       （绝不广播不可达地址），并立即发 ssdp:byebye（多轮小间隔，
+     *       见 {@link #sendByebyeBurst}）令控制点即时判离线。</li>
      * </ul>
      * destroyed 置位后（onDestroy）回调不再更新状态。
      */
@@ -573,16 +593,24 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         }
         Log.i(TAG, "network changed (" + reason + "): lan ip " + previousIp
                 + " -> " + newIp + " => " + action);
+        MulticastSocket socket = ssdpSocket;
         if (action == CastNetworkChange.Action.UPDATE) {
             // 立即重播 alive：控制点缓存的旧 LOCATION（max-age=30）尽快刷新；
             // sendAliveNotify 读 volatile locationUrl（已更新），内部自带异常防护
-            MulticastSocket socket = ssdpSocket;
             if (socket != null) {
                 sendAliveNotify(socket);
             }
+        } else if (action == CastNetworkChange.Action.SUPPRESS && socket != null) {
+            // IP 丢失：立即发 ssdp:byebye（多轮小间隔提高组播到达率），控制点
+            // 即时判离线，无需等 max-age=30 过期。突发在本回调线程执行（与
+            // UPDATE 分支 alive 同一线程模型，不新建线程）；轮间复查恢复/销毁
+            // 状态防与 UPDATE 重播乱序（见 sendByebyeBurst）。
+            Log.i(TAG, "network lost: sending ssdp:byebye (" + BYEBYE_ROUNDS
+                    + " rounds)");
+            sendByebyeBurst(socket);
         }
-        // SUPPRESS：locationUrl 已置 null，既有守卫停止应答/广播；不发
-        // ssdp:byebye（最小改动，控制点按 max-age 过期自行判离线）。
+        // SUPPRESS 且 socket 未就绪（SSDP 绑定失败/线程退出中）：不发 byebye，
+        // 控制点按 max-age 过期自行判离线（既有降级语义）。
     }
 
     // ---------------------------------------------------------------- HTTP 服务
@@ -786,6 +814,52 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
             }
         } catch (java.io.IOException | RuntimeException e) {
             Log.w(TAG, "ssdp alive send failed", e);
+        }
+    }
+
+    /**
+     * SUPPRESS 路径 byebye 突发：多轮（{@link #BYEBYE_ROUNDS}）小间隔
+     * （{@link #BYEBYE_ROUND_INTERVAL_MS}）发送，提高组播到达率。
+     *
+     * <p>线程模型：在调用方线程（网络回调线程，与 UPDATE 分支 alive 重播
+     * 同路径）执行，不新建线程；每轮发送前复查——destroyed 置位（onDestroy
+     * 并发）或网络已恢复（lanIp 非 null，UPDATE 回调已重播 alive）即停止
+     * 剩余轮次，避免 byebye 晚于 alive 到达令控制点误判离线（乱序守卫）。
+     * 发送失败仅记日志不抛（socket 并发关闭/网络异常）。
+     */
+    private void sendByebyeBurst(MulticastSocket socket) {
+        for (int round = 1; round <= BYEBYE_ROUNDS; round++) {
+            if (destroyed || lanIp != null) {
+                return;
+            }
+            sendByebyeNotify(socket);
+            if (round < BYEBYE_ROUNDS) {
+                try {
+                    Thread.sleep(BYEBYE_ROUND_INTERVAL_MS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
+    }
+
+    /**
+     * 单轮 byebye 突发：对每条 alive 公告发一条 NOTIFY ssdp:byebye（7 条，
+     * USN/NT 层级与 alive 同构、不带 LOCATION/CACHE-CONTROL，见
+     * {@link SsdpMessage#buildByebyeNotifies}），发往 SSDP 组播组。复用
+     * volatile ssdpSocket（调用方判非空）；发送失败仅记日志不抛。
+     */
+    private void sendByebyeNotify(MulticastSocket socket) {
+        try {
+            SocketAddress group = new InetSocketAddress(
+                    InetAddress.getByName(DlnaProtocol.SSDP_GROUP), DlnaProtocol.SSDP_PORT);
+            for (String packet : SsdpMessage.buildByebyeNotifies(udn)) {
+                byte[] bytes = packet.getBytes(UTF_8);
+                socket.send(new DatagramPacket(bytes, bytes.length, group));
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            Log.w(TAG, "ssdp byebye send failed", e);
         }
     }
 
