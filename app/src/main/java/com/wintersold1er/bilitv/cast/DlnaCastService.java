@@ -8,6 +8,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
@@ -26,12 +31,14 @@ import com.wintersold1er.bilitv.Prefs;
 import com.wintersold1er.bilitv.R;
 
 import java.net.DatagramPacket;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.MulticastSocket;
 import java.net.NetworkInterface;
 import java.net.SocketAddress;
 import java.nio.charset.Charset;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
@@ -113,6 +120,12 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
     private String udn;
     /** 设备描述运行环境字段（官方私有字段集，见 DlnaDeviceXml.DeviceParams）。 */
     private DlnaDeviceXml.DeviceParams deviceParams;
+    /**
+     * 投屏可达的站点本地 IPv4。null = 无可用候选（见 findLanIp）：此时不拼
+     * SSDP LOCATION（startHttpServer 置 locationUrl=null，应答/广播守卫跳过），
+     * 绝不以 127.0.0.1 占位——回环地址对控制点不可达，广播出去必败。
+     */
+    @Nullable
     private String lanIp;
     private String baseUrl;
     private String locationUrl;
@@ -267,37 +280,107 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         multicastLock = null;
     }
 
-    /** 枚举网卡取站点本地 IPv4（wlan 优先）；失败 → 127.0.0.1（LOCATION 退化）。 */
-    private static String findLanIp() {
+    /**
+     * 枚举网卡选投屏可达的站点本地 IPv4（选择规则见 {@link CastIpSelector} 类
+     * javadoc：up/非 loopback/非 p2p/支持 multicast/有站点本地 IPv4 硬过滤，
+     * Wi-Fi &gt; 以太网 &gt; 其它实体 &gt; 虚拟分层）。
+     *
+     * <p><b>null 语义</b>：接口枚举无候选时回退 ConnectivityManager activeNetwork
+     * 的 LinkProperties 链路地址（findLanIpFromActiveNetwork）；仍无则返回 null
+     * 并记 WARN——<b>绝不返回 127.0.0.1</b>。上层处置：lanIp==null 时
+     * startHttpServer 不拼 LOCATION（locationUrl=null），handleSsdpDatagram /
+     * sendAliveNotify 的 locationUrl==null 守卫使 SSDP 不应答、不广播，
+     * HTTP 控制面仍监听 0.0.0.0（已知地址的控制点可用），服务不崩溃。
+     */
+    @Nullable
+    private String findLanIp() {
+        String fromIfaces = null;
         try {
-            String fallback = null;
+            List<CastIpSelector.IfaceSnapshot> snapshots = new ArrayList<>();
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             while (ifaces.hasMoreElements()) {
                 NetworkInterface ni = ifaces.nextElement();
-                if (!ni.isUp() || ni.isLoopback()) {
-                    continue;
+                List<String> ipv4 = new ArrayList<>();
+                for (InetAddress addr : Collections.list(ni.getInetAddresses())) {
+                    if (addr instanceof Inet4Address && addr.isSiteLocalAddress()) {
+                        ipv4.add(addr.getHostAddress());
+                    }
                 }
-                List<java.net.InetAddress> addrs =
-                        Collections.list(ni.getInetAddresses());
-                for (java.net.InetAddress addr : addrs) {
-                    if (addr instanceof java.net.Inet4Address && addr.isSiteLocalAddress()) {
-                        String ip = addr.getHostAddress();
-                        if (ni.getName().startsWith("wlan")) {
-                            return ip; // wlan 优先返回
-                        }
-                        if (fallback == null) {
-                            fallback = ip;
-                        }
+                // minSdk 21 版本守卫：supportsMulticast API 23+（低版本假定支持
+                // 组播，宁宽勿缺）；isVirtual API 24+（低版本传 false，由
+                // CastIpSelector 的接口名前缀规则兜底判定虚拟接口）。
+                boolean multicast =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? ni.supportsMulticast() : true;
+                boolean virtual =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && ni.isVirtual();
+                snapshots.add(new CastIpSelector.IfaceSnapshot(
+                        ni.getName(), ni.isUp(), ni.isLoopback(), ni.isPointToPoint(),
+                        virtual, multicast, ipv4));
+            }
+            fromIfaces = CastIpSelector.selectIp(snapshots);
+        } catch (RuntimeException | java.io.IOException e) {
+            Log.w(TAG, "lan ip interface enumeration failed", e);
+        }
+        if (fromIfaces != null) {
+            return fromIfaces;
+        }
+        Log.w(TAG, "no usable cast interface; falling back to active network link properties");
+        return findLanIpFromActiveNetwork();
+    }
+
+    /**
+     * 回退路径：取 ConnectivityManager activeNetwork 的 LinkProperties 链路地址
+     * 中的站点本地 IPv4（覆盖接口枚举受限/异常的场景）。
+     *
+     * <p>minSdk 21 兼容：{@code ConnectivityManager.getActiveNetwork()} 为
+     * API 23+；21-22 用 {@code getAllNetworks()} + {@code getNetworkInfo(Network)}
+     * （deprecated，该版本段唯一途径）找已连接网络。{@code getLinkProperties}
+     * /{@code LinkAddress.getAddress} 均为 API 21+，无需守卫。
+     */
+    @Nullable
+    @SuppressWarnings("deprecation") // getNetworkInfo(Network)：API 21-22 唯一途径
+    private String findLanIpFromActiveNetwork() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getApplicationContext()
+                    .getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return null;
+            }
+            Network active = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                active = cm.getActiveNetwork();
+            } else {
+                for (Network n : cm.getAllNetworks()) {
+                    NetworkInfo info = cm.getNetworkInfo(n);
+                    if (info != null && info.isConnected()) {
+                        active = n;
+                        break;
                     }
                 }
             }
-            if (fallback != null) {
-                return fallback;
+            if (active == null) {
+                return null;
             }
-        } catch (RuntimeException | java.io.IOException e) {
-            Log.w(TAG, "lan ip detection failed", e);
+            LinkProperties lp = cm.getLinkProperties(active);
+            if (lp == null) {
+                return null;
+            }
+            List<String> ipv4 = new ArrayList<>();
+            for (LinkAddress la : lp.getLinkAddresses()) {
+                InetAddress addr = la.getAddress();
+                if (addr instanceof Inet4Address && addr.isSiteLocalAddress()) {
+                    ipv4.add(addr.getHostAddress());
+                }
+            }
+            String ip = CastIpSelector.selectFromAddresses(ipv4);
+            if (ip != null) {
+                Log.i(TAG, "lan ip from active network link properties: " + ip);
+            }
+            return ip;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "active network link properties lookup failed", e);
+            return null;
         }
-        return "127.0.0.1";
     }
 
     // ---------------------------------------------------------------- HTTP 服务
@@ -307,9 +390,20 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         try {
             httpServer.start();
             int port = httpServer.getActualPort();
-            baseUrl = "http://" + lanIp + ":" + port;
-            locationUrl = baseUrl + DlnaProtocol.DESCRIPTION_PATH;
-            Log.i(TAG, "cast HTTP ready at " + baseUrl);
+            if (lanIp == null) {
+                // 无投屏可达 IPv4：控制面仍监听 0.0.0.0（已知本机地址的控制点
+                // 可用），但不拼 LOCATION——127.0.0.1 占位对控制点不可达，
+                // 广播不可达地址不如不广播。SSDP 应答/alive 由 locationUrl==null
+                // 守卫跳过（handleSsdpDatagram / sendAliveNotify）。
+                baseUrl = null;
+                locationUrl = null;
+                Log.w(TAG, "cast HTTP listening on port " + port
+                        + " but no LAN IP found; SSDP discovery suppressed");
+            } else {
+                baseUrl = "http://" + lanIp + ":" + port;
+                locationUrl = baseUrl + DlnaProtocol.DESCRIPTION_PATH;
+                Log.i(TAG, "cast HTTP ready at " + baseUrl);
+            }
         } catch (java.io.IOException e) {
             Log.e(TAG, "cast HTTP server start failed", e);
             httpServer = null;
