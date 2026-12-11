@@ -10296,7 +10296,18 @@ public class PlayerActivity extends ScaledActivityBase {
                 ? optionPanelList.getChildAt(selectedIndex)
                 : optionPanelList.getChildAt(0);
         if (target != null) {
-            target.requestFocus();
+            // fix-qpanel-touch-focus：失败安全三件套（placeMenuDefaultFocus 同套）——
+            // ① 残留隐藏持有者（!isShown）先清焦，避免阻挡新目标；② 校验 requestFocus
+            // 返回值；③ 失败清焦后重试一次。touch 路径开焦失败的根因是行未设
+            // focusableInTouchMode（buildOptionRow 修复），此处三件套防御瞬时焦点冲突。
+            View focused = getCurrentFocus();
+            if (focused != null && focused != target && !focused.isShown()) {
+                focused.clearFocus();
+            }
+            if (!target.requestFocus()) {
+                clearActivityFocus();
+                target.requestFocus();
+            }
         }
         android.util.Log.i(TAG, "option panel open: " + title + ", selected=" + selectedIndex);
     }
@@ -10350,13 +10361,26 @@ public class PlayerActivity extends ScaledActivityBase {
                 break;
             }
         }
-        int next = idx < 0
-                ? (direction > 0 ? 0 : count - 1)
-                : (idx + direction + count) % count; // 环绕
+        int next = optionWrapIndex(idx, direction, count);
         View target = optionPanelList.getChildAt(next);
         if (target != null) {
             target.requestFocus();
         }
+    }
+
+    /**
+     * fix-qpanel-touch-focus：面板行环绕索引纯函数（单测见 OptionPanelFocusWrapTest）。
+     * 有锚点（idx>=0）按方向环形移动；无锚点（idx<0，焦点未落行——如 touch 路径开焦
+     * 失败的历史缺陷态）DOWN 取首行、UP 取末行。count<=0 返回 -1（调用方守卫）。
+     */
+    static int optionWrapIndex(int idx, int direction, int count) {
+        if (count <= 0) {
+            return -1;
+        }
+        if (idx < 0) {
+            return direction > 0 ? 0 : count - 1;
+        }
+        return (idx + direction + count) % count;
     }
 
     // ---------------------------------------------------------------- OGV「视频简介」浮层
@@ -10989,6 +11013,11 @@ public class PlayerActivity extends ScaledActivityBase {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
+        // fix-qpanel-touch-focus：行须 touch mode 下可聚焦——tap 路径开面板时
+        // ViewRootImpl 处于 touch mode，仅 FOCUSABLE 的行 requestFocus 失败 →
+        // 开面板焦点悬空（首 UP 环绕到 4K、OK 误触大会员门，设备复现实证）。
+        // TV dpad 形态 touch mode 恒关，本行零影响；官方二级面板默认焦点=当前值。
+        row.setFocusableInTouchMode(true);
         row.setBackgroundResource(R.drawable.player_bg_menu_key);
         int padH = canvasPx(12f);
         int padV = canvasPx(7f);
