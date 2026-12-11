@@ -1,9 +1,11 @@
 package com.wintersold1er.bilitv;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.util.AttributeSet;
@@ -40,7 +42,13 @@ import java.util.List;
  *   占用的最小间隔 = 弹幕自身宽度驶离时间 + 间隙），无空泳道则丢弃；
  *   顶/底各 4 条固定泳道，同样按占用时间错开；
  * - 颜色/字号/描边：color 取 DanmakuItem.color（0 时兜底白），字号按屏高缩放
- *   （fontSize * height/600，钳制 [12, height/6]），描边为半透黑 STROKE 先绘；
+ *   （fontSize * height/600，钳制 [12, height/6]，spawn 时取整桶），描边为半透黑
+ *   STROKE 先绘；
+ * - 字形位图缓存（onDraw 快路径）：spawn 时把单条弹幕（描边+填充+不透明度）一次
+ *   烘进位图（烘焙倍率=ScaledLayout 实际放大倍率，位图像素与物理像素 1:1，
+ *   抵消非整数放大糊边），onDraw 退化为逐条
+ *   drawBitmap，消除每帧 80×2 次 CJK 文本栅格化与 Paint 翻动；缓存上限/LRU 淘汰
+ *   见 {@link DanmakuGlyphCache}；烘焙失败降级回原 drawText 路径，语义不变；
  * - 线程：全部方法主线程调用（PlayerActivity 已将 BiliClient 回调 post 到主线程）。
  */
 public class DanmakuView extends View {
@@ -71,8 +79,15 @@ public class DanmakuView extends View {
         long durationMs;   // 存活时长
         float y;           // 基线 y
         float textWidth;   // 文本宽度（spawn 时测量）
-        float textSize;    // 缩放后字号 px
+        float textSize;    // 缩放后字号 px（取整桶，见 spawn）
         boolean fixed;     // true=顶部/底部固定
+        int color;         // 解析后的绘制色（0 兜底白、无 alpha 位补 FF，spawn 时定）
+        // ---- 字形位图（glyph cache 命中时非 null；onDraw 走 drawBitmap 快路径）----
+        Bitmap glyph;      // 描边+填充已烘进的位图（按设备倍率烘焙，见 bakeScale）
+        float gox;         // 位图左缘相对文本左缘的偏移（逻辑 px）
+        float goy;         // 位图上缘相对基线的偏移（逻辑 px，负值向上）
+        float glogW;       // 位图逻辑宽（= 位图 px / 烘焙时 bakeScale）
+        float glogH;       // 位图逻辑高
     }
 
     private final List<DanmakuItem> items = new ArrayList<>();
@@ -116,6 +131,12 @@ public class DanmakuView extends View {
     private final long[] laneFreeClock = new long[MAX_SCROLL_LANES];
     /** 统计：发射被丢弃次数（泳道全忙/同屏满员/未完成布局），对应「超限丢弃」策略。 */
     private int droppedSpawns;
+    /**
+     * 统计：因位图尺寸超 GPU 纹理上限（MAX_GLYPH_DIM=4096）跳过烘焙、整条
+     * 降级 drawText 逐帧绘制的次数（P2-B；spawn 与重烘两路累计）。
+     * 随 5s 统计日志（onDraw-cost 行 glyphSkip=）输出，DEBUG 门控。
+     */
+    private int glyphFallbackSkips;
     /** 节流：上次重叠统计日志的 uptime（ms）。 */
     private long lastOverlapLogUptimeMs;
     private final long[] topLaneFree = new long[FIXED_LANES];
@@ -123,6 +144,51 @@ public class DanmakuView extends View {
 
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    // ---------------------------------------------------------------- 字形位图缓存（onDraw 快路径）
+    //
+    // 根因（实测）：onDraw 每帧对在屏每条弹幕做 2 次 canvas.drawText（STROKE 描边 +
+    // FILL 填充）且逐条翻动同一 Paint 的色/字号/描边宽——每帧最多 80×2 次 CJK 文本
+    // 栅格化，是弹幕帧时间主体（干净模拟器 ON vs OFF 单帧 12ms vs 7ms，active≈8；
+    // 60Hz 真机预算 16.6ms 下 80 条必然超支 → 掉帧 judder，用户感知为「拖影」）。
+    // 修法：spawn 时按设备全倍率把单条弹幕（描边+填充、含不透明度）一次烘进位图，
+    // onDraw 退化为逐条 drawBitmap；烘焙失败/尺寸超限降级回原 drawText 路径（语义不变）。
+    // 上限与淘汰见 DanmakuGlyphCache（条目 64 / 总像素 4M / 单维 4096=GPU 纹理
+    // 上限——超限不烘、整条降级 drawText，P2-B，LRU 淘汰）。
+    private final DanmakuGlyphCache glyphCache = new DanmakuGlyphCache();
+    /** 快路径绘制 Paint：静态、零翻动；alpha 已烘进位图故恒为 255。 */
+    private final Paint glyphPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    /** 复用的 dst Rect（避免逐帧分配）。 */
+    private final RectF glyphDst = new RectF();
+    /** 烘焙 Paint（与 text/strokePaint 同字体；仅 spawn 烘焙用，与 onDraw 解耦）。 */
+    private final Paint bakeFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bakeStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /**
+     * 烘焙倍率上限：覆盖 4K 档（3.75×）并留余量。单维位图上限
+     * MAX_GLYPH_DIM=4096（GPU 纹理上限，见 DanmakuGlyphCache）：4K（3.75×）
+     * 下逻辑单维超 ≈1092（≈50 个中文字）即触发降级 drawText（P2-B，
+     * 正确性优先：不截断、不缩字号）。
+     */
+    private static final float MAX_BAKE_SCALE = 4f;
+    /**
+     * 烘焙倍率（初值 -1=未就绪）：把字形烘到「逻辑尺寸 × bakeScale」的位图，
+     * 使位图像素与物理像素 1:1，抵消 ScaledLayout 非整数放大（1.25/1.875/3.75）
+     * 糊边。取值 min(rootW/1024, rootH/576) 钳 [1, MAX_BAKE_SCALE]（见
+     * computeBakeScale）；root 未布局时保持 -1，下次 spawn / 帧循环重试，
+     * 不再锁死 1.0。
+     */
+    private float bakeScale = -1f;
+    /** 上次计算烘焙倍率时的根视图宽高（-1=未初始化）：checkRootSizeChanged 检测屏幕尺寸变化用。 */
+    private int rootWForScale = -1;
+    private int rootHForScale = -1;
+    /** onDraw 墙钟计时（每 5s 与 overlap-check 同节流打印；验收口径）。 */
+    private long drawNanosSum;
+    private long drawNanosMax;
+    private int drawFrames;
+    /** spawn 烘焙墙钟计时（每 50 条随 spawned total 同节流打印；验收口径：4K 全倍率烘焙成本）。 */
+    private long spawnBakeNanosSum;
+    private long spawnBakeNanosMax;
+    private int spawnBakes;
 
     public DanmakuView(Context context) {
         this(context, null);
@@ -138,6 +204,8 @@ public class DanmakuView extends View {
         // P3-12：描边由 0xB3（70%）提升到 0xE6（90%）黑——亮色画面下弹幕更清晰
         // （与官方 ctrlbar.png 描边观感对齐）。
         strokePaint.setColor(0xE6000000);
+        bakeFillPaint.setStyle(Paint.Style.FILL);
+        bakeStrokePaint.setStyle(Paint.Style.STROKE);
         applyDanmakuFont(context);
     }
 
@@ -155,6 +223,8 @@ public class DanmakuView extends View {
             if (font != null) {
                 textPaint.setTypeface(font);
                 strokePaint.setTypeface(font);
+                bakeFillPaint.setTypeface(font);
+                bakeStrokePaint.setTypeface(font);
             }
         } catch (Exception e) {
             Log.w(TAG, "failed to load font danmaku.ttf, fallback to default", e);
@@ -184,7 +254,11 @@ public class DanmakuView extends View {
         releaseAll();
         resetLanes();
         invalidate();
-        Log.i(TAG, "setItems: " + items.size());
+        // P2-C：验收/调试日志统一 BuildConfig.DEBUG 门控（编译期常量，release
+        // 由 javac 常量折叠整段消除），避免 release 包刷日志。
+        if (BuildConfig.DEBUG) {
+            Log.i(TAG, "setItems: " + items.size());
+        }
     }
 
     /**
@@ -217,7 +291,9 @@ public class DanmakuView extends View {
                 }
             });
         }
-        Log.i(TAG, "appendItems: +" + added + ", total=" + items.size());
+        if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控
+            Log.i(TAG, "appendItems: +" + added + ", total=" + items.size());
+        }
         wakeFromIdle(); // 新弹幕到达：按需唤醒（空闲停帧时先软对齐时钟再重启循环）
     }
 
@@ -256,11 +332,15 @@ public class DanmakuView extends View {
         if (live) {
             clockMs = SystemClock.uptimeMillis();
             lastFrameUptimeMs = 0;
-            Log.i(TAG, "live mode on (wall clock)");
+            if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控
+                Log.i(TAG, "live mode on (wall clock)");
+            }
             scheduleFrameIfActive(); // 队列已清空：pushLive 到达前循环不空转
         } else {
             clockMs = -1L; // 等待下次 updatePlayback 硬对齐
-            Log.i(TAG, "live mode off (player clock)");
+            if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控
+                Log.i(TAG, "live mode off (player clock)");
+            }
         }
         invalidate();
     }
@@ -292,16 +372,35 @@ public class DanmakuView extends View {
 
     // ---------------------------------------------------------------- 弹幕设置 API
 
-    /** 不透明度百分比（40/60/80/100）；下一帧即生效。 */
+    /** 不透明度百分比（40/60/80/100）；在屏立即生效（重烘在屏项，见 rebakeActiveGlyph）。 */
     public void setOpacityPercent(int percent) {
         int v = Math.max(10, Math.min(100, percent));
         if (opacityPercent == v) {
             return;
         }
         opacityPercent = v;
-        Log.i(TAG, "settings: opacity=" + v + "%");
+        // 不透明度烘进字形位图：变更时除整缓存失效外，还把在屏项按新不透明度
+        // 重烘——否则在屏项保持旧透明度直到驶出（≤8s），且与即时生效的降级
+        // （drawText）项出现新旧混用；旧 drawText 路径每帧读 opacityPercent 全屏即时。
+        // 设置为低频操作：一次性重烘成本 = 在屏条数次烘焙（典型 ≤18），
+        // onDraw 每帧成本零增加。
+        glyphCache.clear();
+        long rebakeT0 = System.nanoTime();
+        int rebaked = 0;
+        for (int i = 0; i < activeCount; i++) {
+            ActiveDanmaku a = pool[i];
+            if (a.item != null && a.glyph != null) {
+                rebakeActiveGlyph(a);
+                rebaked++;
+            }
+        }
+        if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控（验收口径日志，仅 debug 输出）
+            Log.i(TAG, "settings: opacity=" + v + "%, rebaked=" + rebaked
+                    + " cost=" + (System.nanoTime() - rebakeT0) / 1e6 + "ms");
+        }
         invalidate();
     }
+
 
     /** 字号缩放（0.8 小 / 1.0 中 / 1.3 大）。 */
     public void setFontScalePercent(float scale) {
@@ -310,7 +409,9 @@ public class DanmakuView extends View {
             return;
         }
         fontScalePercent = v;
-        Log.i(TAG, "settings: fontScale=" + v);
+        if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控
+            Log.i(TAG, "settings: fontScale=" + v);
+        }
         invalidate();
     }
 
@@ -321,7 +422,9 @@ public class DanmakuView extends View {
             return;
         }
         displayArea = v;
-        Log.i(TAG, "settings: displayArea=" + v);
+        if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控
+            Log.i(TAG, "settings: displayArea=" + v);
+        }
         invalidate();
     }
 
@@ -332,7 +435,9 @@ public class DanmakuView extends View {
             return;
         }
         speedFactor = v;
-        Log.i(TAG, "settings: speedFactor=" + v);
+        if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控
+            Log.i(TAG, "settings: speedFactor=" + v);
+        }
         invalidate();
     }
 
@@ -343,7 +448,9 @@ public class DanmakuView extends View {
             return;
         }
         typeMask = v;
-        Log.i(TAG, "settings: typeMask=0x" + Integer.toHexString(v));
+        if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控
+            Log.i(TAG, "settings: typeMask=0x" + Integer.toHexString(v));
+        }
         invalidate();
     }
 
@@ -397,12 +504,13 @@ public class DanmakuView extends View {
         }
     }
 
-    /** 释放（onDestroy）：停循环、清数据。 */
+    /** 释放（onDestroy）：停循环、清数据、清字形缓存。 */
     public void shutdown() {
         viewPaused = true;
         liveQueue.clear();
         releaseAll();
         items.clear();
+        glyphCache.clear();
         invalidate();
     }
 
@@ -419,6 +527,8 @@ public class DanmakuView extends View {
             if (!isAttachedToWindow() || viewPaused) {
                 return;
             }
+            // 屏幕尺寸变化检测（字段读取、零分配）：spawn 前重算烘焙倍率。
+            checkRootSizeChanged();
             long now = SystemClock.uptimeMillis();
             long dt = lastFrameUptimeMs == 0 ? 0 : now - lastFrameUptimeMs;
             lastFrameUptimeMs = now;
@@ -579,8 +689,25 @@ public class DanmakuView extends View {
         if (size > maxsize) {
             size = maxsize;
         }
+        // 字号取整桶：位图尺寸为整数 px、缓存 key 需稳定桶；取整误差 ≤0.5px，
+        // 泳道行距/驶屏距离/位图同用桶值，三者自洽。
+        size = Math.round(size);
+        if (bakeScale <= 0f) {
+            // 重试语义：root 未布局时 computeBakeScale 返回 -1（而非 1.0），保持
+            // ≤0 待下次 spawn 重试；期间该条降级 drawText（语义不变），不锁死错误倍率。
+            bakeScale = computeBakeScale();
+        }
         textPaint.setTextSize(size);
         float tw = textPaint.measureText(it.text);
+        // 绘制色解析提前到 spawn（原 onDraw 每帧解析，语义不变）：0 兜底白、
+        // 无 alpha 位的 RGB 补 FF（避免 setColor 后全透明）。
+        int color = it.color;
+        if (color == 0) {
+            color = Color.WHITE;
+        }
+        if ((color >>> 24) == 0) {
+            color |= 0xFF000000;
+        }
 
         // 先定泳道（忙则直接丢弃，不占用对象池槽位），再取槽位
         boolean fixed = it.mode == 4 || it.mode == 5; // 4=底部 5=顶部（B 站语义）
@@ -648,6 +775,33 @@ public class DanmakuView extends View {
             y = lane * (size * 1.4f) + size;
         }
 
+        // ---- 字形位图烘焙（onDraw 快路径）：描边+填充+不透明度一次烘进位图；
+        // 烘焙失败/尺寸超限/倍率未就绪返回 null → onDraw 降级回逐帧 drawText
+        // （语义不变；drawText 每帧读 opacityPercent 即时生效）。
+        // 几何参数与不透明度重烘共用 computeBakeGeom，两路同源。
+        // P2-B：烘焙前先按 GPU 纹理上限判定（gw/gh 任一超 MAX_GLYPH_DIM=4096）：
+        // 超限不烘焙、不截断文本、不缩小字号，整条降级 drawText（正确性优先，
+        // 接受单条慢），计入 glyphFallbackSkips。
+        BakeGeom geom = computeBakeGeom(size, tw);
+        if (geom != null && !DanmakuGlyphCache.glyphFitsLimit(geom.gw, geom.gh,
+                DanmakuGlyphCache.MAX_GLYPH_DIM)) {
+            glyphFallbackSkips++;
+            geom = null;
+        }
+        float strokeW = Math.max(2.0f, size / 10f);
+        long bakeT0 = BuildConfig.DEBUG ? System.nanoTime() : 0L;
+        Bitmap glyph = geom == null ? null
+                : bakeGlyph(it.text, size, color, strokeW,
+                        geom.pad, geom.baselineIn, geom.gw, geom.gh);
+        if (BuildConfig.DEBUG) {
+            long bakeNs = System.nanoTime() - bakeT0;
+            spawnBakeNanosSum += bakeNs;
+            spawnBakes++;
+            if (bakeNs > spawnBakeNanosMax) {
+                spawnBakeNanosMax = bakeNs;
+            }
+        }
+
         ActiveDanmaku a = acquireSlot();
         if (a == null) {
             return false;
@@ -655,15 +809,221 @@ public class DanmakuView extends View {
         a.item = it;
         a.textSize = size;
         a.textWidth = tw;
+        a.color = color;
+        a.glyph = glyph;
+        if (geom != null) {
+            a.gox = (float) geom.pad / bakeScale;          // 位图左缘相对文本左缘（逻辑 px）
+            a.goy = (float) geom.baselineIn / bakeScale;   // 位图上缘相对基线（逻辑 px）
+            a.glogW = (float) geom.gw / bakeScale;         // 位图逻辑宽/高
+            a.glogH = (float) geom.gh / bakeScale;
+        }
         a.spawnClock = clockMs;
         a.durationMs = duration;
         a.fixed = fixed;
         a.y = y;
         spawnedTotal++;
-        if (spawnedTotal % 50 == 0) {
+        // P2-C：spawned total（每 50 条）与 spawn-bake 均收进 DEBUG 门控
+        // （编译期常量，release 由 javac 常量折叠消除；统计累加本就在门控内）。
+        if (BuildConfig.DEBUG && spawnedTotal % 50 == 0) {
             Log.i(TAG, "spawned total=" + spawnedTotal + ", active=" + activeCount);
+            Log.i(TAG, "spawn-bake: avg=" + (spawnBakeNanosSum / (double) spawnBakes / 1e6)
+                    + "ms max=" + (spawnBakeNanosMax / 1e6) + "ms bakes=" + spawnBakes);
+            spawnBakeNanosSum = 0;
+            spawnBakeNanosMax = 0;
+            spawnBakes = 0;
         }
         return true;
+    }
+
+    /**
+     * 烘一条弹幕字形位图：STROKE 半透黑描边先绘、FILL 填充后绘、alpha 按
+     * opacityPercent 缩放——与改前 onDraw 的双 drawText 观感逐参数对齐。
+     * key = 文本+字号桶+颜色+不透明度+烘焙倍率：同 key 必同 w/h/pad/baseline
+     * （尺寸全部由这些参数决定），故缓存命中与新建对调用方无差别。
+     */
+    private Bitmap bakeGlyph(String text, float size, int color, float strokeW,
+                             int pad, int baselineIn, int gw, int gh) {
+        final float sizeBaked = size * bakeScale;
+        final float strokeWBaked = strokeW * bakeScale;
+        final int padF = pad;
+        final int baseF = baselineIn;
+        return glyphCache.get(new GlyphKey(text, (int) size, color, opacityPercent,
+                bakeScale), gw, gh, new DanmakuGlyphCache.Baker() {
+            @Override
+            public void bake(Canvas c) {
+                bakeStrokePaint.setColor(0xE6000000);
+                bakeStrokePaint.setAlpha((int) (0xE6 * opacityPercent / 100f));
+                bakeStrokePaint.setTextSize(sizeBaked);
+                bakeStrokePaint.setStrokeWidth(strokeWBaked);
+                c.drawText(text, padF, baseF, bakeStrokePaint);
+                bakeFillPaint.setColor(color);
+                bakeFillPaint.setAlpha((opacityPercent * 255) / 100);
+                c.drawText(text, padF, baseF, bakeFillPaint);
+            }
+        });
+    }
+
+    /**
+     * 烘焙倍率 = ScaledLayout 实际放大倍率 min(rootW/1024, rootH/576) 钳
+     * [1, MAX_BAKE_SCALE]。把字形烘到「逻辑尺寸 × 倍率」的位图再按逻辑尺寸
+     * 绘制：位图像素与物理像素 1:1，抵消非整数放大糊边。
+     *
+     * <p>必须按设备全倍率烘焙（4K=3.75）：此前钳 2 使 4K 下位图再被 View
+     * 变换上采样 3.75/2=1.875×，弹幕糊边（4K 审查 REJECT 根因）；旧 drawText
+     * 路径在同一变换下按 3.75 栅格化，本是锐的。内存代价由「总像素 4M 封顶
+     * + 泳道排他后典型同屏 ≤18 条」预算吸收：4K 典型 10 字弹幕位图
+     * ≈940×140≈13 万 px（≈0.5MB），在屏 ≈8MB、峰值 ≈24MB 量级（参数取值
+     * 依据见 DanmakuGlyphCache；实测峰值见交付报告）。
+     *
+     * <p>root 未布局（rw/rh ≤ 0）返回 -1：调用方跳过烘焙降级 drawText，
+     * 待下次 spawn / 帧循环 / onSizeChanged 重试（不再锁死 1.0）。
+     */
+    private float computeBakeScale() {
+        android.view.View root = getRootView();
+        int rw = root.getWidth();
+        int rh = root.getHeight();
+        if (rw <= 0 || rh <= 0) {
+            return -1f; // 未就绪：稍后重试，不锁死 1.0
+        }
+        float s = Math.min(rw / (float) UiScale.DESIGN_W_PX,
+                rh / (float) UiScale.DESIGN_H_PX);
+        if (s < 1f) {
+            s = 1f;
+        }
+        if (s > MAX_BAKE_SCALE) {
+            s = MAX_BAKE_SCALE;
+        }
+        return s;
+    }
+
+    /** 烘焙几何参数（位图 px）：由逻辑字号/文本宽 × 烘焙倍率导出；spawn 与重烘共用。 */
+    private static final class BakeGeom {
+        int pad;        // 边距 = ceil(描边半宽×倍率) + 1
+        int baselineIn; // 基线到位图上缘距离
+        int gw;         // 位图宽
+        int gh;         // 位图高
+    }
+
+    /**
+     * 计算烘焙几何 pad/baselineIn/gw/gh（全部位图 px）。烘焙倍率未就绪
+     * （bakeScale ≤ 0，root 未布局）返回 null——调用方跳过烘焙降级 drawText，
+     * 下次重试（P3：不锁死 1.0）。与旧 spawn 内联公式逐参数等价。
+     */
+    private BakeGeom computeBakeGeom(float size, float textWidth) {
+        if (bakeScale <= 0f) {
+            return null;
+        }
+        BakeGeom g = new BakeGeom();
+        float strokeW = Math.max(2.0f, size / 10f);
+        g.pad = (int) Math.ceil(strokeW * bakeScale) + 1;
+        bakeFillPaint.setTextSize(size * bakeScale);
+        Paint.FontMetrics fm = bakeFillPaint.getFontMetrics();
+        g.gw = (int) Math.ceil(textWidth * bakeScale) + 2 * g.pad;
+        g.gh = (int) Math.ceil((fm.descent - fm.ascent) * bakeScale) + 2 * g.pad;
+        g.baselineIn = g.pad + (int) Math.ceil(-fm.ascent * bakeScale);
+        return g;
+    }
+
+    /**
+     * 重烘一条在屏弹幕的字形（不透明度变更 / 烘焙倍率变更时调用）：几何
+     * 参数全部由该条已存逻辑值（textSize/textWidth）× 当前 bakeScale 重算，
+     * 与 spawn 烘焙路径同源（computeBakeGeom）；重烘失败（尺寸超限/倍率
+     * 未就绪）置 glyph=null 降级 drawText（每帧读 opacityPercent，语义仍
+     * 即时）。成功时同步刷新 gox/goy/glogW/glogH。
+     */
+    private void rebakeActiveGlyph(ActiveDanmaku a) {
+        BakeGeom geom = computeBakeGeom(a.textSize, a.textWidth);
+        // P2-B：重烘同样受 GPU 纹理上限约束（如屏幕切换致 bakeScale 变大后
+        // 原可烘条目超限）：超限置 glyph=null 降级 drawText，计入 glyphFallbackSkips。
+        if (geom != null && !DanmakuGlyphCache.glyphFitsLimit(geom.gw, geom.gh,
+                DanmakuGlyphCache.MAX_GLYPH_DIM)) {
+            glyphFallbackSkips++;
+            geom = null;
+        }
+        float strokeW = Math.max(2.0f, a.textSize / 10f);
+        a.glyph = geom == null ? null
+                : bakeGlyph(a.item.text, a.textSize, a.color, strokeW,
+                        geom.pad, geom.baselineIn, geom.gw, geom.gh);
+        if (geom != null && a.glyph != null) {
+            a.gox = (float) geom.pad / bakeScale;
+            a.goy = (float) geom.baselineIn / bakeScale;
+            a.glogW = (float) geom.gw / bakeScale;
+            a.glogH = (float) geom.gh / bakeScale;
+        }
+    }
+
+    /**
+     * 屏幕尺寸变化检测：重算烘焙倍率。DanmakuView 被 ScaledLayout 锁定在
+     * 1024×576 逻辑画布内，自身 onSizeChanged 不会因屏幕分辨率变化（wm size
+     * /电视输出切换）触发，故在帧循环轮询根视图尺寸（字段读取、零分配）。
+     * 空闲停帧时无帧也无发射；唤醒后首帧即在 spawn 前补齐重算，正确性不受影响。
+     *
+     * <p>倍率变化时：整缓存失效（key 含 bakeScale，旧条目虽自然 miss，清掉
+     * 防其占用像素预算）+ 在屏项按新倍率重烘（否则旧位图被新变换上采样糊边
+     * 直到驶出）。在屏项 gox/glog 为逻辑值，不随分辨率变化。
+     */
+    private void checkRootSizeChanged() {
+        android.view.View root = getRootView();
+        int rw = root.getWidth();
+        int rh = root.getHeight();
+        if (rw <= 0 || rh <= 0
+                || (rw == rootWForScale && rh == rootHForScale)) {
+            return;
+        }
+        rootWForScale = rw;
+        rootHForScale = rh;
+        float prev = bakeScale;
+        bakeScale = computeBakeScale();
+        if (prev > 0f && bakeScale > 0f && prev != bakeScale) {
+            glyphCache.clear();
+            for (int i = 0; i < activeCount; i++) {
+                ActiveDanmaku a = pool[i];
+                if (a.item != null && a.glyph != null) {
+                    rebakeActiveGlyph(a);
+                }
+            }
+        }
+    }
+
+    /** 字形缓存 key（值类型，避免字符串拼接碰撞）。 */
+    private static final class GlyphKey {
+        final String text;
+        final int size;
+        final int color;
+        final int opacity;
+        final float bakeScale;
+
+        GlyphKey(String text, int size, int color, int opacity, float bakeScale) {
+            this.text = text;
+            this.size = size;
+            this.color = color;
+            this.opacity = opacity;
+            this.bakeScale = bakeScale;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof GlyphKey)) {
+                return false;
+            }
+            GlyphKey k = (GlyphKey) o;
+            return size == k.size && color == k.color && opacity == k.opacity
+                    && Float.floatToIntBits(bakeScale) == Float.floatToIntBits(k.bakeScale)
+                    && text.equals(k.text);
+        }
+
+        @Override
+        public int hashCode() {
+            int h = text.hashCode();
+            h = 31 * h + size;
+            h = 31 * h + color;
+            h = 31 * h + opacity;
+            h = 31 * h + Float.floatToIntBits(bakeScale);
+            return h;
+        }
     }
 
     /** 取一个空闲槽位（不变量：pool[0..activeCount) 全部在用，[activeCount..MAX) 为 null）。 */
@@ -739,6 +1099,7 @@ public class DanmakuView extends View {
         if (!danmakuEnabled || activeCount == 0 || clockMs < 0) {
             return;
         }
+        long drawT0 = BuildConfig.DEBUG ? System.nanoTime() : 0L;
         int w = getWidth();
         for (int i = 0; i < activeCount; i++) {
             ActiveDanmaku a = pool[i];
@@ -761,34 +1122,57 @@ public class DanmakuView extends View {
             if (x + a.textWidth < 0 || x > w) {
                 continue;
             }
-            int color = a.item.color;
-            if (color == 0) {
-                color = Color.WHITE;
+            if (a.glyph != null) {
+                // 快路径：纯位图 blit（描边+填充+不透明度已烘进位图），
+                // 零文本栅格化、零 Paint 翻动；FILTER 采样抵消 ScaledLayout 放大糊边。
+                glyphDst.set(x - a.gox, a.y - a.goy,
+                        x - a.gox + a.glogW, a.y - a.goy + a.glogH);
+                canvas.drawBitmap(a.glyph, null, glyphDst, glyphPaint);
+            } else {
+                // 降级路径（烘焙失败/尺寸超限）：保持改前逐条 drawText 语义。
+                // 不透明度设置：文字按百分比；描边按同比例缩放（P3-12：基准 0xE6 描边观感）。
+                // 注意 setAlpha 必须在 setColor 之后（setColor 会重置 alpha 通道）。
+                textPaint.setColor(a.color);
+                textPaint.setAlpha((opacityPercent * 255) / 100);
+                strokePaint.setColor(0xE6000000);
+                strokePaint.setAlpha((int) (0xE6 * opacityPercent / 100f));
+                strokePaint.setTextSize(a.textSize);
+                // P3-12：描边宽度微调 Math.max(2.0f, size/10)（原 1.5/12），亮色画面更清晰。
+                strokePaint.setStrokeWidth(Math.max(2.0f, a.textSize / 10f));
+                textPaint.setTextSize(a.textSize);
+                // 注意：此处不可再 setColor——setColor 会重置 alpha 通道，把上面
+                // setAlpha(opacityPercent) 抹回 255，导致降级 drawText 项不受不透明度
+                // 设置影响（与烘焙路径语义不一致；P2-B 降级正确性）。颜色已在上方
+                // setColor(a.color) 应用。
+                canvas.drawText(a.item.text, x, a.y, strokePaint);
+                canvas.drawText(a.item.text, x, a.y, textPaint);
             }
-            if ((color >>> 24) == 0) {
-                color |= 0xFF000000; // 无 alpha 位的 RGB：视为不透明，避免 setColor 后全透明
-            }
-            // 不透明度设置：文字按百分比；描边按同比例缩放（P3-12：基准 0xE6 描边观感）。
-            // 注意 setAlpha 必须在 setColor 之后（setColor 会重置 alpha 通道）。
-            textPaint.setColor(color);
-            textPaint.setAlpha((opacityPercent * 255) / 100);
-            strokePaint.setColor(0xE6000000);
-            strokePaint.setAlpha((int) (0xE6 * opacityPercent / 100f));
-            strokePaint.setTextSize(a.textSize);
-            // P3-12：描边宽度微调 Math.max(2.0f, size/10)（原 1.5/12），亮色画面更清晰。
-            strokePaint.setStrokeWidth(Math.max(2.0f, a.textSize / 10f));
-            textPaint.setTextSize(a.textSize);
-            textPaint.setColor(color);
-            canvas.drawText(a.item.text, x, a.y, strokePaint);
-            canvas.drawText(a.item.text, x, a.y, textPaint);
         }
-        // 重叠统计（验证「同刻每条滚动弹幕独占轨道」）：每 5s 节流输出一次。
-        long nowUptime = android.os.SystemClock.uptimeMillis();
-        if (nowUptime - lastOverlapLogUptimeMs >= 5_000L) {
-            lastOverlapLogUptimeMs = nowUptime;
-            Log.i(TAG, "overlap-check: active=" + activeCount
-                    + ", sameLaneOverlapPairs=" + countSameLaneOverlapPairs(w)
-                    + ", droppedSpawns=" + droppedSpawns);
+        // 验收埋点（重叠统计 + onDraw 墙钟）BuildConfig.DEBUG 门控：release 包
+        // 零周期日志、零统计累加（DEBUG 为编译期常量，分支被 JIT 消除）；
+        // debug 包每 5s 节流输出一次（验收口径：证明帧成本下降而非仅掉帧变少）。
+        if (BuildConfig.DEBUG) {
+            long drawCost = System.nanoTime() - drawT0;
+            drawNanosSum += drawCost;
+            drawFrames++;
+            if (drawCost > drawNanosMax) {
+                drawNanosMax = drawCost;
+            }
+            long nowUptime = android.os.SystemClock.uptimeMillis();
+            if (nowUptime - lastOverlapLogUptimeMs >= 5_000L) {
+                lastOverlapLogUptimeMs = nowUptime;
+                Log.i(TAG, "overlap-check: active=" + activeCount
+                        + ", sameLaneOverlapPairs=" + countSameLaneOverlapPairs(w)
+                        + ", droppedSpawns=" + droppedSpawns);
+                Log.i(TAG, "onDraw-cost: avg=" + (drawNanosSum / (double) drawFrames / 1e6)
+                        + "ms max=" + (drawNanosMax / 1e6) + "ms frames=" + drawFrames
+                        + " glyphCache=" + glyphCache.size()
+                        + " fallback=" + glyphCache.fallbackCount()
+                        + " glyphSkip=" + glyphFallbackSkips);
+                drawNanosSum = 0;
+                drawNanosMax = 0;
+                drawFrames = 0;
+            }
         }
     }
 
@@ -830,6 +1214,9 @@ public class DanmakuView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         // 尺寸变化：泳道几何/发射测量基准改变（布局完成后 spawn 才能拿到 w/h>0），按需唤醒。
+        // 烘焙倍率经 checkRootSizeChanged 重算（与帧循环轮询同一路径：本 View 被锁定
+        // 1024×576，屏幕分辨率变化不触发本回调，由帧循环轮询根尺寸兜底）。
+        checkRootSizeChanged();
         wakeFromIdle();
     }
 
@@ -843,6 +1230,7 @@ public class DanmakuView extends View {
     @Override
     protected void onDetachedFromWindow() {
         loopScheduled = false;
+        glyphCache.clear(); // 视图离开窗口：释放位图引用（只丢引用不 recycle）
         super.onDetachedFromWindow();
     }
 }
