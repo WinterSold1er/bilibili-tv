@@ -15,7 +15,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 import java.util.HashMap;
 import java.util.List;
@@ -334,12 +333,12 @@ public class VideoGridAdapter extends FeedAdapter<Models.VideoCard> {
     public static void bindCover(View itemView, ImageView cover, String pic,
                                  TextView title, String titleText, String picUrl) {
         title.setText(titleText == null ? "" : titleText);
-        String url = picUrl == null ? "" : picUrl.replace("http://", "https://");
+        // 封面统一入口（与本类 onBindViewHolder 主路径同口径）：归一 + 透明
+        // placeholder + 圆角 + 失败 1.2s 重试一次（旧 replace 内联会误伤
+        // URL 内嵌 http 子串且无重试）。
+        String url = PgcAdapter.normalizeCoverUrl(picUrl);
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(cover);
+        PgcAdapter.loadCover(itemView, cover, url, radius);
         applyFocusScale(itemView, itemView.findViewById(R.id.cover_frame));
     }
 }

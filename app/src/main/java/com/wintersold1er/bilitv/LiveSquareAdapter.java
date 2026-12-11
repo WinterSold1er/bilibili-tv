@@ -10,9 +10,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
-
 import java.util.List;
 
 /**
@@ -148,12 +145,13 @@ public class LiveSquareAdapter extends FeedAdapter<LiveRoom> {
             h.areaBadge.setVisibility(View.GONE);
         }
 
-        String url = room.cover == null ? "" : room.cover.replace("http://", "https://");
+        // 封面统一入口（与 PgcAdapter P3-2 / LiveAdapter/RankAdapter 同口径）：
+        // normalizeCoverUrl 归一（trim；//host→https:；http://→https://；空/null→null）
+        // + loadCover（透明 placeholder 露容器自身占位底 + 圆角 + 失败 1.2s 重试一次），
+        // 瞬态网络抖动不再永久残留占位底；空 URL 仍走透明占位（语义不变）。
+        String url = PgcAdapter.normalizeCoverUrl(room.cover);
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(h.cover);
+        PgcAdapter.loadCover(itemView, h.cover, url, radius);
 
         VideoGridAdapter.applyFocusScale(itemView, h.coverFrame);
         itemView.setOnClickListener(new View.OnClickListener() {

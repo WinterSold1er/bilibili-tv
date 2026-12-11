@@ -1,7 +1,6 @@
 package com.wintersold1er.bilitv;
 
 import android.content.Context;
-import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,9 +12,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,8 +30,9 @@ import java.util.List;
  * 卡宽 227.2px（0x7f070327 → 151.33dp）、卡间距 10px（dump 实测
  * rv_membership_top_chart 卡组 pitch 237 = 227 + 10 → 6.67dp）。不改共享布局文件。</p>
  *
- * <p>序号配色沿用首页排行卡约定：前三名 pink，其余 white。封面 https 归一
- * （{@link PgcAdapter#normalizeCoverUrl}，与 PgcAdapter/首页卡同口径）后 Glide。
+ * <p>序号配色沿用首页排行卡约定：前三名 pink，其余 white。封面走统一入口
+ * {@link PgcAdapter#loadCover}（normalizeCoverUrl 归一 + 透明 placeholder + 圆角 +
+ * 失败 1.2s 重试一次，与 PgcAdapter/首页卡同口径）。
  * 焦点视觉与 {@link VideoGridAdapter} 一致（applyFocusScale）。点击回调 →
  * {@link PopularRankSectionView} 解 season 详情（fetchPgcSeasonDetail）后 playPgc。</p>
  */
@@ -109,13 +106,13 @@ public class PgcRankRowAdapter extends RecyclerView.Adapter<PgcRankRowAdapter.Ho
                 : ContextCompat.getColor(itemView.getContext(), R.color.white);
         holder.rankNum.setTextColor(numColor);
 
-        // 封面：https 归一（PgcAdapter.normalizeCoverUrl，http→https / //→https:）后 Glide。
+        // 封面统一入口（N8：与 PgcAdapter P3-2 同口径）：normalizeCoverUrl 归一
+        // （trim；//host→https:；http://→https://；空/null→null）+ loadCover
+        // （透明 placeholder 露容器底 + 圆角 + 失败 1.2s 重试一次），瞬态网络
+        // 抖动不再永久残留占位底；宽/间距覆写与圆角尺寸不变。
         String url = item == null ? null : PgcAdapter.normalizeCoverUrl(item.cover);
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(holder.cover);
+        PgcAdapter.loadCover(itemView, holder.cover, url, radius);
 
         VideoGridAdapter.applyFocusScale(itemView, holder.coverFrame);
         itemView.setOnClickListener(new View.OnClickListener() {

@@ -1,6 +1,5 @@
 package com.wintersold1er.bilitv;
 
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,9 +8,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 import java.util.Locale;
 
@@ -73,12 +69,11 @@ public class LiveAdapter extends FeedAdapter<LiveRoom> {
                     itemView.getContext(), R.color.grey_50));
         }
 
-        String url = room.cover == null ? "" : room.cover.replace("http://", "https://");
+        // 封面统一入口（与 PgcAdapter P3-2 同口径）：归一 + 透明 placeholder +
+        // 圆角 + 失败 1.2s 重试一次，行为与旧内联实现一致（视觉不变）。
+        String url = PgcAdapter.normalizeCoverUrl(room.cover);
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(h.cover);
+        PgcAdapter.loadCover(itemView, h.cover, url, radius);
 
         VideoGridAdapter.applyFocusScale(itemView, h.coverFrame);
         itemView.setOnClickListener(new View.OnClickListener() {

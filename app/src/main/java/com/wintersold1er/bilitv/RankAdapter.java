@@ -1,6 +1,5 @@
 package com.wintersold1er.bilitv;
 
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,9 +9,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 /**
  * 首页「会员影视榜」排行卡适配器（iBiliTV main_left6 sub_content 复刻）：
@@ -64,12 +60,13 @@ public class RankAdapter extends FeedAdapter<Models.VideoCard> {
                 : ContextCompat.getColor(itemView.getContext(), R.color.white);
         h.rankNum.setTextColor(numColor);
 
-        String url = (card == null || card.pic == null) ? "" : card.pic.replace("http://", "https://");
+        // 封面统一入口（与 PgcAdapter P3-2 同口径）：normalizeCoverUrl 归一
+        // （trim；//host→https:；http://→https://；空/null→null）+ loadCover
+        // （透明 placeholder 露容器底 + 圆角 + 失败 1.2s 重试一次），
+        // 瞬态网络抖动不再永久残留「放大镜」占位。
+        String url = card == null ? null : PgcAdapter.normalizeCoverUrl(card.pic);
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(h.cover);
+        PgcAdapter.loadCover(itemView, h.cover, url, radius);
 
         VideoGridAdapter.applyFocusScale(itemView, h.coverFrame);
         itemView.setOnClickListener(new View.OnClickListener() {

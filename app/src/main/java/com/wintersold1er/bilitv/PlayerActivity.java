@@ -55,8 +55,6 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-// Glide 主类在文件后段已 import（首页封面 RequestListener 用）；此处仅补 RoundedCorners
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 import com.wintersold1er.bilitv.cast.BiliHeaderHttpDataSourceFactory;
 import com.wintersold1er.bilitv.cast.CastPlaybackBridge;
@@ -9623,10 +9621,10 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /**
      * 绑定 CTS 卡片公共字段：标题（两行省略，官方 cts_tv_title maxLines=2+ellipsize）、
-     * 封面（Glide + RoundedCorners(cover_radius 2.85dp≈官方 0x7f0704c5 4.27px) +
-     * http→https 归一——HomeRowAdapter/FollowAdapter 同惯例）、时长角标 markerText
-     * （非空才显示）、内容角标 badgeText（非空才显示）、无封面占位 placeholderText
-     * （VOD「PN」/系列 index_show；null/空 = 纯渐变占位）。
+     * 封面（PgcAdapter.loadCover 统一入口：normalizeCoverUrl 归一 + 透明 placeholder +
+     * RoundedCorners(cover_radius 2.85dp≈官方 0x7f0704c5 4.27px) + 失败 1.2s 重试一次）、
+     * 时长角标 markerText（非空才显示）、内容角标 badgeText（非空才显示）、无封面占位
+     * placeholderText（VOD「PN」/系列 index_show；null/空 = 纯渐变占位）。
      */
     private void bindCtsCard(View card, String title, String coverUrl, String markerText,
                              String badgeText, String placeholderText) {
@@ -9648,7 +9646,9 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         ImageView cover = card.findViewById(R.id.iv_card_cover);
         TextView placeholder = card.findViewById(R.id.tv_card_placeholder);
-        String url = coverUrl == null ? "" : coverUrl.replace("http://", "https://");
+        // 封面统一入口（P3-2 同口径）：归一 + loadCover（透明 placeholder + 圆角 +
+        // 失败 1.2s 重试一次）；空 URL 分支保持官方文字占位（视觉不变）。
+        String url = PgcAdapter.normalizeCoverUrl(coverUrl);
         if (TextUtils.isEmpty(url)) {
             cover.setVisibility(View.GONE);
             placeholder.setText(placeholderText == null ? "" : placeholderText);
@@ -9657,10 +9657,9 @@ public class PlayerActivity extends ScaledActivityBase {
             cover.setVisibility(View.VISIBLE);
             placeholder.setVisibility(View.GONE);
             int radius = getResources().getDimensionPixelSize(R.dimen.cover_radius);
-            Glide.with(this).load(url)
-                    .placeholder(android.R.color.transparent)
-                    .transform(new RoundedCorners(radius))
-                    .into(cover);
+            // anchor=卡片视图（loadCover 要求 View 锚点；Glide 经其 context 解析，
+            // 与原 Glide.with(this) 同生命周期口径）。
+            PgcAdapter.loadCover(card, cover, url, radius);
         }
     }
 
