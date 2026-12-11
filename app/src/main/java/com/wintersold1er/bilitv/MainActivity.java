@@ -234,6 +234,13 @@ public class MainActivity extends ScaledActivityBase {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
         AuthSession.init(this);
+        // fix-logout-tv-cred-2（reviewer-15）：与 Prefs/AuthSession 同批 init TV 凭据存储。
+        // TvAuthStore.sPrefs 是进程内静态，此前仅 LoginActivity/PlayerActivity init——
+        // 冷启动直接从 launcher 进 MainActivity（不经登录页/播放器）后登出，
+        // doLogout 的 TvAuthStore.clear() 因 sPrefs==null 空跑，磁盘 bilitv_tv_auth
+        // 凭据全留（N4 未真正修复）。此处 init 保证登出前必已初始化，同时覆盖未来
+        // MainActivity 侧 TvAuthStore 读取（幂等：已 init 则直接复用）。
+        TvAuthStore.init(this);
         // DLNA 投屏接收端（「云视听小电视」MediaRenderer）：随主页生命周期启停
         // （偏好默认开；「我的」页开关行可关，见 toggleDlnaCast）
         com.wintersold1er.bilitv.cast.DlnaCastService.syncWithPrefs(this);
@@ -3857,6 +3864,16 @@ public class MainActivity extends ScaledActivityBase {
 
     private void doLogout() {
         AuthSession.clear();
+        // fix-logout-tv-cred（reviewer-14 N4）：登出同时清 TV 扫码凭据——TvAuthStore
+        // （bilitv_tv_auth：access_key/refresh_token/mid/expires_at）与 Web Cookie
+        // （AuthSession 的 bilitv_auth）分文件存储，只清 AuthSession 会残留 TV 凭据。
+        // fix-logout-tv-cred-2（reviewer-15）：onCreate 已同批 TvAuthStore.init（与
+        // Prefs/AuthSession 并列）——sPrefs 为进程内静态，此前仅 LoginActivity/
+        // PlayerActivity init，冷启动直达主页登出会因 sPrefs==null 令 clear() 空跑、
+        // 磁盘凭据全留；init 后 clear() 必生效（sPrefs==null 守卫仅余防御冗余）。
+        // 只 remove 四个凭据键、保留 tv_local_id（扫码会话标识，非凭据）——不误清
+        // Prefs/历史等其它偏好。
+        TvAuthStore.clear();
         clampQualityToVip();
         refreshAccountAreas();
         // 焦点原在登出按钮（首页用户卡），其变 GONE 后显式锚回登录入口，避免焦点跳走。

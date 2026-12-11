@@ -202,11 +202,16 @@
          不符——doLogout 仅 AuthSession.clear()（bilitv_auth），偏好/本地观看
          记录/图片缓存仅卸载时清除 → 拆分为登出/卸载两级表述；②补播放进度上报
          真实披露（BiliClient.reportHistoryProgress：POST /x/v2/history/report，
-         登录态上报 aid/cid/progress，用于续播同步）→ 附于第二条。 -->
+         登录态上报 aid/cid/progress，用于续播同步）→ 附于第二条。
+         第 8 轮 reviewer-15 修正：上面「doLogout 仅 AuthSession.clear()」为第 7 轮
+         时点记录、现已失实——doLogout 同时清 TV 扫码凭据（TvAuthStore.clear，
+         bilitv_tv_auth：access_key/refresh_token/mid/expires_at，MainActivity.onCreate
+         已同批 init）。第四条「清除登录 Cookie 与账号信息缓存」现亦覆盖 TV 凭据，
+         表述仍准确，仅更新本注释、不改文案。 -->
     <string name="legal_privacy_body">一、本地存储：仅在本机 SharedPreferences 中保存登录 Cookie、清晰度等偏好设置；登录 Cookie 仅随视频平台接口请求发送，不会向视频平台之外的第三方服务器上传或转发。\n二、网络请求：首页、搜索、播放地址等内容数据仅在您使用时向视频平台服务端发起请求，用于返回内容本身；观看视频时播放进度会通过平台接口上报至哔哩哔哩，用于续播同步。\n三、信息收集：不收集通讯录、位置等与功能无关的个人敏感信息。\n四、数据清除：登出账号将清除本机保存的登录 Cookie 与账号信息缓存；卸载应用可清除本机保存的应用数据（含偏好与本地观看记录）。</string>
     <string name="legal_minor_title">未成年人保护</string>
     <!-- 第 7 轮 reviewer-12 修正：原第三条「应用内反馈渠道」不实——全仓核验无邮箱/
-         仓库/任何反馈入口，不得臆造联系渠道 → 整条删除。 -->
+         网址/任何反馈入口，不得臆造联系渠道 → 整条删除。 -->
     <string name="legal_minor_body">一、本客户端不含未成年人专属内容，也不提供未成年人专属模式。\n二、家长可通过电视系统级儿童模式（系统设置中的儿童模式/健康使用）限制使用时段与内容。</string>
     <!-- P0⑧ 官方复刻：历史/收藏两级导航（GM-034/035，文案逐项对齐官方 off_histfav.xml） -->
     <string name="histfav_page_title">历史/收藏</string>
