@@ -4,6 +4,7 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.Html;
@@ -14,6 +15,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 import android.view.animation.LinearInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -105,6 +107,8 @@ public class SearchActivity extends ScaledActivityBase {
     private static final int HOT_MAX_WORDS = 10;
 
     private EditText keywordEdit;
+    /** fix-search-back-ime v2：BACK 二段式状态机（记录「上次键盘收起由 BACK 触发」，见 {@link ImeBackGate}）。 */
+    private final ImeBackGate imeBackGate = new ImeBackGate();
     private KeyboardView keyboard;
     private RecyclerView results;
     private VideoGridAdapter adapter;
@@ -243,6 +247,17 @@ public class SearchActivity extends ScaledActivityBase {
                     return true;
                 }
                 return false;
+            }
+        });
+
+        // fix-search-back-ime v2：输入框重新获得焦点 → 键盘可能被重新唤出（如系统按焦点自动
+        // 显示），清除「上次收起由 BACK 触发」标记，恢复二段式语义（与 showSystemKeyboard 显式清除配套）。
+        keywordEdit.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                if (hasFocus) {
+                    imeBackGate.onKeyboardReShown();
+                }
             }
         });
 
@@ -1298,6 +1313,8 @@ public class SearchActivity extends ScaledActivityBase {
      * 硬件键盘字符仍由 dispatchKeyEvent 接管，两路输入互不冲突。
      */
     private void showSystemKeyboard() {
+        // fix-search-back-ime v2：重新唤出键盘 → 清除「上次收起由 BACK 触发」标记，恢复二段式语义。
+        imeBackGate.onKeyboardReShown();
         keywordEdit.setFocusable(true);
         keywordEdit.setFocusableInTouchMode(true);
         keywordEdit.requestFocus();
@@ -1305,6 +1322,109 @@ public class SearchActivity extends ScaledActivityBase {
                 (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) {
             imm.showSoftInput(keywordEdit, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    /**
+     * fix-search-back-ime v2：软键盘（IME）展开时 BACK 二段式——首 BACK 仅收起系统软键盘、
+     * 不退出页面；次 BACK 必须退出（即使 isAcceptingText/isActive 残留 true）；键盘未展开时
+     * BACK 直接走默认退出；重新唤出键盘后二段式恢复。
+     *
+     * <p>v1 根因（emulator-5554 复验 FAIL）：v1 以 isAcceptingText()/isActive(输入框) 代理
+     * 「键盘显示中」，但两者只反映输入连接状态、不反映 IME 窗口可见性——hideSoftInputFromWindow
+     * 后 IME 输入连接未同步 finish（dumpsys input_method：wrapper mActive=true 持续），守卫
+     * 永久命中、次 BACK 被吞不退出。v2 两处修正：
+     * <ul>
+     *   <li>{@link #isImeExpandedNow()}：API 30+ 以 WindowInsets isVisible(Type.ime()) 精确
+     *       判定 IME 真实可见性（独立于输入连接、收起后无残留，Android 11/13 行为一致）；
+     *       低 API 回退连接态；</li>
+     *   <li>{@link ImeBackGate}：记录「本次键盘收起由 BACK 触发」，次 BACK 不被任何残留信号
+     *       吞掉；键盘重新唤出（showSystemKeyboard / 输入框重新获焦）时清除标记恢复二段式。</li>
+     * </ul>
+     * 自绘 {@link KeyboardView} 为页面常驻组件、非 IME，不参与本守卫。不用 OnBackInvokedDispatcher
+     * （manifest 未启用 predictive back，onBackPressed 即系统返回路径，MainActivity:1802 同款兜底口径）。
+     */
+    @Override
+    public void onBackPressed() {
+        boolean imeExpanded = isImeExpandedNow();
+        if (imeBackGate.onBackPress(imeExpanded)) {
+            // 首段：本次 BACK 仅收起软键盘（gate 已记录「由 BACK 收起」，次 BACK 必退出）。
+            InputMethodManager imm =
+                    (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(keywordEdit.getWindowToken(), 0);
+            }
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    /**
+     * IME 是否真实展开。API 30+ 以 WindowInsets.isVisible(Type.ime()) 精确判定——反映 IME
+     * 窗口真实可见性、独立于输入连接状态，hideSoftInputFromWindow 后无残留（Android 11/13
+     * 行为一致、非弃用 API）；低 API 无 insets 通道，回退连接态（isAcceptingText 全 API /
+     * API 23+ isActive(输入框)）；insets 未就绪（null）同样回退连接态。低 API 的残留误报
+     * 由 {@link ImeBackGate} 在 onBackPressed 中纠正（次 BACK 必退出）。
+     */
+    private boolean isImeExpandedNow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+            if (insets != null) {
+                return insets.isVisible(WindowInsets.Type.ime());
+            }
+        }
+        InputMethodManager imm =
+                (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm == null) {
+            return false;
+        }
+        return imm.isAcceptingText()
+                || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                        && imm.isActive(keywordEdit));
+    }
+
+    /**
+     * fix-search-back-ime v2：BACK 二段式判定纯逻辑（JVM 单测可测、零 Android 依赖，
+     * 见 SearchImeBackGateTest）。
+     *
+     * <p>根因（emulator-5554 复验）：v1 守卫以 isAcceptingText()/isActive() 代理「键盘显示
+     * 中」，hideSoftInputFromWindow 后 IME 输入连接未同步 finish（wrapper mActive=true 持续），
+     * 残留永久命中 → 次 BACK 被吞。v2：记录「上次键盘收起由 BACK 触发」后置位，次 BACK 直接
+     * 退出、不再有任何信号参与吞判；重新唤出键盘时 onKeyboardReShown 清标记恢复二段式。
+     */
+    static final class ImeBackGate {
+
+        /** 上次键盘收起由 BACK 触发。 */
+        private boolean dismissedByBack;
+
+        /** 键盘重新唤出（系统键盘按钮 / 输入框重新获焦）→ 清标记，恢复二段式语义。 */
+        void onKeyboardReShown() {
+            dismissedByBack = false;
+        }
+
+        /**
+         * BACK 判定。
+         *
+         * @param imeExpanded 此刻 IME 是否真实展开（API 30+ insets 精确判定；低 API 连接态
+         *                    回退——该入参可能因残留为 true，但 dismissedByBack 置位时不再参与判定）
+         * @return true = 本次 BACK 仅收起键盘（吞掉，首段）；false = 退出页面（次段 / 未展开键盘）
+         */
+        boolean onBackPress(boolean imeExpanded) {
+            if (dismissedByBack) {
+                // 上次 BACK 已收起键盘：残留连接态 / insets 滞后不得再次吞掉。
+                dismissedByBack = false;
+                return false;
+            }
+            if (imeExpanded) {
+                dismissedByBack = true;
+                return true;
+            }
+            return false;
+        }
+
+        /** 标记只读（单测 / 诊断用）。 */
+        boolean isDismissedByBack() {
+            return dismissedByBack;
         }
     }
 
