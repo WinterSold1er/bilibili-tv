@@ -957,8 +957,10 @@ public class PlayerActivity extends ScaledActivityBase {
     /**
      * 当前源支持的清晰度档（playurl accept_quality；null/empty=未知）：四处 playurl
      * onSuccess 回调开头经 {@link #noteSourceAcceptQuality(Models.PlayurlData)} 回写；
-     * 清晰度面板经 {@link #qualityListFor(List, int)} 按源过滤行（官方 setting_4k_dec
-     * 口径：仅展示当前视频支持的清晰度档，见 strings.xml）。
+     * 换内容/切集/重发 playurl 的入口先复位 null（新 playurl 在途或 onError 时面板
+     * 退回全 6 档），新源数据到达后回填。清晰度面板经 {@link #qualityListFor(List, int)}
+     * 按源过滤行（官方 setting_4k_dec 口径：仅展示当前视频支持的清晰度档，见官方
+     * decoded strings.xml:754（setting_4k_dec））。
      */
     private volatile List<Integer> sourceAcceptQuality;
     // ---- 设备硬解能力（DASH 选流过滤，见 pickDashVideo）----
@@ -2871,6 +2873,10 @@ public class PlayerActivity extends ScaledActivityBase {
      * DASH 失败回退 durl 720P 并提示。
      */
     private void requestPlaybackUrl(long cid) {
+        // fix-accept-reset：新 playurl 请求发起即复位源支持档——新内容/切集/切档/停滞
+        // 重拉在途或 onError 期间，面板对未知退回全 6 档（qualityListFor null 分支），
+        // 不再显示上一源的档位。回写仅发生在下方回调的代际守卫之后，复位不影响守卫。
+        sourceAcceptQuality = null;
         int qn = effectiveQuality();
         requestedQn = qn;
         if (qn >= Prefs.QN_VIP_MIN) {
@@ -2979,6 +2985,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** pgc 播放地址请求（会员专享）：DASH 优先，无 DASH 用 durl；试看=播试看段+GM-043 叠层。 */
     private void requestPgcPlaybackUrl() {
+        // fix-accept-reset：同 requestPlaybackUrl——新 playurl 在途/失败时面板退回全 6 档
+        sourceAcceptQuality = null;
         // GM-043：每次 playurl 请求重新评估试看态（切集/切清晰度后复位旧叠层）
         hideVipPreviewOverlay();
         int qn = effectiveQuality();
@@ -4978,6 +4986,9 @@ public class PlayerActivity extends ScaledActivityBase {
         // return，复位不执行；③历史上报/查询 cid<=0 短路或回退同 bvid 最新条（中性）；
         // ④fallbackToDurl/scheduleVodOnlineFetch 等调用点均在 cid 确定后触发。
         currentCid = 0;
+        // fix-accept-reset：换内容复位源支持档——新内容 playurl 回写前的窗口期（含切
+        // 投屏直链：不经 playurl 请求、无其它复位点）面板对未知退回全 6 档，不显示旧源档位。
+        sourceAcceptQuality = null;
         // OGV 批：切内容复位季详情缓存并关闭「视频简介」浮层（旧内容数据不得残留）
         pgcSeasonDetail = null;
         pgcTopScore = 0;
@@ -10556,7 +10567,9 @@ public class PlayerActivity extends ScaledActivityBase {
             }
         }
         if (knownCurrent && !picked.contains(currentQn)) {
-            // 当前档不在源支持列表：按低→高位置补入，避免面板无选中项
+            // 当前档不在源支持列表：按低→高位置补入，避免面板无选中项。
+            // 语义注明：源不支持当前档时该档仍补入显示——已知取舍：宁多显当前档
+            // 保住面板 ✓ 定位基准，也不让面板失去选中项（官方 setting_4k_dec 未定义此形态）。
             int at = picked.size();
             for (int i = 0; i < picked.size(); i++) {
                 if (picked.get(i) > currentQn) {
