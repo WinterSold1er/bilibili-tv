@@ -188,6 +188,59 @@ public class JxPage extends FrameLayout implements PageController {
         return rv.computeVerticalScrollOffset() == 0;
     }
 
+    /** focus-nav-fix：卡内容容器 = 纵向 sections 流 RecyclerView（双图行/历史块/
+     *  分区标题/行卡/空态行同容器；按 item type 区分横向邻卡语义，见
+     *  {@link #isSingleColumnCardFocus(View)}）。 */
+    @Override
+    public View getFeedContainer() {
+        return rv;
+    }
+
+    /**
+     * focus-nav-fix：精选页纵向流「单列卡」横向焦点判定——按持焦视图所在 item
+     * type 区分：
+     * <ul>
+     *   <li>T_ROW（分区单列行卡 346x91）/ T_EMPTY（空态/重试行）：无横向邻卡 →
+     *       消费 LEFT/RIGHT 保持焦点（旧 id 白名单漏判 jx_section_row_root 的
+     *       同族缺陷修复点）；</li>
+     *   <li>T_HISTORY（历史块）：块内为横滑流（入口卡 + 历史卡 ×N）。有历史卡时
+     *       保留几何横移（入口 ↔ 历史卡）；未登录/空历史（仅入口卡，无邻卡）时
+     *       消费——否则入口卡 RIGHT 被几何搜索抛出页外（integrator10 同族）；</li>
+     *   <li>T_BANNER（双图行）：双卡并排有横向邻卡 → 不消费（几何横移保留）；</li>
+     *   <li>T_HEADER（分区标题）：不可聚焦，理论不触达 → 不消费。</li>
+     * </ul>
+     */
+    @Override
+    public boolean isSingleColumnCardFocus(View focused) {
+        if (focused == null) {
+            return false;
+        }
+        // 持焦视图上溯至 rv 直接子视图（item 根），再取 adapter 位置定 item type。
+        View cur = focused;
+        while (cur != null && cur.getParent() != rv) {
+            if (!(cur.getParent() instanceof View)) {
+                return false;
+            }
+            cur = (View) cur.getParent();
+        }
+        if (cur == null || cur.getParent() != rv) {
+            return false; // 不在 rv 子树内
+        }
+        int pos = rv.getChildAdapterPosition(cur);
+        if (pos == RecyclerView.NO_POSITION || pos < 0 || pos >= items.size()) {
+            return false;
+        }
+        switch (items.get(pos).type) {
+            case T_ROW:
+            case T_EMPTY:
+                return true;
+            case T_HISTORY:
+                return !histBlock.hasHorizontalNeighbor();
+            default:
+                return false;
+        }
+    }
+
     // ---------------------------------------------------------------- 数据加载
 
     private void loadPopular(final int page) {

@@ -23,10 +23,12 @@ import java.util.Locale;
  * 画布 1280x720@240：面板宽 268px、右边距 48px → x=964；标题 y48、行自 y79 起。
  *
  * 结构（P2 重构：弹幕子页迁出为官方形态全屏 overlay）：
- *  主面板（5 行，G-07 对齐官方 off_setting2 rv_first_menu）：
- *     播放方式 / 弹幕设置 / 线路 / 全屏长按【OK】效果 / 更多
+ *  主面板（6 行，G-07 对齐官方 off_setting2 rv_first_menu + feat-autoplay 增行）：
+ *     播放方式 / 弹幕设置 / 线路 / 全屏长按【OK】效果 / 自动播放 / 更多
  *     —— 清晰度/倍速官方在底栏 unite_menu_layout 五键菜单直接可调，面板不再重复；
  *     官方「更多」行 dump 无子页定义，此处按官方复刻行项（label+arrow），OK 无附加动作。
+ *     「自动播放」为官方无、按用户需求新增的行（默认开；关=进播放器准备首帧不自动
+ *     起播），存 Prefs "autoplay"（非本类独立 SP），LEFT/RIGHT 切换即时持久化。
  *
  *  「弹幕设置」行 OK → {@link Listener#onOpenDanmakuSettings()}：由 PlayerActivity 打开
  *  官方形态全屏 overlay（左侧 334.93dp #141414 面板 + 分组 + 勾选标记，
@@ -52,12 +54,21 @@ public class PlayerSettingsPanel extends FrameLayout {
         void onLongPressOkChanged(int effect);
         /** 「弹幕设置」行 OK：打开官方形态弹幕设置 overlay（PlayerActivity 接管）。 */
         void onOpenDanmakuSettings();
+        /** feat-autoplay：「自动播放」行 LEFT/RIGHT 切换（已持久化 Prefs，即时提示）。 */
+        void onAutoplayChanged(boolean on);
     }
 
     private static final String SP_NAME = "player_settings";
 
-    /** G-07：官方 off_setting2 一级菜单 5 行（播放方式/弹幕设置/线路/全屏长按/更多）。 */
-    private static final int MAIN_ROWS = 5;
+    /**
+     * G-07：官方 off_setting2 一级菜单 5 行（播放方式/弹幕设置/线路/全屏长按/更多）。
+     * feat-autoplay：+1 行「自动播放」（插在「更多」前保持官方尾行形态）= 6 行。
+     * 官方无此行——本复刻按用户需求新增（默认开；关=进播放器不自动起播）。
+     */
+    private static final int MAIN_ROWS = 6;
+
+    /** feat-autoplay：「自动播放」行索引（G-07 行序 + 新行插入位）。 */
+    private static final int ROW_AUTOPLAY = 4;
 
     private final Listener listener;
     private final SharedPreferences sp;
@@ -76,6 +87,7 @@ public class PlayerSettingsPanel extends FrameLayout {
     private boolean autoNext;
     private int line;          // 0=主线路 1=备用线路
     private int longPressOk;   // 0=一键三连 1=二倍速
+    private boolean autoplay;  // feat-autoplay：自动播放（Prefs "autoplay"，默认开）
 
     public PlayerSettingsPanel(Context context, Listener listener) {
         super(context);
@@ -150,6 +162,7 @@ public class PlayerSettingsPanel extends FrameLayout {
         autoNext = getAutoNext(getContext());
         line = getLineIndex(getContext());
         longPressOk = getLongPressOkEffect(getContext());
+        autoplay = Prefs.getAutoplay(); // feat-autoplay：存 Prefs（bilitv_prefs "autoplay"）
         selectedRow = 0;
     }
 
@@ -196,7 +209,7 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     /** OK：「弹幕设置」行→请求打开弹幕设置 overlay；其余行值已在 LEFT/RIGHT 即时生效，无附加动作。 */
     private void onConfirm() {
-        // G-07 行序：播放方式0/弹幕设置1/线路2/全屏长按3/更多4
+        // G-07 行序：播放方式0/弹幕设置1/线路2/全屏长按3/自动播放4(feat-autoplay)/更多5
         if (selectedRow == 1) {
             if (listener != null) {
                 listener.onOpenDanmakuSettings();
@@ -234,7 +247,15 @@ public class PlayerSettingsPanel extends FrameLayout {
                 }
                 break;
             }
-            case 4: // 更多：官方 dump 无子页定义，无值可调（OK 亦无附加动作）
+            case ROW_AUTOPLAY: { // feat-autoplay：自动播放 开/关（布尔行，左右同效切换）
+                autoplay = !autoplay;
+                Prefs.setAutoplay(autoplay); // 即时持久化——下次进播放器即生效，无需重启
+                if (listener != null) {
+                    listener.onAutoplayChanged(autoplay);
+                }
+                break;
+            }
+            case 5: // 更多：官方 dump 无子页定义，无值可调（OK 亦无附加动作）
                 break;
             default:
                 break;
@@ -254,12 +275,14 @@ public class PlayerSettingsPanel extends FrameLayout {
 
         titleView.setText(ctx.getString(R.string.player_settings_title));
 
-        // G-07：官方 off_setting2 行序 播放方式→弹幕设置→线路→全屏长按【OK】效果→更多
+        // G-07：官方 off_setting2 行序 播放方式→弹幕设置→线路→全屏长按【OK】效果→更多；
+        // feat-autoplay：「自动播放」插在「更多」前（官方尾行形态保持）
         String[] labels = new String[]{
                 ctx.getString(R.string.player_play_mode),
                 ctx.getString(R.string.player_menu_danmaku_settings),
                 ctx.getString(R.string.player_line),
                 ctx.getString(R.string.player_longpress_ok),
+                ctx.getString(R.string.player_autoplay),
                 ctx.getString(R.string.player_settings_more)};
 
         for (int i = 0; i < MAIN_ROWS; i++) {
@@ -310,7 +333,8 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     private void refreshRows() {
         Context ctx = getContext();
-        // G-07 官方空态：弹幕设置/更多行无值（仅行尾 icon）；全屏长按默认二倍速
+        // G-07 官方空态：弹幕设置/更多行无值（仅行尾 icon）；全屏长按默认二倍速；
+        // feat-autoplay：自动播放行显式当前值（开/关，复用官方 player_switch_on/off 文案）
         String[] values = new String[]{
                 autoNext ? ctx.getString(R.string.player_play_mode_auto)
                         : ctx.getString(R.string.player_play_mode_single),
@@ -319,6 +343,8 @@ public class PlayerSettingsPanel extends FrameLayout {
                         : ctx.getString(R.string.player_line_backup),
                 longPressOk == 1 ? ctx.getString(R.string.player_longpress_2x)
                         : ctx.getString(R.string.player_fix_longpress_ok_triple),
+                autoplay ? ctx.getString(R.string.player_switch_on)
+                        : ctx.getString(R.string.player_switch_off),
                 ""};
         for (int i = 0; i < MAIN_ROWS; i++) {
             if (rowViews[i] == null) {

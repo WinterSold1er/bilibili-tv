@@ -293,4 +293,36 @@ public class ChannelPage extends FrameLayout implements PageController {
     public boolean isAtTop() {
         return listLayout.findFirstVisibleItemPosition() <= 0;
     }
+
+    /** focus-nav-fix：卡内容容器 = 右侧单列行卡列表（左 chips 列在容器外，
+     *  不计入「上方卡」判定；chips 上的 UP 保持旧拦截语义）。 */
+    @Override
+    public View getFeedContainer() {
+        return list;
+    }
+
+    /**
+     * focus-nav-fix：右侧列表为单列行卡（346x92）——持焦视图在 list 内即无横向
+     * 邻卡，LEFT/RIGHT 消费保持焦点。LEFT 正常由本页 dispatchKeyEvent 先行拦截
+     * 移到 chips（G-13）；本判定兜底 chips 落位失败情形 + 覆盖 RIGHT（防几何搜索
+     * 把焦点抛到气泡/tab 行）。chips 自身不在 list 内 → RIGHT 仍走几何搜索回
+     * 行卡（G-13 注释语义不变）。
+     */
+    @Override
+    public boolean isSingleColumnCardFocus(View focused) {
+        if (focused == null) {
+            return false;
+        }
+        View cur = focused;
+        while (cur != null) {
+            if (cur == list) {
+                return true;
+            }
+            if (!(cur.getParent() instanceof View)) {
+                break;
+            }
+            cur = (View) cur.getParent();
+        }
+        return false;
+    }
 }

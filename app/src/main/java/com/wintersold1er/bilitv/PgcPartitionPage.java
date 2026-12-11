@@ -520,4 +520,33 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
     public boolean isAtTop() {
         return layoutManager.findFirstVisibleItemPosition() <= 0;
     }
+
+    /** focus-nav-fix：卡内容容器 = 单列行卡列表（入口行 entryRow 与右侧详情区
+     *  在容器外，不计入「上方卡」判定；入口行/详情区焦点的 UP 保持旧拦截语义）。 */
+    @Override
+    public View getFeedContainer() {
+        return list;
+    }
+
+    /** focus-nav-fix：行卡列表为单列（346x91）——持焦视图在 list 内即无横向邻卡，
+     *  LEFT/RIGHT 消费保持焦点（与 MainActivity id 白名单 pgc_row_root 同口径的
+     *  容器版兜底：行卡子视图持焦等 id 白名单漏判情形同样覆盖）。入口行 item
+     *  （cl_tab_item）不在 list 内 → 横移仍走几何搜索（入口行双 item 横排）。 */
+    @Override
+    public boolean isSingleColumnCardFocus(View focused) {
+        if (focused == null) {
+            return false;
+        }
+        View cur = focused;
+        while (cur != null) {
+            if (cur == list) {
+                return true;
+            }
+            if (!(cur.getParent() instanceof View)) {
+                break;
+            }
+            cur = (View) cur.getParent();
+        }
+        return false;
+    }
 }

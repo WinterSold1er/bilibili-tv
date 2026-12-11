@@ -14,7 +14,12 @@
     android:keepScreenOn="true">
 
     <!-- surface_type=texture_view：SurfaceView 是独立硬件图层、不跟随 View 变换，
-         在 ScaledLayout 缩放/电视上会错位黑屏；TextureView 作为普通 View 渲染，随画布缩放。 -->
+         在 ScaledLayout 缩放/电视上会错位黑屏；TextureView 作为普通 View 渲染，随画布缩放。
+         impl-4k-surface-view：4K 播放时 PlayerActivity.applySurfaceViewFor4K 会在画布外
+         （窗口 content 根 index 0）new 一个缺省（SurfaceView 形态）PlayerView 实例承接视频
+         ——解码器直出独立硬件层、SurfaceFlinger 硬件缩放，绕过 HWUI 合成瓶颈；同时把
+         root_player/ScaledLayout/decor 三层不透明背景置透明防遮挡（异常自动回退本实例）。
+         media3 1.3.1 无运行时 setSurfaceType，此处保持 texture_view 作为默认与回退路径。 -->
     <androidx.media3.ui.PlayerView
         android:id="@+id/player_view"
         android:layout_width="match_parent"
@@ -255,45 +260,82 @@
              + 4dp 间隙 = 169.33dp；面板高 30dp → 带 [277,322]，整体落在图标行
              [328,366] 上方（6px 间隙），与图标行/进度行 [388,420]/行1互动 [436,474]/
              行2播控 [490,528]/顶栏 [0,160] 均不相交，且仍在底部渐变（231.33dp，
-             带 [229,576]）内——画布 1024x576，1dp=1.5px（见 UiScale 与底栏几何注释）。 -->
-        <FrameLayout
+             带 [229,576]）内——画布 1024x576，1dp=1.5px（见 UiScale 与底栏几何注释）。
+             impl-pgc-sections P1-2：加高 30→46dp 容纳标题行（向上扩，带 [253,322]，
+             仍不与图标行/顶栏相交）；FrameLayout→垂直 LinearLayout：标题行（上）+
+             内容区（下，weight=1，内含横滑 chips + 空态文案）。标题 count==0 空态时隐藏。
+
+             impl-cts-panel（CTS 卡片形态）：46→158.22dp = 官方抽屉高 237.33 画布 px ÷1.5。
+             官方一手证据：fragment_base_cts2=0x7f0c00cc 的 TvRecyclerView 高 = dimen
+             0x7f07033c @values-nodpi-1024x600 = 237.33334px（×1.875 回验 = 官方标称
+             445px/1920 桶 ✓；calib-p1 口径 note #206/#284：1024 桶 px == 画布 px）。
+             237.33px = 画布高 576 的 41.2%，与官方 445/1080=41.2% 同比例。
+             几何：面板底仍锚 322 画布 px（marginBottom 169.33dp 不变，图标行顶 328
+             留 6px 间隙=设备 7px），向上扩至顶 84.67 画布 px——不与图标行 [328,366]/
+             进度行/菜单行相交；顶栏 [0,160] 仅余底部渐变区被覆盖（标题/副标文字带
+             [23,~75] 不受影响，截图实证）。内容区 = 158.22dp - 标题行(~14dp) ≈ 216
+             画布 px ≥ 卡片高 211.2px（item_player_episode_card.xml）。
+             底改官方抽屉渐变 0x7f0800be（player_bg_cts_drawer.xml）。 -->
+        <LinearLayout
             android:id="@+id/player_episode_panel"
             android:layout_width="match_parent"
-            android:layout_height="30dp"
+            android:layout_height="158.22dp"
             android:layout_gravity="bottom"
             android:layout_marginStart="32dp"
             android:layout_marginBottom="169.33dp"
             android:layout_marginEnd="32dp"
+            android:background="@drawable/player_bg_cts_drawer"
+            android:orientation="vertical"
             android:visibility="gone">
 
-            <HorizontalScrollView
-                android:id="@+id/player_episode_scroll"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:id="@+id/player_episode_list"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
-
-            <!-- R-24 统一空态：图标(drawableTop) + 居中 + 灰字 grey_50 -->
+            <!-- impl-pgc-sections P1-2：面板标题行（官方一手实证全角括号计数格式
+                 选集（%s）/花絮（%s）；系列沿用同款）。文案/可见性由 setEpisodePanelTitle
+                 按 tab 与数据量控制：count>0 → 「选集（N）」等并 VISIBLE；空态 GONE。 -->
             <TextView
-                android:id="@+id/tv_episode_empty"
+                android:id="@+id/tv_episode_panel_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:drawableTop="@drawable/ic_empty_hint"
-                android:drawablePadding="5.33dp"
-                android:gravity="center"
-                android:text="@string/player_empty_episodes"
-                android:textColor="@color/grey_50"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="1.33dp"
+                android:textColor="@color/white_text"
                 android:textSize="9.95sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
-        </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <HorizontalScrollView
+                    android:id="@+id/player_episode_scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/player_episode_list"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <!-- R-24 统一空态：图标(drawableTop) + 居中 + 灰字 grey_50 -->
+                <TextView
+                    android:id="@+id/tv_episode_empty"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:drawableTop="@drawable/ic_empty_hint"
+                    android:drawablePadding="5.33dp"
+                    android:gravity="center"
+                    android:text="@string/player_empty_episodes"
+                    android:textColor="@color/grey_50"
+                    android:textSize="9.95sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
 
         <!-- 图标行（官方 rv_top_menu 48,521 308x38：6× 38x38 icon 槽 step54，icon 19x19；
              第 6 槽官方未识别，用于「评论」入口；直播追加「弹幕列表」槽。

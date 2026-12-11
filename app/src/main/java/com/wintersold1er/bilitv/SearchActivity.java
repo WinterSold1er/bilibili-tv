@@ -170,6 +170,9 @@ public class SearchActivity extends ScaledActivityBase {
     private int numPages;
     private boolean searching;
     private boolean hasMore;
+    // focus-nav-fix D8：联想词提交（onSuggestClick）置位 → 搜索结果到达后把焦点送进
+    // 结果网格（猜你想搜重建会回收持焦词条，焦点悬空/落回模式 tab）。
+    private boolean pendingSubmitFocus;
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
@@ -495,6 +498,7 @@ public class SearchActivity extends ScaledActivityBase {
         keyword.setLength(0);
         keyword.append(word);
         setKeywordText(keyword.toString());
+        pendingSubmitFocus = true; // focus-nav-fix D8：结果到达后焦点送进结果网格
         doSearch();
     }
 
@@ -1027,12 +1031,19 @@ public class SearchActivity extends ScaledActivityBase {
                         }
                         // 复审⑧ 猜你想搜：搜索结果 suggest_keyword（真实推荐词）
                         updateGuessSection(data == null ? null : data.suggestKeyword);
+                        // focus-nav-fix D8：联想词提交 → 结果到达后焦点送进结果网格
+                        // （仅首页；分页不动焦点）。
+                        if (nextPage == 1 && pendingSubmitFocus) {
+                            pendingSubmitFocus = false;
+                            scheduleSubmitFocusIntoResults();
+                        }
                     }
 
                     @Override
                     public void onError(String reason) {
                         searching = false;
                         showLoading(false);
+                        pendingSubmitFocus = false; // focus-nav-fix D8：失败清陈旧标志
                         // 已有结果在屏：分页失败不覆盖结果区（错误文案仅在全空时提示，
                         // 避免"加载失败"叠在卡片上）。
                         if (cards.isEmpty()) {
@@ -1488,6 +1499,51 @@ public class SearchActivity extends ScaledActivityBase {
     // + 悬空焦点收敛（本组方法）：结果区整体替换后原焦点卡随旧视图 detach，RecyclerView
     // 焦点恢复只在同位置有可聚焦新视图时保焦；列表变空/缩短时焦点悬空（NONE）→ 收敛，
     // 保证空态/加载态/错误态下 DOWN/UP/OK 可用：不吞键、不悬空。
+
+    /**
+     * focus-nav-fix D8：联想词提交搜索成功后把焦点送进结果网格。猜你想搜重建
+     * （updateGuessSection → rebuildSuggestRows → notifyDataSetChanged）会回收持焦
+     * 词条视图 → 焦点悬空或落回左上「系统搜索」模式 tab（实测 D8）。一次性 pre-draw
+     * （布局后，RecyclerView 焦点恢复与旧视图 detach 均已完成）：当前焦点已在结果区
+     * （用户已自行移动）→ 不抢；否则送首个结果卡。空态无卡可送 → 交由既有悬空守卫
+     * （{@link #restoreResultsFocusIfDangling}）收敛到 tabs。
+     */
+    private void scheduleSubmitFocusIntoResults() {
+        if (cards.isEmpty()) {
+            return; // 空态：不注册，避免与悬空守卫双收敛
+        }
+        results.getViewTreeObserver().addOnPreDrawListener(
+                new ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        results.getViewTreeObserver().removeOnPreDrawListener(this);
+                        View focused = getCurrentFocus();
+                        if (focused != null && isViewInside(focused, results)) {
+                            return true; // 焦点已在结果区（用户已移动）→ 不抢
+                        }
+                        View first = firstFocusable(results);
+                        if (first != null) {
+                            requestFocusForPlace(first);
+                        }
+                        return true;
+                    }
+                });
+    }
+
+    /** view 是否位于 container 内（含自身；父链上 walk，MainActivity.isViewInContainer 同口径）。 */
+    private static boolean isViewInside(View view, View container) {
+        View cur = view;
+        while (cur != null) {
+            if (cur == container) {
+                return true;
+            }
+            if (!(cur.getParent() instanceof View)) {
+                break;
+            }
+            cur = (View) cur.getParent();
+        }
+        return false;
+    }
 
     /** P2-⑨：结果区替换后焦点补位调度——pre-draw 在布局后检查（RecyclerView 焦点恢复
      *  与旧视图 detach 均已完成）；一次性监听，防重复收敛。 */

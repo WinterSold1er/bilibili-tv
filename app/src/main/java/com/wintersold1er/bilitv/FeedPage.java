@@ -50,6 +50,8 @@ public class FeedPage<T> extends FrameLayout implements PageController {
     }
 
     private final RecyclerView grid;
+    /** fix-home P0：单列行卡模式（推荐 tab）。focus-nav-fix：横向焦点兜底判定用。 */
+    private final boolean rowCardMode;
     private final View stateView;
     private final ProgressBar stateProgress;
     private final TextView stateText;
@@ -109,6 +111,7 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                     ItemCallback<T> activateCallback, boolean rowCardMode) {
         super(context);
         this.loader = loader;
+        this.rowCardMode = rowCardMode;
         setLayoutParams(new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -413,6 +416,35 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                     .findFirstVisibleItemPosition() <= 0;
         }
         return true;
+    }
+
+    /** focus-nav-fix：卡内容容器 = feed 网格（单列行卡与 6 列网格同口径）。 */
+    @Override
+    public View getFeedContainer() {
+        return grid;
+    }
+
+    /**
+     * focus-nav-fix：单列行卡模式（推荐 tab）下，持焦视图位于 feed 容器内即无横向
+     * 邻卡——LEFT/RIGHT 消费保持焦点（integrator10 单列 feed 规则），不再放行几何
+     * 搜索抛焦点。6 列网格模式返回 false（横移由几何搜索在网格内完成）。
+     */
+    @Override
+    public boolean isSingleColumnCardFocus(View focused) {
+        if (!rowCardMode || focused == null) {
+            return false;
+        }
+        View cur = focused;
+        while (cur != null) {
+            if (cur == grid) {
+                return true;
+            }
+            if (!(cur.getParent() instanceof View)) {
+                break;
+            }
+            cur = (View) cur.getParent();
+        }
+        return false;
     }
 
     /**

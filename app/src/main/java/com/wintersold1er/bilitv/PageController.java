@@ -1,5 +1,9 @@
 package com.wintersold1er.bilitv;
 
+import android.view.View;
+
+import androidx.annotation.Nullable;
+
 /**
  * pgcstruct-p1：内容页统一生命周期接口。
  *
@@ -15,4 +19,27 @@ public interface PageController {
 
     /** 内容是否位于顶部（焦点在内容区按 UP 时决定是否回 tab 行）。 */
     boolean isAtTop();
+
+    /**
+     * focus-nav-fix（UP 越级跳顶栏）：页面「卡内容容器」——MainActivity
+     * isFocusInFirstRow 判定「持焦视图上方是否还有卡」时的枚举范围（卡片行 =
+     * 容器子树内的 focusable 视图按纵向位置分组）。无卡容器语义的页面返回
+     * null（判定退化为旧拦截语义：顶格即回 tab 行）。
+     *
+     * <p>注意：侧栏/状态层等容器外焦点不计入「上方卡」，其 UP 行为保持旧语义
+     * （覆盖页护栏：minePage 等不受本接口影响）。</p>
+     */
+    @Nullable
+    View getFeedContainer();
+
+    /**
+     * focus-nav-fix（横向抛焦点）：持焦视图 {@code focused} 是否为「无横向邻卡」
+     * 的单列卡——是则 MainActivity.handleDirectionKey 的 LEFT/RIGHT 消费按键保持
+     * 焦点（integrator10 单列 feed 规则），不再放行几何搜索把焦点抛出页外。
+     *
+     * <p>网格页（在追 4 列/影视 6 列）恒返回 false：横移由几何搜索在网格内完成。
+     * 有横向邻卡的特殊行（精选页双图行、历史块入口↔历史卡）同样返回 false，
+     * 保留块内横移。</p>
+     */
+    boolean isSingleColumnCardFocus(@Nullable View focused);
 }

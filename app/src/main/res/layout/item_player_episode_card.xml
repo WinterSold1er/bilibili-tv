@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CTS 选集卡片（官方 recycler_item_common_cts=0x7f0c026a 复刻，impl-cts-panel）。
+
+     官方规格换算（一手证据 /home/csy/Downloads/tv-bili/ibili-spec/decoded/res）：
+     - 卡片 408x396（1920 桶）= dimen 0x7f070313/0x7f070305 @1024 桶 217.6x211.2px
+       （values-nodpi-1024x600 与 1024x768 两桶值一致；×1.875 回验 408/396 ✓）；
+     - 封面 408x230 = 0x7f070313 x 0x7f07024e @1024 桶 217.6x122.67px（×1.875=230 ✓）；
+     - 封面圆角 0x7f0704c5=4.2666626px → cover_radius 2.85dp（dimens.xml 既有同值）；
+     - 标题 0x7f0702b1=17.06665px → 11.38sp（÷1.5）；左右 margin 0x7f0701b6=5.333313px
+       → 3.56dp；上 margin 0x7f07022c=10.6666565px → 7.11dp；官方 maxLines=2 + ellipsize。
+     画布口径（calib-p1，note #206/#284）：官方 1024 桶 px == 本画布 px；dp = px÷1.5。
+     卡间距官方 marginRight 0x7f0702dd=19.199982px → 代码 marginEnd canvasPx(19.2f)。
+
+     复刻扩展（官方 item 仅封面+标题；以下为委托方要求的角标/进度形态）：
+     - tv_card_marker 封面右上时长（HomeRowAdapter iv_marker 同惯例）；
+     - tv_card_badge 封面右下的 badgeLabel（会员/付费，BadgeText 归一，不硬编码）；
+     - v_card_progress 封面底 2dp 进度条：仅当前集有真实播放进度数据时显示
+       （player.getCurrentPosition()/该集 duration），其余集恒 GONE——不造假；
+     - tv_card_placeholder 无封面数据（VOD 多 P/封面缺失）时的渐变占位 + 序号文字。
+     焦点态复用 bg_card_focus（官方 0x7f0802c7 复刻：focused 白描边 1.78dp/圆角 4.27dp）；
+     当前集高亮沿用既有 selected + alpha 口径（updatePgcEpisodeHighlight 等）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cts_card_root"
+    android:layout_width="145.07dp"
+    android:layout_height="140.8dp"
+    android:background="@drawable/bg_card_focus"
+    android:focusable="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- 封面区 217.6x122.67 画布 px（官方 cts_sv_cover SimpleDraweeView fitXY） -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="81.78dp">
+
+            <ImageView
+                android:id="@+id/iv_card_cover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitXY" />
+
+            <!-- 无封面占位（VOD 多 P/封面缺失）：渐变底 + 序号文字居中 -->
+            <TextView
+                android:id="@+id/tv_card_placeholder"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_card_gradient"
+                android:gravity="center"
+                android:textColor="@color/white_text_70"
+                android:textSize="13.33sp"
+                android:visibility="gone" />
+
+            <!-- 时长角标（封面右上，iv_marker 惯例） -->
+            <TextView
+                android:id="@+id/tv_card_marker"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="2.67dp"
+                android:layout_marginEnd="2.67dp"
+                android:background="@drawable/player_bg_card_badge"
+                android:paddingStart="2.67dp"
+                android:paddingEnd="2.67dp"
+                android:paddingTop="0.67dp"
+                android:paddingBottom="0.67dp"
+                android:textColor="@color/white_text"
+                android:textSize="7.99sp"
+                android:visibility="gone" />
+
+            <!-- 内容角标（封面右下：badgeLabel 会员/付费等，BadgeText 归一文案） -->
+            <TextView
+                android:id="@+id/tv_card_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_marginBottom="2.67dp"
+                android:layout_marginEnd="2.67dp"
+                android:background="@drawable/player_bg_card_badge"
+                android:paddingStart="2.67dp"
+                android:paddingEnd="2.67dp"
+                android:paddingTop="0.67dp"
+                android:paddingBottom="0.67dp"
+                android:textColor="@color/white_text"
+                android:textSize="7.99sp"
+                android:visibility="gone" />
+
+            <!-- 播放进度（仅当前集真实进度数据时显示；2dp 轨道 + 品牌粉填充） -->
+            <View
+                android:id="@+id/v_card_progress_track"
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:layout_gravity="bottom"
+                android:background="#66000000"
+                android:visibility="gone" />
+
+            <View
+                android:id="@+id/v_card_progress_fill"
+                android:layout_width="0dp"
+                android:layout_height="2dp"
+                android:layout_gravity="bottom|start"
+                android:background="#FFFB7299"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- 标题：官方 cts_tv_title（maxLines=2 + ellipsize + 0x7f07022c 上边距） -->
+        <TextView
+            android:id="@+id/tv_card_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3.56dp"
+            android:layout_marginTop="7.11dp"
+            android:layout_marginEnd="3.56dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="#FFFFFFFF"
+            android:textSize="11.38sp" />
+    </LinearLayout>
+</FrameLayout>

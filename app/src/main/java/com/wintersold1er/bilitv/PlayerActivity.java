@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
@@ -42,8 +43,10 @@ import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
-import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.RenderersFactory;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
@@ -52,10 +55,15 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+// Glide 主类在文件后段已 import（首页封面 RequestListener 用）；此处仅补 RoundedCorners
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
+
+import com.wintersold1er.bilitv.cast.BiliHeaderHttpDataSourceFactory;
+import com.wintersold1er.bilitv.cast.CastPlaybackBridge;
+import com.wintersold1er.bilitv.cast.DlnaProtocol;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -84,6 +92,9 @@ import okhttp3.Response;
  * - 会员专享（pgc ep_id）：/pgc/player/web/playurl；-403/-404 或 is_preview=1
  *   显示“该内容需要大会员”并可跳登录页；
  * - HttpDataSource 注入 UA/Referer（CDN 无 UA 会 403），登录后附 Cookie；
+ *   投屏直链入口（EXTRA_PLAY_URL）按目标域条件注入（cast.BiliHeaderHttpDataSourceFactory）；
+ * - DLNA 投屏接收（「云视听小电视」）：DlnaCastService 推直链 → 本 Activity
+ *   startDirectUrlFlow 起播 + CastPlaybackBridge 供控制点查询/指令；
  * - 控件极简：标题、实际清晰度、进度时间（1s 刷新）、加载 spinner、错误 + 重试；
  * - D-pad：OK 播放/暂停，左右 ±10s，BACK 返回并释放；
  * - 音频焦点：前台持有 GAIN 焦点，失去焦点暂停、获得时恢复（仅当之前是播放态）；
@@ -112,6 +123,17 @@ public class PlayerActivity extends ScaledActivityBase {
     public static final String EXTRA_AID = "aid";
     /** 视频 cid（可选；播放流程仍以 fetchView 结果为准）。 */
     public static final String EXTRA_CID = "cid";
+
+    // ---------------------------------------------------------------- DLNA 投屏直链入口
+
+    /**
+     * 投屏直链播放 URL（DlnaCastService 收到控制点 SetAVTransportURI+Play 后
+     * 拉起本 Activity 时注入）：非空即进入直链模式（startDirectUrlFlow），
+     * 不走 bvid/pgc/live 流程。
+     */
+    public static final String EXTRA_PLAY_URL = "play_url";
+    /** 直链模式标题（控制点 DIDL 标题或设备名占位；标题栏显示）。 */
+    public static final String EXTRA_PLAY_TITLE = "play_title";
 
     private static final String TYPE_LIVE = "live";
     /** MENU 长按阈值（ms）：短按=弹幕开关，长按=底部控制条。 */
@@ -158,9 +180,135 @@ public class PlayerActivity extends ScaledActivityBase {
     /** G-08：官方 double_back_exit_play 二次返回窗口（首按提示后 N 秒内再按=退出播放）。 */
     private static final long EXIT_BACK_HINT_WINDOW_MS = 3_000L;
 
+    // ---------------------------------------------------------------- 断点续播（fix-resume-playback）
+
+    /**
+     * 续播阈值（秒）：已看 &lt;5s 视为未看（不续播，从头播）。用户误触/秒退不应
+     * 产生「续播点」——下次进入从头播才是正确语义。
+     */
+    static final long RESUME_MIN_PROGRESS_SEC = 5L;
+    /**
+     * 续播 seek 尾部保护（ms）：续播点距结尾不足 10s 时不 seek（从头播，需求口径）——
+     * 避免落在 ENDED 边界反复触底/重播循环，也让 seek 始终有足额可播段。
+     */
+    static final long RESUME_TAIL_GUARD_MS = 10_000L;
+    /** resolveResumeSeekMs 哨兵返回值：本轮不 seek（&lt;0 均视为 skip）。 */
+    static final long RESUME_SEEK_SKIP = -1L;
+    /**
+     * fix-resume-retry：续播 seek 时长未知的重试上限。「时长未知」评估达到该次数后
+     * 放弃本轮续播（消费 resumeSeekApplied）。依据：DASH/MergingMediaSource 首个
+     * READY 的 duration 常为 C.TIME_UNSET，但 view 接口时长/后续 READY 数秒内即就绪；
+     * 3 次评估（约 3s，READY + 1Hz tick）仍未知属异常场景——放弃优于迟到 seek
+     * 把已前进的进度拽回（见 {@link #applyResumeSeekIfNeeded()}）。
+     */
+    static final int RESUME_SEEK_MAX_ATTEMPTS = 3;
+    /**
+     * fix-resume-server-history：服务端观看历史周期上报间隔（ms）——对齐官方客户端
+     * 约 30s 一次的上报节流节奏（api-probe 实测 /x/v2/history/report 无服务端强限流，
+     * 但高频上报无意义且浪费请求/风控额度）。暂停（onPause）/退出（onDestroy）补报
+     * 与切集/换内容后的重拉不受本周期约束（fire-and-forget，失败仅日志）。
+     */
+    private static final long HISTORY_REPORT_INTERVAL_MS = 30_000L;
+
+    /**
+     * 续播目标位置（ms，&lt;=0 = 无续播）。进入播放页（onCreate）/换内容（onNewIntent）
+     * 经 {@link #computeResumePosition} 一次性判定：Intent extra "play_progress_sec"
+     * （MainActivity.playHistoryItem 预留契约）优先，缺失/<=0 回退本地历史
+     * {@link LocalHistoryStore#find} 的 progress；仅 >=5s 才置位。直播/试看/PGC 不续播。
+     */
+    private long resumePositionMs;
+    /**
+     * 续播 seek 是否已消费（一次进入播放页只 seek 一次）。消费（seek 成功或按边界规则
+     * 放弃）后置位；之后停滞自愈重取/中途切清晰度/缓冲恢复再触发的 READY 一律不再
+     * seek（此时用户已在续播点附近或已手动操作，重复 seek 会跳回旧位置）。仅 onNewIntent
+     * 换内容时复位（新一轮播放）。详见 {@link #applyResumeSeekIfNeeded()} 注释。
+     * <p>fix-resume-retry 例外：时长未知（三级取值后仍无效）不再消费本标志——由
+     * {@link #resumeSeekAttempts} 计数重试，达 {@link #RESUME_SEEK_MAX_ATTEMPTS} 才放弃。
+     */
+    private boolean resumeSeekApplied;
+    /**
+     * fix-resume-retry：本轮「时长未知」评估计数（重试计数器）。DASH/MergingMediaSource
+     * 首个 READY 常 duration=C.TIME_UNSET——此时若消费 resumeSeekApplied，即使随后
+     * duration 就绪也永不 seek，即真机间歇性「续播失败从头播」的根因。时长未知时
+     * 不消费标志，由 updateProgress 的 1Hz tick 重试；计数达
+     * {@link #RESUME_SEEK_MAX_ATTEMPTS} 放弃本轮。computeResumePosition 复位
+     * （换内容=新一轮）。
+     */
+    private int resumeSeekAttempts;
+    /**
+     * fix-resume-armed（真机根因 D，reviewer-4 D1 主闸门）：真实源 prepare() 是否已
+     * 下发。封面预览页阶段 player 是空 timeline（STATE_IDLE）——media3 1.3.1 的
+     * seekTo 只写 maskingWindowPositionMs，随后 setMediaSource(resetPosition=true)
+     * 会把它重置为 0：预览期的 seek 被静默丢弃，但旧逻辑仍消费
+     * resumeSeekApplied/resumePositionMs → enterPlayback 真正 prepare 后位置从 0
+     * 开始、标志已消费不再 seek（真机实证：两次 launch 均 SEEKED
+     * target=12000/48000 state=1(IDLE)，随后真正起播位置 0）。
+     * prepareDash/prepareSource 的 prepare() 后置 true；computeResumePosition 复位
+     * （换内容=新一轮，同时覆盖 onNewIntent 旧播放器残留窗口路径）。
+     */
+    private boolean resumeSeekArmed;
+    /** 续播点来源：true=Intent extra（历史卡续播契约）/false=本地历史回退。仅日志用。 */
+    private boolean resumeFromIntent;
+    /**
+     * fix-resume-multi-p（D1/D5）：入口 Intent EXTRA_CID 所指的分 P cid（待定目标
+     * cid；<=0=未传/未知）。多 P 视频 view 接口 data.cid 是 P1 的 cid，入口进度未必
+     * 属于 P1——view 返回后在 startPlaybackFlow 回调校验：目标 cid 在 pages 中 →
+     * 切到对应分 P（选集定位与续播点对齐，服务端历史拉取/本地上报均按该 cid）；
+     * 不在 pages（分 P 已删/重传换 cid）→ 清续播点（不跨 P seek 到错误位置）。
+     * fix-resume-multi-p（D5）：computeResumePosition 无条件记录（不再绑定
+     * extra 进度源）——历史页卡（HistFavBase.playHistory）只传 EXTRA_CID 不传进度
+     * extra，本地回退路径同样需要归属校验。computeResumePosition 按内容置位/复位；
+     * view 回调消费（清零），每内容只应用一次（retry/重拉幂等）。
+     */
+    private long resumeTargetCid;
+    /**
+     * fix-resume-multi-p（D6）：本地回退续播点的归属分 P cid——LocalHistoryStore.find
+     * 在 cid<=0 或无精确匹配时回退「同 bvid 最新条」，返回条目的 cid 未必属于当前
+     * 分 P（如看 P3 后从搜索/收藏/首页打开同视频，只传 bvid）。computeResumePosition
+     * 本地回退分支记录条目 cid（0=非本地回退/无条目，不校验）；view 回调 D1 三分支
+     * 确定 currentCid 后，归属 cid != 当前分 P → 清续播点（不跨 P seek）。
+     */
+    private long resumeLocalCid;
+
+    /**
+     * fix-resume-server-history：服务端历史同步代际——换内容（onNewIntent）与切集
+     * （switchToEpisode，cid 变更）时自增；旧内容/旧集的在途与晚到历史响应按代际
+     * 校验整体丢弃（与 playUrlGen/interactRefreshGen 同思路）。
+     */
+    private long historySyncGen;
+    /**
+     * fix-resume-server-history：已发起服务端历史拉取的代际——保证每代至多发起一次
+     * fetch（同一会话内 preview/retry/重选档多次经 fetchView 回调不重复请求）。
+     * 换内容/切集自增 historySyncGen 后复位 -1 重新放行；登录成功（onActivityResult）
+     * 复位 -1 补拉（登录前的拉取被登录闸门拦截必然失败）。
+     */
+    private long historyFetchIssuedGen = -1;
+    /**
+     * fix-resume-server-history：最近一次已上报的服务端进度秒数（上报去重）——同一
+     * 秒数不重复上报（暂停期间位置冻结的周期 tick 去重命中；同秒失败不重试，位置
+     * 前进后自然按新秒数上报）。换内容/切集复位 0（新内容独立去重）。
+     */
+    private long lastReportedHistorySec;
+
     private PlayerView playerView;
+    /**
+     * impl-4k-surface-view：4K SurfaceView 直出模式标志（onCreate 起播前一次性决策，
+     * 见 {@link #applySurfaceViewFor4K()}）。true 时 playerView 指向画布外挂载的
+     * SurfaceView 形态 PlayerView，画布内 texture_view 原实例置 GONE 作回退路径。
+     */
+    private boolean surfaceViewMode4K;
+    // impl-4k-surface-view：SurfaceView 模式「enter/exit」一对——启用时记录的三层
+    // 不透明背景原值（root_player / ScaledLayout / 窗口 decor），退出（异常回退或
+    // onDestroy）时经 {@link #restoreSurfaceViewBackgrounds()} 还原。机制依据见
+    // applySurfaceViewFor4K 注释：三层黑底在打洞失效的 ROM 上会遮住视频层。
+    @Nullable
+    private Drawable rootPlayerBgOriginal;
+    @Nullable
+    private Drawable scaledLayoutBgOriginal;
+    @Nullable
+    private Drawable windowBgOriginal;
     private ExoPlayer player;
-    private DefaultHttpDataSource.Factory dataSourceFactory;
+    private HttpDataSource.Factory dataSourceFactory;
     private TextView titleView;
     private TextView qualityView;
     private View centerState;
@@ -613,8 +761,16 @@ public class PlayerActivity extends ScaledActivityBase {
     private View episodeScroll;
     private LinearLayout episodeList;
     private TextView tvEpisodeEmpty;
+    /** impl-pgc-sections P1-2：面板标题行（选集（N）/系列（N）/花絮（N）计数文案）。 */
+    private TextView tvEpisodePanelTitle;
     /** 当前 tab：0=选集 1=系列 2=花絮。官方 off_player_ui dump：选集初始即 selected=true。 */
     private int selectedTab = 0;
+    /**
+     * impl-pgc-sections P1-1：面板当前展示的内容所属 tab（-1=面板收起/未展示）。
+     * 与 selectedTab（tab 高亮）分离：toggle 语义判定「重复点当前已展开的同一 tab 才收起」
+     * 依据本字段——点任一 tab 恒展示该 tab 内容，仅本字段==所点 tab 且面板展示中才收起。
+     */
+    private int panelContentTab = -1;
     /** 剧集列表（VOD 多 P = pages；单 P/PGC/直播为空 → 官方空态）。 */
     private List<Models.Page> episodePages;
     private int currentEpisodeIndex = -1;
@@ -629,6 +785,13 @@ public class PlayerActivity extends ScaledActivityBase {
     private long pgcEpisodesLoadedSeason;
     /** 剧集列表请求在途（防重入）。 */
     private boolean pgcEpisodesFetching;
+    /**
+     * impl-pgc-sections P0-1：系列切季代际守卫。switchToSeason 发起时自增并捕获本代；
+     * 异步 onSuccess/onError 仅当捕获代 == 当前代才落地。onNewIntent 换内容 / 再次切季
+     * 自增即作废在途请求（避免晚到的旧季响应污染新季数据，与 schedulePgcEpisodeFetch
+     * 的 fetchSeason!=seasonId 守卫互补——本守卫覆盖「切季在途时再次切季/换内容」）。
+     */
+    private int seasonSwitchGen = 0;
     /**
      * 季详情缓存（OGV「视频简介」浮层数据源：season_title/cover/rating/styles/evaluate）。
      * schedulePgcEpisodeFetch 成功即缓存（即使 episodes 为空也缓存详情）；
@@ -703,6 +866,18 @@ public class PlayerActivity extends ScaledActivityBase {
     private final Runnable overlayHideRunnable = new Runnable() {
         @Override
         public void run() {
+            // fix-pause-hud P1-1：关态落地（pausedLanding）且仍暂停（userPaused）期间
+            // 控制层常显——跳过自动淡出。否则 3s 后 hideOverlay 把 top/bottomBar alpha
+            // 动画到 0，而 STATE_READY 恢复分支只 setVisibility(VISIBLE) 不复位 alpha，
+            // 关态又永不触发 onIsPlayingChanged(true) 的 showOverlay → 用户只看到
+            // 「首帧 + 暂停图标」、没有任何控制层。本门控覆盖全部重排路径
+            // （landInPlayer 之外：seek 键 / hideMenu / enterPlayback 等再次
+            // scheduleOverlayHide 的场合）。用户显式起播后 userPaused=false（或换内容
+            // 复位），合取不成立 → 恢复正常 3s 淡出（autoplay=true 路径 pausedLanding
+            // 恒 false，时序零回归）。
+            if (pausedLanding && userPaused) {
+                return;
+            }
             hideOverlay();
         }
     };
@@ -784,13 +959,134 @@ public class PlayerActivity extends ScaledActivityBase {
     private long lastPosition = -1;
     /**
      * fix-stall-respect-pause：用户意图暂停标志。仅 togglePlayPause 手动暂停置位、
-     * 手动播放清零；用户显式重新起播的入口（startPlaybackFlow / restartPlayback /
-     * enterPlayback）复位——换内容/切集/切清晰度是新起播意图，不得沿用旧暂停。
+     * 手动播放清零；startPlaybackFlow（新内容入口）复位——换内容是新起播意图，
+     * 不得沿用旧暂停。
+     * feat-autoplay 例外：自动播放关闭时「进入新内容」置位（UGC landInPlayer /
+     * startPlaybackFlow 的 PGC 入口闸门）——此时进播放器不是显式起播意图，
+     * 首帧就绪后保持暂停等待用户按 OK。
      * 系统侧 pause 一律不置位（showLoading 加载、showError/showVipRequired 错误与受限、
      * onPreviewEnded 试看结束、pauseForLifecycle 退后台、pauseForFocus 音频焦点、
      * 停滞重试耗尽）——它们不是用户意图，停滞自愈重取后仍须照常自动续播。
+     *
+     * fix-pause-hud P2-1/P2-2：restartPlayback（切清晰度/切线路/切集）与 enterPlayback
+     * （错误态「重试」）不再复位本标志——它们不是显式起播意图：关态（本标志=true）下
+     * 切清晰度/切线路/重试均须保持暂停。显式起播仅由 togglePlayPause 播放分支与
+     * 预览页入口（预览 OK 键 / PREVIEW_PLAY 按钮）复位；直播重取仍复位（既有语义）。
      */
     private boolean userPaused;
+    // fix-pause-hud P1-1：「关态落地控制层常显」标志。关态进入播放器时置位
+    // （UGC {@link #landInPlayer} / startPlaybackFlow 的 PGC 入口闸门）。
+    // 本标志 && {@link #userPaused} 同时为 true 期间，overlayHideRunnable 跳过
+    // 3s 自动淡出——关态落地「首帧 + 暂停图标 + 顶/底控制层」同时常显。
+    // 用户显式起播（togglePlayPause 播放分支 / onIsPlayingChanged(true)）或换内容
+    // （startPlaybackFlow 复位 userPaused）后合取不成立，恢复正常 3s 淡出时序；
+    // autoplay=true 路径本标志恒 false，控制层时序零回归。
+    private boolean pausedLanding;
+
+    // ---------------------------------------------------------------- DLNA 投屏直链
+
+    /** 投屏直链播放 URL（EXTRA_PLAY_URL）；非空 = 直链模式（startDirectUrlFlow）。
+     *  volatile：主线程写（onCreate/onNewIntent），cast 桥 castCurrentUri 供
+     *  服务 HTTP 线程读（avPlay 判内容是否切换）。 */
+    private volatile String directPlayUrl;
+
+    // cast 桥状态快照：1Hz progressTick（应用线程）写，cast 轮询线程只读 volatile。
+    // media3 ExoPlayer 强制应用线程访问（ExoPlayerImpl.verifyApplicationThread 会
+    // 对非创建线程抛 IllegalStateException），cast 侧 1Hz 轮询容忍一个 tick 滞后。
+    private volatile long castCachedPositionMs;
+    private volatile long castCachedDurationMs;
+    private volatile String castCachedTransportState = DlnaProtocol.STATE_STOPPED;
+
+    /**
+     * 投屏控制点桥（DlnaCastService 1Hz 轮询 / SOAP 指令）：仅直链模式注册
+     * （attach/detach 见 startDirectUrlFlow / onDestroy）。指令经 handler.post
+     * 转 ExoPlayer；状态读取走 {@link #castCachedPositionMs} 等快照（应用线程
+     * 1Hz 刷新），映射 DLNA 词汇。
+     */
+    private final CastPlaybackBridge.Controller castController =
+            new CastPlaybackBridge.Controller() {
+        @Override
+        public void castPlay() {
+            // DEF-1：DLNA Play=播放意图。IDLE/ENDED（Stop 后/播完）→ replay
+            // （重新 prepare 直链，从 0 起）；否则 resume。只 setPlayWhenReady
+            // 对 IDLE 播放器无效（无媒体），是 DEF-1 变体②③ no-op 的另一半根因。
+            // 注：匿名内部类内 this 指 Controller，须显式外部类限定。
+            handler.post(PlayerActivity.this::resumeOrReplayDirectUrl);
+        }
+
+        @Override
+        public void castPause() {
+            handler.post(() -> {
+                if (player != null) {
+                    player.setPlayWhenReady(false);
+                }
+            });
+        }
+
+        @Override
+        public void castStop() {
+            handler.post(() -> {
+                if (player != null) {
+                    player.stop();
+                }
+            });
+        }
+
+        @Override
+        public void castSeek(long positionMs) {
+            handler.post(() -> {
+                if (player != null) {
+                    player.seekTo(Math.max(0, positionMs));
+                }
+            });
+        }
+
+        @Override
+        public long castPositionMs() {
+            return castCachedPositionMs;
+        }
+
+        @Override
+        public long castDurationMs() {
+            return castCachedDurationMs;
+        }
+
+        @Override
+        public String castTransportState() {
+            return castCachedTransportState;
+        }
+
+        @Override
+        public String castCurrentUri() {
+            // 服务侧 avPlay 判「Set 是否换了新直链」的依据（主线程写
+            // directPlayUrl，服务线程读——字段已 volatile）。
+            return directPlayUrl;
+        }
+    };
+
+    /**
+     * DEF-1：DLNA Play 意图落点（cast 桥 {@code castPlay} 与 onNewIntent
+     * 同 URL cast 特判共用；主线程调用——读 player 状态）。播放器为空或
+     * IDLE/ENDED（Stop 后 / 自然播完）→ replay 语义：重新 prepare 直链
+     * （{@link #startDirectUrlFlow()}，从 0 起播）；否则 resume 语义：清
+     * 用户暂停意图（userPaused/pausedLanding——否则遥控器暂停态下控制层
+     * 逻辑会再次压停）并 setPlayWhenReady(true)。
+     */
+    private void resumeOrReplayDirectUrl() {
+        if (player == null) {
+            startDirectUrlFlow();
+            return;
+        }
+        int playbackState = player.getPlaybackState();
+        if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
+            startDirectUrlFlow();
+            return;
+        }
+        userPaused = false;
+        pausedLanding = false;
+        player.setPlayWhenReady(true);
+        android.util.Log.i(TAG, "cast play intent: resume direct url playback");
+    }
     private static final int STALL_TICKS_THRESHOLD = 12;
     private static final int BUFFERING_TICKS_THRESHOLD = 15;
 
@@ -798,7 +1094,60 @@ public class PlayerActivity extends ScaledActivityBase {
         @Override
         public void run() {
             updateProgress();
+            cacheCastPlayerState();
             handler.postDelayed(this, 1000L);
+        }
+    };
+
+    /**
+     * cast 桥状态快照刷新：由 1Hz progressTick 在应用线程调用（media3 要求
+     * ExoPlayer 访问限创建线程）。player 为空时回落 STOPPED/0 默认值。
+     */
+    private void cacheCastPlayerState() {
+        // DEF-4：player 为空或 IDLE（Stop 后）快照归零——media3 IDLE 态
+        // getCurrentPosition() 可能仍返回旧位置（实测 Stop 后控制点查得
+        // RelTime 00:05:00），显式置 0 保证 castPositionMs 在 IDLE 态返回
+        // 0；服务侧 poller 另有 STOPPED 态不覆盖闸门，两层独立生效。
+        if (player == null || player.getPlaybackState() == Player.STATE_IDLE) {
+            castCachedPositionMs = 0;
+            castCachedDurationMs = 0;
+            castCachedTransportState = DlnaProtocol.STATE_STOPPED;
+            return;
+        }
+        castCachedPositionMs = Math.max(0, player.getCurrentPosition());
+        long dur = player.getDuration();
+        castCachedDurationMs = dur == C.TIME_UNSET ? 0 : Math.max(0, dur);
+        castCachedTransportState = mapCastTransportState(
+                player.getPlaybackState(), player.getPlayWhenReady());
+    }
+
+    /** media3 播放状态 → DLNA TransportState 词汇映射。 */
+    private static String mapCastTransportState(int playbackState, boolean playWhenReady) {
+        if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
+            return DlnaProtocol.STATE_STOPPED;
+        }
+        if (playbackState == Player.STATE_BUFFERING) {
+            return playWhenReady
+                    ? DlnaProtocol.STATE_TRANSITIONING
+                    : DlnaProtocol.STATE_PAUSED_PLAYBACK;
+        }
+        return playWhenReady
+                ? DlnaProtocol.STATE_PLAYING
+                : DlnaProtocol.STATE_PAUSED_PLAYBACK;
+    }
+
+    /**
+     * fix-resume-server-history：服务端观看历史周期上报任务（约
+     * {@link #HISTORY_REPORT_INTERVAL_MS} 周期）。任务体每次执行都重判全部门控
+     * （player/直播/PGC/登录态/aid/cid/position/秒数去重，见
+     * {@link #reportHistoryProgressNow()}）——重选档/切集/停滞重取无需重置；
+     * onDestroy 的 removeCallbacksAndMessages(null) 后不再自排。
+     */
+    private final Runnable historyReportTick = new Runnable() {
+        @Override
+        public void run() {
+            reportHistoryProgressNow();
+            handler.postDelayed(this, HISTORY_REPORT_INTERVAL_MS);
         }
     };
 
@@ -931,6 +1280,7 @@ public class PlayerActivity extends ScaledActivityBase {
         episodeScroll = findViewById(R.id.player_episode_scroll);
         episodeList = findViewById(R.id.player_episode_list);
         tvEpisodeEmpty = findViewById(R.id.tv_episode_empty);
+        tvEpisodePanelTitle = findViewById(R.id.tv_episode_panel_title);
 
         previewOverlay = findViewById(R.id.preview_overlay);
         previewCover = findViewById(R.id.preview_cover);
@@ -1096,6 +1446,10 @@ public class PlayerActivity extends ScaledActivityBase {
         bvid = intent == null ? null : intent.getStringExtra(EXTRA_BVID);
         epId = longExtra(intent, EXTRA_EP_ID);
         seasonId = longExtra(intent, EXTRA_SEASON_ID);
+        // DLNA 投屏直链入口：play_url 非空即直链模式（startDirectUrlFlow，
+        // 跳过 bvid/pgc/live 流程；DlnaCastService 拉起时注入）
+        directPlayUrl = intent == null ? null : intent.getStringExtra(EXTRA_PLAY_URL);
+        String playTitle = intent == null ? null : intent.getStringExtra(EXTRA_PLAY_TITLE);
         // 直播入口：dev-ui 契约 live_room_id（>0 即直播）；兼容 room_id / type=live
         String type = intent == null ? null : intent.getStringExtra(EXTRA_TYPE);
         long liveRoomId = longExtra(intent, EXTRA_LIVE_ROOM_ID);
@@ -1170,6 +1524,9 @@ public class PlayerActivity extends ScaledActivityBase {
             resolvedAid = aidExtra;
         }
         String title = intent == null ? null : intent.getStringExtra(EXTRA_TITLE);
+        if (directPlayUrl != null && TextUtils.isEmpty(title)) {
+            title = playTitle; // 投屏模式：控制点 DIDL 标题（缺失时服务侧设备名占位）
+        }
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
         }
@@ -1202,32 +1559,200 @@ public class PlayerActivity extends ScaledActivityBase {
                 return;
             }
             liveBadge.setVisibility(View.VISIBLE);
-        } else if (TextUtils.isEmpty(bvid) && epId <= 0) {
-            showError("缺少 bvid/ep_id 参数");
+        } else if (TextUtils.isEmpty(directPlayUrl) && TextUtils.isEmpty(bvid) && epId <= 0) {
+            showError("缺少 bvid/ep_id/play_url 参数");
             return;
         }
+        // fix-resume-playback：进入播放页一次性判定续播点（仅 VOD UGC；直播/试看/PGC
+        // 不续播，见 computeResumePosition）。置于参数校验之后：错误路径不续播；
+        // 首次 READY 的消费（applyResumeSeekIfNeeded）必然发生在本调用之后。
+        computeResumePosition(intent);
+        // impl-4k-surface-view：4K 直出 SurfaceView 的一次性决策（仅 Prefs 请求档=4K
+        // 时启用）。置于参数校验之后：错误路径不启用；播放中途切 4K 不追溯（重进
+        // 播放页生效），机制与风险见 applySurfaceViewFor4K 注释。
+        applySurfaceViewFor4K();
         buildPlayer();
-        startPlaybackFlow();
+        if (directPlayUrl != null) {
+            startDirectUrlFlow();
+        } else {
+            startPlaybackFlow();
+        }
         scheduleOverlayHide();
     }
 
     // ---------------------------------------------------------------- 播放器
 
-    private void buildPlayer() {
-        // CDN 流地址必须带 UA/Referer；登录后附 Cookie（部分会员流校验）
-        Map<String, String> props = new HashMap<>();
-        props.put("Referer", BiliClient.REFERER);
-        String cookie = AuthSession.getCookieHeader();
-        if (cookie != null) {
-            props.put("Cookie", cookie);
-        }
-        dataSourceFactory = new DefaultHttpDataSource.Factory()
-                .setUserAgent(BiliClient.UA)
-                .setDefaultRequestProperties(props)
-                .setConnectTimeoutMs(10_000)
-                .setReadTimeoutMs(15_000);
+    // ---------------------------------------------------------------- impl-4k-surface-view：4K SurfaceView 直出
 
-        player = new ExoPlayer.Builder(this).build();
+    /**
+     * impl-4k-surface-view：4K 播放切 SurfaceView 直出（硬件叠加层），绕过
+     * TextureView 的 HWUI 合成瓶颈。
+     *
+     * <p>背景（TCL 55T7G 真机实测）：4K（3840x2160，OMX.MS.AVC.Decoder 硬解成立）
+     * 时 SurfaceFlinger 视频层帧间隔 p50=24.2ms / p90=41.9ms / >33ms 占 24.6% /
+     * max=191ms——解码正常、画面正常，瓶颈在「帧到屏」段：现渲染路径 TextureView
+     * 每帧作为 GL 纹理由 HWUI 合成进窗口 buffer 再缩放，4K 填充率顶到 SoC 合成上限。
+     * SurfaceView 让解码器直出独立硬件层，4K→屏 缩放交给 SurfaceFlinger 硬件
+     * scaler，绕过 GPU 合成。同机官方「云视听小电视」4K 流畅，佐证瓶颈在我方路径。
+     *
+     * <p>为什么不能只改 XML surface_type：整个播放页包在 ScaledLayout（1024x576
+     * 画布，scaleX/scaleY 缩放）里，而 SurfaceView 的 surface 由窗口框架按 View
+     * 在窗口中的位置/尺寸定位、不跟随 View 的 scale 变换——留在画布内视频会停在
+     * 未缩放位置（activity_player.xml 原注释即有「错位黑屏」实测记录）。故把新
+     * PlayerView 挂到画布外的窗口 content 根。
+     *
+     * <p>遮挡处理（关键，enter/exit 一对）：SurfaceView 的 surface 默认在窗口
+     * surface 之下，标准机制是 ViewRootImpl 用 transparent region 在窗口上「打洞」
+     * 透出视频层；但厂商 ROM 打洞可能失效，此时窗口自身不透明像素会遮住视频 →
+     * 黑屏。本页有三层不透明背景覆盖全窗口：① root_player 的
+     * android:background=@color/black；② ScaledLayout.init() 的黑底填充（画布外
+     * letterbox 填充色，16:9 屏上铺满不可见但像素不透明）；③ 主题
+     * windowBackground=root_black（decor 层）。启用时三层全部置透明（记录原值，
+     * {@link #restoreSurfaceViewBackgrounds()} 还原）：即使打洞失效，SurfaceFlinger
+     * 按逐像素 alpha 合成窗口层时透明像素即透出下层视频层——第二条透出路径。
+     *
+     * <p>几何：视频层全窗口 MATCH_PARENT。画布恒 16:9、播放页 enterImmersive 隐藏
+     * 系统栏全屏、电视屏亦 16:9 → 全窗口 surface 与缩放后画布视频区几何一致。
+     * 风险：窗口非 16:9（系统栏侵占/异形屏）时与画布 UI 不对位（PlayerView 默认
+     * FIT resize 会 letterbox），TV 场景可接受，列真机验证项。
+     *
+     * <p>z 序：显式不调用 setZOrderOnTop / setZOrderMediaOverlay（全项目零调用）——
+     * SurfaceView surface 在窗口之后，窗口层 UI（弹幕/菜单/面板）天然合成在视频之上。
+     *
+     * <p>media3 1.3.1 实现事实（javap 自项目实际解析的 media3-ui-1.3.1.aar 验证）：
+     * PlayerView 无运行时 setSurfaceType（1.4.0 才引入）；surface 类型构造期由
+     * app:surface_type 属性决定，属性缺省默认值 = SurfaceView（三参构造
+     * tableswitch default 分支 → new SurfaceView）。故直接 new 一个无 XML 属性的
+     * PlayerView 即得 SurfaceView 形态。
+     *
+     * <p>门控：仅用户请求档为 4K（Prefs.getQuality()==QN_4K，起播前读取、无
+     * effectiveQuality 的 VIP 钳位副作用）时启用；1080P 及以下保持 texture_view
+     * 路径零回归。注：播放中途在清晰度面板切到 4K 不即时切换（onCreate 一次性
+     * 决策），重进播放页生效——切换过程旧路径照常播 4K（仍 TextureView 合成），
+     * 不崩不错位。
+     *
+     * <p>回退：任何 RuntimeException → 移除半成品实例、恢复原 texture_view 实例与
+     * 三层背景、字段指回原实例，不阻断播放。
+     */
+    private void applySurfaceViewFor4K() {
+        if (playerView == null || surfaceViewMode4K || Prefs.getQuality() != Prefs.QN_4K) {
+            return; // 非 4K / 已启用：保持 texture_view 路径
+        }
+        PlayerView canvasInstance = playerView; // 画布内 texture_view 实例（回退路径保留）
+        PlayerView surfacePlayerView = null;
+        try {
+            ViewGroup contentRoot = (ViewGroup) findViewById(android.R.id.content);
+            if (contentRoot == null) {
+                return; // 拿不到窗口 content 根：保持原路径
+            }
+            // ---- 三层不透明背景置透明（记录原值，退出时还原）----
+            View rootPlayer = findViewById(R.id.root_player);
+            if (rootPlayer != null) {
+                rootPlayerBgOriginal = rootPlayer.getBackground();
+                rootPlayer.setBackgroundColor(Color.TRANSPARENT);
+            }
+            // ScaledLayout = content 根里挂新实例前唯一的子 View（setContentViewScaled
+            // 所设内容视图）；其 init() 黑底填充覆盖全窗口，同样会遮住 SurfaceView。
+            for (int i = 0; i < contentRoot.getChildCount(); i++) {
+                View child = contentRoot.getChildAt(i);
+                if (child instanceof ScaledLayout) {
+                    scaledLayoutBgOriginal = child.getBackground();
+                    child.setBackgroundColor(Color.TRANSPARENT);
+                    break;
+                }
+            }
+            // decor 层背景 = 主题 windowBackground（root_black 不透明）。
+            Drawable decorBg = getWindow().getDecorView().getBackground();
+            if (decorBg != null) {
+                windowBgOriginal = decorBg;
+                getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            }
+            // 原 texture_view 实例置 GONE：不绘制、不建 SurfaceTexture、零开销；
+            // 保留在画布内作为异常回退路径。
+            canvasInstance.setVisibility(View.GONE);
+            // 新建 PlayerView（media3 1.3.1 构造期缺省 = SurfaceView 形态，见方法注释）。
+            surfacePlayerView = new PlayerView(this);
+            surfacePlayerView.setUseController(false);
+            // 挂窗口 content 根 index 0（画布外）：视图 z 序位于 ScaledLayout 之下，
+            // 画布全部内容（弹幕/菜单/面板）合成在其上；surface 在窗口之后，
+            // UI 天然叠在视频之上（无需也不得 setZOrderOnTop）。
+            contentRoot.addView(surfacePlayerView, 0, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            // 下游 setPlayer/setPlayer(null)（buildPlayer / onActivityResult 重建 /
+            // onDestroy）均经本字段：统一指向 SurfaceView 新实例。
+            playerView = surfacePlayerView;
+            surfaceViewMode4K = true;
+            android.util.Log.i(TAG, "4K playback: SurfaceView mode enabled"
+                    + " (outside canvas, 3 opaque layers made transparent)");
+        } catch (RuntimeException e) {
+            android.util.Log.w(TAG, "4K SurfaceView switch failed, fallback texture_view", e);
+            // 回退：移除已部分挂载的新实例（此时尚未 setPlayer，防御性解绑）、
+            // 恢复原实例可见性与三层背景、字段指回原实例——texture_view 照常播放。
+            try {
+                if (surfacePlayerView != null) {
+                    surfacePlayerView.setPlayer(null);
+                    ViewGroup parent = (ViewGroup) surfacePlayerView.getParent();
+                    if (parent != null) {
+                        parent.removeView(surfacePlayerView);
+                    }
+                }
+            } catch (RuntimeException cleanupErr) {
+                // 移除失败不阻断回退：新实例未绑定 player，随窗口销毁回收。
+                android.util.Log.w(TAG, "4K SurfaceView fallback cleanup failed", cleanupErr);
+            }
+            canvasInstance.setVisibility(View.VISIBLE);
+            restoreSurfaceViewBackgrounds();
+            playerView = canvasInstance;
+            surfaceViewMode4K = false;
+        }
+    }
+
+    /**
+     * impl-4k-surface-view：还原 {@link #applySurfaceViewFor4K()} 记录的三层背景
+     * 原值（enter/exit 一对的 exit 半边）。调用点：① applySurfaceViewFor4K 异常
+     * 回退；② onDestroy（正常退出时窗口随 Activity 销毁，还原仅为对称与防御——
+     * 覆盖窗口存续的假设路径）。非 SurfaceView 模式下三记录字段恒 null，本方法空操作。
+     */
+    private void restoreSurfaceViewBackgrounds() {
+        View rootPlayer = findViewById(R.id.root_player);
+        if (rootPlayer != null && rootPlayerBgOriginal != null) {
+            rootPlayer.setBackground(rootPlayerBgOriginal);
+            rootPlayerBgOriginal = null;
+        }
+        ViewGroup contentRoot = (ViewGroup) findViewById(android.R.id.content);
+        if (contentRoot != null && scaledLayoutBgOriginal != null) {
+            for (int i = 0; i < contentRoot.getChildCount(); i++) {
+                View child = contentRoot.getChildAt(i);
+                if (child instanceof ScaledLayout) {
+                    child.setBackground(scaledLayoutBgOriginal);
+                    break;
+                }
+            }
+            scaledLayoutBgOriginal = null;
+        }
+        if (windowBgOriginal != null) {
+            getWindow().setBackgroundDrawable(windowBgOriginal);
+            windowBgOriginal = null;
+        }
+    }
+
+    private void buildPlayer() {
+        // CDN 流地址必须带 UA/Referer；登录后附 Cookie（部分会员流校验）。
+        // 投屏直链入口（EXTRA_PLAY_URL）可能是非 B 站域：B 站头（UA/Referer/
+        // Cookie）改由 BiliHeaderHttpDataSourceFactory 按目标域条件注入
+        // （B 站 CDN 需浏览器头；非 B 站域不带 B 站头，防凭据/错误 Referer
+        // 外发）。既有 bvid/pgc/live 流目标恒为 B 站域，行为与旧实现等价。
+        dataSourceFactory = new BiliHeaderHttpDataSourceFactory(10_000, 15_000);
+
+        // impl-4k-decoder-fallback：显式启用解码器回退（media3 1.3.1 javap 验证：
+        // DefaultRenderersFactory(Context) 构造 + setEnableDecoderFallback(boolean)
+        // 存在，标志透传 buildVideoRenderers 追加软解渲染器）。硬解失败（初始化/
+        // 运行错误）时自动回退软解而非直接抛播放错误——4K 高码率下解码器健壮性
+        // 兜底；正常硬解路径行为不变。
+        RenderersFactory renderersFactory = new DefaultRenderersFactory(this)
+                .setEnableDecoderFallback(true);
+        player = new ExoPlayer.Builder(this, renderersFactory).build();
         // 应用持久化倍速（设置面板「倍速」行；长按 OK 二倍速为临时覆盖）
         player.setPlaybackSpeed(PlayerSettingsPanel.getPlaybackSpeed(this));
         playerView.setPlayer(player);
@@ -1270,6 +1795,11 @@ public class PlayerActivity extends ScaledActivityBase {
                 if (isPlaying) {
                     onStutterPlaybackStarted();
                     hideState();
+                    // fix-pause-hud P1-1：真实起播=关态落地窗口结束——清控制层常显标志
+                    // （覆盖不经 togglePlayPause 的恢复路径，如音频焦点恢复后自动续播；
+                    // OK 起播路径已在 togglePlayPause 播放分支即时清除）。此后控制层按
+                    // 正常播放态 3s 淡出时序。
+                    pausedLanding = false;
                     showOverlay();
                     scheduleOverlayHide();
                     // H-1（fix-live-follow-hist 整合）：真实起播/恢复播放即记录本地观看
@@ -1322,6 +1852,11 @@ public class PlayerActivity extends ScaledActivityBase {
                 } else if (playbackState == Player.STATE_BUFFERING && !previewShowing) {
                     showLoadingOverlay(null);
                 } else if (playbackState == Player.STATE_READY) {
+                    // fix-resume-playback：首次 READY 消费续播点（一次进入播放页只
+                    // seek 一次；停滞重取/切清晰度再触发的 READY 不重复 seek——
+                    // 为什么只 seek 一次见 applyResumeSeekIfNeeded 注释）。置于本分支
+                    // 最前：seek 不依赖 UI 态，且先于 hideState/起播 HUD 恢复执行。
+                    applyResumeSeekIfNeeded();
                     // fix-scrim-block-menu：加载叠层→起播瞬间恢复 HUD 顶/底栏
                     // （enterPlayback「显示控制区」意图）：loading_scrim 移至两栏
                     // 之下后，加载态由 showLoadingOverlay 在菜单未开时收起两栏；
@@ -1344,9 +1879,21 @@ public class PlayerActivity extends ScaledActivityBase {
                     // 错误页/受限页（行为与旧版一致）。
                     boolean wasLoading = tvPlayerLoading != null
                             && tvPlayerLoading.getVisibility() == View.VISIBLE;
-                    if (wasLoading || player.isPlaying()) {
+                    // fix-pause-hud P1-1 补充：prepareDash（DASH/PGC 路径）尾部 hideState()
+                    // 会清 tvPlayerLoading；若它落在最后一次 showLoadingOverlay 之后、READY
+                    // 之前（PGC 关态实测：BUFFERING→showLoadingOverlay 置 VISIBLE，1ms 后
+                    // playurl 回调→prepareDash 尾 hideState 置回 GONE），READY 时
+                    // wasLoading=false → 本恢复分支整体跳过 → 顶/底栏保持 showLoading
+                    // sync 的 GONE，用户只看到「首帧 + 暂停图标」——与 UGC landInPlayer
+                    // 同缺陷，PGC 恒走 DASH 必然命中该 race（UGC 选 DASH 档时同险）。
+                    // 关态落地合取作为第三入口：pausedLanding && userPaused 时仍走
+                    // hideState + updatePlayStateIcon + 顶/底栏 VISIBLE（首帧 + 暂停
+                    // 图标 + 控制层同显，与 landInPlayer 口径一致）；autoplay=true 路径
+                    // pausedLanding 恒 false，时序零回归。
+                    boolean restoreHud = wasLoading || (pausedLanding && userPaused);
+                    if (restoreHud || player.isPlaying()) {
                         hideState();
-                        if (wasLoading) {
+                        if (restoreHud) {
                             // 中央暂停图标显隐由 updatePlayStateIcon 按 centerState
                             // 判定，必须在 hideState（置 GONE centerState）之后调用
                             updatePlayStateIcon();
@@ -1375,10 +1922,526 @@ public class PlayerActivity extends ScaledActivityBase {
         handler.post(progressTick);
     }
 
+    // ---------------------------------------------------------------- 断点续播：判定与消费
+
+    /**
+     * 续播点选取（纯逻辑，JVM 可单测）：Intent extra 进度（秒）优先，缺失/<=0 回退
+     * 本地历史进度；仅 >= {@link #RESUME_MIN_PROGRESS_SEC} 才采纳，返回 0 = 不续播。
+     *
+     * @param extraProgressSec Intent extra "play_progress_sec"（历史卡续播契约，秒）
+     * @param localProgressSec 本地历史 {@link LocalHistoryStore} 记录的 progress（秒）
+     * @return 采纳的进度秒数；&lt;5s 或两源皆无 → 0（从头播）
+     */
+    static long resolveResumeProgressSec(long extraProgressSec, long localProgressSec) {
+        long progress = extraProgressSec > 0 ? extraProgressSec : localProgressSec;
+        return progress >= RESUME_MIN_PROGRESS_SEC ? progress : 0L;
+    }
+
+    /**
+     * fix-resume-multi-p（D6，纯逻辑，JVM 可单测）：本地回退续播点是否须按「跨分 P」
+     * 清除。LocalHistoryStore.find 在 cid<=0 或无精确匹配时回退「同 bvid 最新条」，
+     * 条目 cid 未必属于当前分 P（如看 P3 后从搜索/收藏/首页打开同视频只传 bvid，
+     * find 回退到 P3 条目而 view 的 data.cid 是 P1）。
+     *
+     * <p>规则：归属 cid&gt;0 且 != 当前分 P cid → true（清续播点，不跨 P seek 到
+     * 错误位置）；归属 cid<=0（非本地回退/无条目，无从校验）或归属一致 → false
+     * （保留续播点）。在 view 回调 D1 三分支（currentCid 已确定）之后判定。</p>
+     *
+     * @param resumeLocalCid 本地回退条目的 cid（<=0=无归属信息）
+     * @param currentCid     view 回调确定的当前分 P cid
+     * @return true = 清除续播点
+     */
+    static boolean shouldClearResumeForCrossPart(long resumeLocalCid, long currentCid) {
+        return resumeLocalCid > 0 && resumeLocalCid != currentCid;
+    }
+
+    /**
+     * fix-resume-server-history（纯逻辑，JVM 可单测）：服务端历史同步（读+报）适用
+     * 闸门——仅 VOD UGC（非直播、非 PGC、bvid 非空）读写服务端历史。直播无固定续播点、
+     * PGC 观看引用为 ep_id（服务端历史按 aid/cid 记录），均不读不报（与
+     * {@link #computeResumePosition} 的范围判定同口径）。
+     *
+     * @param isLive  是否直播
+     * @param epId    PGC 集 id（&gt;0 = PGC）
+     * @param hasBvid bvid 是否非空
+     * @return true = 适用服务端历史同步
+     */
+    static boolean serverHistorySyncApplicable(boolean isLive, long epId, boolean hasBvid) {
+        return !isLive && epId <= 0 && hasBvid;
+    }
+
+    /**
+     * fix-resume-server-history（纯逻辑，JVM 可单测）：三方合并——服务端历史进度（秒）
+     * 与既有续播点（Intent extra / 本地历史，已换算 ms）取大者。
+     *
+     * <p>规则：serverSec&lt;=0（服务端无记录/异常值）保持原续播点；播放头已越过服务端
+     * 进度（手动快进/自然播放超过后才晚到的响应）不产生续播点——迟到的服务端进度不得
+     * 把已前进的位置拽回（与 {@link #resumeSeekApplied}「只 seek 一次」同 philosophy）；
+     * 其余取 max（服务端大于既有续播点则升级，反之保持）。</p>
+     *
+     * @param currentMs  既有续播点（ms，&lt;=0 = 无续播点）
+     * @param serverSec  服务端历史进度（秒，0 = 服务端无记录）
+     * @param playheadMs 当前播放头（ms；&lt;=0 = 未知/未起播，如封面预览页）
+     * @return 合并后的续播点（ms）
+     */
+    static long mergeServerResumeProgressMs(long currentMs, long serverSec, long playheadMs) {
+        if (serverSec <= 0) {
+            return currentMs; // 服务端无记录/异常：保持 Intent/本地续播点
+        }
+        long serverMs = serverSec * 1000L;
+        if (playheadMs > serverMs) {
+            return currentMs; // 播放头已越过服务端进度：晚到响应不拽回
+        }
+        return Math.max(currentMs, serverMs);
+    }
+
+    /**
+     * fix-resume-server-history（纯逻辑，JVM 可单测）：是否按本位置发起服务端上报。
+     * 去重口径：posSec&lt;=0（未起播/未前进）不上报；与最近已上报秒数相同视为重复
+     * （暂停期间位置冻结的周期 tick 命中去重；同秒失败不即时重试——位置前进后按
+     * 新秒数自然上报，暂停/退出另有补报）。
+     *
+     * @param posSec          当前播放位置（秒）
+     * @param lastReportedSec 最近一次已上报的进度秒数
+     * @return true = 应发起上报
+     */
+    static boolean shouldReportHistoryProgress(long posSec, long lastReportedSec) {
+        return posSec > 0 && posSec != lastReportedSec;
+    }
+
+    /**
+     * 续播 seek 目标判定（纯逻辑，JVM 可单测）：把续播点钳制到 [0, duration-10s]。
+     *
+     * <p>返回语义：
+     * <ul>
+     * <li>&gt;=0：seek 目标（ms）——必然满足 0 &lt; 目标 &lt; duration-{@value #RESUME_TAIL_GUARD_MS}；</li>
+     * <li>{@link #RESUME_SEEK_SKIP}：不 seek——续播点无效（<=0）/时长未知（duration<=0，
+     *     含 media3 {@code C.TIME_UNSET}=Long.MIN_VALUE）/时长过短（<=10s，无有效续播区间）/
+     *     续播点已接近结尾（>=duration-10s，按需求从头播）。</li>
+     * </ul>
+     */
+    static long resolveResumeSeekMs(long resumePositionMs, long durationMs) {
+        if (resumePositionMs <= 0 || durationMs <= 0) {
+            // duration<=0 已覆盖 C.TIME_UNSET（Long.MIN_VALUE）：时长未知不 seek，
+            // 消费方置 resumeSeekApplied 放弃本轮（迟到的 seek 会把已前进的进度拽回）
+            return RESUME_SEEK_SKIP;
+        }
+        long limit = durationMs - RESUME_TAIL_GUARD_MS;
+        if (limit <= 0 || resumePositionMs >= limit) {
+            // 时长过短（<10s）无有效续播区间；或续播点距结尾不足 10s → 从头播
+            return RESUME_SEEK_SKIP;
+        }
+        return Math.min(resumePositionMs, limit); // 防御性钳制（正常路径 target < limit）
+    }
+
+    /**
+     * fix-resume-retry：续播时长三级取值（纯逻辑，JVM 可单测）。
+     *
+     * <p>1) player.getDuration()（有效 = &gt;0 且 != {@code C.TIME_UNSET}）优先；
+     * 2) 无效时回退 view 接口总时长 {@code videoDurationSec}（秒）*1000——view 响应
+     * 先于 buildPlayer/prepare 到达，DASH 首个 READY 时长未就绪时本源通常已可用；
+     * 3) 两源皆未知返回 0，由消费方按 {@link #shouldGiveUpResumeSeek} 决定重试或放弃。</p>
+     *
+     * @param playerDurationMs player.getDuration() 原值（可能为 0 或 C.TIME_UNSET）
+     * @param videoDurationSec view 接口时长（秒，可能为 0=未就绪）
+     * @return 有效时长（ms）；0 = 两源皆未知
+     */
+    static long resolveResumeDurationMs(long playerDurationMs, long videoDurationSec) {
+        if (playerDurationMs > 0 && playerDurationMs != C.TIME_UNSET) {
+            return playerDurationMs;
+        }
+        return videoDurationSec > 0 ? videoDurationSec * 1000L : 0L;
+    }
+
+    /**
+     * fix-resume-retry：时长未知的重试判定（纯逻辑，JVM 可单测）。按「时长未知」
+     * 评估次数计数（1 基，首次评估=1）：达到 {@link #RESUME_SEEK_MAX_ATTEMPTS}
+     * 返回 true——消费方放弃本轮续播并置消费标志（迟到的 seek 会把已前进的进度
+     * 拽回）；否则返回 false——不消费标志，等下一次重试（1Hz progressTick /
+     * 后续 READY）。
+     *
+     * @param attempt 本轮时长未知的评估次数（1 基）
+     * @return true = 放弃本轮（消费标志）；false = 不消费，等待下次重试
+     */
+    static boolean shouldGiveUpResumeSeek(int attempt) {
+        return attempt >= RESUME_SEEK_MAX_ATTEMPTS;
+    }
+
+    /**
+     * fix-resume-armed（真机根因 D 双保险，纯逻辑，JVM 可单测）：播放状态为 IDLE
+     * （真实源尚未 prepare，如封面预览页）→ 不得消费续播点。主闸门是
+     * {@link #resumeSeekArmed}（prepare 下发后才允许消费）；此处兜底状态回落到
+     * IDLE 的情形——该状态下 seekTo 同样无效，消费只会白白丢掉续播点。
+     *
+     * @param playbackState player.getPlaybackState() 原值
+     * @return true = 本轮不消费（等真正 prepare 后的 READY / 1Hz tick 重试）；
+     *         false = 走正常消费流程
+     */
+    static boolean shouldDeferResumeSeekWhileIdle(int playbackState) {
+        return playbackState == Player.STATE_IDLE;
+    }
+
+    /**
+     * 断点续播：进入播放页（onCreate）/换内容（onNewIntent）时判定续播点。
+     *
+     * <p>范围：仅 VOD UGC（!isLive && epId <= 0 && bvid 非空）——直播无固定续播点；
+     * PGC（ep_id）与会员试看（vipPreviewActive）按需求不续播。试看态要等 playurl
+     * 响应后才异步置位（onCreate 时未知），最终闸门在 seek 消费处
+     * （{@link #applyResumeSeekIfNeeded()}）再核一次。</p>
+     *
+     * <p>续播点选取（{@link #resolveResumeProgressSec}）：
+     * a) Intent extra "play_progress_sec"（MainActivity.playHistoryItem 的预留契约，
+     *    包级常量 {@link MainActivity#EXTRA_PLAY_PROGRESS_SEC}）优先——经类型安全的
+     *    {@link #longExtra} 读取，规避 int/long 类型不符的 ClassCastException；
+     * b) extra 缺失/<=0 时回退本地历史 {@link LocalHistoryStore#find} 的 progress。
+     *    cid 取 EXTRA_CID（可选；<=0 时 find 取同 bvid 最新一条）；
+     * c) 仅 progress >= {@link #RESUME_MIN_PROGRESS_SEC} 才采纳（&lt;5s 视为未看）。</p>
+     *
+     * <p>fix-resume-multi-p（D1/D5）：入口 EXTRA_CID 所指分 P 的进度归属经
+     * {@link #resumeTargetCid} 校验——D5 起无条件记录（不再绑定 a 路径进度源）：
+     * 历史页卡（HistFavBase.playHistory）只传 EXTRA_CID 不传进度 extra，本地回退
+     * （b 路径）的进度同样归属 EXTRA_CID 所指分 P，而 view 接口 data.cid 是 P1 的
+     * cid——不校验则 P1 从其它分 P 的进度起播。view 返回后在 startPlaybackFlow
+     * 回调校验：pages 含该 cid → 切到对应分 P 并保留续播点；不含 → 清续播点
+     * （不跨 P seek 到错误位置）；单 P/pages 缺失（目标 cid==顶层 cid）→ 保留。
+     * 无 EXTRA_CID 入口（搜索/首页）→ 恒 0，校验跳过、行为不变。</p>
+     *
+     * <p>fix-resume-multi-p（D6）：b 路径本地回退另记 {@link #resumeLocalCid}
+     * （find 返回条目的 cid）——find 回退「同 bvid 最新条」时条目 cid 未必属于
+     * 当前分 P，view 回调经 {@link #shouldClearResumeForCrossPart} 校验清除。</p>
+     *
+     * <p>同时复位 {@link #resumeSeekApplied}：换内容=新一轮播放，新内容的首次 READY
+     * 须允许消费新续播点（与 onNewIntent 其它「换内容复位」字段同口径）。</p>
+     */
+    private void computeResumePosition(@Nullable Intent intent) {
+        resumePositionMs = 0;
+        resumeSeekApplied = false;
+        resumeSeekAttempts = 0; // fix-resume-retry：换内容=新一轮，重试计数清零
+        resumeSeekArmed = false; // fix-resume-armed：换内容=新一轮，待新源 prepare 再武装
+        resumeFromIntent = false;
+        resumeTargetCid = 0; // fix-resume-multi-p：换内容=新一轮，待定分 P 归属复位
+        resumeLocalCid = 0; // fix-resume-multi-p（D6）：换内容=新一轮，本地回退归属复位
+        if (isLive || epId > 0 || TextUtils.isEmpty(bvid)) {
+            return; // 直播/PGC 不续播（试看态闸门在 seek 消费处，见 applyResumeSeekIfNeeded）
+        }
+        long extraProgressSec = longExtra(intent, MainActivity.EXTRA_PLAY_PROGRESS_SEC);
+        // fix-resume-multi-p（D5）：无条件记录 EXTRA_CID 为待定目标 cid——历史页卡
+        // （HistFavBase.playHistory）只传 EXTRA_CID 不传进度 extra，若绑定
+        // extraProgressSec>0 则本地回退路径漏校验：view 回调把 currentCid 置为
+        // data.cid（P1）而续播点属于 EXTRA_CID 所指分 P → 跨 P 起播。校验统一在
+        // view 回调（startPlaybackFlow onSuccess）：pages 含该 cid → 切到对应分 P
+        // 并保留续播点；不含 → 清续播点。单 P/pages 缺失（目标 cid==顶层 cid）走
+        // 既有保留分支；无 EXTRA_CID（搜索/首页）恒 0，行为不变。
+        resumeTargetCid = longExtra(intent, EXTRA_CID);
+        long localProgressSec = 0;
+        if (extraProgressSec <= 0) {
+            LocalHistoryStore.Entry entry = LocalHistoryStore.find(
+                    this, bvid, longExtra(intent, EXTRA_CID));
+            localProgressSec = entry == null ? 0 : entry.progress;
+            // fix-resume-multi-p（D6）：记录回退条目的归属 cid——find 在 cid<=0 或
+            // 无精确匹配时回退「同 bvid 最新条」，条目 cid 未必属于当前分 P，
+            // view 回调经 shouldClearResumeForCrossPart 校验（见 startPlaybackFlow）
+            resumeLocalCid = entry == null ? 0 : entry.cid;
+        }
+        long progressSec = resolveResumeProgressSec(extraProgressSec, localProgressSec);
+        if (progressSec <= 0) {
+            return; // <5s 或两源皆无记录：从头播
+        }
+        resumePositionMs = progressSec * 1000L;
+        resumeFromIntent = extraProgressSec > 0;
+        android.util.Log.i(TAG, "resume: point determined " + resumePositionMs
+                + "ms (source=" + (resumeFromIntent ? "intent" : "local") + ")");
+    }
+
+    /**
+     * 断点续播：STATE_READY / 1Hz progressTick 时消费续播点（一次进入播放页只 seek 一次）。
+     *
+     * <p>挂载点：① onPlaybackStateChanged(STATE_READY)——READY 先于
+     * onIsPlayingChanged(true)（见 fix-scrim-state-ready 注释），此处 seek 使首帧
+     * 即渲染在续播点，无「从 0 播一下再跳回」的闪回；② updateProgress 的 1Hz tick
+     * （fix-resume-retry）——首个 READY 时长未知（DASH/MergingMediaSource 常态）时
+     * 续播点不被消费，在此重试直至时长就绪或达 {@link #RESUME_SEEK_MAX_ATTEMPTS}。</p>
+     *
+     * <p>为什么只 seek 一次（{@link #resumeSeekApplied}）：进入播放页后 READY 可能
+     * 多次触发——① 停滞自愈重取（detectStall → prepareSource/refetchPlayUrl →
+     * prepareDash/prepareSource 重新 prepare）；② 用户中途切清晰度（重新 prepare）；
+     * ③ 缓冲恢复（READY→BUFFERING→READY）。届时用户已在续播点附近（或已手动
+     * seek/暂停），再 seek 回旧续播点会跳回、覆盖用户操作——故一经消费（seek 成功
+     * 或按边界规则放弃），本轮播放不再 seek。</p>
+     *
+     * <p>为什么不影响停滞自愈重取：停滞重取/切清晰度都不复位 resumeSeekApplied
+     * （仅 onNewIntent 换内容复位），重取后的 READY 命中标志直接返回；「播完按 OK
+     * 从头再播」走 togglePlayPause 自身的 seekTo(0)（STATE_ENDED 路径），不经过本方法。</p>
+     *
+     * <p>边界处理：时长未知（三级取值 {@link #resolveResumeDurationMs}：player →
+     * view 接口 videoDurationSec，皆未知）→ 不消费续播点，按
+     * {@link #resumeSeekAttempts} 计数由 1Hz tick 重试；达
+     * {@link #RESUME_SEEK_MAX_ATTEMPTS} 放弃本轮并消费标志（迟到的 seek 会把已前进
+     * 的进度拽回）。时长已知但续播点距结尾不足 10s / 时长过短（<=10s）→ 按既有规则
+     * 放弃本轮并消费标志（见 {@link #resolveResumeSeekMs}）。</p>
+     */
+    private void applyResumeSeekIfNeeded() {
+        if (player == null || resumeSeekApplied || resumePositionMs <= 0) {
+            return;
+        }
+        // fix-resume-armed（真机根因 D 主闸门）：封面预览页阶段真实源 prepare() 尚未
+        // 下发——此时 seekTo 只写 maskingWindowPositionMs，会被随后的
+        // setMediaSource(resetPosition=true) 静默重置为 0，消费续播点只会让真正
+        // prepare 后位置归零。静默返回（1Hz tick 会刷屏，此为等待起播的预期态）。
+        if (!resumeSeekArmed) {
+            return;
+        }
+        // fix-resume-armed 双保险（M1）：状态 IDLE（真实源未 prepare）一律不消费——
+        // 不消费、不计 attempt，等真正 prepare 后的 READY / tick。直播/试看/PGC 不受
+        // 影响：直播/PGC 的 resumePositionMs 恒 0（computeResumePosition 已拦截），
+        // 根本到不了这里；试看闸门须在 playurl 响应后复核，彼时 prepare 已下发
+        // （armed=true）且状态已离开 IDLE，闸门「消费防无限重试」语义不变。
+        if (shouldDeferResumeSeekWhileIdle(player.getPlaybackState())) {
+            return;
+        }
+        if (vipPreviewActive || isLive || epId > 0) {
+            // 防御闸门：试看/直播/PGC 不续播。直播/PGC 在 computeResumePosition 已拦截
+            // （resumePositionMs 恒 0，此处为双保险）；vipPreviewActive 在 playurl
+            // 响应后才异步置位，onCreate 判定时无从知晓 → 必须在此复核。
+            resumeSeekApplied = true; // 消费：本轮不再尝试（避免后续 READY 反复评估）
+            android.util.Log.i(TAG, "resume: skipped (vipPreview/live/pgc gate)");
+            return;
+        }
+        // fix-resume-retry：时长三级取值（player → view 接口 videoDurationSec）。DASH/
+        // MergingMediaSource 首个 READY 常 duration=C.TIME_UNSET——此时不得消费续播点
+        // （否则间歇性「续播失败从头播」：标志一经消费，duration 就绪也永不 seek）。
+        // 仍未知 → 不消费标志，由 1Hz progressTick 重试；达上限才放弃本轮。
+        long duration = resolveResumeDurationMs(player.getDuration(), videoDurationSec);
+        if (duration <= 0) {
+            // fix-resume-armed S2：仅 READY 才计数——起播慢时缓冲期（BUFFERING）不烧
+            // 3 次机会（弱网下时长常起播数秒后才就绪，缓冲期烧完会误判「时长未知放弃」）。
+            if (player.getPlaybackState() != Player.STATE_READY) {
+                return;
+            }
+            resumeSeekAttempts++;
+            if (shouldGiveUpResumeSeek(resumeSeekAttempts)) {
+                // 上限到达：放弃本轮续播（迟到的 seek 会把已前进的进度拽回）
+                resumeSeekApplied = true;
+                android.util.Log.i(TAG, "resume: skipped (duration unknown after "
+                        + resumeSeekAttempts + " attempts)");
+            } else {
+                android.util.Log.i(TAG, "resume: duration unknown, retry pending (attempt "
+                        + resumeSeekAttempts + "/" + RESUME_SEEK_MAX_ATTEMPTS + ")");
+            }
+            return;
+        }
+        long seekTarget = resolveResumeSeekMs(resumePositionMs, duration);
+        if (seekTarget == RESUME_SEEK_SKIP) {
+            // 放弃本轮续播（时长过短，或续播点接近结尾）：置消费标志，
+            // 后续停滞重取/切档的 READY 不得再 seek（见方法注释「为什么只 seek 一次」）
+            resumeSeekApplied = true;
+            android.util.Log.i(TAG, "resume: skipped (target=" + resumePositionMs
+                    + "ms, duration=" + duration + "ms)");
+            return;
+        }
+        player.seekTo(seekTarget);
+        resumeSeekApplied = true;
+        resumePositionMs = 0; // 消费续播点：1Hz tick 重试钩子不再命中本轮
+        android.util.Log.i(TAG, "resume: seekTo " + seekTarget + "ms (source="
+                + (resumeFromIntent ? "intent" : "local") + ")");
+    }
+
+    // ---------------------------------------------------------------- fix-resume-server-history：服务端历史同步（读+报）
+
+    /**
+     * fix-resume-server-history（读）：为当前内容（bvid+cid）发起一次服务端观看历史
+     * 拉取（官方多端同步历史，BiliClient.fetchHistoryProgress）。
+     *
+     * <p>触发时机：startPlaybackFlow 的 fetchView 返回置 currentCid 之后（覆盖进入
+     * 播放页/retry/重选档全路径），以及切集（switchToEpisode）cid 变更后。每代至多
+     * 发起一次（{@link #historyFetchIssuedGen} 守卫）；换内容（onNewIntent）/切集自增
+     * {@link #historySyncGen} 后重新放行。</p>
+     *
+     * <p>合并规则：服务端进度与 Intent extra/本地历史续播点取大者
+     * （{@link #mergeServerResumeProgressMs}）；Intent/本地判定保持不变，仍是 fetch
+     * 返回前的即时续播点。响应晚于续播点消费（seek 成功/按规则放弃）时只记录日志，
+     * 不再 seek；播放头已越过服务端进度时同样不拽回。</p>
+     *
+     * <p>失败降级：未登录/网络/解析失败一律 onError——仅日志、不阻塞、不弹错，回落
+     * Intent/本地续播点。发起拉取的同时排定周期上报任务（{@link #historyReportTick}，
+     * remove-then-post 保证每代仅一个实例）。</p>
+     */
+    private void fetchServerHistoryIfPending() {
+        if (!serverHistorySyncApplicable(isLive, epId, !TextUtils.isEmpty(bvid))) {
+            return; // 直播/PGC 不续播，亦不读不报
+        }
+        if (historyFetchIssuedGen == historySyncGen) {
+            return; // 本代已发起：同会话内多次触发（preview/retry/重选档）不重复请求
+        }
+        historyFetchIssuedGen = historySyncGen;
+        final long reqGen = historySyncGen;
+        // cid 取真实值（view 接口/切集所得）；未得时回退 Intent EXTRA_CID（历史卡入口契约）
+        final long reqCid = currentCid > 0 ? currentCid : longExtra(getIntent(), EXTRA_CID);
+        BiliClient.fetchHistoryProgress(bvid, reqCid, new BiliClient.Callback<Long>() {
+            @Override
+            public void onSuccess(Long progressSec) {
+                // 过期守卫：换内容/切集后旧 cid 的晚到响应不得作用于新内容（同 playUrlGen 思路）
+                if (reqGen != historySyncGen || isFinishing()) {
+                    return;
+                }
+                long serverSec = progressSec == null ? 0L : progressSec.longValue();
+                if (serverSec <= 0) {
+                    // 服务端无记录（0）/异常值：保持 Intent/本地续播点
+                    android.util.Log.i(TAG, "resume: server no record, keep local/intent point");
+                    return;
+                }
+                mergeServerResumeProgress(serverSec);
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (reqGen != historySyncGen || isFinishing()) {
+                    return;
+                }
+                // 失败降级：仅日志、不阻塞播放、不弹错——回落 Intent/本地续播点
+                android.util.Log.i(TAG, "resume: server progress unavailable, fallback local ("
+                        + reason + ")");
+            }
+        });
+        // 排定周期上报任务（每代仅一个实例；任务体每次执行重判门控，登录态变化自动生效）
+        handler.removeCallbacks(historyReportTick);
+        handler.postDelayed(historyReportTick, HISTORY_REPORT_INTERVAL_MS);
+    }
+
+    /**
+     * fix-resume-server-history（读）：应用服务端历史进度。续播点未消费
+     * （!{@link #resumeSeekApplied}）时并入 {@link #resumePositionMs}（取大者，
+     * {@link #mergeServerResumeProgressMs}）；已消费（seek 成功/按规则放弃）只记录
+     * 日志不再 seek——迟到的响应不得把用户已前进/已手动调整的位置拽回。
+     *
+     * @param serverSec 服务端历史进度（秒，调用方已保证 &gt;0）
+     */
+    private void mergeServerResumeProgress(long serverSec) {
+        if (resumeSeekApplied) {
+            android.util.Log.i(TAG, "resume: server progress=" + serverSec
+                    + "s ignored (resume seek already consumed)");
+            return;
+        }
+        // 播放头已越过服务端进度（手动快进/自然播放超过后才晚到的响应）：不产生续播点，
+        // 只记录日志——迟到的服务端进度不得把已前进的位置拽回
+        long playheadMs = player != null ? player.getCurrentPosition() : 0L;
+        if (playheadMs > serverSec * 1000L) {
+            android.util.Log.i(TAG, "resume: server progress=" + serverSec
+                    + "s ignored (playhead already ahead)");
+            return;
+        }
+        resumePositionMs = mergeServerResumeProgressMs(resumePositionMs, serverSec, playheadMs);
+        android.util.Log.i(TAG, "resume: server progress=" + serverSec + "s merged (target="
+                + resumePositionMs + "ms)");
+    }
+
+    /**
+     * fix-resume-server-history（写）：上报当前播放进度到服务端（fire-and-forget）。
+     * TV 与手机等多端同步的写路径；周期 tick / onPause / onDestroy 补报共用。
+     *
+     * <p>门控：player 存在、非直播/非 PGC（{@link #serverHistorySyncApplicable}）、
+     * 已登录（未登录时上报 API 恒失败，不发起）、aid/cid 有效、position&gt;0；
+     * 同一秒数去重（{@link #shouldReportHistoryProgress} +
+     * {@link #lastReportedHistorySec}）避免重复上报。</p>
+     *
+     * <p>防污染：与本地历史回写（{@link #recordLocalHistory}）同口径复用防御③④——
+     * 续播点未消费（播放器可能仍停在 0 附近）不上报；刚起播（&lt;
+     * {@link #RESUME_MIN_PROGRESS_SEC}）且显著小于既有进度不上报。</p>
+     *
+     * <p>失败降级：回调仅日志（true/false），不影响播放/退出、不弹任何 UI。aid 取
+     * resolvedAid（回退 Intent EXTRA_AID；两者皆无——无 EXTRA_AID 的常规入口——经
+     * 既有 ensureAid 幂等补齐，见方法内注释），cid 取 currentCid（回退 Intent
+     * EXTRA_CID）。</p>
+     */
+    private void reportHistoryProgressNow() {
+        if (player == null
+                || !serverHistorySyncApplicable(isLive, epId, !TextUtils.isEmpty(bvid))) {
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            return; // 未登录：上报 API 恒失败（BiliClient 内部短路），不发起
+        }
+        long aid = resolvedAid > 0 ? resolvedAid : longExtra(getIntent(), EXTRA_AID);
+        long cid = currentCid > 0 ? currentCid : longExtra(getIntent(), EXTRA_CID);
+        long posSec = player.getCurrentPosition() / 1000L;
+        if (cid <= 0 || posSec <= 0) {
+            return; // cid 缺失/未前进：不发起
+        }
+        if (!shouldReportHistoryProgress(posSec, lastReportedHistorySec)) {
+            return; // 同一秒数已上报：去重（暂停期间位置冻结的重复 tick 命中）
+        }
+        if (aid <= 0) {
+            // fix-resume-server-history：aid 未解析（无 EXTRA_AID 的常规入口——搜索/首页
+            // 进入时 resolvedAid=-1；服务端上报 aid 必填）。触发既有 ensureAid 补齐
+            // （view?bvid= 解析 data.aid，与互动路径同一幂等机制——在途仅排队不重复
+            // 请求）。fire-and-forget：补齐完成主线程写回 resolvedAid，后续周期/补报
+            // 自然携带；失败下一 tick 重试（aidResolving 已复位）。不记去重账——尚未
+            // 发生任何上报。
+            ensureAid(new BiliClient.Callback<Long>() {
+                @Override
+                public void onSuccess(Long resolvedAidValue) {
+                    // fire-and-forget：resolvedAid 已写回，后续 tick 自动携带，无需动作
+                }
+
+                @Override
+                public void onError(String reason) {
+                    android.util.Log.i(TAG, "history report: aid resolve failed,"
+                            + " retry next tick (" + reason + ")");
+                }
+            });
+            return;
+        }
+        // 防污染（与 recordLocalHistory 防御③④同口径）：续播点未消费 / 刚起播显著
+        // 小于既有进度 → 不上报，服务端保持既有值（与本地记录语义一致）
+        LocalHistoryStore.Entry existing = LocalHistoryStore.find(this, bvid, cid);
+        long existingProgress = existing != null && existing.progress > 0 ? existing.progress : 0L;
+        if (shouldDeferRecordForPendingResume(resumePositionMs, resumeSeekApplied)
+                || shouldDeferRecordForSmallRestart(posSec, existingProgress)) {
+            android.util.Log.i(TAG, "history report: deferred (resume pending/just restarted,"
+                    + " pos=" + posSec + "s)");
+            return;
+        }
+        lastReportedHistorySec = posSec; // 发起即记账：同秒不重复上报（失败不即时重试）
+        BiliClient.reportHistoryProgress(aid, cid, posSec, new BiliClient.Callback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean ok) {
+                // 上报为静默增强：成功/失败均仅日志，不弹 UI、不影响播放/退出
+                android.util.Log.i(TAG, "history report: aid=" + aid + " cid=" + cid
+                        + " progress=" + posSec + "s " + (Boolean.TRUE.equals(ok) ? "ok" : "failed"));
+            }
+
+            @Override
+            public void onError(String reason) {
+                // 防御兜底：reportHistoryProgress 内部已将失败包装为 onSuccess(false)，
+                // 本分支正常不可达——仍按可感知失败记录日志
+                android.util.Log.w(TAG, "history report callback error: " + reason);
+            }
+        });
+    }
+
     /**
      * 播放入口：普通视频 bvid → view → cid → 清晰度路由；
      * 会员专享 ep_id → pgc 播放接口。
      */
+    /**
+     * DLNA 投屏直链播放（cast 接收端入口，DlnaCastService 以 EXTRA_PLAY_URL
+     * 拉起）：不走 view/pgc/live 流程，ExoPlayer 直接准备直链 URL（B 站域
+     * 自动注入 UA/Referer/Cookie，见 BiliHeaderHttpDataSourceFactory；非 B
+     * 站域不带 B 站头）。投屏默认即起播（userPaused=false，不过 autoplay
+     * 闸门——控制点经 Play 指令已表达播放意图）；注册 CastPlaybackBridge
+     * 供控制点查询状态/下发指令（onDestroy detach）。
+     */
+    private void startDirectUrlFlow() {
+        userPaused = false;
+        pausedLanding = false;
+        stallRetries = 0;
+        hideVipPreviewOverlay();
+        showLoading(getString(R.string.player_loading));
+        CastPlaybackBridge.get().attach(castController);
+        prepareSource(directPlayUrl, null);
+        android.util.Log.i(TAG, "cast direct url flow: " + directPlayUrl);
+    }
+
     private void startPlaybackFlow() {
         // fix-stall-respect-pause：新内容起播=新的播放意图，复位用户暂停标志
         // （否则上一内容的暂停会错误压制新内容的自动起播）
@@ -1393,6 +2456,19 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         if (epId > 0) {
+            // feat-autoplay：PGC（番剧/影视）本就无封面预览页、直进播放器；自动播放
+            // 关闭时「进入新内容」不自动起播（与 UGC {@link #landInPlayer} 同口径）。
+            // 闸门只放本新内容入口、不放 startPgcFlow 内部——startPgcFlow 还被
+            // restartPlayback（切清晰度/切集）复用，该路径直接路由 startPgcFlow、
+            // 不经本闸门：fix-pause-hud P2-1 后重取保留暂停意图（关态切集/切档保持
+            // 暂停、播放中切档照旧续播），放闸门内部反而会误置关态标志。
+            if (!Prefs.getAutoplay()) {
+                userPaused = true;
+                // fix-pause-hud P1-1：PGC 关态落地与 UGC landInPlayer 同口径——
+                // 控制层常显（首帧 + 暂停图标 + 顶/底栏同时可见），不走 3s 自动隐藏。
+                pausedLanding = true;
+                android.util.Log.i(TAG, "autoplay off: pgc entry kept paused (first frame ready, OK to play)");
+            }
             startPgcFlow();
             return;
         }
@@ -1438,7 +2514,53 @@ public class PlayerActivity extends ScaledActivityBase {
                 previewData = data;
                 episodePages = data.pages;
                 currentEpisodeIndex = indexOfCurrentPage(data);
-                showPreview(data);
+                // fix-resume-multi-p（D1）：历史卡入口进度归属 EXTRA_CID 所指分 P，而
+                // view 的 data.cid 是 P1 的 cid——待定目标 cid 在 pages 中则切到对应分 P
+                // （选集定位与续播点对齐；下方服务端历史拉取随之按该分 P cid 进行）；
+                // 目标 cid 即顶层 cid（单 P/ pages 缺失——无需切换）则保留续播点；
+                // 两者皆非（分 P 已删/重传换 cid）→ 进度无法归属任何现有分 P，清续播点
+                // （不跨 P seek 到错误位置）。消费后清零：每内容只应用一次（retry/重拉幂等）
+                if (resumeTargetCid > 0) {
+                    int targetIdx = indexOfCidInPages(data, resumeTargetCid);
+                    if (targetIdx >= 0) {
+                        currentCid = resumeTargetCid;
+                        currentEpisodeIndex = targetIdx;
+                        long targetDurationSec = data.pages.get(targetIdx).duration;
+                        if (targetDurationSec > 0) {
+                            videoDurationSec = targetDurationSec; // 与 switchToEpisode 同口径：分 P 时长优先
+                        }
+                        android.util.Log.i(TAG, "resume: multi-P entry cid=" + resumeTargetCid
+                                + " matched P" + (targetIdx + 1) + ", resume point kept");
+                    } else if (resumeTargetCid == cid) {
+                        // 单 P / pages 缺失：目标 cid 即当前生效 cid，无需切换，保留续播点
+                        android.util.Log.i(TAG, "resume: entry cid=" + resumeTargetCid
+                                + " equals current cid (single-part), resume point kept");
+                    } else {
+                        resumePositionMs = 0;
+                        android.util.Log.w(TAG, "resume: multi-P entry cid=" + resumeTargetCid
+                                + " not in pages, resume point cleared (no cross-part seek)");
+                    }
+                    resumeTargetCid = 0;
+                }
+                // fix-resume-multi-p（D6）：本地回退续播点的归属分 P 校验——find 回退
+                // 「同 bvid 最新条」时条目 cid 未必属于当前分 P（看 P3 后从搜索/收藏/
+                // 首页打开同视频只传 bvid）。上方 D1 三分支已确定 currentCid，此处
+                // 归属 cid != 当前分 P → 清续播点（不跨 P seek）；同口径覆盖「EXTRA_CID
+                // 给出但 find 回退到其它分 P」变体（D1 已切/清后此处复核归属）。
+                if (shouldClearResumeForCrossPart(resumeLocalCid, currentCid)) {
+                    long belongCid = resumeLocalCid;
+                    resumePositionMs = 0;
+                    resumeLocalCid = 0;
+                    android.util.Log.w(TAG, "resume: local history belongs to other part cid="
+                            + belongCid + " (current cid=" + currentCid
+                            + "), resume point cleared (no cross-part seek)");
+                }
+                // feat-autoplay：默认落地不再进封面预览页（GM-038 showPreview）——
+                // 直进播放器；自动播放开（默认）=立即起播，关=准备首帧暂停在续播点/0:00。
+                landInPlayer(data);
+                // fix-resume-server-history：真实 cid 已得——发起一次服务端观看历史拉取
+                // （每代至多一次，多入口复用不重发；失败静默回落 Intent/本地续播点）
+                fetchServerHistoryIfPending();
             }
 
             @Override
@@ -1533,22 +2655,93 @@ public class PlayerActivity extends ScaledActivityBase {
                         currentEpisodeIndex = locatePgcEpisode(eps);
                         android.util.Log.i(TAG, "pgc episodes loaded: season=" + fetchSeason
                                 + " count=" + eps.size() + " current=" + currentEpisodeIndex);
-                        // 仅在选集 tab（selectedTab==0）时构建/刷新芯片：buildPgcEpisodeChips 会
-                        // 清列表并隐藏空态文案（tvEpisodeEmpty），晚到数据否则会用剧集芯片覆盖
-                        // 「系列/花絮」空态（纯视觉错位）。跳过时数据已缓存 pgcEpisodes，
-                        // 用户切回选集 tab 时由 toggleEpisodePanel 打开分支重建并复用同一数据源。
-                        // focusPgcEpisodeChip 必须只在控制条可见且选集面板真实展示时调用：
-                        // requestFocus 不校验祖先可见性，晚到数据会把焦点抢到隐藏芯片上
-                        // （bottomBar/面板被收后 episodePanel.getVisibility() 仍为 VISIBLE），
-                        // 导致 isEpisodePanelFocusInside 误判、全屏按键（LEFT/RIGHT 快进快退、
-                        // DOWN 唤控制条、BACK 退出）被吞。selectedTab==0 门控保留：
-                        // 用户已在系列/花絮 tab 时不强行弹面板、不抢焦点。
+                        // impl-pgc-sections P1-3：剧集定位后把 currentCid/时长落到当前集
+                        // （弹幕段数与 seek 对齐口径，与 switchToPgcEpisode 一致）；并以当前集
+                        // aid+cid 加载弹幕——PGC 弹幕此前从不加载（scheduleDanmakuLoad 首行
+                        // epId>0 直接 return，三处调用点全 VOD-only，见 schedulePgcDanmakuLoad）。
+                        if (currentEpisodeIndex >= 0 && currentEpisodeIndex < eps.size()) {
+                            Episode cur = eps.get(currentEpisodeIndex);
+                            if (cur != null) {
+                                if (cur.cid > 0) {
+                                    currentCid = cur.cid;
+                                }
+                                if (cur.duration > 0) {
+                                    videoDurationSec = cur.duration / 1000; // 单位毫秒
+                                }
+                                schedulePgcDanmakuLoad(cur);
+                                // P2-3：顶栏标题为空（换内容未带 EXTRA_TITLE）时按当前集
+                                // 标题回填（非空不覆盖入口传入的更完整标题）。
+                                refillTopTitleFromEpisode(cur);
+                            }
+                        } else {
+                            // P2-1：定位失败——直接以花絮 ep_id 进入（onNewIntent/历史/收藏
+                            // 路径）时花絮集在 section 组内、不在主剧集列表，locatePgcEpisode
+                            // 不命中 → currentEpisodeIndex=-1，上方弹幕加载被门控跳过
+                            // （实测无 danmaku load / seg.so）。此处按 ep_id 在 section 组内
+                            // 找到对应 Episode，以该集 aid+cid 加载弹幕（与花絮 tab 点击路径
+                            // switchToPgcEpisodeDirect 同口径）；不退化成用正片 aid——花絮
+                            // 弹幕挂花絮集（实测 PV oid/pid 与正片 aid 不同）。currentEpisodeIndex
+                            // 保持 -1（花絮集不在主列表，选集 tab 不高亮；P2-2「下一集」据此防误跳）。
+                            Episode extrasHit = findEpisodeInSection(data, epId);
+                            if (extrasHit != null) {
+                                if (extrasHit.cid > 0) {
+                                    currentCid = extrasHit.cid;
+                                }
+                                if (extrasHit.duration > 0) {
+                                    videoDurationSec = extrasHit.duration / 1000; // 单位毫秒
+                                }
+                                schedulePgcDanmakuLoad(extrasHit);
+                                refillTopTitleFromEpisode(extrasHit);
+                                android.util.Log.i(TAG, "pgc extras danmaku located: ep=" + epId);
+                            }
+                        }
+                        // impl-pgc-sections P0：晚到剧集数据按当前 tab 刷新芯片（选集芯片/系列季/
+                        // 花絮 section 集同源本季详情）。选集 tab 焦点语义不变（focusPgcEpisodeChip
+                        // 只在控制条可见且面板真实展示时调用——requestFocus 不校验祖先可见性，晚到
+                        // 数据会把焦点抢到隐藏芯片上致全屏按键被吞，见原注释）；系列/花絮 tab 只重建
+                        // 内容、不动焦点。selectedTab!=0 时数据已缓存，用户切回对应 tab 由
+                        // showTabContent 重建并复用同一数据源。
+                        // P2-4：晚到数据同时补计数标题——用户在数据到达前打开 tab 时
+                        // showTabContent 已走空态（标题 GONE），数据到达后只重建芯片
+                        // 不补标题会「有芯片无计数」。仅面板真实展示当前 tab 内容时补
+                        // （isShown && panelContentTab==selectedTab）；面板已收起或非
+                        // 当前 tab 不硬顶出来——用户切回时 showTabContent 会设标题。
+                        boolean panelShowingCurrentTab = episodePanel != null
+                                && episodePanel.isShown()
+                                && panelContentTab == selectedTab;
                         if (selectedTab == 0) {
                             buildPgcEpisodeChips();
+                            if (panelShowingCurrentTab) {
+                                setEpisodePanelTitle(R.string.player_panel_title_episodes_count,
+                                        eps.size());
+                            }
                         }
                         if (menuVisible && episodePanel != null
                                 && episodePanel.isShown() && selectedTab == 0) {
                             focusPgcEpisodeChip();
+                        }
+                        if (selectedTab == 1) {
+                            List<Models.PgcSeasonDetail.DetailSeason> seasons =
+                                    pgcSeasonDetail == null ? null : pgcSeasonDetail.seasons;
+                            if (seasons != null && !seasons.isEmpty()) {
+                                buildSeriesChips(seasons);
+                                if (panelShowingCurrentTab) {
+                                    setEpisodePanelTitle(
+                                            R.string.player_panel_title_series_count,
+                                            seasons.size());
+                                }
+                            }
+                        } else if (selectedTab == 2) {
+                            List<Models.PgcSeasonDetail.Section> sections =
+                                    pgcSeasonDetail == null ? null : pgcSeasonDetail.section;
+                            if (sections != null && !sections.isEmpty()) {
+                                buildExtrasChips(sections);
+                                if (panelShowingCurrentTab) {
+                                    setEpisodePanelTitle(
+                                            R.string.player_panel_title_extras_count,
+                                            extrasTotalCount(sections));
+                                }
+                            }
                         }
                     }
 
@@ -1587,6 +2780,47 @@ public class PlayerActivity extends ScaledActivityBase {
             }
         }
         return -1;
+    }
+
+    /**
+     * P2-1/P2-2：按 ep_id 在 section 组内定位集（花絮集与主 episodes 同形状，
+     * Episode.id 即 ep_id）。直接以花絮 ep_id 进入时 locatePgcEpisode 在主列表
+     * 不命中，弹幕加载与「下一集」防误跳均以此为准；不按 type 过滤（实测 type=1
+     * 的组亦含花絮语义，见 Models.PgcSeasonDetail.Section 注释）。未命中返回 null。
+     */
+    private static Episode findEpisodeInSection(Models.PgcSeasonDetail detail, long targetEpId) {
+        if (detail == null || detail.section == null || targetEpId <= 0) {
+            return null;
+        }
+        for (Models.PgcSeasonDetail.Section s : detail.section) {
+            if (s == null || s.episodes == null) {
+                continue;
+            }
+            for (Episode ep : s.episodes) {
+                if (ep != null && ep.id > 0 && ep.id == targetEpId) {
+                    return ep;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * P2-3：顶栏标题为空时（换内容未带 EXTRA_TITLE → onNewIntent 已清空；或入口
+     * 无标题）按集标题回填。仅在空时回填——不覆盖入口传入的更完整标题（历史/
+     * 搜索卡 title）。VOD 无需此路径（fetchView 回调恒按 data.title 重设）。
+     */
+    private void refillTopTitleFromEpisode(Episode ep) {
+        if (ep == null || titleView == null) {
+            return;
+        }
+        if (!TextUtils.isEmpty(titleView.getText())) {
+            return;
+        }
+        String t = !TextUtils.isEmpty(ep.title) ? ep.title : ep.long_title;
+        if (!TextUtils.isEmpty(t)) {
+            titleView.setText(t);
+        }
     }
 
     /**
@@ -2125,6 +3359,15 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
+     * 日志用：DASH 视频轨 id → 分辨率标签。补 116=1080P 高帧率档——
+     * {@link Prefs#qualityLabel} 未覆盖该档会兜底成 "720P"（误导对照日志）。
+     * 真实分辨率以起播后 hw-check 日志的 width x height 为准。
+     */
+    private static String dashTrackResLabel(int qn) {
+        return qn == 116 ? "1080P60" : Prefs.qualityLabel(qn);
+    }
+
+    /**
      * 起播后一次性打印 ExoPlayer 实际解析出的视频格式（约 2s 后），
      * 供 TV 侧一次 logcat 定性硬解是否生效：
      * codecs 为设备可硬解编码且 hwSupported=yes 即硬解路径在用。
@@ -2158,8 +3401,9 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /**
      * DASH 合并播放：视频轨 + 音频轨 → MergingMediaSource。
-     * 选流规则：视频取不高于请求清晰度的最高档，同档优先 avc1（codecId=7，
-     * TV 硬解兼容最好，hvc1/av01 部分设备不支持）；音频取码率最高。
+     * 选流规则：视频取不高于请求清晰度的最高档；同档 codec 优选见
+     * {@link #betterVideo}（impl-4k-codec-rank：1080P+ 档 HEVC>AV1>AVC，
+     * 低档 AVC 优先）；音频取码率最高。
      *
      * @param pick 调用方 {@link #pickDashVideo} 的结果（只选流一次、复用同一结果，
      *             不再重复调用 pickDashVideo——交错请求下两次选流可能不一致）。
@@ -2191,9 +3435,20 @@ public class PlayerActivity extends ScaledActivityBase {
         // prepare 的选中轨 id 为准——硬解降档时 data.quality 仍是服务端高档位值，
         // 旧口径标签会高于真实解码档；v.id 无效时回退 data.quality，再回退请求档。
         int actual = v.id > 0 ? v.id : (data.quality > 0 ? data.quality : requestedQn);
+        // impl-4k-codec-rank 日志：补所选轨的位率/分辨率/编码排序结论与硬解判定，
+        // 真机 4K 对照时可直接定性「选了哪条轨、为什么是它」（与起播 2s 后的
+        // hw-check 日志——真实解析格式的 codecs/width x height——互为印证）。
+        // 与实际选流策略一致：rejected（选中 legacyBest 软解回退轨，AVC-first）或
+        // caps=UNKNOWN（未过硬解过滤，AVC-first 旧行为）时均非 hevc-first。
+        boolean hevcFirstRank = !rejected && hwVideoCaps() != HW_CAPS_UNKNOWN
+                && v.id >= Prefs.QN_1080P;
         android.util.Log.i(TAG, "prepare DASH requestedQn=" + requestedQn
                 + " actual=" + data.quality + " video(id=" + v.id + ",codecid=" + v.codecid
-                + ",codecs=" + v.codecs + ") audio(id=" + a.id + ",codecs=" + a.codecs + ")"
+                + ",codecs=" + v.codecs + ",bitrate=" + v.bandwidth
+                + ",res=" + dashTrackResLabel(v.id)
+                + ",codecRank=" + (hevcFirstRank ? "hevc>av1>avc" : "avc-first")
+                + ",hwDecodable=" + hwFlagOfCodec(v.codecs, hwVideoCapsCache) + ")"
+                + " audio(id=" + a.id + ",codecs=" + a.codecs + ")"
                 + " hwCaps=" + hwCapsDesc(hwVideoCapsCache)
                 + " hwDowngrade=" + downgraded + " hwSoftwareFallback=" + rejected);
         if (rejected) {
@@ -2224,6 +3479,9 @@ public class PlayerActivity extends ScaledActivityBase {
                         .createMediaSource(MediaItem.fromUri(a.base_url));
         player.setMediaSource(new MergingMediaSource(videoSource, audioSource));
         player.prepare();
+        // fix-resume-armed：真实源 prepare 已下发——续播点自此才允许被消费（预览期的
+        // seek 会被 setMediaSource 静默丢弃，见 applyResumeSeekIfNeeded 注释）。
+        resumeSeekArmed = true;
         // fix-stall-respect-pause：与 prepareSource 同语义——DASH/PGC 停滞重取路径
         // 落在本方法，用户手动暂停后同样不得自动续播；未暂停则照旧起播（自愈不变）。
         if (userPaused) {
@@ -2273,7 +3531,8 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 选视频轨：不高于请求清晰度的最高档；同档优先 avc1，再比码率。
+     * 选视频轨：不高于请求清晰度的最高档；同档 codec 优选见 {@link #betterVideo}
+     * （impl-4k-codec-rank：1080P+ 档 HEVC>AV1>AVC，低档保持 AVC 优先），再比码率。
      * 设备硬解过滤（能力集合构建失败、或一个硬解组件都没检出 → 完全不过滤=旧行为，
      * caps=0 已在 {@link #hwVideoCaps()} 归一化为 UNKNOWN）：
      * 仅当 caps != 0 时跳过设备不可硬解的轨（高清晰度档常见仅 hevc/av01），
@@ -2297,13 +3556,21 @@ public class PlayerActivity extends ScaledActivityBase {
             if (v.id > requestedQn) {
                 continue; // 不超请求清晰度
             }
-            if (legacyBest == null || betterVideo(v, legacyBest)) {
+            // legacyBest（未过滤基准）保持 AVC 优先：其唯一消费点是 rejected 场景的
+            // 软解回退轨——软解兼容/开销以 AVC 最低，新编码排序不适用（降档/源封顶
+            // 判定只比 id，不受 codec 排序影响）。
+            if (legacyBest == null || betterVideo(v, legacyBest, false)) {
                 legacyBest = v;
             }
             if (hwFilter && !isHwSupported(capBitOfVideo(v), caps)) {
                 continue; // 设备无硬解能力：跳过（仅 caps != 0 时才会走到这里）
             }
-            if (best == null || betterVideo(v, best)) {
+            // hevc-first 仅在设备有硬解能力集（hwFilter=true）时启用；UNKNOWN 路径
+            // （hwFilter=false）候选轨未经硬解过滤，保持 AVC-first 旧行为，不把无硬解
+            // 保证的 HEVC/AV1 选进 best。hwFilter=true 时 best 循环内的轨已全部通过
+            // 硬解过滤（不可硬解者上方 continue），同档排序只在「可硬解」轨之间生效
+            // ——1080P+ 档 HEVC>AV1>AVC。
+            if (best == null || betterVideo(v, best, hwFilter && v.id >= Prefs.QN_1080P)) {
                 best = v;
             }
         }
@@ -2329,17 +3596,74 @@ public class PlayerActivity extends ScaledActivityBase {
         return new DashPickResult(best, downgraded, false, sourceCapped);
     }
 
-    private static boolean betterVideo(Models.DashVideo a, Models.DashVideo b) {
+    /**
+     * 比较同一候选集内的两个视频轨：先比质量档（id 恒优先），同档比 codec 优选，
+     * 最后比码率。
+     *
+     * @param hevcFirstCodecRank 同档 codec 优选（仅 id 相等时参与比较）：
+     *        <ul>
+     *          <li>true = HEVC(hvc1/hev1) > AV1(av01) > AVC(avc1)——1080P+ 档
+     *              （impl-4k-codec-rank：高档 AVC 硬解吞吐吃紧，TCL 55T7G 4K AVC
+     *              实测帧到屏节拍抖动；官方客户端 4K 走 HEVC/AV1。本比较的 best
+     *              候选已全部过硬解过滤，排序只在可硬解轨间生效，不会把不可硬解
+     *              轨选进 best）；</li>
+     *          <li>false = AVC 优先（旧行为）——低档与 legacyBest 未过滤基准：
+     *              低档兼容代价最小；legacyBest 的消费点是 rejected 软解回退轨，
+     *              软解兼容/开销以 AVC 最低。</li>
+     *        </ul>
+     */
+    private static boolean betterVideo(Models.DashVideo a, Models.DashVideo b,
+                                       boolean hevcFirstCodecRank) {
         if (a.id != b.id) {
-            return a.id > b.id;
+            return a.id > b.id; // 质量档恒优先
         }
-        // 同清晰度优先 H.264/avc1：TV/低端设备硬解兼容最好（hvc1/av01 部分不支持）
-        boolean aAvc = isAvc1(a);
-        boolean bAvc = isAvc1(b);
-        if (aAvc != bAvc) {
-            return aAvc;
+        if (hevcFirstCodecRank) {
+            int rankA = highTierCodecRank(a);
+            int rankB = highTierCodecRank(b);
+            if (rankA != rankB) {
+                return rankA < rankB; // 秩小者优先：HEVC > AV1 > AVC > 未知
+            }
+        } else {
+            // 同清晰度优先 H.264/avc1：TV/低端设备硬解兼容最好（hvc1/av01 部分不支持）
+            boolean aAvc = isAvc1(a);
+            boolean bAvc = isAvc1(b);
+            if (aAvc != bAvc) {
+                return aAvc;
+            }
         }
         return a.bandwidth >= b.bandwidth;
+    }
+
+    /**
+     * impl-4k-codec-rank：1080P+ 档同层 codec 优先级秩（小=优先）：
+     * HEVC=0 > AV1=1 > AVC=2 > 未知编码=3。判定口径与 {@link #capBitOfVideo}
+     * 一致（codecs 字符串优先、codecid 兜底 7/12/13/16），保证排序结论与硬解
+     * 过滤口径不矛盾。
+     */
+    private static int highTierCodecRank(Models.DashVideo v) {
+        String codecs = v.codecs;
+        if (codecs != null) {
+            if (codecs.startsWith("hvc1") || codecs.startsWith("hev1")) {
+                return 0; // HEVC
+            }
+            if (codecs.startsWith("av01")) {
+                return 1; // AV1
+            }
+            if (codecs.startsWith("avc1")) {
+                return 2; // AVC
+            }
+        }
+        switch (v.codecid) {
+            case 12: // HEVC
+            case 13:
+                return 0;
+            case 16: // AV1
+                return 1;
+            case 7: // AVC
+                return 2;
+            default:
+                return 3;
+        }
     }
 
     private static boolean isAvc1(Models.DashVideo v) {
@@ -2439,6 +3763,10 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         player.setMediaSource(source);
         player.prepare();
+        // fix-resume-armed：真实源 prepare 已下发——续播点自此才允许被消费（见
+        // applyResumeSeekIfNeeded 注释；停滞重取/切清晰度路径同样武装，但续播点
+        // 一经消费不再 seek，语义不变）。
+        resumeSeekArmed = true;
         // fix-stall-respect-pause：用户已手动暂停时，停滞重取/换源落地不得自动续播——
         // 保持暂停等待用户再按播放键；非用户暂停（首启/切集/切清晰度/自愈重取时未暂停）
         // 照旧自动起播，停滞自愈行为不变。
@@ -2578,6 +3906,14 @@ public class PlayerActivity extends ScaledActivityBase {
     private void updateProgress() {
         if (player == null) {
             return;
+        }
+        // fix-resume-retry：续播 seek 的 1Hz 重试钩子——首个 READY 时长未知（DASH/
+        // MergingMediaSource 常态）时 applyResumeSeekIfNeeded 不消费续播点，在此重试
+        // 直至时长就绪或达 RESUME_SEEK_MAX_ATTEMPTS。resumeSeekApplied（已消费：seek
+        // 成功或按规则放弃）/无续播点时钩子惰性——停滞重取/切档后的 READY 不会重复
+        // seek（与 applyResumeSeekIfNeeded「只 seek 一次」语义一致）。
+        if (!resumeSeekApplied && resumePositionMs > 0) {
+            applyResumeSeekIfNeeded();
         }
         long pos = player.getCurrentPosition();
         if (isLive) {
@@ -2981,6 +4317,11 @@ public class PlayerActivity extends ScaledActivityBase {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_DPAD_CENTER:
                 case KeyEvent.KEYCODE_ENTER:
+                    // fix-pause-hud P2-2：预览页按播放=显式起播意图——复位暂停标志。
+                    // 该复位原在 enterPlayback 内部，但错误态「重试」按钮同走
+                    // enterPlayback 且不是起播意图（关态重试须回到暂停首帧），故移到
+                    // 本显式起播调用点（PREVIEW_PLAY 同口径）。
+                    userPaused = false;
                     enterPlayback(); // 焦点在播放按钮上时由按钮点击消费（同路径）
                     return true;
                 case KeyEvent.KEYCODE_BACK:
@@ -3001,21 +4342,29 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // 选集面板焦点内（P2-⑦ 起 VOD/PGC 芯片均可聚焦，本分支对两者都生效）：
         // LEFT/RIGHT 交框架焦点搜索在集间移动（本分支先于 menuVisible 分支，tab 行
-        // 不会抢走面板内的左右键）、OK 由焦点芯片消费（点击切集）；UP 确定性回 tab 行；
-        // BACK 仅关面板、焦点回「选集」tab。
+        // 不会抢走面板内的左右键）、OK 由焦点芯片消费（点击切集/切季）；UP 确定性回 tab 行；
+        // BACK 仅关面板、焦点回当前内容对应 tab；DOWN 保持芯片上（P2-2，见下）。
         if (isEpisodePanelFocusInside()) {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
-                episodePanel.setVisibility(View.GONE);
-                if (btnTabEpisodes != null) {
-                    btnTabEpisodes.requestFocus();
-                }
+                // impl-pgc-sections：BACK 关面板，焦点回当前展示内容对应 tab（旧实现硬编码
+                // 「选集」tab；系列/花絮现有真实内容，焦点回退须与打开它们的 tab 对齐）。
+                collapseEpisodePanel(panelContentTab >= 0 ? panelContentTab : selectedTab);
                 return true;
             }
-            // P2-⑦：面板内 UP 回 tab 行——旧实现交框架几何焦点搜索，落点依赖面板/tab 行
-            // 几何关系；现显式 requestFocus btnTabEpisodes（失败再落回默认焦点搜索）。
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP
-                    && btnTabEpisodes != null && btnTabEpisodes.isShown()
-                    && btnTabEpisodes.requestFocus()) {
+            // P2-⑦ + impl-pgc-sections：面板内 UP 确定性回 tab 行——焦点回当前展示内容对应
+            // tab（选集→选集/系列→系列/花絮→花絮）；显式 requestFocus（失败再落回默认焦点搜索）。
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                View upTab = panelContentTab == 1 ? btnTabSeries
+                        : (panelContentTab == 2 ? btnTabExtras : btnTabEpisodes);
+                if (upTab != null && upTab.isShown() && upTab.requestFocus()) {
+                    return true;
+                }
+            }
+            // impl-pgc-sections P2-2：芯片行 DOWN 与 UP 对称——保持焦点在芯片上（吞键），
+            // 不让框架几何焦点搜索把焦点甩到图标/互动行（旧实现 DOWN 落 super.onKeyDown
+            // 跨行跳变，表现为「焦点甩到弹幕」）。芯片行是独立横向焦点带，下方无有意义的
+            // 下一行；用户以 UP 回 tab 行、BACK 关面板。
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 return true;
             }
             return super.onKeyDown(keyCode, event);
@@ -3062,7 +4411,10 @@ public class PlayerActivity extends ScaledActivityBase {
                     // P2-⑦：选集面板真实展示且焦点在 tab 行（末行）时，DOWN 把焦点送进芯片
                     // 列表（VOD 芯片 P2-⑦ 起可聚焦，与 PGC 同路径）；面板无可聚焦芯片（空态）
                     // 或焦点不在 tab 行时按常规逐行移动（tab 行+面板收起=边界保持不动，P2-⑥）。
-                    if (!(isEpisodePanelShown() && isFocusOnTabRow() && focusEpisodeChipEntry())) {
+                    // P3：入口按面板内容 tab 分派（focusPanelChipEntry）——系列面板落当前季
+                    // 芯片而非首季（旧实现统一 focusEpisodeChipEntry，Integer tag 匹配不到
+                    // 系列芯片的 Long tag，永远落首芯片）。
+                    if (!(isEpisodePanelShown() && isFocusOnTabRow() && focusPanelChipEntry())) {
                         moveMenuFocusVertical(1);
                     }
                     return true;
@@ -3348,6 +4700,10 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             // fix-stall-respect-pause：手动播放清除暂停意图（含播完重播路径）
             userPaused = false;
+            // fix-pause-hud P1-1：显式起播=关态落地窗口结束——清控制层常显标志。
+            // 关态落地按 OK 起播后，控制层即回到正常播放态时序（菜单开着不隐藏；
+            // 关菜单后 3s 淡出），与改前一致。
+            pausedLanding = false;
             player.play();
         }
         updatePlayStateIcon();
@@ -3401,6 +4757,12 @@ public class PlayerActivity extends ScaledActivityBase {
             target = dur;
         }
         player.seekTo(target);
+        // fix-resume-armed S3：用户手动 seek=位置已被用户接管——立即消费续播点
+        // （置 resumeSeekApplied、清零 resumePositionMs）：迟到的 1Hz tick 重试不得
+        // 把用户快进/快退拽回旧续播点。消费后 recordLocalHistory 按用户 seek 后的
+        // 位置正常记录（M2 防御③不再拦截）。
+        resumeSeekApplied = true;
+        resumePositionMs = 0;
         if (danmakuView != null) {
             danmakuView.hardSync(target); // seek 后弹幕立即对齐（不等下一秒 tick）
         }
@@ -3422,11 +4784,29 @@ public class PlayerActivity extends ScaledActivityBase {
         if (newLiveRoomId <= 0) {
             newLiveRoomId = longExtra(intent, EXTRA_ROOM_ID);
         }
+        // DLNA 投屏直链（DlnaCastService 二次推流复用本 Activity 时注入）
+        String newPlayUrl = intent.getStringExtra(EXTRA_PLAY_URL);
+        // DEF-1 特判：cast 意图 + 同一验证过的直链 URL（singleTop 复用、
+        // 控制点对同内容再次推 Play）——不按 changed=false 早退，改为
+        // resume/replay 语义（IDLE/ENDED → replay，否则 resume）。下方
+        // changed=false 早退整体保留：它保护非 cast 的同内容重入不重置
+        // 进度，不得动。主路径是 DlnaCastService 桥接直达 castPlay；本
+        // 分支兜底「桥未 attach 而 Activity 存活」时服务侧回落 launchPlayer
+        // 的竞态窗口。
+        if (newPlayUrl != null && newPlayUrl.equals(directPlayUrl)) {
+            android.util.Log.i(TAG,
+                    "onNewIntent: cast same-url play intent -> resume/replay");
+            handler.post(this::resumeOrReplayDirectUrl);
+            return;
+        }
         boolean newIsLive = TYPE_LIVE.equals(newType) || newLiveRoomId > 0;
         boolean changed = newIsLive != isLive
                 || (newIsLive && newLiveRoomId != roomId)
                 || (!newIsLive && !TextUtils.isEmpty(newBvid) && !newBvid.equals(bvid))
-                || (newEpId > 0 && newEpId != epId);
+                || (newEpId > 0 && newEpId != epId)
+                // 投屏直链 URL 变化（含 VOD/直播 → 直链、直链 → VOD 的模式切换；
+                // 直链模式下 bvid 恒 null，VOD 新意图经上方 bvid 子句判变）
+                || (newPlayUrl != null && !newPlayUrl.equals(directPlayUrl));
         if (!changed) {
             return;
         }
@@ -3436,11 +4816,22 @@ public class PlayerActivity extends ScaledActivityBase {
         roomId = newLiveRoomId;
         bvid = newBvid;
         epId = newEpId;
+        // DLNA 投屏：直链 URL 随新意图复位（null=退出直链模式，VOD/直播流程接管）
+        directPlayUrl = newPlayUrl;
         // PGC 选集复位：清旧季剧集列表、收起面板（新内容由 startPlaybackFlow 按新 season_id 重拉）
         seasonId = newSeasonId;
         pgcEpisodes = null;
         pgcEpisodesLoadedSeason = 0;
         pgcEpisodesFetching = false;
+        // fix-pgc-cid-stale：换内容复位 currentCid（与 switchToSeason 同口径）。缺复位时
+        // 同季「正片→花絮」onNewIntent 会残留上一片 cid：locatePgcEpisode 的 cid 兼容回退
+        // 拿旧 cid 在主 episodes 里误命中旧集（实测 current=0、花絮按正片起播、下一集跳
+        // 正片 E2）。清 0 后回退跳过、花絮走 findEpisodeInSection 兜底。清零安全性核查：
+        // ①VOD 换片 self-heal——fetchView 回调先置 currentCid，playurl/弹幕/历史等 cid
+        // 消费点均在 view 回调之后或带 cid>0 闸门；②同内容重复进入 changed=false 提前
+        // return，复位不执行；③历史上报/查询 cid<=0 短路或回退同 bvid 最新条（中性）；
+        // ④fallbackToDurl/scheduleVodOnlineFetch 等调用点均在 cid 确定后触发。
+        currentCid = 0;
         // OGV 批：切内容复位季详情缓存并关闭「视频简介」浮层（旧内容数据不得残留）
         pgcSeasonDetail = null;
         pgcTopScore = 0;
@@ -3513,6 +4904,14 @@ public class PlayerActivity extends ScaledActivityBase {
         if (episodePanel != null) {
             episodePanel.setVisibility(View.GONE);
         }
+        // impl-pgc-sections P2-1 + P0-1：换内容复位 tab 高亮到「选集」+ 清面板内容态 +
+        // 作废在途系列切季。旧实现 selectedTab 仅 :746 初始化、换内容不复位 → 切到另一部
+        // 番剧时 tab 高亮残留在上次「系列/花絮」视图（P2-1）。seasonSwitchGen++ 作废切季
+        // 在途请求（其 onSuccess 代际守卫丢弃，不污染新内容）。
+        selectedTab = 0;
+        panelContentTab = -1;
+        seasonSwitchGen++;
+        updateTabSelectedStates();
         long aidExtra = longExtra(intent, EXTRA_AID);
         resolvedAid = aidExtra > 0 ? aidExtra : -1;
         aidWaiters.clear();
@@ -3606,8 +5005,18 @@ public class PlayerActivity extends ScaledActivityBase {
         applyMenuVisibilityForContent();
         updateChatlistLabel();
         String title = intent.getStringExtra(EXTRA_TITLE);
+        if (directPlayUrl != null && TextUtils.isEmpty(title)) {
+            title = intent.getStringExtra(EXTRA_PLAY_TITLE); // 投屏模式标题（与 onCreate 同口径）
+        }
         if (!TextUtils.isEmpty(title)) {
             titleView.setText(title);
+        } else {
+            // P2-3：换内容复位顶栏标题——旧实现仅 EXTRA_TITLE 非空时 set，否则上一
+            // 内容的标题残留进新内容页（实测 VOD 标题残留到随后播放的 PGC 花絮页；
+            // 顶栏信息行/直播信息块已在上方复位，独缺此标题）。宁空勿旧：清空后由
+            // 新内容数据到达回填（PGC：剧集定位/花絮定位 refillTopTitleFromEpisode；
+            // VOD：fetchView 回调按 data.title 重设）。
+            titleView.setText("");
         }
         // fix-scrim-block-menu：切内容先收起旧控制条/菜单态——menuVisible 残留为真
         // 会让 syncStateOverlayBars 在新视频加载态跳过收起两栏，旧菜单浮在遮罩上。
@@ -3627,7 +5036,22 @@ public class PlayerActivity extends ScaledActivityBase {
         // P0 修复防御：切内容时同步图标行 focusable 与 overlay 态——overlay 已关闭时确保
         // 恢复（防异常路径泄漏「永久不可聚焦」）；overlay 仍打开时保持屏蔽（焦点守卫延续）。
         setIconRowFocusableDuringOverlay(!dmSettingsOpen);
-        startPlaybackFlow();
+        // fix-resume-server-history：换内容复位服务端同步代际/上报去重/周期任务——
+        // 旧内容的在途历史响应按代际校验整体作废；新内容经 fetchView 回调重新拉取
+        // 并重新排定上报任务（直播/PGC 新内容则不读不报，任务已移除）
+        historySyncGen++;
+        historyFetchIssuedGen = -1;
+        lastReportedHistorySec = 0;
+        handler.removeCallbacks(historyReportTick);
+        // fix-resume-playback：换内容复位并按新内容重算续播点（与 onCreate 同口径——
+        // 仅 VOD UGC；直播/试看/PGC 不续播）。computeResumePosition 内部同步复位
+        // resumeSeekApplied，新内容的首次 READY 方可消费新续播点。
+        computeResumePosition(intent);
+        if (directPlayUrl != null) {
+            startDirectUrlFlow();
+        } else {
+            startPlaybackFlow();
+        }
     }
 
     /** “去登录”登录成功返回：重建播放器（数据源带上 Cookie）并续播。 */
@@ -3638,6 +5062,10 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         android.util.Log.i(TAG, "login ok via vip prompt: rebuilding player with cookie");
+        // fix-resume-server-history：登录成功后放行服务端历史重拉——登录前的拉取被
+        // 登录闸门拦截（onError 静默降级），登录态就绪后按本代重新发起（周期上报
+        // 任务本就在每次 tick 重判 isLogin，无需重置）
+        historyFetchIssuedGen = -1;
         if (player != null) {
             if (playerView != null) {
                 playerView.setPlayer(null);
@@ -3646,6 +5074,14 @@ public class PlayerActivity extends ScaledActivityBase {
             player = null;
         }
         buildPlayer();
+        // fix-resume-multi-p（D7）：登录返回重建播放流程前重判续播点——resumeTargetCid/
+        // 续播点在首轮 view 回调已消费（清零），不重判则重建后 currentCid 回落 P1 而
+        // 目标分 P 丢失（多 P 历史卡经 VIP 登录路径跨 P）。getIntent() 为最新 Intent
+        // （onNewIntent 已 setIntent），EXTRA_CID/进度 extra 仍在；本地历史经 onPause
+        // 的 recordLocalHistory 已补报至最新位置，重判得到用户当前位置而非旧值。
+        // 未消费态（预览期登录）重判无损；直播/PGC 在 computeResumePosition 入口拦截，
+        // 非登录路径不经过本方法，行为不变。
+        computeResumePosition(getIntent());
         startPlaybackFlow();
     }
 
@@ -3693,6 +5129,10 @@ public class PlayerActivity extends ScaledActivityBase {
         closeLiveDanmakuConnection();
         // H-1：退后台前保存续播点（本地历史进度条/「看到第X集」数据源）
         recordLocalHistory();
+        // fix-resume-server-history：退后台前向服务端补报当前进度（TV/手机多端同步；
+        // fire-and-forget——失败仅日志，不影响退后台）。周期任务保持排定：后台期间
+        // 位置冻结由秒数去重挡住重复上报，回前台位置前进后自然恢复上报
+        reportHistoryProgressNow();
         pauseForLifecycle("onPause");
         abandonAudioFocus();
         super.onPause();
@@ -3708,6 +5148,9 @@ public class PlayerActivity extends ScaledActivityBase {
 
     @Override
     protected void onDestroy() {
+        // DLNA 投屏：注销控制点桥（服务侧持本 Activity 引用；漏 detach=泄漏
+        // + 对已释放播放器的指令。detach 按实例匹配，误删不了新实例）
+        CastPlaybackBridge.get().detach(castController);
         handler.removeCallbacksAndMessages(null);
         // P0 修复防御：销毁前恢复图标行 focusable（不留状态泄漏到视图复用/重建路径）。
         // 注：上方 removeCallbacksAndMessages(null) 已移除 overlay 打开时 post 的焦点守卫，
@@ -3729,8 +5172,17 @@ public class PlayerActivity extends ScaledActivityBase {
         // H-1：退出播放器前兜底保存续播点（onPause 已记录；此处覆盖异常退出路径。
         // 必须在 player.release() 之前读取播放位置）
         recordLocalHistory();
+        // fix-resume-server-history：停周期上报任务 + 退出前补报当前进度（TV/手机
+        // 多端同步；fire-and-forget——失败仅日志不影响退出）。须在 player.release()
+        // 之前读取播放位置；顶部 removeCallbacksAndMessages(null) 已清除本任务，
+        // 此处 removeCallbacks 为显式双保险（与补报同点收口，防未来重排遗漏）
+        handler.removeCallbacks(historyReportTick);
+        reportHistoryProgressNow();
         if (player != null) {
             if (playerView != null) {
+                // impl-4k-surface-view：playerView 字段统一指向当前活动实例（4K 时
+                // 为画布外 SurfaceView 新实例，否则为画布内原实例）——setPlayer(null)
+                // 即解绑活动实例；另一侧实例从未绑定 player，无双实例泄漏。
                 playerView.setPlayer(null);
             }
             // impl-4k-stutter-hint：摘除掉帧统计监听（tick 已由上方
@@ -3739,6 +5191,10 @@ public class PlayerActivity extends ScaledActivityBase {
             player.release();
             player = null;
         }
+        // impl-4k-surface-view：SurfaceView 模式 enter/exit 一对的收尾——还原三层
+        // 背景原值（异常回退路径已还原时本调用空操作；正常退出窗口随 Activity
+        // 销毁，还原仅为对称与防御）。
+        restoreSurfaceViewBackgrounds();
         super.onDestroy();
     }
 
@@ -3754,12 +5210,52 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
+     * fix-resume-armed M2 防御③（纯逻辑，JVM 可单测）：本轮续播点尚未消费
+     * （resumePositionMs&gt;0 且 !resumeSeekApplied）——真正 seek 还没发生，播放器
+     * 可能仍停在 0 附近（或时长未知等待 READY），此时回写当前小 position 会把既有
+     * 进度污染成小值（真机次生问题：从头播 2s 把既有 48s 回写成 2s）。消费后
+     * （seek 成功或按规则放弃）返回 false——正常记录不受影响。
+     *
+     * @param resumePositionMs  当前未消费的续播点（ms，&lt;=0=无续播点）
+     * @param resumeSeekApplied 续播点是否已消费
+     * @return true = 保留既有进度，不用当前小 position 覆盖
+     */
+    static boolean shouldDeferRecordForPendingResume(long resumePositionMs,
+                                                     boolean resumeSeekApplied) {
+        return resumePositionMs > 0 && !resumeSeekApplied;
+    }
+
+    /**
+     * fix-resume-armed M2 防御④（纯逻辑，JVM 可单测）：刚起播且显著小于既有进度
+     * → 保留旧值。判据（不引入新魔法数字）：posSec &lt; {@link #RESUME_MIN_PROGRESS_SEC}
+     * （复用续播阈值作「起播不足 5s」口径——与「&lt;5s 视为未看」同源）且既有进度大于
+     * 本次 position。覆盖续播点已失效/未消费但播放器实际从 0 起播的场景（如旧路径
+     * seek 被静默丢弃后的重入）。posSec&lt;=0 由防御②处理（保留旧值），本函数对非正
+     * 值返回 false；posSec&gt;=5s 视为真实新观看，正常记录。
+     *
+     * @param posSec              本次播放位置（秒）
+     * @param existingProgressSec 既有记录进度（秒，无记录=0）
+     * @return true = 保留既有进度
+     */
+    static boolean shouldDeferRecordForSmallRestart(long posSec, long existingProgressSec) {
+        return posSec > 0 && posSec < RESUME_MIN_PROGRESS_SEC
+                && existingProgressSec > posSec;
+    }
+
+    /**
      * H-1（fix-live-follow-hist 整合）：本地观看历史记录（未登录时历史页由
      * {@link LocalHistoryStore} 渲染——官方 off_histfav.xml 未登录态=登录覆盖层+本地历史卡）。
      *
      * <p>调用时机：真实起播/恢复播放（onIsPlayingChanged）、退后台（onPause）、
      * 退出播放器（onDestroy，player.release 之前）。同 bvid#cid 去重置顶，
      * 重复调用仅刷新 viewAt/progress，无副作用。</p>
+     *
+     * <p>fix-resume-history-overwrite 防 0 覆盖（真机间歇性「续播失败从头播」根因2）：
+     * ① 仅「本次确实装载/播放过」才记录——封面预览页（历史卡进入未真正起播）
+     * player 未 prepare（STATE_IDLE）或未创建（null），此时退出不得写记录；
+     * ② 本次 position <=0（进入未前进）时保留既有记录的 progress（只刷新
+     * 标题/封面/时长等元数据），无既有记录才写 0——「秒退未看」不得把已累积
+     * 的续播点抹 0。不改 {@link LocalHistoryStore} 存储格式与 record 语义。</p>
      *
      * <p>范围：仅 VOD（bvid 为播放引用）。直播无 bvid；PGC（ep_id）播放引用亦为
      * ep_id——{@link LocalHistoryStore#record} 契约空 bvid=无效记录，且本地历史卡
@@ -3768,6 +5264,11 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private void recordLocalHistory() {
         if (isLive || epId > 0 || TextUtils.isEmpty(bvid)) {
+            return;
+        }
+        // fix-resume-history-overwrite 防御①：player 未创建/未 prepare（预览页未起播）
+        // → 直接返回，不写记录（此时 getCurrentPosition()=0 会抹掉既有续播点）。
+        if (player == null || player.getPlaybackState() == Player.STATE_IDLE) {
             return;
         }
         LocalHistoryStore.Entry e = new LocalHistoryStore.Entry();
@@ -3786,8 +5287,26 @@ public class PlayerActivity extends ScaledActivityBase {
             e.page = 1;
         }
         e.business = "archive";
-        e.progress = player != null ? player.getCurrentPosition() / 1000L : 0;
-        long durMs = player != null ? player.getDuration() : 0;
+        // fix-resume-history-overwrite 防御②③④（判据见 shouldDeferRecord* 纯函数）：
+        // ② 本次 position<=0（进入未前进）；③ 续播点尚未消费（真正 seek 未发生，
+        // 播放器可能仍停在 0 附近）；④ 刚起播（<RESUME_MIN_PROGRESS_SEC）且显著小于
+        // 既有进度——三种情形均保留既有进度（find 同 bvid#cid 口径，cid<=0 回退同
+        // bvid 最新条），只刷新元数据，防小值污染续播点。消费后/位置>=5s 正常记录。
+        long posSec = player.getCurrentPosition() / 1000L;
+        LocalHistoryStore.Entry existing = LocalHistoryStore.find(this, bvid, currentCid);
+        long existingProgress = existing != null && existing.progress > 0 ? existing.progress : 0L;
+        if (posSec <= 0
+                || shouldDeferRecordForPendingResume(resumePositionMs, resumeSeekApplied)
+                || shouldDeferRecordForSmallRestart(posSec, existingProgress)) {
+            e.progress = existingProgress;
+            if (posSec > 0) {
+                android.util.Log.i(TAG, "history: keep existing progress=" + existingProgress
+                        + "s (this pos=" + posSec + "s, resume pending/just restarted)");
+            }
+        } else {
+            e.progress = posSec;
+        }
+        long durMs = player.getDuration();
         e.duration = videoDurationSec > 0 ? videoDurationSec
                 : (durMs > 0 && durMs != C.TIME_UNSET ? durMs / 1000L : 0);
         e.authorName = view != null && view.owner != null ? view.owner.name : null;
@@ -4308,6 +5827,14 @@ public class PlayerActivity extends ScaledActivityBase {
                     // 设置面板「弹幕设置」行 OK → 打开官方形态弹幕设置 overlay（模态）。
                     openDanmakuSettingsOverlay();
                 }
+
+                @Override
+                public void onAutoplayChanged(boolean on) {
+                    // feat-autoplay：切换即时持久化（Prefs "autoplay"）+ 即时提示。
+                    // 无需重启/重拉——下次进内容落地时读取生效（landInPlayer / PGC 入口闸门）。
+                    showHint(getString(R.string.player_hint_autoplay, getString(
+                            on ? R.string.player_switch_on : R.string.player_switch_off)));
+                }
             };
 
     // ------------------------------------------------ P2 弹幕设置全屏 overlay（官方形态）
@@ -4776,11 +6303,13 @@ public class PlayerActivity extends ScaledActivityBase {
         danmakuView.setDisplayArea(Prefs.getDanmakuDisplayArea());
         danmakuView.setSpeedFactor(speedFactors[speedStep]);
         danmakuView.setTypeMask(Prefs.getDanmakuTypeMask());
-        android.util.Log.i(TAG, "danmaku settings applied: opacity="
-                + Prefs.getDanmakuOpacity() + ", fontStep=" + fontStep
-                + ", area=" + Prefs.getDanmakuDisplayArea()
-                + ", speedStep=" + speedStep + ", typeMask=0x"
-                + Integer.toHexString(Prefs.getDanmakuTypeMask()));
+        if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控（启动一次性诊断日志，release 零输出）
+            android.util.Log.i(TAG, "danmaku settings applied: opacity="
+                    + Prefs.getDanmakuOpacity() + ", fontStep=" + fontStep
+                    + ", area=" + Prefs.getDanmakuDisplayArea()
+                    + ", speedStep=" + speedStep + ", typeMask=0x"
+                    + Integer.toHexString(Prefs.getDanmakuTypeMask()));
+        }
     }
 
     /** 5 键菜单/图标行「设置」项：收起控制条并打开设置面板（修复旧版唤不出口碑问题的显式入口）。 */
@@ -6167,6 +7696,9 @@ public class PlayerActivity extends ScaledActivityBase {
     private final View.OnClickListener PREVIEW_PLAY = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
+            // fix-pause-hud P2-2：预览页播放按钮=显式起播意图——复位暂停标志
+            // （与预览 OK 键同口径；enterPlayback 本身不再复位，重试路径须保留暂停）。
+            userPaused = false;
             enterPlayback();
         }
     };
@@ -6222,7 +7754,21 @@ public class PlayerActivity extends ScaledActivityBase {
                 showHint(getString(R.string.player_empty_episodes));
                 return;
             }
-            int next = currentEpisodeIndex < 0 ? 0 : currentEpisodeIndex + 1;
+            int next;
+            if (currentEpisodeIndex < 0) {
+                if (findEpisodeInSection(pgcSeasonDetail, epId) != null) {
+                    // P2-2：花絮态——花絮集不在主剧集列表（currentEpisodeIndex=-1），
+                    // 「下一集」不得退化成跳正片 E1（旧实现 currentEpisodeIndex<0?0
+                    // → 实测花絮集按「下一集」跳进正片 first_ep）。提示「没有下一集」
+                    // （复用 VOD 同口径串；不维护花絮组内游标——选风险小的方案）。
+                    showHint(getString(R.string.player_hint_no_next));
+                    return;
+                }
+                // 未定位但正片集（cid 口径未命中等）：落首集（既有语义不变）
+                next = 0;
+            } else {
+                next = currentEpisodeIndex + 1;
+            }
             if (next >= pgcEpisodes.size()) {
                 showHint("已经是最后一集");
                 return;
@@ -7116,7 +8662,28 @@ public class PlayerActivity extends ScaledActivityBase {
         currentEpisodeIndex = index;
         Models.Page page = episodePages.get(index);
         if (page.cid > 0) {
+            // fix-resume-multi-p（D8）：重选当前分 P（cid 相同）不是切集——不清未消费的
+            // 续播点（loading 窗口开菜单点当前芯片不应丢续播点），也不作废服务端历史
+            // 代际（同 cid 无旧集响应可作废）；仅 cid 实际变更才执行下方切集语义。
+            boolean cidChanged = page.cid != currentCid;
             currentCid = page.cid;
+            if (cidChanged) {
+                // fix-resume-multi-p（D3）：切集=cid 变更，旧续播点属于旧分 P——清除续播点
+                // 并置消费标志：loading 窗口（首 READY 前）可开菜单选集，此时旧内容的续播点
+                // 尚未被消费（resumeSeekApplied=false），不清则新分 P 的首个 READY/1Hz tick
+                // 会把新 P seek 到旧 P 的续播位置。清除后新 P 从头播（与官方口径一致：
+                // 切集不继承旧分 P 续播点；服务端历史合并同被消费标志拦截，见
+                // mergeServerResumeProgress）。
+                resumeSeekApplied = true;
+                resumePositionMs = 0;
+                android.util.Log.i(TAG, "episode switch: resume point cleared (new part does not inherit old resume)");
+                // fix-resume-server-history：切集=cid 变更（服务端历史按 aid/cid 记录）——
+                // 自增代际使旧集的在途/晚到响应整体作废，复位发起标志与新集重拉重报；
+                // 上报去重口径亦按集独立复位
+                historySyncGen++;
+                historyFetchIssuedGen = -1;
+                lastReportedHistorySec = 0;
+            }
         }
         if (!TextUtils.isEmpty(page.part)) {
             titleView.setText(page.part);
@@ -7128,6 +8695,9 @@ public class PlayerActivity extends ScaledActivityBase {
         restartPlayback();
         showHint(getString(R.string.player_episode_switched, page.page));
         android.util.Log.i(TAG, "episode switched: P" + page.page + " cid=" + page.cid);
+        // fix-resume-server-history：为新集 cid 重发服务端历史拉取（内部按代际/类型
+        // 门控；PGC 等不适用情形静默跳过）
+        fetchServerHistoryIfPending();
     }
 
     /**
@@ -7158,6 +8728,8 @@ public class PlayerActivity extends ScaledActivityBase {
         restartPlayback();
         showHint("已切换到第" + (index + 1) + "集");
         android.util.Log.i(TAG, "pgc episode switched: ep=" + ep.id + " index=" + index);
+        // impl-pgc-sections P1-3：切集后随新集 aid+cid 重载弹幕（弹幕随集变化）
+        schedulePgcDanmakuLoad(ep);
     }
 
     /** 倍速循环：0.5→0.75→1.0→1.25→1.5→2.0→0.5；持久化+应用+菜单标签同步。 */
@@ -7197,16 +8769,26 @@ public class PlayerActivity extends ScaledActivityBase {
         android.util.Log.i(TAG, "speed selected: " + speed);
     }
 
-    /** 剧集 tab（GM-059）：选集 OK 切选集面板；系列/花絮无数据时官方空态。 */
+    /**
+     * 剧集 tab（GM-059 + impl-pgc-sections P0/P1-1）：
+     * - 点任一 tab 恒展示该 tab 内容（选集=剧集芯片、系列=季列表、花絮=section 集）；
+     * - 仅重复点「当前已展开的同一 tab」才收起（与官方语义一致）。
+     * 旧缺陷（「点了没用」成因）：① tab1/2 硬编码 showEpisodeEmpty 空壳（数据其实就在
+     * 已调的 season 接口里，Models 缺字段被 Gson 静默丢弃）；② toggleEpisodePanel 在面板
+     * VISIBLE 时无条件收起、onTabClicked 不区分「切 tab」与「收起」——看过系列/花絮空态后
+     * 首次点「选集」反而把面板关掉。toggle 判定依据 panelContentTab（面板当前内容所属 tab）。
+     */
     private void onTabClicked(int tab) {
+        boolean panelShowing = episodePanel != null
+                && episodePanel.getVisibility() == View.VISIBLE;
+        // 重复点当前已展开的同一 tab = 收起（P1-1：只有同 tab 才收起）
+        if (panelShowing && panelContentTab == tab) {
+            collapseEpisodePanel(tab);
+            return;
+        }
         selectedTab = tab;
         updateTabSelectedStates();
-        if (tab == 0) {
-            toggleEpisodePanel();
-        } else {
-            // 系列/花絮：本批范围无数据源（Models/BiliClient 不可写），显示官方空态
-            showEpisodeEmpty(tab == 1 ? R.string.player_empty_series : R.string.player_empty_extras);
-        }
+        showTabContent(tab);
     }
 
     private void updateTabSelectedStates() {
@@ -7229,26 +8811,54 @@ public class PlayerActivity extends ScaledActivityBase {
 
 
 
-    /** 选集面板切换：PGC 用 pgcEpisodes 数据源、VOD 用 episodePages；无数据→官方空态。 */
-    private void toggleEpisodePanel() {
+    /**
+     * impl-pgc-sections P0：展示指定 tab 内容并展开面板（onTabClicked 非收起分支调用）。
+     * 选集(tab0)：PGC 用 pgcEpisodes / VOD 用 episodePages 芯片列表（原 toggleEpisodePanel
+     * 选集分支语义不变）；系列(tab1)：PGC 用 pgcSeasonDetail.seasons（点击切季重入播放），
+     * VOD/无数据源 → 官方空态；花絮(tab2)：PGC 用 pgcSeasonDetail.section（分组集，点击切集），
+     * VOD/无数据源 → 官方空态。数据缺失一律 showEpisodeEmpty 兜底（不崩溃、不阻塞播放）。
+     */
+    private void showTabContent(int tab) {
         if (episodePanel == null) {
             return;
         }
-        if (episodePanel.getVisibility() == View.VISIBLE) {
-            boolean focusInside = isEpisodePanelFocusInside();
-            episodePanel.setVisibility(View.GONE);
-            // PGC/VOD 芯片均可聚焦（P2-⑦）：收起时焦点回「选集」tab
-            if (focusInside && btnTabEpisodes != null) {
-                btnTabEpisodes.requestFocus();
+        panelContentTab = tab;
+        if (tab == 1) {
+            // 系列：seasons 来自已调的 season 接口（Models.PgcSeasonDetail.seasons，Gson 自动映射）
+            List<Models.PgcSeasonDetail.DetailSeason> seasons =
+                    pgcSeasonDetail == null ? null : pgcSeasonDetail.seasons;
+            if (seasons == null || seasons.isEmpty()) {
+                showEpisodeEmpty(R.string.player_empty_series);
+                return;
             }
+            setEpisodePanelTitle(R.string.player_panel_title_series_count, seasons.size());
+            buildSeriesChips(seasons);
+            episodePanel.setVisibility(View.VISIBLE);
+            focusSeriesChipEntry();
             return;
         }
-        // PGC：剧集列表来自 fetchPgcSeasonDetail；未拉取/空 → 官方空态（不崩溃、不阻塞播放）
+        if (tab == 2) {
+            // 花絮：section 分组（Models.PgcSeasonDetail.section）；总集数=各组 episodes 之和
+            List<Models.PgcSeasonDetail.Section> sections =
+                    pgcSeasonDetail == null ? null : pgcSeasonDetail.section;
+            int total = extrasTotalCount(sections);
+            if (sections == null || sections.isEmpty() || total == 0) {
+                showEpisodeEmpty(R.string.player_empty_extras);
+                return;
+            }
+            setEpisodePanelTitle(R.string.player_panel_title_extras_count, total);
+            buildExtrasChips(sections);
+            episodePanel.setVisibility(View.VISIBLE);
+            focusExtrasChipEntry();
+            return;
+        }
+        // tab0 选集：PGC 剧集列表来自 fetchPgcSeasonDetail；VOD 多 P 来自 view pages
         if (epId > 0) {
             if (pgcEpisodes == null || pgcEpisodes.isEmpty()) {
                 showEpisodeEmpty(R.string.player_empty_episodes);
                 return;
             }
+            setEpisodePanelTitle(R.string.player_panel_title_episodes_count, pgcEpisodes.size());
             buildPgcEpisodeChips();
             episodePanel.setVisibility(View.VISIBLE);
             focusPgcEpisodeChip();
@@ -7258,15 +8868,66 @@ public class PlayerActivity extends ScaledActivityBase {
             showEpisodeEmpty(R.string.player_empty_episodes);
             return;
         }
+        setEpisodePanelTitle(R.string.player_panel_title_episodes_count, episodePages.size());
         buildEpisodeChips();
         episodePanel.setVisibility(View.VISIBLE);
-        // fix-round18-D2：对齐 PGC 分支（focusPgcEpisodeChip）——面板展开后自动聚焦
-        // 「当前集」芯片（tag==currentEpisodeIndex，VOD 芯片 buildEpisodeChips 打集序
-        // tag）；当前集未定位/芯片缺失时退首个可聚焦芯片（focusEpisodeChipEntry，与
-        // tab 行 DOWN 进面板入口同源语义）。空态走 showEpisodeEmpty 提前返回、不触及
-        // 此处——不抢焦点。既有入口不变：tab 行 DOWN 进面板（onKeyDown menuVisible
-        // 分支）、面板内 LEFT/RIGHT/OK/UP/BACK 路由均不受影响。
+        // fix-round18-D2：面板展开后自动聚焦「当前集」芯片（tag==currentEpisodeIndex）；
+        // 当前集未定位/芯片缺失时退首个可聚焦芯片（focusEpisodeChipEntry，与 tab 行 DOWN
+        // 进面板入口同源语义）。空态走 showEpisodeEmpty 提前返回、不触及此处——不抢焦点。
         focusEpisodeChipEntry();
+    }
+
+    /**
+     * impl-pgc-sections P1-1：收起面板并把焦点送回 tab 对应 tab 按钮（仅当该 tab 已展开时
+     * 由 onTabClicked/BACK 调用）。焦点原在面板内才回退（与旧 toggleEpisodePanel 收起分支同语义），
+     * 避免把焦点从别处抢到 tab 按钮。
+     */
+    private void collapseEpisodePanel(int tab) {
+        if (episodePanel == null) {
+            return;
+        }
+        boolean focusInside = isEpisodePanelFocusInside();
+        episodePanel.setVisibility(View.GONE);
+        panelContentTab = -1;
+        if (focusInside) {
+            View tabBtn = tab == 1 ? btnTabSeries : (tab == 2 ? btnTabExtras : btnTabEpisodes);
+            if (tabBtn != null) {
+                tabBtn.requestFocus();
+            }
+        }
+    }
+
+    /**
+     * P2-4：花絮总集数 = 各 section 组 episodes 之和（showTabContent 花絮 tab 与
+     * 晚到数据补计数标题同源口径）。
+     */
+    private static int extrasTotalCount(List<Models.PgcSeasonDetail.Section> sections) {
+        int total = 0;
+        if (sections != null) {
+            for (Models.PgcSeasonDetail.Section s : sections) {
+                if (s != null && s.episodes != null) {
+                    total += s.episodes.size();
+                }
+            }
+        }
+        return total;
+    }
+
+    /**
+     * impl-pgc-sections P1-2：面板标题计数文案。官方一手实证全角括号格式（选集（%s）/花絮（%s），
+     * gemini selector count>0 才带括号）。count>0 → 「选集（N）」等 + VISIBLE；count==0 → GONE
+     * （空态文案已自解释，避免「选集」+「暂无选集」冗余叠显）。
+     */
+    private void setEpisodePanelTitle(int countRes, int count) {
+        if (tvEpisodePanelTitle == null) {
+            return;
+        }
+        if (count > 0) {
+            tvEpisodePanelTitle.setText(getString(countRes, count));
+            tvEpisodePanelTitle.setVisibility(View.VISIBLE);
+        } else {
+            tvEpisodePanelTitle.setVisibility(View.GONE);
+        }
     }
 
     private void showEpisodeEmpty(int emptyRes) {
@@ -7281,9 +8942,358 @@ public class PlayerActivity extends ScaledActivityBase {
             tvEpisodeEmpty.setText(emptyRes);
             tvEpisodeEmpty.setVisibility(View.VISIBLE);
         }
+        // impl-pgc-sections P1-2：空态隐藏标题行（count==0 无数据，避免「选集」+「暂无选集」冗余）
+        if (tvEpisodePanelTitle != null) {
+            tvEpisodePanelTitle.setVisibility(View.GONE);
+        }
     }
 
-    /** 构建选集芯片（VOD 多 P = pages；横向滚动，点击切集）。 */
+    // ---------------------------------------------------------------- impl-pgc-sections P0-1 系列 tab
+
+    /**
+     * 系列 tab 季卡片列表（数据源 pgcSeasonDetail.seasons，实测 seasons[] 含当前季）。
+     * impl-cts-panel：CTS 卡片形态（item_player_episode_card.xml，官方
+     * recycler_item_common_cts 复刻——封面 217.6x122.67 + 两行标题 + 角标）；
+     * 标题 = 季标题 + 集数（new_ep.index_show 如「全13话」）；封面缺失退 new_ep.cover，
+     * 再缺失 = 渐变占位 + index_show 文字。角标 badgeLabel 封面右下（BadgeText 归一）。
+     * 点击某季 → switchToSeason(season_id) 带新季重入播放（重取首集走 startPgcFlow，
+     * 不把旧季 epId 带错）——点击路径不变。当前季（seasonId）高亮（Long tag 口径不变，
+     * updateSeriesHighlight 消费）。卡片可聚焦：LEFT/RIGHT 季间移动、OK 切季。
+     */
+    private void buildSeriesChips(List<Models.PgcSeasonDetail.DetailSeason> seasons) {
+        if (episodeList == null || seasons == null || seasons.isEmpty()) {
+            return;
+        }
+        episodeList.removeAllViews();
+        if (tvEpisodeEmpty != null) {
+            tvEpisodeEmpty.setVisibility(View.GONE);
+        }
+        for (int i = 0; i < seasons.size(); i++) {
+            final Models.PgcSeasonDetail.DetailSeason season = seasons.get(i);
+            if (season == null || season.season_id <= 0) {
+                continue; // 无效季不渲染（与剧集卡片无效集静默防御一致）
+            }
+            final long targetSeasonId = season.season_id;
+            // 封面：season.cover 优先，缺失退 new_ep.cover（两实测字段均存在时前者有值）
+            String coverUrl = season.cover;
+            if (TextUtils.isEmpty(coverUrl) && season.new_ep != null) {
+                coverUrl = season.new_ep.cover;
+            }
+            StringBuilder titleSb = new StringBuilder();
+            if (!TextUtils.isEmpty(season.season_title)) {
+                titleSb.append(season.season_title.trim());
+            }
+            String indexShow = season.new_ep != null && !TextUtils.isEmpty(season.new_ep.index_show)
+                    ? season.new_ep.index_show.trim() : "";
+            if (!indexShow.isEmpty()) {
+                titleSb.append(' ').append(indexShow);
+            }
+            View card = inflateCtsCard();
+            bindCtsCard(card, titleSb.toString(), coverUrl, null, season.badgeLabel(), indexShow);
+            card.setTag(season.season_id); // Long tag：当前季高亮/焦点定位用（口径不变）
+            card.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    switchToSeason(targetSeasonId);
+                }
+            });
+            episodeList.addView(card, lpCtsCard());
+        }
+        updateSeriesHighlight();
+    }
+
+    /** 系列当前季高亮：selected + 全不透明；其它季 60% 透明（与剧集芯片同口径）。 */
+    private void updateSeriesHighlight() {
+        if (episodeList == null) {
+            return;
+        }
+        for (int i = 0; i < episodeList.getChildCount(); i++) {
+            View child = episodeList.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
+            Object tag = child.getTag();
+            boolean selected = tag instanceof Long && (Long) tag == seasonId;
+            child.setSelected(selected);
+            child.setAlpha(selected ? 1f : 0.6f);
+        }
+    }
+
+    /** 系列 tab 焦点入口：优先聚焦当前季芯片（tag==seasonId）；未命中退首个可聚焦芯片。
+     *  返回是否成功落焦（tab 行 DOWN 分派据此决定回退逐行移动）。 */
+    private boolean focusSeriesChipEntry() {
+        View target = null;
+        if (episodeList != null) {
+            for (int i = 0; i < episodeList.getChildCount(); i++) {
+                View child = episodeList.getChildAt(i);
+                Object tag = child == null ? null : child.getTag();
+                if (child != null && child.isShown() && child.isFocusable()
+                        && tag instanceof Long && (Long) tag == seasonId) {
+                    target = child;
+                    break;
+                }
+            }
+            if (target == null) {
+                for (int i = 0; i < episodeList.getChildCount(); i++) {
+                    View child = episodeList.getChildAt(i);
+                    if (child != null && child.isShown() && child.isFocusable()) {
+                        target = child;
+                        break;
+                    }
+                }
+            }
+        }
+        if (target != null) {
+            return target.requestFocus();
+        }
+        return false;
+    }
+
+    /**
+     * impl-pgc-sections P0-1：系列 tab 点击某季——带新 season_id 重入播放。
+     * 复位旧季剧集/追番态（与 onNewIntent 换内容复位同构）→ 拉新季详情取首集（first_ep）
+     * → 落地 epId/currentCid/标题/时长 → 缓存新季 episodes（startPgcFlow 内
+     * schedulePgcEpisodeFetch 因同季跳过重复拉取）→ startPgcFlow 重取播放地址。
+     * ⚠️ 不把旧季 epId 带错（旧集不在新季列表，locatePgcEpisode 不命中→不高亮）。
+     * 过期守卫：seasonSwitchGen 代际——onNewIntent 换内容/再次切季自增作废在途请求。
+     */
+    private void switchToSeason(final long newSeasonId) {
+        if (isLive || newSeasonId <= 0) {
+            return;
+        }
+        if (newSeasonId == seasonId) {
+            // 点击当前季：无需切季，收起面板回选集视图（避免「点了没用」式死响应）
+            collapseEpisodePanel(panelContentTab >= 0 ? panelContentTab : selectedTab);
+            return;
+        }
+        android.util.Log.i(TAG, "pgc series switch: season " + seasonId + " -> " + newSeasonId);
+        // 收起面板并复位到选集 tab（新季内容拉取完成后由 buildPgcEpisodeChips 重建）
+        if (episodePanel != null) {
+            episodePanel.setVisibility(View.GONE);
+        }
+        panelContentTab = -1;
+        selectedTab = 0;
+        updateTabSelectedStates();
+        // 复位旧季剧集/追番态（onNewIntent 换内容复位同构，保证新季数据不被旧季污染）
+        pgcEpisodes = null;
+        pgcEpisodesLoadedSeason = 0;
+        pgcEpisodesFetching = false;
+        pgcSeasonDetail = null;
+        followTouchedSeason = -1;
+        followState = -1;
+        updateFollowLabel();
+        currentEpisodeIndex = -1;
+        currentCid = 0;
+        final int gen = ++seasonSwitchGen; // 代际守卫：onNewIntent/再次切季自增作废本请求
+        showLoading(getString(R.string.player_loading));
+        fetching = true;
+        BiliClient.fetchPgcSeasonDetail(newSeasonId, new BiliClient.Callback<Models.PgcSeasonDetail>() {
+            @Override
+            public void onSuccess(Models.PgcSeasonDetail data) {
+                if (isFinishing() || gen != seasonSwitchGen) {
+                    return; // 已换内容/已有更新的切季：丢弃旧响应
+                }
+                fetching = false;
+                List<Episode> eps = data == null ? null : data.episodes;
+                Episode first = (eps == null || eps.isEmpty()) ? null : eps.get(0);
+                if (first == null || first.id <= 0) {
+                    showError("获取该季剧集列表失败");
+                    return;
+                }
+                // 落地 season_id + 新季首集（first_ep）——不带旧季 epId
+                seasonId = newSeasonId;
+                pgcSeasonDetail = data;
+                epId = first.id;
+                currentEpisodeIndex = 0;
+                if (first.cid > 0) {
+                    currentCid = first.cid;
+                }
+                if (first.duration > 0) {
+                    videoDurationSec = first.duration / 1000; // episodes.duration 单位毫秒
+                }
+                String t = !TextUtils.isEmpty(first.title) ? first.title : first.long_title;
+                if (!TextUtils.isEmpty(t)) {
+                    titleView.setText(t);
+                }
+                // 缓存新季 episodes（startPgcFlow 内 schedulePgcEpisodeFetch 因同季跳过）
+                pgcEpisodes = eps;
+                pgcEpisodesLoadedSeason = newSeasonId;
+                // 追番态初始化（新季 user_status.follow；缺失保持 -1 未知态→「追番」）
+                if (data.userStatus != null) {
+                    followState = data.userStatus.follow == 1 ? 1 : 0;
+                }
+                updateFollowLabel();
+                // 重取播放地址（startPgcFlow：fetchPgcTopInfo + schedulePgcEpisodeFetch(跳过) + requestPgcPlaybackUrl）
+                startPgcFlow();
+                // 重建新季选集芯片 + 新季首集 aid+cid 重载弹幕（P1-3）。
+                // P3：切季成功后的焦点落点——菜单仍可见时重开展示选集面板并聚焦新季
+                // 首集芯片（currentEpisodeIndex=0 → focusPgcEpisodeChip 命中当前集）；
+                // 旧实现面板在切季开始时置 GONE 后焦点悬空，被框架甩到图标行「下一集」
+                // 图标。菜单已自动淡出（切季在途超 3s）时保持旧行为：只重建芯片不强弹。
+                if (menuVisible) {
+                    showTabContent(0);
+                } else {
+                    buildPgcEpisodeChips();
+                }
+                schedulePgcDanmakuLoad(first);
+                showHint(getString(R.string.player_series_switched,
+                        data.season_title == null ? "" : data.season_title));
+                android.util.Log.i(TAG, "pgc series switched: season=" + newSeasonId
+                        + " first_ep=" + first.id);
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (isFinishing() || gen != seasonSwitchGen) {
+                    return;
+                }
+                fetching = false;
+                showError("切换系列失败：" + reason);
+                android.util.Log.w(TAG, "pgc series switch failed: season="
+                        + newSeasonId + " (" + reason + ")");
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- impl-pgc-sections P0-2 花絮 tab
+
+    /**
+     * 花絮 tab section 分组集列表（数据源 pgcSeasonDetail.section，实测 section[] 无花絮=null）。
+     * impl-cts-panel：每组先渲染分组标题（不可聚焦 label，如「PV＆其他」；加高后面板
+     * 内容 ~216px，label 改满高垂直居中——旧 wrap 高度在 211px 卡片旁悬顶），后接该组
+     * CTS 集卡片（与选集/系列同款：封面 + 标题 + 时长角标）。花絮集与主 episodes 同形状
+     * （id=ep_id/aid/cid/cover/section_type），复用 Episode 类；点击仍走
+     * switchToPgcEpisodeDirect 切集（路径不变），无序号 tag（currentEpisodeIndex=-1
+     * 不高亮，口径不变）。多组横向滚动顺次排布；分组标题 focusable=false，D-pad
+     * LEFT/RIGHT 自动跳过、焦点入口直落集卡片。
+     */
+    private void buildExtrasChips(List<Models.PgcSeasonDetail.Section> sections) {
+        if (episodeList == null || sections == null || sections.isEmpty()) {
+            return;
+        }
+        episodeList.removeAllViews();
+        if (tvEpisodeEmpty != null) {
+            tvEpisodeEmpty.setVisibility(View.GONE);
+        }
+        for (int i = 0; i < sections.size(); i++) {
+            Models.PgcSeasonDetail.Section section = sections.get(i);
+            if (section == null) {
+                continue;
+            }
+            // 分组标题（不可聚焦 label）：组名如「PV＆其他」
+            if (!TextUtils.isEmpty(section.title)) {
+                TextView groupLabel = new TextView(this);
+                groupLabel.setText(section.title.trim());
+                groupLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
+                groupLabel.setTextColor(0xFFEEEEEE);
+                groupLabel.setGravity(Gravity.CENTER);
+                groupLabel.setPadding(canvasPx(8), 0, canvasPx(16), 0);
+                groupLabel.setFocusable(false);
+                episodeList.addView(groupLabel, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.MATCH_PARENT));
+            }
+            List<Episode> eps = section.episodes;
+            if (eps == null) {
+                continue;
+            }
+            for (int j = 0; j < eps.size(); j++) {
+                final Episode ep = eps.get(j);
+                if (ep == null || ep.id <= 0) {
+                    continue; // 无效集不渲染
+                }
+                View card = inflateCtsCard();
+                String title = !TextUtils.isEmpty(ep.title) ? ep.title : ep.long_title;
+                String marker = ep.duration > 0 ? formatPgcDuration(ep.duration) : null;
+                bindCtsCard(card, title, ep.cover, marker, ep.badgeLabel(), null);
+                card.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        switchToPgcEpisodeDirect(ep);
+                    }
+                });
+                episodeList.addView(card, lpCtsCard());
+            }
+        }
+    }
+
+    /** 花絮 tab 焦点入口：聚焦首个可聚焦集芯片（分组标题不可聚焦自动跳过）。
+     *  返回是否成功落焦（tab 行 DOWN 分派据此决定回退逐行移动）。 */
+    private boolean focusExtrasChipEntry() {
+        if (episodeList == null) {
+            return false;
+        }
+        for (int i = 0; i < episodeList.getChildCount(); i++) {
+            View child = episodeList.getChildAt(i);
+            if (child != null && child.isShown() && child.isFocusable()) {
+                return child.requestFocus();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * impl-pgc-sections P0-2：按集对象切集（花絮 section 集等不在主列表的 Episode）。
+     * 与 switchToPgcEpisode(index) 同路径但不依赖 pgcEpisodes 下标——花絮集不在主剧集
+     * 列表，currentEpisodeIndex 置 -1（选集 tab 不高亮该集）。切集后随新集 aid+cid 重载
+     * 弹幕（P1-3）。无效集（id<=0）静默不切（与 switchToPgcEpisode 越界防御一致）。
+     */
+    private void switchToPgcEpisodeDirect(Episode ep) {
+        if (ep == null || ep.id <= 0) {
+            return;
+        }
+        epId = ep.id;
+        if (ep.cid > 0) {
+            currentCid = ep.cid;
+        }
+        if (ep.duration > 0) {
+            videoDurationSec = ep.duration / 1000; // episodes.duration 单位毫秒
+        }
+        String epTitle = !TextUtils.isEmpty(ep.title) ? ep.title : ep.long_title;
+        if (!TextUtils.isEmpty(epTitle)) {
+            titleView.setText(epTitle);
+        }
+        // 花絮集不在主剧集列表：清当前集下标（选集 tab 不高亮；回选集 tab 重建芯片）
+        currentEpisodeIndex = -1;
+        restartPlayback();
+        showHint(!TextUtils.isEmpty(epTitle)
+                ? getString(R.string.player_extras_switched, epTitle)
+                : getString(R.string.player_extras_switched, "花絮"));
+        android.util.Log.i(TAG, "pgc extras episode switched: ep=" + ep.id
+                + " section_type=" + ep.section_type);
+        // P1-3：随新集 aid+cid 重载弹幕（切集后弹幕变化）
+        schedulePgcDanmakuLoad(ep);
+    }
+
+    // ---------------------------------------------------------------- impl-pgc-sections P1-3 PGC 弹幕
+
+    /**
+     * PGC 弹幕加载：PGC 剧集数据自带 aid/cid（seg.so 需 aid+cid 配对），剧集信息到位后
+     * （初始剧集列表到达 / 切集 / 切季）以该集 aid+cid 直接加载。
+     * 旧缺陷：scheduleDanmakuLoad 首行 {@code epId > 0} 直接 return，且三处调用点
+     * （landInPlayer/enterPlayback/restartPlayback）全 VOD-only → PGC 弹幕从不加载。
+     * 本方法不走 ensureAid（PGC 无 bvid，aid 由剧集数据直供）；直播/无效集静默跳过。
+     * ⚠️ 不改 DanmakuView（字形位图缓存刚被别人修过），只负责把 PGC 数据接上。
+     */
+    private void schedulePgcDanmakuLoad(final Episode ep) {
+        if (isLive || ep == null || ep.aid <= 0 || ep.cid <= 0) {
+            return;
+        }
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                loadDanmakuSegments(ep.aid, ep.cid);
+            }
+        });
+    }
+
+    /**
+     * 构建选集卡片（VOD 多 P = pages；横向滚动，点击切集）。
+     * impl-cts-panel：VOD 同款 CTS 卡片形态；VOD 无封面/角标/时长逐 P 数据源 →
+     * 封面区渐变占位 + 「PN」序号文字（不造假封面），标题 = part 兜底 PN。
+     * P2-⑦ 焦点契约不变：卡片可聚焦 + Integer tag（focusEpisodeChipEntry 匹配
+     * currentEpisodeIndex）、面板内 LEFT/RIGHT 框架焦点搜索、OK 点击切集。
+     */
     private void buildEpisodeChips() {
         if (episodeList == null) {
             return;
@@ -7295,29 +9305,18 @@ public class PlayerActivity extends ScaledActivityBase {
         for (int i = 0; i < episodePages.size(); i++) {
             final int index = i;
             final Models.Page page = episodePages.get(i);
-            TextView chip = new TextView(this);
-            // P2-⑦：VOD 芯片可聚焦 + 打集序号 tag（与 PGC 芯片 buildPgcEpisodeChips 对齐）：
-            // tab 行按 DOWN 可把焦点送进芯片列表（focusEpisodeChipEntry）、面板内 LEFT/RIGHT
-            // 经框架焦点搜索在集间移动、OK 点击切集；焦点高亮复用 player_bg_episode_chip
-            // 既有 state_focused（20% 白），无需改任何资源。
-            chip.setTag(index);
-            chip.setFocusable(true);
-            chip.setText("P" + page.page);
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
-            chip.setTextColor(0xFFFFFFFF);
-            chip.setGravity(Gravity.CENTER);
-            chip.setBackgroundResource(R.drawable.player_bg_episode_chip);
-            chip.setPadding(canvasPx(16), canvasPx(8), canvasPx(16), canvasPx(8));
-            chip.setOnClickListener(new View.OnClickListener() {
+            View card = inflateCtsCard();
+            String part = page.part == null ? "" : page.part.trim();
+            String pn = "P" + page.page;
+            bindCtsCard(card, !TextUtils.isEmpty(part) ? part : pn, null, null, null, pn);
+            card.setTag(index);
+            card.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     switchToEpisode(index);
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, canvasPx(8), 0);
-            episodeList.addView(chip, lp);
+            episodeList.addView(card, lpCtsCard());
         }
         updateEpisodeHighlight();
     }
@@ -7335,10 +9334,13 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- PGC 选集芯片（fetchPgcSeasonDetail 数据源）
 
     /**
-     * 构建 PGC 剧集芯片：序号 + 标题 + 时长；badge 非空追加角标
-     * （文案经 Episode.badgeLabel() → BadgeText 归一，不硬编码「会员/付费」）。
-     * 芯片可聚焦：D-pad 左右经默认焦点搜索在集间移动、OK 切集；
-     * 当前播放集高亮（selected + 全不透明，见 updatePgcEpisodeHighlight）。
+     * 构建 PGC 剧集卡片（impl-cts-panel：官方 CTS 选集抽屉卡片形态）：
+     * 封面（Glide，ep.cover）+ 标题「N 标题」（两行省略，官方 maxLines=2 口径）+
+     * 时长角标（封面右上）+ 内容角标（badgeLabel 非空才显示，BadgeText 归一，
+     * 不硬编码「会员/付费」）+ 当前集播放进度（仅真实数据，bindCtsCardProgress）。
+     * 卡片可聚焦：D-pad 左右经默认焦点搜索在卡间移动、OK 切集（点击路径
+     * switchToPgcEpisode 不变）；当前播放集高亮（selected + 全不透明 + Integer tag，
+     * updatePgcEpisodeHighlight/focusPgcEpisodeChip 口径均不变）。
      */
     private void buildPgcEpisodeChips() {
         if (episodeList == null || pgcEpisodes == null || pgcEpisodes.isEmpty()) {
@@ -7354,45 +9356,23 @@ public class PlayerActivity extends ScaledActivityBase {
                 continue;
             }
             final int index = i;
-            TextView chip = new TextView(this);
-            chip.setTag(index);
-            chip.setText(buildPgcEpisodeLabel(index, ep));
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
-            chip.setTextColor(0xFFFFFFFF);
-            chip.setGravity(Gravity.CENTER);
-            chip.setBackgroundResource(R.drawable.player_bg_episode_chip);
-            chip.setPadding(canvasPx(16), canvasPx(8), canvasPx(16), canvasPx(8));
-            chip.setFocusable(true);
-            chip.setOnClickListener(new View.OnClickListener() {
+            View card = inflateCtsCard();
+            String title = !TextUtils.isEmpty(ep.title) ? ep.title : ep.long_title;
+            String cardTitle = (index + 1)
+                    + (TextUtils.isEmpty(title) ? "" : " " + title.trim());
+            String marker = ep.duration > 0 ? formatPgcDuration(ep.duration) : null;
+            bindCtsCard(card, cardTitle, ep.cover, marker, ep.badgeLabel(), null);
+            bindCtsCardProgress(card, index, ep);
+            card.setTag(index);
+            card.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     switchToPgcEpisode(index);
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, canvasPx(8), 0);
-            episodeList.addView(chip, lp);
+            episodeList.addView(card, lpCtsCard());
         }
         updatePgcEpisodeHighlight();
-    }
-
-    /** PGC 芯片文案：序号 + 标题 + 时长；badge 非空追加角标（BadgeText 归一文案）。 */
-    private static String buildPgcEpisodeLabel(int index, Episode ep) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(index + 1);
-        String title = !TextUtils.isEmpty(ep.title) ? ep.title : ep.long_title;
-        if (!TextUtils.isEmpty(title)) {
-            sb.append(' ').append(title.trim());
-        }
-        if (ep.duration > 0) {
-            sb.append(' ').append(formatPgcDuration(ep.duration));
-        }
-        String badge = ep.badgeLabel();
-        if (!TextUtils.isEmpty(badge)) {
-            sb.append(' ').append("〔").append(badge).append("〕");
-        }
-        return sb.toString();
     }
 
     /** 毫秒 → h:mm:ss / mm:ss（选集芯片时长展示）。 */
@@ -7405,6 +9385,96 @@ public class PlayerActivity extends ScaledActivityBase {
             return String.format(Locale.US, "%d:%02d:%02d", h, m, s);
         }
         return String.format(Locale.US, "%02d:%02d", m, s);
+    }
+
+    // ---------------------------------------------------------------- impl-cts-panel CTS 卡片构件
+
+    /**
+     * CTS 卡片尺寸/间距常量（官方 1024 桶 px == 画布 px，calib-p1 口径 note #206/#284）：
+     * 卡 217.6x211.2 = dimen 0x7f070313/0x7f070305 @values-nodpi-1024x600（×1.875
+     * 回验 = 官方标称 408x396/1920 桶）；卡间距 = marginRight 0x7f0702dd 19.2px。
+     * 规格换算全记录见 item_player_episode_card.xml 头注释。
+     */
+    private static final float CTS_CARD_W_PX = 217.6f;
+    private static final float CTS_CARD_H_PX = 211.2f;
+    private static final float CTS_CARD_GAP_PX = 19.2f;
+
+    /** 实例化 CTS 卡片（item_player_episode_card.xml；焦点态 bg_card_focus=官方 0x7f0802c7 复刻）。 */
+    private View inflateCtsCard() {
+        return LayoutInflater.from(this).inflate(R.layout.item_player_episode_card, episodeList, false);
+    }
+
+    /** CTS 卡片布局参数：固定卡尺寸（画布 px）+ 官方 19.2px 右间距。 */
+    private LinearLayout.LayoutParams lpCtsCard() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                canvasPx(CTS_CARD_W_PX), canvasPx(CTS_CARD_H_PX));
+        lp.setMargins(0, 0, canvasPx(CTS_CARD_GAP_PX), 0);
+        return lp;
+    }
+
+    /**
+     * 绑定 CTS 卡片公共字段：标题（两行省略，官方 cts_tv_title maxLines=2+ellipsize）、
+     * 封面（Glide + RoundedCorners(cover_radius 2.85dp≈官方 0x7f0704c5 4.27px) +
+     * http→https 归一——HomeRowAdapter/FollowAdapter 同惯例）、时长角标 markerText
+     * （非空才显示）、内容角标 badgeText（非空才显示）、无封面占位 placeholderText
+     * （VOD「PN」/系列 index_show；null/空 = 纯渐变占位）。
+     */
+    private void bindCtsCard(View card, String title, String coverUrl, String markerText,
+                             String badgeText, String placeholderText) {
+        TextView titleView = card.findViewById(R.id.tv_card_title);
+        titleView.setText(title == null ? "" : title);
+        TextView marker = card.findViewById(R.id.tv_card_marker);
+        if (!TextUtils.isEmpty(markerText)) {
+            marker.setText(markerText);
+            marker.setVisibility(View.VISIBLE);
+        } else {
+            marker.setVisibility(View.GONE);
+        }
+        TextView badge = card.findViewById(R.id.tv_card_badge);
+        if (!TextUtils.isEmpty(badgeText)) {
+            badge.setText(badgeText);
+            badge.setVisibility(View.VISIBLE);
+        } else {
+            badge.setVisibility(View.GONE);
+        }
+        ImageView cover = card.findViewById(R.id.iv_card_cover);
+        TextView placeholder = card.findViewById(R.id.tv_card_placeholder);
+        String url = coverUrl == null ? "" : coverUrl.replace("http://", "https://");
+        if (TextUtils.isEmpty(url)) {
+            cover.setVisibility(View.GONE);
+            placeholder.setText(placeholderText == null ? "" : placeholderText);
+            placeholder.setVisibility(View.VISIBLE);
+        } else {
+            cover.setVisibility(View.VISIBLE);
+            placeholder.setVisibility(View.GONE);
+            int radius = getResources().getDimensionPixelSize(R.dimen.cover_radius);
+            Glide.with(this).load(url)
+                    .placeholder(android.R.color.transparent)
+                    .transform(new RoundedCorners(radius))
+                    .into(cover);
+        }
+    }
+
+    /**
+     * CTS 卡片播放进度（仅真实数据，不造假）：官方逐集 WatchProgress 本仓未解析
+     * （无数据源），故仅当前集用播放器实时位置画进度条（player.getCurrentPosition()
+     * / 该集 duration，面板展开时点查一次）；其余集/位置未知/时长缺失恒隐藏。
+     */
+    private void bindCtsCardProgress(View card, int index, Episode ep) {
+        View track = card.findViewById(R.id.v_card_progress_track);
+        View fill = card.findViewById(R.id.v_card_progress_fill);
+        long posMs = player != null ? player.getCurrentPosition() : 0L;
+        if (index != currentEpisodeIndex || ep == null || ep.duration <= 0 || posMs <= 0) {
+            track.setVisibility(View.GONE);
+            fill.setVisibility(View.GONE);
+            return;
+        }
+        float frac = Math.min(1f, Math.max(0f, posMs / (float) ep.duration));
+        track.setVisibility(View.VISIBLE);
+        fill.setVisibility(View.VISIBLE);
+        FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) fill.getLayoutParams();
+        flp.width = Math.round(canvasPx(CTS_CARD_W_PX) * frac);
+        fill.setLayoutParams(flp);
     }
 
     /**
@@ -7529,9 +9599,102 @@ public class PlayerActivity extends ScaledActivityBase {
         return target != null && target.requestFocus();
     }
 
+    /**
+     * P3：tab 行 DOWN 进面板的入口分派——按面板内容所属 tab 送焦点：选集→当前集
+     * 芯片 / 系列→当前季芯片（Long tag==seasonId）/ 花絮→首个集芯片。旧实现统一
+     * focusEpisodeChipEntry（Integer tag==currentEpisodeIndex）：系列芯片 tag 为
+     * Long（season_id）永不匹配 → 恒退首个芯片（落首季而非当前季）。各 tab 入口
+     * 与 showTabContent 展开时的落焦同源（focusEpisodeChipEntry/focusSeriesChipEntry/
+     * focusExtrasChipEntry）。
+     */
+    private boolean focusPanelChipEntry() {
+        if (panelContentTab == 1) {
+            return focusSeriesChipEntry();
+        }
+        if (panelContentTab == 2) {
+            return focusExtrasChipEntry();
+        }
+        return focusEpisodeChipEntry();
+    }
+
     // ---------------------------------------------------------------- 封面预览页（GM-038）
 
-    /** 封面预览页（仅 VOD）：封面/标题/简介/播放按钮；OK 进入播放、BACK 返回。 */
+    /**
+     * feat-autoplay：VOD UGC 直进播放器落地路径（fetchView onSuccess 的默认落地，
+     * 取代原 showPreview(data) 调用）。
+     *
+     * <p>用户决策：点任意视频不再停留封面预览页——直接进 PlayerActivity 播放器。
+     * Prefs 自动播放开（默认）=立即起播（既有起播链路不变）；关=准备首帧、暂停在
+     * 续播点/0:00、显示控制层，用户按 OK 起播。</p>
+     *
+     * <p>暂停态承载复用既有 userPaused 闸门（fix-stall-respect-pause 同口径）：
+     * prepareSource/prepareDash 落地保持暂停、停滞自愈重取不自动续播；detectStall
+     * 在 playWhenReady=false 时直接返回，看门狗暂停态不误触发；续播点由
+     * applyResumeSeekIfNeeded 在 READY/1Hz tick 正常消费（只 seek 不 play）；
+     * recordLocalHistory 有「未前进/续播未消费保留既有进度」防御，暂停态不污染历史。</p>
+     *
+     * <p>UI 序列镜像 {@link #enterPlayback()}（不含 preview 步骤）+ updateTopInfo
+     * （原 showPreview 负责顶栏信息行填充），保证控制层显示时序与改前一致。
+     * fix-pause-hud P1-1 例外：关态落地不走 3s 自动隐藏——控制层常显至用户起播
+     * （见方法内 pausedLanding 注释）。</p>
+     */
+    private void landInPlayer(Models.ViewData data) {
+        // fix-logout-and-glide P3 同口径守卫：fetchView 异步回调可能在 Activity
+        // finish 后到达（showPreview 原守卫，见其注释）。
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        hideState();
+        // feat-autoplay：自动播放关闭时「进播放器」不是显式起播意图——置 userPaused，
+        // prepareSource/prepareDash 落地保持暂停（首帧就绪、暂停在续播点/0:00）。
+        // 开态恒 false，与改前自动起播行为零差异。
+        userPaused = !Prefs.getAutoplay();
+        // fix-pause-hud P1-1：关态落地控制层常显。原时序 showOverlay+scheduleOverlayHide
+        // 之后 showLoading→syncStateOverlayBars（菜单关）把顶/底栏置 GONE，3s 后
+        // hideOverlay 把 alpha 动画到 0；STATE_READY 恢复分支只置 VISIBLE 不复位 alpha，
+        // 关态永不触发 onIsPlayingChanged(true) 的 showOverlay → 控制层实际不可见。
+        // 关态不走「3s 自动隐藏」：置 pausedLanding（overlayHideRunnable 据此跳过淡出，
+        // 覆盖 seek 键/hideMenu 等重排路径），且此处不再 scheduleOverlayHide；
+        // 用户按 OK 起播（togglePlayPause 播放分支）清标志后恢复正常时序。
+        pausedLanding = userPaused;
+        // 防御：默认路径不经预览页，previewShowing 恒 false（大量分支依赖该标志，
+        // 显式复位防 onNewIntent 等路径残留）。
+        previewShowing = false;
+        if (previewOverlay != null) {
+            previewOverlay.setVisibility(View.GONE);
+        }
+        if (topBar != null && !isLive) {
+            topBar.setVisibility(View.VISIBLE);
+        }
+        if (bottomBar != null) {
+            bottomBar.setVisibility(View.VISIBLE);
+        }
+        updateTopInfo(data); // 顶栏信息行（集数/UP 名）——原由 showPreview 填充
+        clearActivityFocus();
+        showOverlay();
+        if (!userPaused) {
+            // fix-pause-hud P1-1：开态保持改前 3s 自动隐藏时序（零回归）；
+            // 关态不排定自动隐藏（控制层常显至用户起播，见上方 pausedLanding）。
+            scheduleOverlayHide();
+        }
+        fetching = true;
+        showLoading(getString(R.string.player_loading));
+        requestPlaybackUrl(currentCid);
+        scheduleDanmakuLoad(currentCid);
+        android.util.Log.i(TAG, "direct land: cid=" + currentCid
+                + ", autoplay=" + Prefs.getAutoplay());
+    }
+
+    /**
+     * 封面预览页（仅 VOD）：封面/标题/简介/播放按钮；OK 进入播放、BACK 返回。
+     *
+     * <p>feat-autoplay 后本方法不再是默认落地（fetchView onSuccess 改走
+     * {@link #landInPlayer}）——用户决策：点视频直进播放器，封面详情页不再作为入口。
+     * 能力整体保留在原处不删：previewData/previewShowing 被大量代码依赖
+     * （BACK 处理、面板抑制、状态机、updatePlayStateIcon、recordLocalHistory 元数据
+     * 等），删除会连带崩；previewShowing 恒 false 时所有既有分支仍安全
+     * （enterPlayback/retryButton/预览 OK 分支等保留路径不受影响）。</p>
+     */
     private void showPreview(Models.ViewData data) {
         // fix-logout-and-glide P3：showPreview 经 fetchView 异步回调进入
         // （onSuccess → showPreview），用户可在回调到达前 finish 本 Activity；
@@ -7596,8 +9759,12 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 预览页进入播放：隐藏预览 → 显示控制区 → 拉播放地址起播（含弹幕段）。 */
     private void enterPlayback() {
-        // fix-stall-respect-pause：预览页按播放=显式起播意图，复位暂停标志
-        userPaused = false;
+        // fix-pause-hud P2-2：不再无条件复位 userPaused——本方法有两个入口：
+        // ① 预览页播放（OK 键 / PREVIEW_PLAY）=显式起播意图，复位已移至各调用点；
+        // ② 错误态「重试」按钮（previewData != null 时）=重取意图而非起播意图：
+        // 关态落地后网络失败按重试，必须回到暂停首帧、不自动起播。
+        // （previewData == null 的重试分支走 startPlaybackFlow：view 重拉成功后
+        // landInPlayer 按 Prefs 重新置 userPaused/pausedLanding，关态口径自恢复。）
         if (previewData == null) {
             startPlaybackFlow();
             return;
@@ -7812,16 +9979,44 @@ public class PlayerActivity extends ScaledActivityBase {
         return 0;
     }
 
-    /** 重取播放地址并起播（清晰度/线路变更、切集后；不走预览页）。 */
+    /**
+     * fix-resume-multi-p（D1）：指定 cid 在 pages 中的下标（-1=不含/参数无效）。
+     * 历史卡入口分 P 定位用：view.data.cid 是 P1 的 cid，待定目标 cid 须在 pages
+     * 中自行定位（与 {@link #indexOfCurrentPage} 同扫描口径，另防元素 null）。
+     */
+    private static int indexOfCidInPages(Models.ViewData data, long cid) {
+        if (data == null || data.pages == null || cid <= 0) {
+            return -1;
+        }
+        for (int i = 0; i < data.pages.size(); i++) {
+            Models.Page page = data.pages.get(i);
+            if (page != null && page.cid == cid) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * 重取播放地址并继续播放（清晰度/线路变更、切集后；不走预览页）。
+     *
+     * <p>fix-pause-hud P2-1：暂停意图（userPaused）跨重取保留——切清晰度/切线路/
+     * 切集不是显式起播意图：关态落地（userPaused=true）下切档/切线路必须保持暂停
+     * （prepareSource/prepareDash 消费标志置 playWhenReady=false，落地仍是暂停首帧）；
+     * 正常播放中（userPaused=false）切档/切线路标志恒 false，照旧自动续播。
+     * 显式起播仅由 togglePlayPause 播放分支复位。</p>
+     */
     private void restartPlayback() {
-        // fix-stall-respect-pause：切清晰度/切集=用户显式重新起播，复位暂停意图
-        userPaused = false;
         // impl-4k-stutter-hint：重新选档/切集=新的提示资格（「同一视频只提示一次，
         // 换内容或重新选档后可再次提示」）；同步复位统计窗口，避免旧窗口数据
         // 在重取期间被 tick 误评估
         stutterHintShown = false;
         resetStutterStats();
         if (isLive) {
+            // fix-stall-respect-pause：直播重取（切清晰度/EOF 自愈重取等）保持既有
+            // 语义——复位暂停意图后起播（直播零行为差异；关态不影响直播，
+            // startPlaybackFlow 的 isLive 分支在 autoplay 闸门前）。
+            userPaused = false;
             startLiveFlow();
             return;
         }
@@ -8973,10 +11168,16 @@ public class PlayerActivity extends ScaledActivityBase {
     private void evaluateStutterWindow(long now) {
         long windowMs = now - stutterWindowStartMs;
         float dropsPerSec = windowMs > 0 ? stutterWindowDrops * 1000f / windowMs : 0f;
+        // impl-4k-stutter-log：节拍日志附当前 ExoPlayer 实际解析格式的 codec+位率，
+        // 真机对照可直接定性「哪条轨在卡」（与 prepare DASH / hw-check 日志互证；
+        // 4K 切 HEVC 后若 rate 仍高，说明瓶颈不在 codec 而在合成/缩放路径）。
+        Format fmt = player != null ? player.getVideoFormat() : null;
         android.util.Log.i(TAG, "4k-stutter: window=" + windowMs + "ms drops="
                 + stutterWindowDrops + " rate="
                 + String.format(Locale.US, "%.1f", dropsPerSec) + "/s hintShown="
-                + stutterHintShown);
+                + stutterHintShown
+                + " codecs=" + (fmt != null ? fmt.codecs : "n/a")
+                + " bitrate=" + (fmt != null ? fmt.bitrate : 0));
         stutterWindowStartMs = now;
         stutterWindowDrops = 0;
         if (!stutterHintShown && dropsPerSec > STUTTER_DROPS_PER_SEC_THRESHOLD) {

@@ -546,4 +546,19 @@ public class FollowPage extends FrameLayout implements PageController {
         }
         return layoutManager.findFirstVisibleItemPosition() <= 0;
     }
+
+    /** focus-nav-fix：卡内容容器——追更 tab = 4 列网格；预约 tab = 预约面板
+     *  （bookingRv 横滑单行卡列表）。左竖 tab 列在容器外，不计入「上方卡」判定。 */
+    @Override
+    public View getFeedContainer() {
+        return grid.getVisibility() == View.VISIBLE ? grid : bookingRoot;
+    }
+
+    /** focus-nav-fix：在追页为 4 列网格（入口卡/推荐卡 span=1，分区标题全宽），
+     *  预约面板为横滑单行卡列表——两者 LEFT/RIGHT 均由几何搜索在网格/面板内
+     *  完成横移，不做单列消费（消费反而阻断网格内横移）。 */
+    @Override
+    public boolean isSingleColumnCardFocus(View focused) {
+        return false;
+    }
 }

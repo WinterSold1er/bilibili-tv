@@ -96,6 +96,37 @@ public final class Prefs {
         return res + " " + name;
     }
 
+    // ------------------------------------------------------------ 播放（持久化）
+
+    /**
+     * feat-autoplay：自动播放开关（默认开）。开=点视频直进播放器并立即起播；
+     * 关=直进播放器但只准备首帧、暂停在续播点/0:00（用户按 OK 起播）。
+     * 读取点：PlayerActivity.startPlaybackFlow 落地路径（UGC landInPlayer / PGC 入口闸门）。
+     */
+    public static boolean getAutoplay() {
+        return prefs().getBoolean("autoplay", true);
+    }
+
+    public static void setAutoplay(boolean on) {
+        prefs().edit().putBoolean("autoplay", on).apply();
+    }
+
+    // ------------------------------------------------------------ 投屏（DLNA）
+
+    /**
+     * DLNA 投屏接收（「云视听小电视」MediaRenderer）开关，默认开。
+     * 开=MainActivity 生命周期内运行 DlnaCastService（SSDP 发现 + 控制面）；
+     * 关=停止服务并从局域网消失。读取点：MainActivity onCreate/onDestroy、
+     * 「我的」页开关行、DlnaCastService.onStartCommand（被拉起时复查）。
+     */
+    public static boolean getDlnaCastEnabled() {
+        return prefs().getBoolean("dlna_cast_enabled", true);
+    }
+
+    public static void setDlnaCastEnabled(boolean on) {
+        prefs().edit().putBoolean("dlna_cast_enabled", on).apply();
+    }
+
     // ------------------------------------------------------------ 弹幕设置（持久化）
 
     /** 不透明度百分比：100/80/60/40（默认 100，醒目）。 */

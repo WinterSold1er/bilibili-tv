@@ -140,6 +140,15 @@ public class JxHistoryBlock extends FrameLayout {
         adapter.notifyDataSetChanged();
     }
 
+    /**
+     * focus-nav-fix：块内是否存在历史卡横向邻卡（入口卡右侧还有可横移目标）。
+     * 入口卡恒在（itemCount = 1 + min(历史数, MAX_CARDS)）；未登录/空历史时
+     * itemCount==1 → 入口卡无邻卡 → JxPage 据此消费 LEFT/RIGHT 防焦点抛出。
+     */
+    boolean hasHorizontalNeighbor() {
+        return adapter.getItemCount() > 1;
+    }
+
     private List<Models.HistoryItem> items() {
         return sCache == null ? new ArrayList<Models.HistoryItem>() : sCache;
     }

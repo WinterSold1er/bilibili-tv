@@ -250,4 +250,12 @@
     <!-- R-05 服务端驱动气泡 TopBar：营销位/未知入口 yst:// URI 无处理时的提示 -->
     <string name="topbar_uri_unsupported">该入口暂不支持</string>
     <string name="topbar_uri_unsupported_fmt">营销入口暂不支持：%1$s</string>
+
+    <!-- DLNA 投屏接收端（云视听小电视 MediaRenderer） -->
+    <string name="dlna_channel_name">投屏服务</string>
+    <string name="dlna_notification_title">投屏服务已开启</string>
+    <string name="dlna_notification_text">同一局域网内的手机可向本设备投屏视频</string>
+    <string name="mine_dlna_label">手机投屏</string>
+    <string name="mine_dlna_on">已开启</string>
+    <string name="mine_dlna_off">已关闭</string>
 </resources>

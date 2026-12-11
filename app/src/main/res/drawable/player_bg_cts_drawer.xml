@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CTS 选集抽屉底（官方 fragment_base_cts2=0x7f0c00cc 内 FrameLayout background
+     0x7f0800be 精确复刻）：垂直渐变 #141414（底部不透明）→ #33141414（顶部 20%），
+     angle 90（Android angle90=自底向上，与 bg_card_gradient 同惯例）。
+     证据：decoded/res/drawable/APKTOOL_RENAMED_0x7f0800be.xml。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="90"
+        android:startColor="#141414"
+        android:endColor="#33141414" />
+</shape>

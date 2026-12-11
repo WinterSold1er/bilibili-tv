@@ -3,11 +3,13 @@ package com.wintersold1er.bilitv;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -41,6 +43,11 @@ public abstract class HistFavBase extends ScaledActivityBase {
     public static final int MODE_HISTORY = 0;
     public static final int MODE_FAV = 1;
     protected static final long CACHE_TTL_MS = 5 * 60 * 1000L;
+    private static final String TAG = "BiliTV.HistFav";
+
+    /** 收藏条目分流动作码（纯数据，JVM 单测可断言）。 */
+    static final int FAV_ACTION_VOD = 0;     // 原 VOD 路径（bvid/title）
+    static final int FAV_ACTION_TOAST = 2;   // 不可播 → toast（禁止静默 return）
 
     /** 子 tab business 映射（客户端启发式，官方子 tab 无服务端过滤参数）。 */
     private static final Set<String> SERIAL_BUSINESS =
@@ -534,16 +541,104 @@ public abstract class HistFavBase extends ScaledActivityBase {
         }
     }
 
+    /** 历史条目分流动作码（纯数据，JVM 单测可断言）。 */
+    static final int HIST_ACTION_VOD = 0;    // 原 VOD 路径（bvid/aid/cid）
+    static final int HIST_ACTION_PGC = 1;    // PGC 路径（ep_id 进 PlayerActivity PGC 分支）
+    static final int HIST_ACTION_TOAST = 2;  // 不可播 → toast（禁止静默 return）
+
+    /**
+     * 历史条目分流判定（纯函数：不触碰 Android 类型，JVM 单测可断言）。
+     *
+     * <p>PGC（business=bangumi/pgc）→ {@link #HIST_ACTION_PGC}：播放引用是
+     * {@code history.epid}（bilibili-API-collect 实测 PGC 条目 bvid 恒空，
+     * epid 唯一），season_id 取条目顶层 {@code kid}（pgc 时=ssid）；epid<=0 →
+     * toast（不得回退 VOD 降级路径——那正是本修复要消除的「进了播放器没有
+     * 选集/VIP 处理」的不一致行为）。其余业务有 bvid → {@link #HIST_ACTION_VOD}
+     * （原路径契约不变）；引用缺失/直播/专栏等 → {@link #HIST_ACTION_TOAST}。
+     */
+    static int historyAction(@Nullable Models.HistoryItem item) {
+        if (item == null || item.history == null) {
+            return HIST_ACTION_TOAST;
+        }
+        if (HistCardAdapter.isSerialBusiness(item.history.business)) {
+            return item.history.epid > 0 ? HIST_ACTION_PGC : HIST_ACTION_TOAST;
+        }
+        return isNotEmpty(item.history.bvid) ? HIST_ACTION_VOD : HIST_ACTION_TOAST;
+    }
+
+    /**
+     * {@link #historyAction} 为 TOAST 时的用户提示文案。契约：可播条目
+     * （action != TOAST）恒返回 null——分支条件与 {@link #historyAction}
+     * 一一对应（HistFavPlayDispatchTest 双向断言）。
+     */
+    @Nullable
+    static String historyToastReason(@Nullable Models.HistoryItem item) {
+        if (item == null || item.history == null) {
+            return "视频信息不完整，无法播放";
+        }
+        String business = item.history.business;
+        if (HistCardAdapter.isSerialBusiness(business)) {
+            return item.history.epid > 0 ? null : "该番剧条目缺少剧集信息，无法播放";
+        }
+        // 与 historyAction 的 VOD 分支同条件：非连载系且有 bvid = 可播（原路径）
+        if (isNotEmpty(item.history.bvid)) {
+            return null;
+        }
+        if ("live".equals(business)) {
+            return "直播条目暂不支持从历史播放";
+        }
+        if ("article".equals(business) || "article-list".equals(business)) {
+            return "专栏条目暂不支持播放";
+        }
+        return "视频信息不完整，无法播放";
+    }
+
+    /**
+     * 历史卡激活：PGC 条目走 PlayerActivity PGC 分支（ep_id 判据，PlayerActivity:2256），
+     * VOD 条目保持原路径契约（bvid/aid(oid)/cid/title）；一切不可播情形 toast，
+     * 不再静默 return（fix-hist：原守卫 bvid 空即 return 无任何反馈，而 PGC 条目
+     * bvid 恒空 → 字面意义「点了没用」）。
+     */
     private void playHistory(Models.HistoryItem item) {
-        if (item == null || item.history == null || TextUtils.isEmpty(item.history.bvid)) {
+        int action = historyAction(item);
+        if (action == HIST_ACTION_TOAST) {
+            String reason = historyToastReason(item);
+            Log.w(TAG, "playHistory: unplayable entry, toast: " + reason
+                    + " (business=" + (item == null || item.history == null
+                    ? null : item.history.business) + ")");
+            Toast.makeText(this, reason, Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent = new Intent(this, PlayerActivity.class);
-        intent.putExtra(PlayerActivity.EXTRA_BVID, item.history.bvid);
         intent.putExtra(PlayerActivity.EXTRA_TITLE, item.title);
-        intent.putExtra(PlayerActivity.EXTRA_AID, item.history.oid);
-        intent.putExtra(PlayerActivity.EXTRA_CID, item.history.cid);
+        if (action == HIST_ACTION_PGC) {
+            long epId = item.history.epid;
+            // kid=pgc 条目目标 id=ssid（季编号）→ 选集面板数据源；缺失(<=0)不传，
+            // PlayerActivity 面板空态（EXTRA_SEASON_ID 注释契约，PlayerActivity:102-103）。
+            if (item.kid > 0) {
+                intent.putExtra(PlayerActivity.EXTRA_SEASON_ID, item.kid);
+            }
+            intent.putExtra(PlayerActivity.EXTRA_EP_ID, epId);
+            // 续看：真实进度原样透传（接口 progress=该集已看秒数）。PlayerActivity
+            // computeResumePosition 当前对 PGC 不续播（:1941 epId>0 早退）——本 extra
+            // 为预留契约（与 MainActivity.playHistoryItem 同键），值真实不伪造；
+            // 播放器后续接入 PGC 续播即自动生效。
+            intent.putExtra(MainActivity.EXTRA_PLAY_PROGRESS_SEC, item.progress);
+            Log.i(TAG, "playHistory: pgc entry → ep_id=" + epId
+                    + " season_id=" + item.kid + " progress=" + item.progress
+                    + " title=" + item.title);
+        } else {
+            // VOD 原路径：契约不变（MainActivity.playHistoryItem 同款 extras）。
+            intent.putExtra(PlayerActivity.EXTRA_BVID, item.history.bvid);
+            intent.putExtra(PlayerActivity.EXTRA_AID, item.history.oid);
+            intent.putExtra(PlayerActivity.EXTRA_CID, item.history.cid);
+        }
         startActivity(intent);
+    }
+
+    /** JVM 单测友好：null/空串判定（不依赖 android.text.TextUtils）。 */
+    private static boolean isNotEmpty(@Nullable String s) {
+        return s != null && !s.isEmpty();
     }
 
     // ---------------------------------------------------------------- 收藏数据
@@ -663,10 +758,66 @@ public abstract class HistFavBase extends ScaledActivityBase {
         });
     }
 
+    /** 收藏条目分流判定（纯函数：不触碰 Android 类型，JVM 单测可断言）。
+     *
+     * <p>resource/list 实测内容类型仅 2=视频稿件 / 12=音频 / 21=视频合集
+     * （bilibili-API-collect fav/list.md）——无 PGC 类型，番剧不可入收藏夹夹
+     * （追番为独立体系），故收藏无 PGC 分流；音频/合集无 bvid 且播放器无对应
+     * 分支，与失效条目（attr!=0）一并 toast，不再静默 return。</p>
+     */
+    static int favAction(@Nullable Models.FavMedia media) {
+        if (media == null) {
+            return FAV_ACTION_TOAST;
+        }
+        if (media.attr != 0) {   // 9=up 主删除 / 1=其他原因删除
+            return FAV_ACTION_TOAST;
+        }
+        return isNotEmpty(media.bvid) ? FAV_ACTION_VOD : FAV_ACTION_TOAST;
+    }
+
+    /**
+     * {@link #favAction} 为 TOAST 时的用户提示文案。契约：可播条目
+     * （action != TOAST）恒返回 null——分支条件与 {@link #favAction} 一一对应。
+     */
+    @Nullable
+    static String favToastReason(@Nullable Models.FavMedia media) {
+        if (media == null) {
+            return "视频信息不完整，无法播放";
+        }
+        if (media.attr == 9) {
+            return "该内容已被 UP 主删除，无法播放";
+        }
+        if (media.attr != 0) {
+            return "该内容已失效，无法播放";
+        }
+        // 与 favAction 的 VOD 分支同条件：正常且有 bvid = 可播（原路径）
+        if (isNotEmpty(media.bvid)) {
+            return null;
+        }
+        if (media.type == 12) {
+            return "音频内容暂不支持在电视端播放";
+        }
+        if (media.type == 21) {
+            return "视频合集暂不支持播放";
+        }
+        return "视频信息不完整，无法播放";
+    }
+
+    /**
+     * 收藏卡激活：可播条目走原 VOD 路径（契约不变）；一切不可播情形 toast，
+     * 不再静默 return（fix-hist：原守卫 bvid 空即 return 无任何反馈）。
+     */
     private void playFav(Models.FavMedia media) {
-        if (media == null || TextUtils.isEmpty(media.bvid)) {
+        int action = favAction(media);
+        if (action == FAV_ACTION_TOAST) {
+            String reason = favToastReason(media);
+            Log.w(TAG, "playFav: unplayable entry, toast: " + reason
+                    + " (type=" + (media == null ? -1 : media.type)
+                    + " attr=" + (media == null ? -1 : media.attr) + ")");
+            Toast.makeText(this, reason, Toast.LENGTH_SHORT).show();
             return;
         }
+        // VOD 原路径：契约不变（bvid/title；aid 由播放器 view 接口解析）。
         Intent intent = new Intent(this, PlayerActivity.class);
         intent.putExtra(PlayerActivity.EXTRA_BVID, media.bvid);
         intent.putExtra(PlayerActivity.EXTRA_TITLE, media.title);

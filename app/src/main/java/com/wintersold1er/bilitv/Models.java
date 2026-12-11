@@ -1,5 +1,6 @@
 package com.wintersold1er.bilitv;
 
+import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 
 import java.util.List;
@@ -373,9 +374,76 @@ public final class Models {
         @SerializedName("user_status")
         public UserStatus userStatus;
 
+        /**
+         * 系列信息（实测响应字段 series{series_id, series_title, display_type}）。
+         * 系列 tab 的系列名展示数据源（如「鬼灭之刃」「城市猎人」）。Gson 按字段名
+         * 自动映射，BiliClient 零改动（impl-pgc-sections P0-1）。
+         */
+        public Series series;
+        /**
+         * 同系列全部季列表（实测响应字段 seasons[]，含当前季；每季带
+         * season_id/season_title/cover/badge/new_ep）。系列 tab 数据源：点击某季
+         * 带新 season_id 重入播放（PlayerActivity.switchToSeason）。
+         */
+        public List<DetailSeason> seasons;
+        /**
+         * 花絮分区组（实测响应字段 section[]；无花絮时该键为 null）。花絮 tab
+         * 数据源：每组带 title（如「PV＆其他」）+ episodes[]（与主 episodes 同形状，
+         * 含 id=ep_id/aid/cid/cover/section_type）。
+         */
+        public List<Section> section;
+
         public static class Area {
             public long id;
             public String name;
+        }
+
+        /** 系列（实测字段 series；见 PgcSeasonDetail.series）。 */
+        public static class Series {
+            public long series_id;
+            public String series_title;
+            public int display_type;
+        }
+
+        /**
+         * 系列 tab 的季项（实测 seasons[] 元素）。⚠️ 与分区列表项 {@link Season}
+         * 形状不同（本类 season_title/new_ep，Season 为 title/first_ep），勿复用。
+         */
+        public static class DetailSeason {
+            public long season_id;
+            public String season_title;
+            public String cover;
+            /** 角标：实测为字符串（"大会员"/""），经 {@link #badgeLabel()} 归一。 */
+            public JsonElement badge;
+            public int badge_type;
+            public int season_type;
+            public long media_id;
+            /** 最新一话速览（index_show 如「全13话」）。 */
+            public SeasonNewEp new_ep;
+
+            public static class SeasonNewEp {
+                public long id;
+                public String cover;
+                public String index_show;
+            }
+
+            /** 角标文案：字符串原样、对象取 label/text、无角标 ""。 */
+            public String badgeLabel() {
+                return BadgeText.of(badge);
+            }
+        }
+
+        /**
+         * 花絮分区组（实测 section[] 元素；见 PgcSeasonDetail.section）。
+         * type 实测 2=花絮（官方 ANTHOLOGY_TYPE=1 / HIGHLIGHTS_TYPE=2 同惯例）。
+         */
+        public static class Section {
+            public long id;
+            public String title;
+            public int type;
+            public int type2;
+            /** 组内集（与主 episodes[] 同形状：id=ep_id、含 aid/cid/cover/section_type）。 */
+            public List<Episode> episodes;
         }
 
         /** user_status：季详情用户态（追番开关数据源；实测字段名见 PgcSeasonDetail.userStatus）。 */
@@ -438,6 +506,15 @@ public final class Models {
         public int duration;      // 秒
         public long fav_time;     // 秒级时间戳
         public FavUpper upper;
+        /**
+         * 内容类型（bilibili-API-collect fav/list.md 实测）：2=视频稿件 / 12=音频 /
+         * 21=视频合集。音频与视频合集无 bvid（id 分别为 auid/合集 id），播放器亦无
+         * 对应分支——HistFavBase.playFav 按此字段给不可播条目分型 toast。
+         * 字段缺失时 Gson 置 0（按未知类型兜底提示）。
+         */
+        public int type;
+        /** 失效标记：0=正常 / 9=up 主自己删除 / 1=其他原因删除（fav/list.md 同源）。 */
+        public int attr;
     }
 
     /** resource/list 的 data：has_more=true 则 pn+1 继续。 */
@@ -451,6 +528,14 @@ public final class Models {
     /** 历史条目的播放引用：bvid/cid 在 history 子对象里（list 顶层没有 bvid）。 */
     public static class HistoryRef {
         public long oid;          // archive=avid（即 aid）
+        /**
+         * 剧集 epid（仅 PGC 条目有）：bilibili-API-collect history&toview 实测样例
+         * {@code "history":{"oid":370908663,"epid":326789,"bvid":"","cid":199204975,
+         * "business":"pgc"}} —— PGC 条目 bvid 恒空、epid 是唯一播放引用
+         * （PlayerActivity PGC 分支以 epId>0 为判据）。字段缺失时 Gson 置 0，
+         * 调用方须按 <=0 =「无剧集信息」处理，不得回退 VOD 路径。
+         */
+        public long epid;
         public String bvid;
         /** cid 必须 long：线上实测出现 43127736218（超 int 上限），sample 里是 int 会误导。 */
         public long cid;
@@ -464,12 +549,21 @@ public final class Models {
         public String title;
         public String cover;
         public long duration;     // 秒；非视频条目为 0
-        public long progress;     // 已观看秒数 → 续播点
+        public long progress;     // 已观看秒数 → 续播点（PGC 条目亦为该集已看秒数）
         public long view_at;      // 最近观看（秒级时间戳）
         public long author_mid;
         public String author_name;
         public int is_fav;
         public int is_finish;
+        /**
+         * 条目目标 id（data.list[] 顶层 kid）：archive=稿件 avid / pgc=剧集 ssid /
+         * live=直播间 id / article=文章 cvid / article-list=文集 rlid
+         * （bilibili-API-collect 实测：样例 pgc 条目 kid=26193 与 uri
+         * ".../bangumi/play/ss26193" 一致，删除接口 kid 格式为 pgc_{剧集ssid}）。
+         * pgc 时即季编号 → PlayerActivity.EXTRA_SEASON_ID（选集面板数据源）；
+         * 缺失时 Gson 置 0，调用方按 <=0 = 无季信息处理（面板空态）。
+         */
+        public long kid;
         public HistoryRef history;
         public List<String> covers;  // 封面兜底（视频条目一般不用）
     }
@@ -485,5 +579,33 @@ public final class Models {
     public static class HistoryData {
         public List<HistoryItem> list;
         public HistoryCursor cursor;
+    }
+
+    // ---------------------------------------------------------------- 观看进度同步（/x/v2/history，api-probe 2026-12 实测）
+
+    /**
+     * /x/v2/history 列表条目：扁平结构（aid/bvid/cid/progress 顶层直出），
+     * 与 history/cursor 端点的嵌套 history 子对象（{@link HistoryRef}）不同。
+     * 进度同步只需最小字段，其余（title/cover/covers 等）不建模。
+     */
+    public static class HistoryV2Item {
+        public long aid;
+        public String bvid;
+        /**
+         * fix-resume-multi-p（D2）：⚠️ 多 P 视频时顶层 cid 是 P1 的 cid（api-probe
+         * 2026-12 实测），不是实际观看分 P 的 cid。分 P 进度匹配须用
+         * {@link #page} 的 cid；仅当 page 缺失（老结构/单 P 条目）时才回退本字段。
+         */
+        public long cid;
+        /**
+         * fix-resume-multi-p（D2）：/x/v2/history 条目的 page 子对象（按响应结构
+         * 最小建模，进度匹配只用其 cid 字段）。实测语义：page.cid=最后观看分 P 的
+         * cid，progress 亦归属该分 P；顶层 cid=P1。老结构单 P 条目可能无 page——
+         * 调用方（{@code BiliClient.parseHistoryProgress}）回退顶层 cid。
+         */
+        public Page page;
+        public long progress;     // 已观看秒数 → 续播点（服务端多端同步；多 P 归属 page.cid 所指分 P）
+        public long duration;     // 视频总时长（秒）
+        public long view_at;      // 最近观看（秒级时间戳）
     }
 }

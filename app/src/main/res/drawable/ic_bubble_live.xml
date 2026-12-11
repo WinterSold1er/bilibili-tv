@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 顶栏「直播」气泡图标（liveentry 顶栏入口，本地固定项素材）：
+     电视机体轮廓 + 播放三角 + 天线，16x16px 显示尺寸（bubble_icon）下可辨。
+     white_70 tint 同 ic_account_person 口径； ImageView 侧另有 alpha 0.7
+     （item_bubble_server 既有约定），焦点药丸对比度与静态气泡占位图标同况。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:tint="@color/white_70"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 天线 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M8.5,5.5 L12,2 L15.5,5.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <!-- 电视机体（圆角矩形轮廓） -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,6.5 h16 a1.5,1.5 0 0 1 1.5,1.5 v9 a1.5,1.5 0 0 1 -1.5,1.5 H4 a1.5,1.5 0 0 1 -1.5,-1.5 v-9 A1.5,1.5 0 0 1 4,6.5 z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2" />
+    <!-- 播放三角 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.2,9.8 v5.4 l4.8,-2.7 z" />
+</vector>

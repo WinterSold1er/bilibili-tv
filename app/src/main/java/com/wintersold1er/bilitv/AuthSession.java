@@ -193,6 +193,69 @@ public final class AuthSession {
         sb.append(key).append('=').append(value);
     }
 
+    /**
+     * 按名取单个 Cookie 值（如 "bili_jct"/"SESSDATA"，观看进度上报的 csrf 用）：
+     * 先查持久化的原始 Cookie 串（服务端下发名精确匹配），未命中再按名映射到
+     * 分项存储（大小写不敏感）。未 init/未登录/取不到一律返回 null；
+     * 任何路径都不打印 Cookie 值。
+     */
+    @Nullable
+    public static String getCookieValue(String name) {
+        if (isEmpty(name) || sPrefs == null) {
+            return null;
+        }
+        String v = cookieValueFromString(sPrefs.getString("raw_cookie", null), name);
+        if (v != null) {
+            return v;
+        }
+        String key = prefKeyForCookieName(name);
+        if (key == null) {
+            return null;
+        }
+        String val = sPrefs.getString(key, null);
+        return isEmpty(val) ? null : val;
+    }
+
+    /**
+     * 纯函数：从 "k=v; k=v" Cookie 串提取单个值（按 ; 切分、去空白、"name=" 前缀
+     * 精确匹配，'=' 锚定防前缀串扰）。缺失/空值/非法输入返回 null；
+     * 不打印任何 Cookie 值。便于 JVM 单测。
+     */
+    @Nullable
+    static String cookieValueFromString(@Nullable String rawCookie, String name) {
+        if (isEmpty(rawCookie) || isEmpty(name)) {
+            return null;
+        }
+        for (String part : rawCookie.split(";")) {
+            String p = part.trim();
+            if (p.startsWith(name + "=")) {
+                String v = p.substring(name.length() + 1);
+                return isEmpty(v) ? null : v;
+            }
+        }
+        return null;
+    }
+
+    /** Cookie 名 → 分项存储 key 映射（存储 key 为小写；未知名返回 null）。 */
+    private static String prefKeyForCookieName(String name) {
+        if ("SESSDATA".equalsIgnoreCase(name)) {
+            return "sessdata";
+        }
+        if ("bili_jct".equalsIgnoreCase(name)) {
+            return "bili_jct";
+        }
+        if ("DedeUserID".equalsIgnoreCase(name) || "dede_user_id".equalsIgnoreCase(name)) {
+            return "dede_user_id";
+        }
+        if ("buvid3".equalsIgnoreCase(name)) {
+            return "buvid3";
+        }
+        if ("sid".equalsIgnoreCase(name)) {
+            return "sid";
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------- nav 用户信息缓存
 
     public static void saveNavInfo(String uname, String face, int vipStatus,

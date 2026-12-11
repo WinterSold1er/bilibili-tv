@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
+import androidx.annotation.Nullable;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 
@@ -110,6 +112,40 @@ public final class LocalHistoryStore {
         e.duration = durationSec;
         e.authorName = authorName;
         record(context, e);
+    }
+
+    /**
+     * 断点续播查询（fix-resume-playback）：取指定 bvid 的最新一条观看记录，
+     * 供 PlayerActivity 进入播放页时确定续播点（extra 缺失时的本地回退源）。
+     *
+     * <p>匹配口径（列表新→旧，与 {@link #list} 同序）：
+     * <ul>
+     * <li>cid &gt; 0：优先取 bvid+cid 精确匹配的最新一条（多 P 视频各 P 独立
+     *     成条，续播点须按 P 精确）；无精确匹配时回退同 bvid 最新一条（任意
+     *     cid）——同一视频的近似续播点优于不续播；</li>
+     * <li>cid &lt;= 0：取同 bvid 最新一条。</li>
+     * </ul>
+     * 无匹配返回 null。复用 {@link #record} 同一 SharedPreferences 存储与
+     * {@link #read} 读路径，不另起存储、不改条目格式。</p>
+     */
+    @Nullable
+    public static Entry find(Context context, String bvid, long cid) {
+        if (context == null || TextUtils.isEmpty(bvid)) {
+            return null;
+        }
+        Entry latestSameBvid = null;
+        for (Entry e : read(sp(context))) {
+            if (e == null || !bvid.equals(e.bvid)) {
+                continue;
+            }
+            if (latestSameBvid == null) {
+                latestSameBvid = e; // 新→旧序：首个同 bvid 命中即最新
+            }
+            if (cid > 0 && e.cid == cid) {
+                return e; // bvid+cid 精确匹配（新→旧扫描，命中即最新）
+            }
+        }
+        return latestSameBvid;
     }
 
     /**

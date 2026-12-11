@@ -119,6 +119,17 @@
     <string name="player_empty_episodes">暂无选集</string>
     <string name="player_empty_series">暂无系列</string>
     <string name="player_empty_extras">暂无花絮</string>
+    <!-- impl-pgc-sections P1-2：面板标题计数（官方一手实证 strings.xml：
+         Player_page_list_selector_pannel_title_bangumi_tv=选集（%s）、
+         _bangumi_section=花絮（%s）、bili_unite_player_selector_function_title_with_count=选集（%s），
+         全角括号；gemini selector ViewHolder count>0 才带括号）。系列无官方计数串，沿用同款格式。
+         count==0 时回退基础词（player_tab_*），由 setEpisodePanelTitle 处理。 -->
+    <string name="player_panel_title_episodes_count">选集（%1$d）</string>
+    <string name="player_panel_title_series_count">系列（%1$d）</string>
+    <string name="player_panel_title_extras_count">花絮（%1$d）</string>
+    <!-- impl-pgc-sections P0：切季/花絮切集提示（沿用既有 player_episode_switched「已切换到 P%1$d」口径） -->
+    <string name="player_series_switched">已切换至：%1$s</string>
+    <string name="player_extras_switched">已切换：%1$s</string>
     <!-- 封面预览页（GM-038：bg_cover + v_title_bg 1184x160@y560 + 标题两行 21px） -->
     <string name="player_preview_play">播放</string>
     <string name="player_preview_up_fmt">UP: %1$s</string>      <!-- gaps4-p1 G-18：预览页 UP 行（官方 dump 无 UP 节点，文案复刻自定，对照表记录） -->
@@ -139,6 +150,10 @@
     <string name="player_longpress_none">无</string>
     <string name="player_switch_on">开</string>
     <string name="player_switch_off">关</string>
+    <!-- feat-autoplay：设置面板「自动播放」行（官方无此行，按用户需求新增；默认开。
+         关=点视频直进播放器准备首帧不自动起播，暂停在续播点/0:00 等用户按 OK） -->
+    <string name="player_autoplay">自动播放</string>
+    <string name="player_hint_autoplay">自动播放：%1$s</string>
     <!-- 提示 -->
     <!-- impl-4k-stutter-hint：4K 掉帧一次性告知（仅实际生效 4K 档且稳定播放期
          掉帧超阈值时经 showCenterHint 弹出，不阻塞播放、不自动降档） -->

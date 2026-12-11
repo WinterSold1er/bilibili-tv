@@ -2324,6 +2324,231 @@ public final class BiliClient {
                 }.getType(), cb);
     }
 
+    // ---------------------------------------------------------------- 观看进度同步（服务端多端同步，api-probe 2026-12 实测）
+    // B 站观看进度由服务端跨端同步（目标视频 BV1Xaq8BYEtk 在服务端历史中 progress=11s 实证）：
+    // - 读：GET /x/v2/history?ps=30&max=0&view_at=0&business=，带登录 Cookie（SESSDATA）即可，
+    //   无需 wbi 签名；data[] 扁平（aid/bvid/cid/progress/duration/view_at），progress 单位秒；
+    //   未登录 code=-101。
+    // - 报：POST /x/v2/history/report（form：aid/cid/progress/csrf=<cookie 里的 bili_jct>），
+    //   第三方 TV 客户端与 Web 端共用此端点；成功以 code=0 为准。
+    // 节流与合并策略由调用方（播放器）负责：上报约 30s 一次、暂停/退出补报；
+    // 与本地 LocalHistoryStore 按 max(progress) 合并。本类只做单次请求，不自动重试。
+
+    /** {@link #parseHistoryProgress} 的「解析失败」返回值（区别于 0=无记录）。 */
+    static final long HISTORY_PARSE_FAILED = -1L;
+
+    /**
+     * 解析 /x/v2/history 响应 JSON → 目标视频的已观看秒数。包级静态纯函数
+     * （不触碰 Android/网络，Gson 解析在本线程完成），{@link #fetchHistoryProgress}
+     * 与 JVM 单测共用同一实现。
+     *
+     * <p>匹配规则（fix-resume-multi-p D2）：bvid 相同；条目归属分 P 取
+     * {@code watchedCid = page != null ? page.cid : cid}——多 P 条目顶层 cid 是
+     * P1 的 cid，实际最后观看分 P 的 cid 在 page.cid（progress 归属该分 P）；
+     * page 缺失（老结构/单 P）回退顶层 cid。cid&gt;0 时<b>只接受</b> watchedCid
+     * 与目标 cid 一致的条目，多条命中取 view_at 最大；<b>不再</b>回退「同 bvid
+     * 最新条」——那会把别的分 P 的进度张冠李戴成本 P 的。cid&lt;=0（调用方仅在
+     * 分 P 未知时使用）取同 bvid view_at 最大一条，其进度归属该条 watchedCid
+     * （cid 未知时无更精确口径，接受近似）。
+     *
+     * @param json 历史接口原始响应 JSON（null/空按失败处理）
+     * @param bvid 目标视频 bvid（null/空按失败处理）
+     * @param cid  目标分 P cid；&lt;=0 表示未知，仅按 bvid 匹配
+     * @return -1 = 解析失败（JSON 非法 / code!=0 含 -101 登录态失效 / data 结构缺失，
+     *         调用方应按同步失败降级，不得当作「无进度」）；
+     *         0 = code==0 但无目标分 P 观看记录（服务端无进度）；
+     *         &gt;0 = 命中条目的已观看秒数。
+     */
+    static long parseHistoryProgress(String json, String bvid, long cid) {
+        if (json == null || json.isEmpty() || bvid == null || bvid.isEmpty()) {
+            return HISTORY_PARSE_FAILED;
+        }
+        Models.Envelope<List<Models.HistoryV2Item>> env;
+        try {
+            env = GSON.fromJson(json,
+                    new TypeToken<Models.Envelope<List<Models.HistoryV2Item>>>() {
+                    }.getType());
+        } catch (JsonSyntaxException e) {
+            return HISTORY_PARSE_FAILED;
+        }
+        if (env == null || env.code != 0 || env.data == null) {
+            return HISTORY_PARSE_FAILED;
+        }
+        long hitProgress = -1L;
+        long hitViewAt = Long.MIN_VALUE;
+        for (Models.HistoryV2Item item : env.data) {
+            if (item == null || !bvid.equals(item.bvid)) {
+                continue;
+            }
+            // fix-resume-multi-p（D2）：条目进度归属最后观看分 P——page.cid 优先，
+            // page 缺失（老结构/单 P）回退顶层 cid
+            long watchedCid = item.page != null ? item.page.cid : item.cid;
+            // 严格 > ：view_at 并列时保留列表靠前（服务端按最近观看降序）的一条
+            if (cid <= 0) {
+                // 分 P 未知：取同 bvid view_at 最大一条（进度归属其 watchedCid，接受近似）
+                if (item.view_at > hitViewAt) {
+                    hitViewAt = item.view_at;
+                    hitProgress = item.progress;
+                }
+            } else if (watchedCid == cid && item.view_at > hitViewAt) {
+                // cid>0：只接受 watchedCid==cid 的条目（不跨 P 回退）
+                if (item.view_at > hitViewAt) {
+                    hitViewAt = item.view_at;
+                    hitProgress = item.progress;
+                }
+            }
+        }
+        // 返回契约不变：-1=解析失败（上面已返回）；0=无记录（cid>0 无目标分 P 命中 /
+        // 同 bvid 无条目）；>0=命中条目进度秒数
+        return hitProgress >= 0 ? hitProgress : 0L;
+    }
+
+    /**
+     * 读取目标视频的服务端观看进度（秒）：GET /x/v2/history 列表，经
+     * {@link #parseHistoryProgress} 匹配 bvid（cid&gt;0 时只接受归属分 P 精确命中，
+     * 不跨 P 回退——fix-resume-multi-p D2）。
+     *
+     * <p>线程模型：网络与 JSON 解析在 OkHttp 线程，回调一律切主线程（与既有端点一致）。
+     * <p>失败降级（静默、单次请求不重试）：缺 bvid / 未登录 / 网络失败 / HTTP 非 2xx /
+     * 解析失败（含 code=-101 登录态失效）一律走 {@link Callback#onError}（既有 error
+     * 回调约定，中文原因），不吞异常；调用方 onError 时应回落本地进度、不阻塞播放。
+     * 服务端无该视频记录 → {@link Callback#onSuccess} 0L。
+     *
+     * @param bvid 目标视频 bvid
+     * @param cid  分 P cid（未知传 0，仅按 bvid 匹配）
+     */
+    public static void fetchHistoryProgress(String bvid, final long cid,
+                                            final Callback<Long> cb) {
+        if (cb == null) {
+            return;
+        }
+        if (bvid == null || bvid.isEmpty()) {
+            postError(cb, "缺少 bvid，无法同步观看进度");
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            postError(cb, "登录后才能同步观看进度");
+            return;
+        }
+        String url = BASE + "/x/v2/history?ps=30&max=0&view_at=0&business=";
+        Request.Builder builder = base(url);
+        // 历史接口只需登录 Cookie（SESSDATA），无 wbi 签名要求（api-probe 实测）
+        String authCookie = AuthSession.getCookieHeader();
+        if (authCookie != null && !authCookie.isEmpty()) {
+            builder.header("Cookie", authCookie);
+        }
+        Request request = builder.get().build();
+        Log.d(TAG, "GET(history/progress) " + url + " bvid=" + bvid + " cid=" + cid);
+        HTTP.newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                try {
+                    Log.w(TAG, "history progress fetch failed: " + url, e);
+                    String detail = e.getMessage() == null
+                            ? e.getClass().getSimpleName() : e.getMessage();
+                    postError(cb, "网络请求失败：" + detail);
+                } catch (RuntimeException re) {
+                    Log.e(TAG, "onFailure handling crashed: " + url, re);
+                    postError(cb, "网络请求处理异常：" + safeMsg(re));
+                }
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try {
+                    ResponseBody body = response.body();
+                    String text = body == null ? "" : body.string();
+                    if (!response.isSuccessful()) {
+                        postError(cb, "HTTP " + response.code());
+                        return;
+                    }
+                    // 解析（纯函数，含 code 校验）在 OkHttp 线程完成：
+                    // -1=失败（非法 JSON/code!=0/结构缺失），0=无记录，>0=秒数
+                    long progress = parseHistoryProgress(text, bvid, cid);
+                    if (progress == HISTORY_PARSE_FAILED) {
+                        // 截断响应头部入日志便于排查（code/message 在前 160 字符内；
+                        // 历史 JSON 不含凭据），回调只给可感知失败，不吞异常
+                        Log.w(TAG, "history progress parse failed: bvid=" + bvid
+                                + " respHead=" + text.substring(0, Math.min(text.length(), 160)));
+                        postError(cb, "同步观看进度失败，请稍后再试");
+                    } else {
+                        postSuccess(cb, progress);
+                    }
+                } catch (IOException e) {
+                    Log.w(TAG, "history progress read body failed: " + url, e);
+                    postError(cb, "响应读取失败：" + e.getMessage());
+                } catch (RuntimeException re) {
+                    // 兜底：解析链路未捕获的 RuntimeException 不得击穿 OkHttp 线程
+                    Log.e(TAG, "history progress response handling crashed: " + url, re);
+                    postError(cb, "响应处理异常：" + safeMsg(re));
+                } finally {
+                    response.close();
+                }
+            }
+        });
+    }
+
+    /**
+     * 上报观看进度到服务端（秒）：POST /x/v2/history/report（form：aid/cid/progress/
+     * csrf），第三方 TV 客户端与 Web 端共用端点，成功以 code=0 为准。csrf 取登录
+     * Cookie 的 bili_jct（{@link AuthSession#getCookieValue}）。
+     *
+     * <p>失败降级（静默增强，调用方不得弹错）：参数非法（aid&lt;=0 / cid&lt;=0 /
+     * progressSec&lt;0）/ 未登录 / 缺 csrf / 网络失败 / code!=0 一律记录日志 +
+     * 主线程回调 {@code false}（可感知的失败结果），不抛异常、不自动重试；
+     * 成功回调 {@code true}。节流节奏（约 30s 一次、暂停/退出补报）由调用方负责。
+     *
+     * @param aid         视频 aid（bvid 不能替代；&lt;=0 视为无效直接 false）
+     * @param cid         分 P cid（&lt;=0 视为无效直接 false）
+     * @param progressSec 已观看秒数（&lt;0 视为无效直接 false）
+     */
+    public static void reportHistoryProgress(long aid, long cid, long progressSec,
+                                             final Callback<Boolean> cb) {
+        if (cb == null) {
+            return;
+        }
+        if (aid <= 0 || cid <= 0 || progressSec < 0) {
+            Log.w(TAG, "history report skipped: invalid params aid=" + aid
+                    + " cid=" + cid + " progress=" + progressSec);
+            postSuccess(cb, Boolean.FALSE);
+            return;
+        }
+        if (!AuthSession.isLogin()) {
+            Log.i(TAG, "history report skipped: not logged in");
+            postSuccess(cb, Boolean.FALSE);
+            return;
+        }
+        String csrf = AuthSession.getCookieValue("bili_jct");
+        if (csrf == null || csrf.isEmpty()) {
+            Log.w(TAG, "history report skipped: missing bili_jct (csrf)");
+            postSuccess(cb, Boolean.FALSE);
+            return;
+        }
+        Map<String, String> fields = new HashMap<String, String>();
+        fields.put("aid", String.valueOf(aid));
+        fields.put("cid", String.valueOf(cid));
+        fields.put("progress", String.valueOf(progressSec));
+        fields.put("csrf", csrf);
+        // allowNullData=true：report 端点 code=0 即成功（成功响应通常无 data）。
+        // 失败（网络/HTTP/code!=0）经 JsonCallback onError 统一包装为 false + 日志，
+        // 不以错误打断播放器（进度同步是静默增强）。
+        postForm(BASE + "/x/v2/history/report", fields,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), true, new Callback<com.google.gson.JsonElement>() {
+                    @Override
+                    public void onSuccess(com.google.gson.JsonElement data) {
+                        deliverSuccess(cb, Boolean.TRUE);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        Log.w(TAG, "history report failed: aid=" + aid + " cid=" + cid
+                                + " progress=" + progressSec + " (" + reason + ")");
+                        deliverSuccess(cb, Boolean.FALSE);
+                    }
+                });
+    }
+
     // ---------------------------------------------------------------- R-05 服务端驱动
     // Tab/CategoryMeta + 气泡 TopBar（tvapi-recon/API.md 2026-12-08 匿名实测）：
     // 两接口无强制签名校验，匿名直连可用；官方 UA `Mozilla/5.0 BiliTV/1.9.0` +

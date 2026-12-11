@@ -225,6 +225,9 @@ public class MainActivity extends ScaledActivityBase {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
         AuthSession.init(this);
+        // DLNA 投屏接收端（「云视听小电视」MediaRenderer）：随主页生命周期启停
+        // （偏好默认开；「我的」页开关行可关，见 toggleDlnaCast）
+        com.wintersold1er.bilitv.cast.DlnaCastService.syncWithPrefs(this);
         setContentViewScaled(R.layout.activity_main);
 
         contentRoot = findViewById(R.id.content_root);
@@ -397,6 +400,9 @@ public class MainActivity extends ScaledActivityBase {
                 onTabActivated(HomeTabs.defaultSelectedIndex(homeTabs));
             }
         });
+        // liveentry：顶栏直播入口（本地固定项）——静态兜底无搜索气泡，按
+        // 「气泡列表首位之后」稳定位置插入（同 buildServerBubbles 无搜索口径）。
+        insertLiveBubble(1);
         addBubble(getString(R.string.bubble_history_fav), new Runnable() {
             @Override
             public void run() {
@@ -670,9 +676,13 @@ public class MainActivity extends ScaledActivityBase {
      * （uri 尝试 VIEW，失败 Toast）。red_dot>0 → 药丸右上红点；lottie_url
      * 无播放器不消费（官方 lottie 动画降级静态图标）。bubble{text,...} →
      * 频率许可时追加提示气泡（点击关闭）。全部不可渲染 → 静态 4 气泡兜底。
+     * liveentry：气泡行内另插入本地固定「直播」气泡（搜索右侧；无搜索项时
+     * 列表首位之后），不依赖服务端下发——服务端缺失/加载失败路径经
+     * applyServerTopBar 早退或 buildBubbles 兜底均保留该入口。
      */
     private void buildServerBubbles(TvTabModels.TopBarData data) {
         boolean any = false;
+        int searchIndex = -1;
         if (data != null && data.items != null) {
             for (TvTabModels.TopBarItem item : data.items) {
                 if (!isRenderableItem(item)) {
@@ -682,6 +692,9 @@ public class MainActivity extends ScaledActivityBase {
                     addMarketingServerBubble(item);
                 } else {
                     addServerBubble(item);
+                    if (item.type == 101) {
+                        searchIndex = bubbleViews.size() - 1;
+                    }
                 }
                 any = true;
             }
@@ -691,6 +704,10 @@ public class MainActivity extends ScaledActivityBase {
             buildBubbles();
             return;
         }
+        // liveentry：直播入口插入搜索气泡右侧；服务端未下发搜索项时退到
+        // 「气泡列表首位之后」（min(1, size)），保证位置稳定且恒存在。
+        insertLiveBubble(searchIndex >= 0
+                ? searchIndex + 1 : Math.min(1, bubbleViews.size()));
         TvTabModels.TopBarBubble hint = data.bubble;
         if (hint != null && hint.text != null && !hint.text.trim().isEmpty()
                 && hint.frequency != 0 && hintGateAllows(hint.frequency)) {
@@ -778,6 +795,50 @@ public class MainActivity extends ScaledActivityBase {
             mineBubbleView = root;
         }
         // 气泡仅焦点高亮，CENTER/点击才触发跳转（同静态气泡语义）
+    }
+
+    /** liveentry：顶栏「直播」气泡（本地固定项，用户需求「直播入口应该在顶栏」）。
+     *  复用 item_bubble_server 服务端气泡样式（图标+文案+bg_bubble 焦点药丸，
+     *  焦点态/横移语义与既有气泡完全一致——横移由 onKeyDown 按 bubbleViews 索引
+     *  驱动，本气泡入列即自动纳入，两端不绕回行为不变）；图标为本地矢量素材
+     *  ic_bubble_live，不依赖服务端下发。CENTER → LiveSquareActivity。
+     *  @param index 气泡行插入位置（搜索气泡右侧；无搜索项时列表首位之后）。 */
+    private void insertLiveBubble(int index) {
+        View bubble = LayoutInflater.from(this)
+                .inflate(R.layout.item_bubble_server, bubbleList, false);
+        ImageView icon = bubble.findViewById(R.id.bubble_left_icon);
+        TextView text = bubble.findViewById(R.id.bubble_text);
+        View dot = bubble.findViewById(R.id.bubble_red_dot);
+        String label = getString(R.string.bubble_live);
+        if (text != null) {
+            text.setText(label);
+            text.setVisibility(View.VISIBLE);
+        }
+        if (icon != null) {
+            icon.setImageResource(R.drawable.ic_bubble_live);
+            icon.setVisibility(View.VISIBLE);
+        }
+        if (dot != null) {
+            dot.setVisibility(View.GONE);
+        }
+        // dump 身份键（同服务端气泡口径）：根节点 content-desc = 文案
+        bubble.setContentDescription(label);
+        // audit7 FAIL-1 同口径：关闭系统默认焦点高亮（焦点态由 bg_bubble 药丸自绘）
+        disableSystemFocusHighlight(bubble);
+        bubble.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, LiveSquareActivity.class));
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                getResources().getDimensionPixelSize(R.dimen.bubble_h));
+        lp.rightMargin = getResources().getDimensionPixelSize(R.dimen.bubble_gap);
+        int pos = Math.max(0, Math.min(index,
+                Math.min(bubbleList.getChildCount(), bubbleViews.size())));
+        bubbleList.addView(bubble, pos, lp);
+        bubbleViews.add(pos, bubble);
     }
 
     /** 服务端气泡点击路由：101 → 搜索页；103 → 账号覆盖页；其余 → uri/提示。 */
@@ -1555,6 +1616,23 @@ public class MainActivity extends ScaledActivityBase {
 
     private boolean handleDirectionKey(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            // focus-nav-fix D6：覆盖页（搜索/我的，气泡 CENTER 进入）是焦点边界——UP
+            // 绝不回 tab 行（旧路径：isFocusInFirstRow 对覆盖页恒真 → 拦截 restoreTabFocus，
+            // 实测 D6：我的覆盖页内 UP → tab_item 泄漏）。overlay 内持焦视图上方无可聚焦
+            // 项 → 消费停留；否则放行几何焦点搜索（在 overlay 内上移，不越界）。
+            if (overlayPage != null) {
+                View overlayFocus = getCurrentFocus();
+                if (overlayFocus != null && isViewInContainer(overlayFocus, overlayPage)) {
+                    return !hasFocusableCardAbove(overlayFocus, overlayPage);
+                }
+                // 持焦不在 overlay 内（打开 overlay 时焦点必移入，理论不可达）→ 落常规分支。
+            }
+            // focus-nav-fix D4：气泡行是最顶焦点行——UP 消费停留。旧路径：气泡在卡容器
+            // 之外，isFocusInFirstRow 按「首行」处理 → 拦截 restoreTabFocus 泄漏到 tab 行
+            // （实测 D4：气泡 UP → tab_item 推荐；新旧构建同漏，属既有缺陷）。
+            if (isFocusInBubbleRow()) {
+                return true;
+            }
             // fix-logout-focus 方案A：登出钮 → 用户卡根（显式链反向）。R.id.card_root
             // 被多卡片布局复用（item_home_big/small 等），setNextFocusUpId 经
             // findViewById 解析有歧义，故 UP 方向用直接视图引用消费按键；与
@@ -1571,19 +1649,26 @@ public class MainActivity extends ScaledActivityBase {
                 tabScroll.post(this::syncTabRowVisibility);
                 return true;
             }
-            // 焦点在内容区（含 root 兜底焦点）且内容位于顶部 → 回 tab 行
+            // 焦点在内容区（含 root 兜底焦点）且内容位于顶部且持焦卡在首行 → 回 tab 行。
+            // focus-nav-fix（UP 越级跳顶栏）：首行条件堵越级缺陷——isCurrentPageAtTop
+            // 只看滚动位置（首屏/内容不满一屏时恒真），旧实现任意行 UP 都直接
+            // restoreTabFocus() 跳过中间行（用户报告：选择视频按 UP 直跳顶栏）。
+            // 非首行 return false 放行按键，交几何焦点搜索逐行上移；「首行 → tab 行」
+            // 拦截保留（#444 实测 RecyclerView 边沿逃逸不可靠，首次按压常被 RV 吞掉，
+            // 不能指望几何搜索保证回 tab）。首页 PAGE_HOME 分支同口径（容器 = homeScroll）。
             boolean inContent = contentRoot.hasFocus()
                     || (findViewById(R.id.root) != null && findViewById(R.id.root).hasFocus());
-            if (inContent && isCurrentPageAtTop()) {
+            if (inContent && isCurrentPageAtTop() && isFocusInFirstRow(getCurrentFocus())) {
                 restoreTabFocus();
                 return true;
             }
         } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-            // 焦点在气泡行 → 直接回到当前内容页第一个可聚焦卡片
-            if (isFocusInBubbleRow() && focusFirstContentCard()) {
-                // 焦点离开 tab/气泡区进入内容：tabScroll 与 contentRoot 的焦点监听
-                // 都不会触发（焦点未经过它们自身），需手动同步 tab 行显隐
-                tabScroll.post(this::syncTabRowVisibility);
+            // focus-nav-fix D5（lead 裁决）：气泡行 DOWN → 回 Tab 行当前 Tab（官方语义：
+            // 气泡行位于 tab 行上方，向下即回 tab 行）。旧 focusFirstContentCard 落
+            // 「当前页首个可聚焦元素」（实测 D5：在追页气泡 DOWN → 左竖 tab
+            // follow_tab_root [0,400]）。restoreTabFocus 内部已做显隐同步。
+            if (isFocusInBubbleRow()) {
+                restoreTabFocus();
                 return true;
             }
         } else if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT
@@ -1602,6 +1687,46 @@ public class MainActivity extends ScaledActivityBase {
             // 最后焦点 <无>」）。消费按键保持焦点在行卡。
             if (isFocusOnSingleColumnCard()) {
                 return true;
+            }
+            // focus-nav-fix D3/D7：tab 行横向边缘消费——最左/最右可聚焦 tab 处 LEFT/RIGHT
+            // 消费停留（不绕回、不越界）。实测 D3：最左文字 tab（在追）LEFT 泄漏到气泡行
+            // bubble_server；图片 tab（首页/推广位）不可聚焦不计邻接。
+            if (isFocusInTabRow()) {
+                View tabEdgeFocus = getCurrentFocus();
+                if (tabEdgeFocus != null && hasNoHorizontalNeighbor(tabEdgeFocus, tabRow,
+                        keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                    return true;
+                }
+            }
+            // focus-nav-fix D2：feed 容器横向边缘消费——最左/最右列无邻接卡（该方向不存在
+            // 「整段位于持焦视图外侧且垂直重叠」的可聚焦项）时，防默认焦点搜索把焦点
+            // 抛出页面（tab 行/气泡行）。实测：影视 6 列网格最右列 RIGHT 泄漏到 tab 行
+            // region_tab（与 D2 同族；最左列 LEFT 多状态变体未复现，消费为防御性）。
+            //
+            // 审查 P1（在追页左竖 tab 列 D-pad 不可达）：消费判据须区分「抛顶栏」与
+            // 「页内侧栏」。容器边缘处再问一次 focusSearch——
+            //   · 目标为 tab 行/气泡行（或 null）→ 消费停留（原 D2 缺陷：飞出顶栏）；
+            //   · 目标在本页（如 在追页左竖 tab follow_tab_root——在 follow_grid 容器
+            //     外但属本页）→ 不消费，放行交框架焦点搜索，恢复页内导航（LEFT 进
+            //     rail、rail 上 RIGHT 回网格）。
+            // contentRoot 仅当前页与顶栏 chrome 处于 attached，其它页 detached 不可达
+            // focusSearch，故「非 tab 行/气泡行」即在本页内。ChannelPage 左 chips 列同族
+            // （已有 dispatchKeyEvent LEFT→chips 前置拦截，本判定为第二重保险）。
+            View edgeFocus = getCurrentFocus();
+            View edgeContainer = feedNavContainer();
+            if (edgeFocus != null && edgeContainer != null
+                    && isViewInContainer(edgeFocus, edgeContainer)
+                    && hasNoHorizontalNeighbor(edgeFocus, edgeContainer,
+                            keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                View searchTarget = edgeFocus.focusSearch(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                        ? View.FOCUS_RIGHT : View.FOCUS_LEFT);
+                boolean inPageTarget = searchTarget != null
+                        && !isViewInContainer(searchTarget, tabScroll)
+                        && !isViewInContainer(searchTarget, bubbleList);
+                if (!inPageTarget) {
+                    return true; // 目标为 null 或抛顶栏 → 消费停留
+                }
+                // 目标在本页（rail/侧栏等容器外元素）→ 放行，框架焦点搜索接管
             }
         } else if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
                 || keyCode == KeyEvent.KEYCODE_ENTER) {
@@ -1704,14 +1829,26 @@ public class MainActivity extends ScaledActivityBase {
     }
 
     /** 焦点是否位于单列行卡（推荐/影视/PGC 346x91 单列 feed 卡）。
-     *  集成修复（integrator10）：单列 feed 无横向遍历，LEFT/RIGHT 应消费保持焦点。 */
+     *  集成修复（integrator10）：单列 feed 无横向遍历，LEFT/RIGHT 应消费保持焦点。
+     *  focus-nav-fix：id 白名单之外补 PageController 容器判定——FollowPage/JxPage
+     *  行卡用各自 id（jx_section_row_root 等），旧白名单漏判 → LEFT/RIGHT 放行
+     *  几何搜索把焦点抛出页外（integrator10 case_03/09 同族「横向跳顶栏」）。 */
     private boolean isFocusOnSingleColumnCard() {
         View focused = getCurrentFocus();
         if (focused == null) {
             return false;
         }
+        // id 白名单（旧口径保留）：首页行卡/PGC 行卡等非 PageController 场景。
         int id = focused.getId();
-        return id == R.id.row_card_root || id == R.id.pgc_row_root;
+        if (id == R.id.row_card_root || id == R.id.pgc_row_root) {
+            return true;
+        }
+        // 覆盖页（搜索/我的）保持旧口径（护栏：覆盖页行为不受影响）。
+        if (overlayPage != null) {
+            return false;
+        }
+        PageController page = currentFeedController();
+        return page != null && page.isSingleColumnCardFocus(focused);
     }
 
     /** view 是否位于 container 内（含自身）。 */
@@ -1727,6 +1864,179 @@ public class MainActivity extends ScaledActivityBase {
             cur = (View) cur.getParent();
         }
         return false;
+    }
+
+    /** focus-nav-fix：当前 tab 页的 PageController（首页/未建页/越界返回 null）。 */
+    @Nullable
+    private PageController currentFeedController() {
+        if (selectedTab < 0 || selectedTab >= feedPages.length) {
+            return null;
+        }
+        return feedPages[selectedTab];
+    }
+
+    /**
+     * focus-nav-fix（UP 越级跳顶栏）：持焦视图是否位于当前页内容区「首行」——
+     * 仅「首行且页面顶格」时 UP 才回 tab 行，否则放行按键交几何焦点搜索逐行上移。
+     *
+     * <p>判定语义：页面卡内容容器内不存在位于持焦视图上方（底边 ≤ 持焦顶边）的
+     * focusable 视图 → 首行。容器：首页 = homeScroll 内容列（马赛克行/区块标题/
+     * 排行行/行卡 feed）；各 tab 页 = {@link PageController#getFeedContainer()}。</p>
+     *
+     * <p>以下持焦位置按首行处理（保持旧拦截语义——它们无「行」概念，UP 回 tab 行
+     * 即既有行为）：root/contentRoot 兜底焦点、覆盖页（搜索/我的，护栏⑥：覆盖页
+     * 上下逻辑不受影响）、卡容器之外的状态行/侧栏（重试按钮、频道页 chips、在追页
+     * 左竖 tab、PGC 入口行）。</p>
+     */
+    private boolean isFocusInFirstRow(@Nullable View focused) {
+        if (focused == null) {
+            return true;
+        }
+        // root 兜底焦点：无行概念，保持旧拦截语义。
+        View activityRoot = findViewById(R.id.root);
+        if (focused == activityRoot || focused == contentRoot) {
+            return true;
+        }
+        // 覆盖页（搜索/我的）：保持旧口径（护栏⑥）。
+        if (overlayPage != null) {
+            return true;
+        }
+        View container;
+        if (selectedTab >= 0 && selectedTab < homeTabs.size()
+                && homeTabs.get(selectedTab).page == HomeTabs.PAGE_HOME) {
+            container = homeScroll;
+        } else {
+            PageController page = currentFeedController();
+            container = page == null ? null : page.getFeedContainer();
+        }
+        if (container == null) {
+            // 页面未缓存/无卡容器：保持旧拦截语义。
+            return true;
+        }
+        if (!isViewInContainer(focused, container)) {
+            // 卡容器之外（状态行/侧栏等）：无行概念，保持旧拦截语义。
+            return true;
+        }
+        return !hasFocusableCardAbove(focused, container);
+    }
+
+    /**
+     * focus-nav-fix：容器子树内是否存在位于持焦视图上方的 focusable 视图（先序
+     * 递归枚举）。可见（isShown；GONE/INVISIBLE 子树不计——如 JxPage 历史块隐藏时
+     * 首行热门卡即首行）、isFocusable、不在持焦视图子树内、且底边（屏幕坐标）不
+     * 超过持焦视图顶边者视为「上方」（整行落在前一行）。
+     *
+     * <p>行语义：卡片行为横向带，持焦视图上方（底边 ≤ 持焦顶边）的任何 focusable
+     * 视图都属于前一行；同行（顶/底边相同）或下方视图不命中。列表顶格时首行完整
+     * 可见，枚举覆盖已布局子树即可（RecyclerView 可见子级 + 首页 column 静态视图）。</p>
+     */
+    private static boolean hasFocusableCardAbove(View focused, View container) {
+        int[] focusedLoc = new int[2];
+        focused.getLocationOnScreen(focusedLoc);
+        int focusedTop = focusedLoc[1];
+        return scanForCardAbove(container, focused, focusedTop);
+    }
+
+    /** hasFocusableCardAbove 的先序遍历实现：命中「上方」focusable 视图即返回 true。 */
+    private static boolean scanForCardAbove(View v, View focused, int focusedTop) {
+        if (v == focused) {
+            // 持焦视图自身不计，也不下钻其子树（内部控件在持焦卡内，不在「上方」）。
+            return false;
+        }
+        if (!v.isShown()) {
+            // GONE/INVISIBLE（含祖先链）：不计入。
+            return false;
+        }
+        if (v.isFocusable()) {
+            int[] loc = new int[2];
+            v.getLocationOnScreen(loc);
+            if (loc[1] + v.getHeight() <= focusedTop) {
+                return true;
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (scanForCardAbove(group.getChildAt(i), focused, focusedTop)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * focus-nav-fix D2/D3/D7：横向边缘判定——容器内不存在「整段位于持焦视图指定方向
+     * 外侧（forward：左缘 ≥ 持焦右缘；反向：右缘 ≤ 持焦左缘）且与持焦视图垂直重叠」
+     * 的 focusable 邻接项时返回 true（调用方消费按键，焦点停留边缘）。
+     *
+     * <p>口径与 {@link #hasFocusableCardAbove} 同款：先序递归、跳过持焦子树、
+     * GONE/INVISIBLE 子树不计（isShown）。横向滚动容器（rankRv/bubbleList 等）的
+     * 屏外已布局子级仍按屏幕坐标计入邻接——LEFT 在已右滚的行卡上能找到左邻放行，
+     * 仅真边缘（无邻接）消费。</p>
+     */
+    private static boolean hasNoHorizontalNeighbor(View focused, View container, boolean forward) {
+        int[] focusedLoc = new int[2];
+        focused.getLocationOnScreen(focusedLoc);
+        int focusedLeft = focusedLoc[0];
+        int focusedRight = focusedLoc[0] + focused.getWidth();
+        int focusedTop = focusedLoc[1];
+        int focusedBottom = focusedLoc[1] + focused.getHeight();
+        return !scanForHorizontalNeighbor(container, focused, forward,
+                focusedLeft, focusedRight, focusedTop, focusedBottom);
+    }
+
+    /** hasNoHorizontalNeighbor 的先序遍历实现：命中「整段外侧 + 垂直重叠」focusable 视图即 true。 */
+    private static boolean scanForHorizontalNeighbor(View v, View focused, boolean forward,
+            int focusedLeft, int focusedRight, int focusedTop, int focusedBottom) {
+        if (v == focused) {
+            // 持焦视图自身不计，也不下钻其子树。
+            return false;
+        }
+        if (!v.isShown()) {
+            // GONE/INVISIBLE（含祖先链）：不计入。
+            return false;
+        }
+        if (v.isFocusable()) {
+            int[] loc = new int[2];
+            v.getLocationOnScreen(loc);
+            boolean verticalOverlap = loc[1] < focusedBottom && focusedTop < loc[1] + v.getHeight();
+            boolean strictlySide = forward
+                    ? loc[0] >= focusedRight               // 整段位于右侧
+                    : loc[0] + v.getWidth() <= focusedLeft; // 整段位于左侧
+            if (verticalOverlap && strictlySide) {
+                return true;
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (scanForHorizontalNeighbor(group.getChildAt(i), focused, forward,
+                        focusedLeft, focusedRight, focusedTop, focusedBottom)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * focus-nav-fix D2：横向边缘消费用容器口径，与 {@link #isFocusInFirstRow} 一致——
+     * 首页 = homeScroll 内容列；各 tab 页 = {@link PageController#getFeedContainer()}。
+     * 覆盖页（overlayPage != null）返回 null：overlay 内横向边缘不在本批修复范围
+     * （D6 仅纵向边界）。
+     */
+    @Nullable
+    private View feedNavContainer() {
+        if (overlayPage != null) {
+            return null;
+        }
+        if (selectedTab >= 0 && selectedTab < homeTabs.size()
+                && homeTabs.get(selectedTab).page == HomeTabs.PAGE_HOME) {
+            return homeScroll;
+        }
+        PageController page = currentFeedController();
+        return page == null ? null : page.getFeedContainer();
     }
 
     /** tab 行 UP：聚焦水平方向最近的气泡（搜索/账号/直播）。 */
@@ -3294,7 +3604,59 @@ public class MainActivity extends ScaledActivityBase {
                 this, LinearLayoutManager.HORIZONTAL, false));
         rankRow.setAdapter(acctRankAdapter);
 
-        return page;
+        // DLNA 投屏开关行（为可用性新增，非官方 1:1——官方 TV 端无本地投屏开关，
+        // 「必须可关」需求在此满足）：原 page 根（ScrollView）包进竖向 LinearLayout，
+        // 开关行置其下（滚动区 weight=1 + 开关行 wrap）。可聚焦入口口径同
+        // btn_mine_logout（bg_acct_btn selector 焦点态 + OK 切换）。
+        LinearLayout mineWrapper = new LinearLayout(this);
+        mineWrapper.setOrientation(LinearLayout.VERTICAL);
+        mineWrapper.addView(mineScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        TextView dlnaToggle = new TextView(this);
+        dlnaToggle.setFocusable(true);
+        dlnaToggle.setClickable(true);
+        dlnaToggle.setGravity(Gravity.CENTER_VERTICAL);
+        dlnaToggle.setPadding(dp(16), dp(8), dp(16), dp(8));
+        dlnaToggle.setBackgroundResource(R.drawable.bg_acct_btn);
+        dlnaToggle.setTextColor(androidx.core.content.ContextCompat.getColor(
+                this, R.color.acct_grey_70));
+        dlnaToggle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(14));
+        dlnaToggle.setMaxLines(1);
+        dlnaToggle.setEllipsize(TextUtils.TruncateAt.END);
+        dlnaToggle.setText(dlnaToggleText(Prefs.getDlnaCastEnabled()));
+        dlnaToggle.setOnClickListener(v -> toggleDlnaCast(v));
+        mineWrapper.addView(dlnaToggle, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        return mineWrapper;
+    }
+
+    /** 投屏开关行文案：「手机投屏：已开启/已关闭」。 */
+    private String dlnaToggleText(boolean enabled) {
+        return getString(R.string.mine_dlna_label) + "："
+                + getString(enabled ? R.string.mine_dlna_on : R.string.mine_dlna_off);
+    }
+
+    /** 投屏开关切换：写偏好 + 同步服务启停 + 行文案/Toast 反馈。 */
+    private void toggleDlnaCast(View row) {
+        boolean next = !Prefs.getDlnaCastEnabled();
+        Prefs.setDlnaCastEnabled(next);
+        com.wintersold1er.bilitv.cast.DlnaCastService.syncWithPrefs(this);
+        if (row instanceof TextView) {
+            ((TextView) row).setText(dlnaToggleText(next));
+        }
+        Toast.makeText(this, dlnaToggleText(next), Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        // DLNA 投屏：应用真正退出（isFinishing）即停接收服务（设备从局域网消失，
+        // 与开关关闭同效）。后台被系统回收（非 finishing）不停——投屏连续性优先。
+        if (isFinishing()) {
+            stopService(new Intent(this,
+                    com.wintersold1er.bilitv.cast.DlnaCastService.class));
+        }
+        super.onDestroy();
     }
 
     private void refreshMine() {
