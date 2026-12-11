@@ -240,7 +240,6 @@
     <dimen name="acct_section_w">256dp</dimen>     <!-- 384px 底部标题固定宽 -->
     <dimen name="acct_section_h">19.33dp</dimen>   <!-- 29px 底部标题高 -->
     <dimen name="acct_rank_w">654dp</dimen>        <!-- 981px sub_content 宽 -->
-    <dimen name="acct_page_h">405.33dp</dimen>     <!-- 608px 页面内容高（= 视口 720−112） -->
     <dimen name="acct_row2_w">625.33dp</dimen>     <!-- 938px 第二行小卡 LinearLayout 宽 -->
     <dimen name="acct_slot_gap">6.53dp</dimen>     <!-- 9.8px 小卡间距（pitch 237px − 227.2px） -->
 

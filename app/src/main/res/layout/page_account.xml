@@ -14,10 +14,13 @@
     android:scrollbars="none"
     android:addStatesFromChildren="false">
 
+    <!-- fix-acct-notice：高度固定 405.33dp → wrap_content——新增「常用设置」
+         区块（sub_content 排行行下方）后内容高于视口，wrap_content 让 FrameLayout
+         随最深子视图延展、ScrollView 可滚动到底；原有绝对定位子视图排布不变。 -->
     <FrameLayout
         android:id="@+id/account_root"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/acct_page_h">
+        android:layout_height="wrap_content">
 
         <!-- ============ VIP 卡：官方 48,126 218x265（0x7f070313/374 = 217.6x264.53px） ============ -->
         <FrameLayout
@@ -527,5 +530,100 @@
             android:clipToPadding="false"
             android:paddingStart="@dimen/card_pad"
             android:paddingEnd="@dimen/card_pad" />
+
+        <!-- ============ 常用设置区块（官方 fragment_main_my_ex 行入口结构；为可用性
+             新增，非官方 VIP 中心页元素——官方「我的」页无本地设置入口）。
+             位置：sub_content 排行行下方（行底 y=328+77.33=405.33dp，+13.33dp 间距）。
+             行口径复用 acct_*：acct_btn_h 高 + bg_acct_btn 焦点 selector +
+             acct_btn_text 字号；行宽 acct_section_w（384px）与底部标题同列
+             （marginStart 32dp）。焦点：本页无显式链、全几何搜索，DOWN 自排行行
+             可达；OK 打开对应 Activity（MainActivity.buildMinePage 接线：关于我们 →
+             AboutActivity，其余三行 → LegalTextActivity），BACK 回本页。 -->
+        <LinearLayout
+            android:id="@+id/acct_common_settings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="32dp"
+            android:layout_marginTop="418.67dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="@dimen/acct_section_w"
+                android:layout_height="@dimen/acct_section_h"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:text="@string/common_settings_title"
+                android:textColor="@color/white"
+                android:textSize="@dimen/acct_section_text" />
+
+            <TextView
+                android:id="@+id/btn_setting_about"
+                android:layout_width="@dimen/acct_section_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_marginTop="6.67dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical|start"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingStart="10.67dp"
+                android:paddingEnd="10.67dp"
+                android:text="@string/setting_about"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text" />
+
+            <TextView
+                android:id="@+id/btn_setting_agreement"
+                android:layout_width="@dimen/acct_section_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_marginTop="6.67dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical|start"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingStart="10.67dp"
+                android:paddingEnd="10.67dp"
+                android:text="@string/setting_agreement"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text" />
+
+            <TextView
+                android:id="@+id/btn_setting_privacy"
+                android:layout_width="@dimen/acct_section_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_marginTop="6.67dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical|start"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingStart="10.67dp"
+                android:paddingEnd="10.67dp"
+                android:text="@string/setting_privacy"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text" />
+
+            <TextView
+                android:id="@+id/btn_setting_minor"
+                android:layout_width="@dimen/acct_section_w"
+                android:layout_height="@dimen/acct_btn_h"
+                android:layout_marginTop="6.67dp"
+                android:background="@drawable/bg_acct_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical|start"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingStart="10.67dp"
+                android:paddingEnd="10.67dp"
+                android:text="@string/setting_minor"
+                android:textColor="@color/acct_grey_70"
+                android:textSize="@dimen/acct_btn_text" />
+        </LinearLayout>
     </FrameLayout>
 </ScrollView>

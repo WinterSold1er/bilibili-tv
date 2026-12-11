@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 协议/隐私页（官方 0x7f0c0063 结构复刻，reviewer-8 核实）：标题 25.6px→17.07sp、
+     ScrollView 左右 margin 160px→106.67dp、正文 17.07px→11.38sp + lineSpacingExtra
+     （官方正文 19.2/17.07px 两级字号；本页正文单级排版，段落以换行分隔）。
+     尺寸换算：官方 1024 桶 px ÷1.5 = dp（画布 density 240，ScaledLayout 同口径）。
+     标题/正文代码接线 Intent extra（三篇自撰摘要——用户协议/隐私政策/未成年人
+     保护；官方主体性表述禁止搬运，见 strings.xml）。
+     D-pad 滚动由 LegalTextActivity.dispatchKeyEvent 消费（本页无其它可聚焦控件）。 -->
+<!-- 同 page_about：根 paddingBottom 40dp = 5556 模拟器导航栏避让补偿（经验值，
+     与死区像素不严格对应），正文滚动区底边避开导航条；真 TV 为底部安全留白。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingBottom="40dp">
+
+    <!-- 标题：官方 25.6px→17.07sp，顶部居中；marginTop 26.67dp（40px）无仓内
+         独立出典，为仓内口径（与正文滚动区底部留白同值）。不与关于页同步为
+         29.15dp：该值出典（0x7f0704dc）属关于页布局，本页（0x7f0c0063 复刻）
+         无对应出典，跨布局搬运未经核实的数值不如如实注明。 -->
+    <TextView
+        android:id="@+id/legal_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="26.67dp"
+        android:layout_marginBottom="13.33dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/white"
+        android:textSize="17.07sp" />
+
+    <!-- 正文滚动区：官方左右 margin 160px→106.67dp；底部留 26.67dp（40px） -->
+    <ScrollView
+        android:id="@+id/legal_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginStart="106.67dp"
+        android:layout_marginEnd="106.67dp"
+        android:layout_marginBottom="26.67dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <!-- 正文：官方 17.07px→11.38sp；lineSpacingExtra 4dp 为视觉近似取值——
+             官方 17.07px 正文桶无 lineSpacingExtra 直接出典证据，按仓内口径
+             （关于页 14.93px 正文桶间距 5.33px，同为仓内口径、无仓内独立 dump
+             出典）等比缩放 17.07px≈6.1px→4.07dp 取整，不假称官方数值。 -->
+        <TextView
+            android:id="@+id/legal_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="4dp"
+            android:textColor="@color/white_text_70"
+            android:textSize="11.38sp" />
+    </ScrollView>
+</LinearLayout>

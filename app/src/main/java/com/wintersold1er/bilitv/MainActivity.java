@@ -1,10 +1,13 @@
 package com.wintersold1er.bilitv;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -21,8 +24,11 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewStub;
 import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -3562,7 +3568,17 @@ public class MainActivity extends ScaledActivityBase {
         mineLoginButton.setOnClickListener(v -> doLogin());
         mineAssetButton = page.findViewById(R.id.vip_header_coupon_bt);
         minePrivilegeButton = page.findViewById(R.id.vip_header_privilege_bt);
-        // 官方「我的资产」「权益中心」为 H5 入口（TV 端无对应页面），保持可聚焦、CENTER 无动作
+        // fix-acct-notice（A）：官方两钮为服务端 H5 跳转——privilege_button→
+        // personalCard.vipJumpUrl、cl_my_asset→AssetInfo.jumpurl，均经
+        // RouteHelper.handStrUrl（reviewer-8 核实）。本客户端无 TV access_key/权益
+        // 接口、取不到真实数据 → OK 弹说明对话框（我的资产含 AuthSession 已有的
+        // 当前账号/大会员到期），不造数据、不仿造官方 H5。焦点/可见性口径不变：
+        // 保持可聚焦、仅登录态出现（applyAccountPage G5-09），未登录两钮 GONE。
+        mineAssetButton.setOnClickListener(v -> showAcctNoticeDialog(v,
+                getString(R.string.acct_coupon_bt), acctAssetNoticeMessage()));
+        minePrivilegeButton.setOnClickListener(v -> showAcctNoticeDialog(v,
+                getString(R.string.acct_privilege_bt),
+                getString(R.string.acct_notice_privilege_msg)));
         // G5-02 修复：「直播广场」入口（官方个人中心 LiveJumpHelper → /livesquare）。
         View liveSquareEntry = page.findViewById(R.id.live_square_entry);
         if (liveSquareEntry != null) {
@@ -3576,6 +3592,31 @@ public class MainActivity extends ScaledActivityBase {
         mineLogoutButton = page.findViewById(R.id.btn_mine_logout);
         if (mineLogoutButton != null) {
             mineLogoutButton.setOnClickListener(v -> doLogout());
+        }
+
+        // fix-acct-notice 常用设置区块（官方 fragment_main_my_ex 行入口结构；为可用性
+        // 新增，非官方 VIP 中心页元素）：关于我们 → AboutActivity；用户协议/隐私政策/
+        // 未成年人保护 → LegalTextActivity（三篇自撰摘要，标题/正文经 Intent extra 传入）。
+        // 行入口口径同 btn_mine_logout/live_square_entry（bg_acct_btn selector 焦点态）。
+        View btnSettingAbout = page.findViewById(R.id.btn_setting_about);
+        if (btnSettingAbout != null) {
+            btnSettingAbout.setOnClickListener(v ->
+                    startActivity(new Intent(this, AboutActivity.class)));
+        }
+        View btnSettingAgreement = page.findViewById(R.id.btn_setting_agreement);
+        if (btnSettingAgreement != null) {
+            btnSettingAgreement.setOnClickListener(v -> LegalTextActivity.open(this,
+                    R.string.legal_agreement_title, R.string.legal_agreement_body));
+        }
+        View btnSettingPrivacy = page.findViewById(R.id.btn_setting_privacy);
+        if (btnSettingPrivacy != null) {
+            btnSettingPrivacy.setOnClickListener(v -> LegalTextActivity.open(this,
+                    R.string.legal_privacy_title, R.string.legal_privacy_body));
+        }
+        View btnSettingMinor = page.findViewById(R.id.btn_setting_minor);
+        if (btnSettingMinor != null) {
+            btnSettingMinor.setOnClickListener(v -> LegalTextActivity.open(this,
+                    R.string.legal_minor_title, R.string.legal_minor_body));
         }
 
         // 会员影视榜区：大卡位 + 6 小卡位（title_big/title1..6 + 封面），popular 数据填充
@@ -3657,6 +3698,137 @@ public class MainActivity extends ScaledActivityBase {
             ((TextView) row).setText(dlnaToggleText(next));
         }
         Toast.makeText(this, dlnaToggleText(next), Toast.LENGTH_SHORT).show();
+    }
+
+    /** fix-acct-notice：「我的资产」对话框正文 = 接口说明 + 当前账号/大会员到期
+     *  （AuthSession 已有 nav 缓存数据；uname 空回退「已登录」——同 applyAccountTo
+     *  口径）。两钮仅登录态可见（applyAccountPage），此处无需再判登录态。 */
+    private String acctAssetNoticeMessage() {
+        String name = TextUtils.isEmpty(AuthSession.uname())
+                ? getString(R.string.account_login_done) : AuthSession.uname();
+        return getString(R.string.acct_notice_asset_msg) + "\n"
+                + getString(R.string.acct_notice_account_fmt, name, AuthSession.vipLabel());
+    }
+
+    /**
+     * fix-acct-notice（A）：「我的资产/权益中心」说明对话框（服务端 H5 入口未接入的
+     * 如实告知，不造数据）。
+     *
+     * <p>窗口口径复用 {@link ExitConfirmDialog}：Dialog 是独立窗口、不经过
+     * ScaledLayout → 透明全屏窗口 + dim 0.6 + 对面板按 UiScale 同公式
+     * （min(W/1024, H/576)）缩放、pivot=面板自身中心（P3-4 结论：面板
+     * layout_gravity=center 居中后绕自身中心缩放不移动视觉中心）。面板为退出
+     * 弹窗同款 313dp 宽黑色圆角面板（dialog_exit_bg），单枚「确定」钮
+     * 114x32dp（dialog_exit_btn_bg 焦点态，同退出弹窗钮固定尺寸）。</p>
+     *
+     * <p>D-pad：唯一可聚焦钮默认落焦，焦点无其它候选、几何搜索不会逃逸；
+     * BACK 关闭 = Dialog 默认 cancelable 语义。关闭后焦点显式回来源钮
+     * （同 restoreMineBubbleFocus 防御口径——不依赖框架恢复旧窗口焦点；
+     * 来源钮 GONE/不可聚焦时跳过，由框架焦点搜索兜底）。</p>
+     */
+    private void showAcctNoticeDialog(final View sourceButton, String title, String message) {
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        // 根节点 + 面板：面板 313dp 宽（退出弹窗同宽），layout_gravity=center 居中。
+        // root 显式 match_parent（setContentView 保留既有 params）——全屏根节点 +
+        // 中心 pivot 缩放才不会裁切放大后的面板（同 dialog_exit_confirm 根口径）。
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundResource(R.drawable.dialog_exit_bg);
+        // 左右内边距 16dp（24px）、上下 21.33dp（32px，退出弹窗钮行上下 margin 同值）
+        panel.setPadding(dp(16), dp(21.33f), dp(16), dp(21.33f));
+        root.addView(panel, new FrameLayout.LayoutParams(dp(313),
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+
+        // 标题：退出弹窗标题同值 14.22sp（21.33px）white_text，居中。
+        TextView titleView = new TextView(this);
+        titleView.setText(title);
+        titleView.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white_text));
+        titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14.22f);
+        titleView.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLp.gravity = Gravity.CENTER_HORIZONTAL;
+        panel.addView(titleView, titleLp);
+
+        // 正文说明：10.67sp（16px）white_text_70，行距 +4dp（多行说明含账号行）。
+        TextView messageView = new TextView(this);
+        messageView.setText(message);
+        messageView.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white_text_70));
+        messageView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 10.67f);
+        messageView.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        msgLp.topMargin = dp(13.33f);
+        panel.addView(messageView, msgLp);
+
+        // 单枚「确定」钮：114x32dp（退出弹窗钮同固定尺寸），OK 关闭。
+        TextView confirm = new TextView(this);
+        confirm.setText(R.string.acct_notice_confirm);
+        confirm.setBackgroundResource(R.drawable.dialog_exit_btn_bg);
+        confirm.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white_text));
+        confirm.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12.8f);
+        confirm.setGravity(Gravity.CENTER);
+        confirm.setFocusable(true);
+        confirm.setFocusableInTouchMode(true);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(dp(114), dp(32));
+        btnLp.gravity = Gravity.CENTER_HORIZONTAL;
+        btnLp.topMargin = dp(21.33f);
+        confirm.setOnClickListener(v -> dialog.dismiss());
+        panel.addView(confirm, btnLp);
+
+        dialog.setContentView(root);
+        dialog.setOnDismissListener(d -> {
+            // 关闭后焦点显式回来源钮（防御；GONE/不可聚焦 → 跳过，框架几何搜索兜底）。
+            // post 执行：dismiss 监听时窗口焦点尚未交还 Activity 窗口，
+            // 立即 requestFocus 会被拒（5556 实测）；post 到下一帧窗口已复焦。
+            if (sourceButton != null) {
+                sourceButton.post(() -> {
+                    if (sourceButton.isShown() && sourceButton.isFocusable()) {
+                        sourceButton.requestFocus();
+                    }
+                });
+            }
+        });
+        dialog.show();
+        // 窗口属性必须在 show() 之后设置（同 ExitConfirmDialog onCreate 时机）：
+        // 主题在 show 期间应用并重置窗口属性，show 前 setAttributes 会被冲掉 →
+        // 浮动 wrap 窗口（实测 470x310、面板被缩到 0.45x）；show 后设置才生效为
+        // 全屏窗口（5556 实测退出弹窗同口径 1280x648 → 缩放 1.125）。
+        Window win = dialog.getWindow();
+        if (win != null) {
+            win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            WindowManager.LayoutParams lp = win.getAttributes();
+            // 窗口必须全屏：根节点 MatchParent + 中心 pivot 缩放才不会裁切放大后的面板
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.height = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.gravity = Gravity.CENTER;
+            lp.dimAmount = 0.6f;
+            win.setAttributes(lp);
+            win.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        // 面板缩放（同 ExitConfirmDialog：root.post 取 root 尺寸按 UiScale 公式，
+        // pivot=面板自身中心——面板 layout_gravity=center 居中后绕自身中心缩放
+        // 不移动视觉中心）。
+        root.post(() -> {
+            int w = root.getWidth();
+            int h = root.getHeight();
+            if (w > 0 && h > 0) {
+                float scale = Math.min(w / (float) UiScale.DESIGN_W_PX,
+                        h / (float) UiScale.DESIGN_H_PX);
+                if (scale > 0) {
+                    panel.setPivotX(panel.getWidth() / 2f);
+                    panel.setPivotY(panel.getHeight() / 2f);
+                    panel.setScaleX(scale);
+                    panel.setScaleY(scale);
+                }
+            }
+        });
+        confirm.requestFocus();
     }
 
     @Override

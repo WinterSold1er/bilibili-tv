@@ -22,8 +22,12 @@
         android:name="android.hardware.gamepad"
         android:required="false" />
 
+    <!-- fix-privacy：allowBackup=false——应用数据含登录 Cookie/偏好/观看记录，
+         系统云备份与隐私声明「仅保存在本机」口径冲突；最小改动（项目无
+         dataExtractionRules/fullBackupContent）。仅影响系统备份行为，
+         不影响应用运行与 install -r 升级。 -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:banner="@drawable/banner"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -97,6 +101,23 @@
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
             <!-- liveentry-p1：直播广场页 -->
+        </activity>
+        <!-- fix-acct-notice：关于页 / 协议·隐私页（官方 AboutActivity /
+             UserAgreementActivity / UserPrivacyActivity 独立全屏 Activity 惯例；
+             横屏、继承 Theme.BiliTV.Fullscreen，配置同 LiveSquareActivity）。 -->
+        <activity
+            android:name=".AboutActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
+        <activity
+            android:name=".LegalTextActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
         </activity>
         <activity
             android:name=".SearchActivity"
