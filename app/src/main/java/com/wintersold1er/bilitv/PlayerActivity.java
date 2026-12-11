@@ -4080,6 +4080,42 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- 按键
 
     /**
+     * fix-settings-panel-key-steal（D1 层序修复）：设置面板按键归属层序纯函数——
+     * dispatchKeyEvent 预路由与 onKeyDown settingsPanel 分支共用的唯一层序真相
+     * （单测见 SettingsPanelKeyLayerTest），杜绝两处判断各自为政而漂移。
+     *
+     * <p>设置面板是最底层模态：任何更高模态层打开时按键归属高层——即使
+     * settingsPanel.isOpen() 仍为 true（openDanmakuSettingsOverlay 只把面板视图置
+     * GONE、保留 open 旗标，overlay 打开期间面板恒「开」）。高层集合镜像 onKeyDown
+     * 分支序：OGV 简介 → 分享 → 用手机看 → TV 登录 → 弹幕设置 overlay → 选项面板
+     * 均先于设置面板分支且全键吞掉；评论面板/封面预览页/直播结束页同为更高模态面。
+     *
+     * @param panelOpen            settingsPanel.isOpen()
+     * @param dmSettingsOpen       弹幕设置 overlay 打开
+     * @param ogvDetailOpen        OGV「视频简介」浮层打开
+     * @param shareOpen            分享面板打开
+     * @param watchPhoneOpen       用手机看面板打开
+     * @param tvLoginDialogOpen    TV 登录引导面板打开（镜像 dispatchKeyEvent dmSettingsOpen
+     *                             OK 分支既有守卫与 onKeyDown 分支序）
+     * @param optionPanelOpen      选项/清晰度面板打开
+     * @param commentOpen          评论面板打开（commentPanel.isOpen()）
+     * @param previewShowing       封面预览页展示中（GM-038）
+     * @param liveEndedPageShowing 直播结束页终态展示中
+     * @return 面板打开且无更高模态打开时，设置面板拥有按键权
+     */
+    static boolean settingsPanelOwnsKeyInput(boolean panelOpen, boolean dmSettingsOpen,
+            boolean ogvDetailOpen, boolean shareOpen, boolean watchPhoneOpen,
+            boolean tvLoginDialogOpen, boolean optionPanelOpen, boolean commentOpen,
+            boolean previewShowing, boolean liveEndedPageShowing) {
+        if (!panelOpen) {
+            return false;
+        }
+        return !(dmSettingsOpen || ogvDetailOpen || shareOpen || watchPhoneOpen
+                || tvLoginDialogOpen || optionPanelOpen || commentOpen
+                || previewShowing || liveEndedPageShowing);
+    }
+
+    /**
      * P1-1：OK 键严格播/暂——菜单隐藏且无面板/预览/错误态时，OK 由 Activity 直接
      * 路由 handleOkKey，不被残留焦点的不可见菜单按钮（btn_menu_next/danmaku 等）
      * 消费。旧 bug 根因：叠层淡出/收菜单路径上焦点残留在隐藏控件，OK 被其点击监听
@@ -4105,6 +4141,44 @@ public class PlayerActivity extends ScaledActivityBase {
                 && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 activateDmOption();
+            }
+            return true;
+        }
+        // fix-settings-panel-key-steal：设置面板打开时方向键/OK 须先于视图层消费路由给面板。
+        // 缺陷（bughunt-2 a09 同现象，路径 B 复现）：面板行不可聚焦、开面板不移动焦点，若开面板
+        // 时焦点仍停在进度条（触摸/tap 开面板、或焦点残留在控制条项），seekbar OnKeyListener 会
+        // 在 onKeyDown 之前把 UP/DOWN/LEFT/RIGHT 消费为切行/快进快退，框架方向性 focusSearch 也会
+        // 从任意持焦控制条项抢键——表现为面板行冻结、焦点跳到控制条（实测：tap 开面板后 DOWN，
+        // 面板停「播放方式」、焦点跳到行1「开启」）。纯 D-pad 路径（焦点在「设置」项上 OK 开面板）
+        // 不受影响。预路由置于 dispatchKeyEvent 层是唯一能拦截全部消费源（seekbar OnKeyListener /
+        // 框架 focusSearch）的收口点；语义与 onKeyDown 的 settingsPanel 分支完全一致（UP/DOWN 选行、
+        // LEFT/RIGHT 调整、OK 确认；面板关闭时的焦点放置由 placeSettingsCloseFocus 兜底）。
+        // D1（reviewer-5 REJECT 根因）：预路由 guard 必须排除所有更高模态层——弹幕 overlay
+        // 打开期间 settingsPanel.isOpen() 仍为 true（openDanmakuSettingsOverlay 只置面板
+        // GONE），若不排除，overlay 内方向键被预路由进隐藏面板：onPanelKeyDown 改隐藏面板
+        // selectedRow 即 return true，onKeyDown dmSettingsOpen 分支永不可达（overlay 方向键
+        // 冻结）；LEFT/RIGHT 更经 adjust()→onLineChanged→restartPlayback() 无故重起播。
+        // 层序判断与 onKeyDown settingsPanel 分支共用 settingsPanelOwnsKeyInput 纯函数
+        // （杜绝两份真相漂移；本块上方 :4096-4099 注释的层序要求由此落到代码）。
+        // BACK/MENU 不预路由：无视图层消费源，onKeyDown 分支逐层关语义保持不变。
+        if (settingsPanel != null && settingsPanelOwnsKeyInput(settingsPanel.isOpen(),
+                dmSettingsOpen, ogvDetailOpen, shareOpen, watchPhoneOpen, tvLoginDialogOpen,
+                optionPanelOpen, commentPanel != null && commentPanel.isOpen(),
+                previewShowing, liveEndedPageShowing)
+                && (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                || keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                // D1 清理（死防御）：预路由键集（UP/DOWN/LEFT/RIGHT/OK）在 onPanelKeyDown
+                // 内永不触发面板关闭（仅 BACK/MENU/ESCAPE 关闭，且均不预路由），原
+                // 「onPanelKeyDown 成功且 !isOpen() → placeSettingsCloseFocus()」在此不可达，
+                // 已删除；面板关闭后的焦点放置唯一由 onKeyDown settingsPanel 分支承载。
+                // 该调用对预路由键集返回值恒 true（open 由 guard 保证 + 各键均在 switch 内），
+                // 无需分支。
+                settingsPanel.onPanelKeyDown(keyCode);
+                if (menuVisible) {
+                    scheduleMenuAutoHide();
+                }
             }
             return true;
         }
@@ -4323,7 +4397,14 @@ public class PlayerActivity extends ScaledActivityBase {
         // 设置面板打开：按键全部路由给面板（↑↓ 选行 / ←→ 调整 / OK 确认 / BACK 逐层关 / MENU 关）。
         // 修复旧 bug「OK/DOWN/MENU 唤不出面板」：面板现在有显式入口（5 键菜单/图标行「设置」项 OK），
         // 且控制条隐藏时 DOWN 唤出控制条、MENU 长按唤出控制条。
-        if (settingsPanel != null && settingsPanel.isOpen()) {
+        // D1（reviewer-5）：层序判断与 dispatchKeyEvent 预路由共用 settingsPanelOwnsKeyInput
+        // 纯函数——弹幕 overlay 打开期间面板仍 isOpen（仅 GONE），若本分支独立判断会与
+        // 预路由 guard 各持一份真相而漂移；上方更高模态分支已先于本分支全键吞掉，共用
+        // 纯函数同时消除评论/预览/结束页与面板同开时的归属歧义（按键归可见高层）。
+        if (settingsPanel != null && settingsPanelOwnsKeyInput(settingsPanel.isOpen(),
+                dmSettingsOpen, ogvDetailOpen, shareOpen, watchPhoneOpen, tvLoginDialogOpen,
+                optionPanelOpen, commentPanel != null && commentPanel.isOpen(),
+                previewShowing, liveEndedPageShowing)) {
             if (settingsPanel.onPanelKeyDown(keyCode)) {
                 if (keyCode == KeyEvent.KEYCODE_MENU) {
                     // 面板用 MENU 关闭时吞掉对应 UP，防止 onKeyUp 误触短按弹幕开关
@@ -4376,7 +4457,7 @@ public class PlayerActivity extends ScaledActivityBase {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
                 // impl-pgc-sections：BACK 关面板，焦点回当前展示内容对应 tab（旧实现硬编码
                 // 「选集」tab；系列/花絮现有真实内容，焦点回退须与打开它们的 tab 对齐）。
-                collapseEpisodePanel(panelContentTab >= 0 ? panelContentTab : selectedTab);
+                collapseEpisodePanel(episodeCollapseTargetTab(panelContentTab, selectedTab));
                 return true;
             }
             // P2-⑦ + impl-pgc-sections：面板内 UP 确定性回 tab 行——焦点回当前展示内容对应
@@ -4423,6 +4504,17 @@ public class PlayerActivity extends ScaledActivityBase {
         if (menuVisible) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_BACK:
+                    // fix-player-nav P3a：选集面板真实展示时（无论焦点在面板内还是外，如
+                    // 焦点停在 tab 行），BACK 的首要职责是关闭模态面板——与
+                    // isEpisodePanelFocusInside 分支同语义：关面板吞键、控制条保持可见、
+                    // 不喂退出流程。旧实现让「面板展示+焦点在面板外」落入本分支：hideMenu
+                    // 顺带收起面板、handleExitBackKey 弹出「再次按返回键退出播放」提示，
+                    // 表现为「面板消失但同出退出提示」。关面板后再按 BACK 才回收条+退出
+                    // 流程，双次 BACK 退出语义不变。
+                    if (isEpisodePanelShown()) {
+                        collapseEpisodePanel(episodeCollapseTargetTab(panelContentTab, selectedTab));
+                        return true;
+                    }
                     // G-08 修复（控制条可见时 BACK 需 3 次才退出）：控制条可见时 BACK = 收控制条
                     // + 启动双次 BACK 退出流程（收条+提示一次完成）。旧行为用一次 BACK 只收控制条
                     // （不出提示、不计退出），再按才出提示、再按才退出——合计 3 次，被实测报告点名
@@ -9596,7 +9688,28 @@ public class PlayerActivity extends ScaledActivityBase {
      * 同款可见链门控：bottomBar 被 hideMenu 收起时面板自身 VISIBLE 不算展示）。
      */
     private boolean isEpisodePanelShown() {
-        return menuVisible && episodePanel != null && episodePanel.isShown();
+        return episodePanelActuallyShown(menuVisible, episodePanel != null,
+                episodePanel != null && episodePanel.isShown());
+    }
+
+    /**
+     * fix-player-nav P3a：选集面板「真实展示」纯判定（自 isEpisodePanelShown 可见链
+     * 门控抽取，JVM 单测零 Android 依赖）：菜单可见且面板实例存在且面板 isShown 三者
+     * 同时成立才算展示——bottomBar 被 hideMenu 收起时面板自身 VISIBLE 不算展示。
+     * 控制条 BACK 路由（onKeyDown menuVisible 分支）以此决定是否优先关面板。
+     */
+    static boolean episodePanelActuallyShown(boolean menuVisible, boolean panelExists,
+            boolean panelShown) {
+        return menuVisible && panelExists && panelShown;
+    }
+
+    /**
+     * fix-player-nav P3a：选集面板收起后焦点回退的目标 tab 纯判定——panelContentTab
+     * 有值（0 选集/1 系列/2 花絮）时用它；-1 哨兵（未展开过面板内容）退 selectedTab。
+     * 自 onKeyDown 两处内联三元抽取，JVM 单测零 Android 依赖。
+     */
+    static int episodeCollapseTargetTab(int panelContentTab, int selectedTab) {
+        return panelContentTab >= 0 ? panelContentTab : selectedTab;
     }
 
     /** P2-⑦：当前焦点是否在剧集 tab 行（tab 行）——DOWN 是否应送焦点进选集面板的判定。 */
