@@ -3097,11 +3097,15 @@ public class MainActivity extends ScaledActivityBase {
                 this, R.color.white));
         sectionTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.section_title));
-        sectionTitle.setGravity(Gravity.START);
+        // GM-064 垂直对齐（官方 off_08_home2.fmt.xml:67 #title 384x29@48,561 设计px）：
+        // 高 wrap_content(24px，12.67sp 字体度量)→固定 29px=dp(19.33f)，字垂直居中；
+        // topMargin 24→33px=dp(22f)：实测标题顶 552 设计px(690 设备px)，+9 → 官方 561 设计px(701.25 设备px)。
+        // 标题与其下排行行整块同移（区块内间距不变），排行卡顶 606 设计px 与官方 sub_content 卡顶一致。
+        sectionTitle.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 getResources().getDimensionPixelSize(R.dimen.acct_section_w),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleLp.topMargin = 24;
+                dp(19.33f)); // 官方 #title 高 29 设计px（384x29@48,561）；19.33dp×1.5=29px
+        titleLp.topMargin = dp(22f); // 官方 y=561 设计px：实测 552+9=561；22dp×1.5=33px
         titleLp.setMarginStart(getResources().getDimensionPixelSize(R.dimen.card_pad));
         column.addView(sectionTitle, titleLp);
 
