@@ -1,0 +1,1233 @@
+package com.wintersold1er.bilitv.cast;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioManager;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.provider.Settings;
+import android.util.Log;
+
+import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+
+import com.wintersold1er.bilitv.BuildConfig;
+import com.wintersold1er.bilitv.PlayerActivity;
+import com.wintersold1er.bilitv.Prefs;
+import com.wintersold1er.bilitv.R;
+
+import java.net.DatagramPacket;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.MulticastSocket;
+import java.net.NetworkInterface;
+import java.net.SocketAddress;
+import java.nio.charset.Charset;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * DLNA MediaRenderer 前台服务（投屏接收端 MVP，「云视听小电视」）。
+ *
+ * <p>架构（全部新文件在 {@code com.wintersold1er.bilitv.cast} 包）：
+ * <ul>
+ *   <li>{@link DlnaProtocol}：协议常量 + 纯函数工具（UDN/HH:MM:SS/XML 转义/DIDL）；</li>
+ *   <li>{@link SoapMessage}：HTTP/SOAP 解析与响应构造（纯函数）；</li>
+ *   <li>{@link SsdpMessage}：M-SEARCH 解析与应答构造（纯函数）；</li>
+ *   <li>{@link DlnaDeviceXml}：设备描述 + 三份 SCPD 构造（纯函数）；</li>
+ *   <li>{@link BiliStreamHosts}：B 站域判定（纯函数）；</li>
+ *   <li>{@link BiliHeaderHttpDataSourceFactory}：URL 域条件化注入 B 站头的
+ *       media3 数据源工厂（PlayerActivity 直链播放用）；</li>
+ *   <li>{@link CastPlaybackBridge}：服务 ↔ PlayerActivity 单例桥；</li>
+ *   <li>{@link CastHttpServer}：裸 ServerSocket 控制面 HTTP（零新依赖）；</li>
+ *   <li>本类：前台服务生命周期 + SSDP 接收线程 + SOAP 命令分发 + 状态机。</li>
+ * </ul>
+ *
+ * <p>协议身份取证见 {@link DlnaProtocol} javadoc（note#807：libnirvana.so /
+ * smali bl 包——官方为 DMR-only，协议层标准 DLNA/UPnP；私有 NirvanaControl/
+ * NvaLink 会话不做）。已知边界：手机完全退后台时由服务拉起 Activity 受
+ * Android 10+ 后台 Activity 启动限制（目标设备实测口径见交付报告）。
+ */
+public final class DlnaCastService extends Service implements CastHttpServer.Router {
+
+    private static final String TAG = "BiliTV.CastDMR";
+    private static final Charset UTF_8 = Charset.forName("UTF-8");
+
+    private static final String CHANNEL_ID = "dlna_cast";
+    private static final int NOTIFICATION_ID = 0x4341;
+
+    /**
+     * ssdp:alive 周期（秒）：官方实测 max-age=30（pcap），广播间隔须 &lt; 30s
+     * 否则控制点在两次广播之间判离线；取 15s（官方抓包为高频重播形态）。
+     */
+    private static final int ALIVE_INTERVAL_SECONDS = 15;
+    /** 轮询播放器状态周期（毫秒）：1Hz 足够控制点显示进度。 */
+    private static final long POLL_INTERVAL_MS = 1000L;
+    /**
+     * DEF-2 拉起看门狗窗口（毫秒）：launchPlayer 后该窗口内控制器未 attach
+     * （应用完全退后台时 Android 10+ 后台 Activity 启动限制拦截，startActivity
+     * 不抛异常、ActivityTaskManager 仅打日志）→ transportState 从乐观的
+     * PLAYING 降级为 STOPPED，状态机不再对控制点撒谎（GetTransportInfo 不再
+     * 恒报幽灵 PLAYING）。BAL 拦截是平台限制，不试图绕过。
+     */
+    private static final long LAUNCH_ATTACH_TIMEOUT_MS = 4000L;
+    /** 订阅者上限（防畸形控制点刷爆）。 */
+    private static final int MAX_SUBSCRIBERS = 16;
+
+    // ---------------------------------------------------------------- 静态入口
+
+    /** 按偏好启停服务（MainActivity 生命周期 / 开关切换调用）。 */
+    public static void syncWithPrefs(Context context) {
+        if (Prefs.getDlnaCastEnabled()) {
+            Intent intent = new Intent(context, DlnaCastService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ContextCompat.startForegroundService(context, intent);
+            } else {
+                context.startService(intent);
+            }
+        } else {
+            context.stopService(new Intent(context, DlnaCastService.class));
+        }
+    }
+
+    // ---------------------------------------------------------------- 生命周期
+
+    private String udn;
+    /** 设备描述运行环境字段（官方私有字段集，见 DlnaDeviceXml.DeviceParams）。 */
+    private DlnaDeviceXml.DeviceParams deviceParams;
+    private String lanIp;
+    private String baseUrl;
+    private String locationUrl;
+
+    private MulticastSocket ssdpSocket;
+    private WifiManager.MulticastLock multicastLock;
+    private Thread ssdpThread;
+    private ScheduledExecutorService scheduler;
+    private CastHttpServer httpServer;
+
+    // 播放状态机（HTTP 线程写 / 轮询线程读，volatile + synchronized 更新）
+    private final Object stateLock = new Object();
+    private String currentUri;
+    private String currentTitle;
+    private String currentMetaData;
+    private String transportState = DlnaProtocol.STATE_STOPPED;
+    private String playSpeed = "1";
+    private long positionMs;
+    private long durationMs;
+
+    // 事件订阅（SID → 回调地址；MVP 不推 NOTIFY，仅登记租期）
+    private final Map<String, String> subscribers =
+            Collections.synchronizedMap(new LinkedHashMap<String, String>() {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                    return size() > MAX_SUBSCRIBERS;
+                }
+            });
+
+    private ScheduledFuture<?> pollFuture;
+    private ScheduledFuture<?> aliveFuture;
+    /** DEF-2 拉起看门狗（launchPlayer 排定；新 Play/重排前取消旧任务）。 */
+    private volatile ScheduledFuture<?> launchWatchdog;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        Log.i(TAG, "DlnaCastService onCreate");
+        Prefs.init(this);
+        // 官方私有字段实测口径：modelName=Build.MODEL、X_brandName=Build.BRAND、
+        // hostVersion=SDK_INT、ottVersion=versionCode、channelName="master"、
+        // capability 位图（本实现 0，见 DlnaProtocol.CAPABILITY 注释）
+        deviceParams = new DlnaDeviceXml.DeviceParams(
+                DlnaProtocol.FRIENDLY_NAME,
+                Build.MODEL != null && !Build.MODEL.isEmpty()
+                        ? Build.MODEL : DlnaProtocol.MODEL_NAME,
+                Build.BRAND == null ? "" : Build.BRAND,
+                Build.VERSION.SDK_INT,
+                BuildConfig.VERSION_CODE,
+                DlnaProtocol.CHANNEL_NAME_DEFAULT,
+                DlnaProtocol.CAPABILITY,
+                DlnaProtocol.CONFIG_ID);
+        udn = DlnaProtocol.udnFromAndroidId(
+                Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID));
+        lanIp = findLanIp();
+        showNotification();
+        acquireMulticastLock();
+        startHttpServer();
+        startSsdp();
+        startScheduler();
+    }
+
+    @Override
+    public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
+        // 每次启动重查偏好：开关关闭时被拉起（如系统重启）立即自停
+        if (!Prefs.getDlnaCastEnabled()) {
+            Log.i(TAG, "cast disabled by prefs, stopping");
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        Log.i(TAG, "DlnaCastService onDestroy");
+        stopScheduler();
+        stopHttpServer();
+        stopSsdp();
+        releaseMulticastLock();
+        synchronized (stateLock) {
+            currentUri = null;
+            currentTitle = null;
+            currentMetaData = null;
+            transportState = DlnaProtocol.STATE_STOPPED;
+        }
+        super.onDestroy();
+    }
+
+    @Nullable
+    @Override
+    public IBinder onBind(@Nullable Intent intent) {
+        return null; // 非绑定服务
+    }
+
+    // ---------------------------------------------------------------- 前台通知
+
+    private void showNotification() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                NotificationChannel channel = new NotificationChannel(
+                        CHANNEL_ID, getString(R.string.dlna_channel_name),
+                        NotificationManager.IMPORTANCE_LOW);
+                channel.setShowBadge(false);
+                nm.createNotificationChannel(channel);
+            }
+        }
+        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle(getString(R.string.dlna_notification_title))
+                .setContentText(getString(R.string.dlna_notification_text))
+                .setOngoing(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .build();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } else {
+            startForeground(NOTIFICATION_ID, notification);
+        }
+    }
+
+    // ---------------------------------------------------------------- 网络接口
+
+    private void acquireMulticastLock() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext()
+                    .getSystemService(Context.WIFI_SERVICE);
+            if (wm != null) {
+                multicastLock = wm.createMulticastLock("bilitv-cast-ssdp");
+                multicastLock.setReferenceCounted(false);
+                multicastLock.acquire();
+            }
+        } catch (RuntimeException e) {
+            // 无 WIFI 权限/服务不可用：SSDP 可能收不到组播，HTTP 控制面仍可用
+            Log.w(TAG, "multicast lock unavailable", e);
+        }
+    }
+
+    private void releaseMulticastLock() {
+        try {
+            if (multicastLock != null && multicastLock.isHeld()) {
+                multicastLock.release();
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "multicast lock release failed", e);
+        }
+        multicastLock = null;
+    }
+
+    /** 枚举网卡取站点本地 IPv4（wlan 优先）；失败 → 127.0.0.1（LOCATION 退化）。 */
+    private static String findLanIp() {
+        try {
+            String fallback = null;
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            while (ifaces.hasMoreElements()) {
+                NetworkInterface ni = ifaces.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) {
+                    continue;
+                }
+                List<java.net.InetAddress> addrs =
+                        Collections.list(ni.getInetAddresses());
+                for (java.net.InetAddress addr : addrs) {
+                    if (addr instanceof java.net.Inet4Address && addr.isSiteLocalAddress()) {
+                        String ip = addr.getHostAddress();
+                        if (ni.getName().startsWith("wlan")) {
+                            return ip; // wlan 优先返回
+                        }
+                        if (fallback == null) {
+                            fallback = ip;
+                        }
+                    }
+                }
+            }
+            if (fallback != null) {
+                return fallback;
+            }
+        } catch (RuntimeException | java.io.IOException e) {
+            Log.w(TAG, "lan ip detection failed", e);
+        }
+        return "127.0.0.1";
+    }
+
+    // ---------------------------------------------------------------- HTTP 服务
+
+    private void startHttpServer() {
+        httpServer = new CastHttpServer(this, CastHttpServer.PREFERRED_PORT);
+        try {
+            httpServer.start();
+            int port = httpServer.getActualPort();
+            baseUrl = "http://" + lanIp + ":" + port;
+            locationUrl = baseUrl + DlnaProtocol.DESCRIPTION_PATH;
+            Log.i(TAG, "cast HTTP ready at " + baseUrl);
+        } catch (java.io.IOException e) {
+            Log.e(TAG, "cast HTTP server start failed", e);
+            httpServer = null;
+            baseUrl = null;
+            locationUrl = null;
+        }
+    }
+
+    private void stopHttpServer() {
+        if (httpServer != null) {
+            httpServer.stop();
+            httpServer = null;
+        }
+    }
+
+    // ---------------------------------------------------------------- SSDP
+
+    private void startSsdp() {
+        ssdpThread = new Thread(this::ssdpLoop, "bilitv-cast-ssdp");
+        ssdpThread.setDaemon(true);
+        ssdpThread.start();
+    }
+
+    private void ssdpLoop() {
+        MulticastSocket socket = null;
+        try {
+            socket = bindSsdpWithRetry();
+            if (socket == null) {
+                // 端口持续被占（如同 TV 另一 DLNA 应用/容器进程持 1900）：
+                // 发现能力降级禁用，HTTP 控制面（已知 LOCATION 的控制点）仍可用
+                Log.w(TAG, "SSDP port " + DlnaProtocol.SSDP_PORT
+                        + " unavailable after retries; discovery disabled");
+                return;
+            }
+            InetAddress group = InetAddress.getByName(DlnaProtocol.SSDP_GROUP);
+            NetworkInterface wlanIface = findWlanInterface();
+            if (wlanIface != null) {
+                socket.joinGroup(new InetSocketAddress(group, DlnaProtocol.SSDP_PORT), wlanIface);
+            } else {
+                socket.joinGroup(group);
+            }
+            ssdpSocket = socket;
+            Log.i(TAG, "SSDP listening on " + DlnaProtocol.SSDP_GROUP + ":"
+                    + DlnaProtocol.SSDP_PORT);
+            // 启动即广播一次 alive（可选能力；控制点被动发现也可靠）
+            sendAliveNotify(socket);
+            byte[] buffer = new byte[4096];
+            while (!Thread.currentThread().isInterrupted()) {
+                DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+                socket.receive(packet);
+                String text = new String(buffer, 0, packet.getLength(), UTF_8);
+                handleSsdpDatagram(text, packet.getSocketAddress(), socket);
+            }
+        } catch (java.io.IOException e) {
+            if (!Thread.currentThread().isInterrupted()) {
+                Log.w(TAG, "SSDP loop error", e);
+            }
+        } finally {
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (RuntimeException ignored) {
+                    // 关闭异常无需处理
+                }
+            }
+            ssdpSocket = null;
+        }
+    }
+
+    /**
+     * 绑定 SSDP 端口（有界退避重试，成功返回已绑定 socket，耗尽返回 null）。
+     *
+     * <p>注意：Android libcore 的无参 {@code MulticastSocket()} 构造会急绑定
+     * 到随机端口（API 30 实测 {@code getLocalPort() != -1}，随后 bind(目标端口)
+     * 必抛 "already bound"），故用 {@code MulticastSocket(int)} 构造直绑目标
+     * 端口。代价是无法在 bind 前设 SO_REUSEADDR——面对另一 REUSEADDR socket
+     * 的持续占用无法共绑；瞬时占用（如本服务旧实例退出中）由重试覆盖。
+     * 重试窗口约 1+2+4+8+16+32 ≈ 63s。
+     */
+    private static MulticastSocket bindSsdpWithRetry() {
+        final int maxAttempts = 6;
+        long backoffMs = 1000;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                return new MulticastSocket(DlnaProtocol.SSDP_PORT);
+            } catch (java.io.IOException e) {
+                if (Thread.currentThread().isInterrupted()) {
+                    return null;
+                }
+                Log.w(TAG, "SSDP bind attempt " + attempt + "/" + maxAttempts
+                        + " failed: " + e);
+                if (attempt == maxAttempts) {
+                    return null;
+                }
+                try {
+                    Thread.sleep(backoffMs);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
+                backoffMs = Math.min(backoffMs * 2, 30_000);
+            }
+        }
+        return null;
+    }
+
+    private static NetworkInterface findWlanInterface() {
+        try {
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            while (ifaces.hasMoreElements()) {
+                NetworkInterface ni = ifaces.nextElement();
+                if (ni.isUp() && !ni.isLoopback()
+                        && (ni.getName().startsWith("wlan") || ni.getName().startsWith("eth"))) {
+                    return ni;
+                }
+            }
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "iface enumeration failed", e);
+        }
+        return null;
+    }
+
+    private void handleSsdpDatagram(String text, SocketAddress from, MulticastSocket socket) {
+        if (text == null || !text.startsWith("M-SEARCH")) {
+            return; // NOTIFY/其它：MVP 不处理
+        }
+        SsdpMessage.MSearch search = SsdpMessage.parseMSearch(text);
+        if (search == null) {
+            return;
+        }
+        if (!SsdpMessage.shouldRespond(search.st)) {
+            return; // 非本设备搜索目标
+        }
+        if (locationUrl == null) {
+            return; // HTTP 未就绪：无 LOCATION 可给，不应答
+        }
+        // MX 随机延迟（UPnP DA：0..MX 秒内随机；钳制见 randomDelayCeilingMillis）
+        int ceiling = SsdpMessage.randomDelayCeilingMillis(search.mx);
+        int delayMs = ceiling == 0 ? 0 : new Random().nextInt(ceiling);
+        String response = SsdpMessage.buildResponse(udn, locationUrl, search.st);
+        byte[] bytes = response.getBytes(UTF_8);
+        if (delayMs <= 0) {
+            sendSsdp(socket, bytes, from);
+        } else if (scheduler != null && !scheduler.isShutdown()) {
+            scheduler.schedule(() -> sendSsdp(socket, bytes, from), delayMs,
+                    TimeUnit.MILLISECONDS);
+        } else {
+            sendSsdp(socket, bytes, from);
+        }
+    }
+
+    private static void sendSsdp(MulticastSocket socket, byte[] bytes, SocketAddress to) {
+        try {
+            socket.send(new DatagramPacket(bytes, bytes.length, to));
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "ssdp send failed", e);
+        }
+    }
+
+    private void sendAliveNotify(MulticastSocket socket) {
+        if (locationUrl == null) {
+            return;
+        }
+        try {
+            SocketAddress group = new InetSocketAddress(
+                    InetAddress.getByName(DlnaProtocol.SSDP_GROUP), DlnaProtocol.SSDP_PORT);
+            // 官方实测：每次 alive 广播 7 条 NOTIFY（rootdevice/裸 uuid/设备类型/
+            // 四服务含 NirvanaControl:3），见 SsdpMessage.buildAliveNotifies
+            for (String packet : SsdpMessage.buildAliveNotifies(udn, locationUrl)) {
+                byte[] bytes = packet.getBytes(UTF_8);
+                socket.send(new DatagramPacket(bytes, bytes.length, group));
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            Log.w(TAG, "ssdp alive send failed", e);
+        }
+    }
+
+    private void stopSsdp() {
+        if (ssdpThread != null) {
+            ssdpThread.interrupt();
+            try {
+                ssdpThread.join(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            ssdpThread = null;
+        }
+        if (ssdpSocket != null) {
+            try {
+                ssdpSocket.close();
+            } catch (RuntimeException ignored) {
+                // 关闭异常无需处理
+            }
+            ssdpSocket = null;
+        }
+    }
+
+    // ---------------------------------------------------------------- 调度器
+
+    private void startScheduler() {
+        scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
+            Thread t = new Thread(runnable, "bilitv-cast-sched");
+            t.setDaemon(true);
+            return t;
+        });
+        pollFuture = scheduler.scheduleWithFixedDelay(this::pollPlayerState,
+                POLL_INTERVAL_MS, POLL_INTERVAL_MS, TimeUnit.MILLISECONDS);
+        aliveFuture = scheduler.scheduleWithFixedDelay(() -> {
+            MulticastSocket socket = ssdpSocket;
+            if (socket != null) {
+                sendAliveNotify(socket);
+            }
+        }, ALIVE_INTERVAL_SECONDS, ALIVE_INTERVAL_SECONDS, TimeUnit.SECONDS);
+    }
+
+    private void stopScheduler() {
+        if (pollFuture != null) {
+            pollFuture.cancel(false);
+            pollFuture = null;
+        }
+        if (aliveFuture != null) {
+            aliveFuture.cancel(false);
+            aliveFuture = null;
+        }
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+    }
+
+    /** 1Hz 轮询直链播放器：刷新快照位置/时长；状态跟随播放器（用户遥控器操作同步）。 */
+    private void pollPlayerState() {
+        try {
+            CastPlaybackBridge.Controller controller =
+                    CastPlaybackBridge.get().getController();
+            if (controller == null) {
+                return;
+            }
+            long pos = controller.castPositionMs();
+            long dur = controller.castDurationMs();
+            String state = controller.castTransportState();
+            synchronized (stateLock) {
+                if (currentUri != null) {
+                    // DEF-4：STOPPED 态不用播放器缓存覆盖位置快照——avStop 已把
+                    // positionMs 置 0，而 media3 IDLE 态的位置缓存可能仍保留旧值
+                    // （实测 Stop 后控制点查得 RelTime 仍 00:05:00），覆盖即令
+                    // Stop 后 RelTime 不归零。controller==null 的早退同理保证
+                    // 无控制器时不覆盖。PlayerActivity 侧另有 IDLE 快照归零
+                    // 兜底（cacheCastPlayerState），两层独立生效。
+                    if (!DlnaProtocol.STATE_STOPPED.equals(transportState)) {
+                        positionMs = Math.max(0, pos);
+                        durationMs = Math.max(0, dur);
+                    }
+                    if (state != null && !state.isEmpty()) {
+                        transportState = state;
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "poll error", e);
+        }
+    }
+
+    // ---------------------------------------------------------------- HTTP 路由
+
+    @Override
+    public CastHttpServer.Response route(SoapMessage.HttpRequest request) {
+        String path = request.path;
+        int query = path.indexOf('?');
+        if (query >= 0) {
+            path = path.substring(0, query);
+        }
+        String method = request.method;
+
+        if ("GET".equals(method) || "HEAD".equals(method)) {
+            if (DlnaProtocol.DESCRIPTION_PATH.equals(path)) {
+                return CastHttpServer.Response.xml(200,
+                        DlnaDeviceXml.buildDescription(udn, deviceParams));
+            }
+            // 官方路径模式 /bilibili/<Svc>/<UDN裸hex>/scpd.xml（UDN 段须匹配本机）
+            DlnaProtocol.ServicePath sp = DlnaProtocol.parseServicePath(path);
+            if (sp != null && "scpd.xml".equals(sp.file)
+                    && sp.udnBare.equals(DlnaProtocol.udnBare(udn))) {
+                String scpd = scpdForFolder(sp.svcFolder);
+                if (scpd != null) {
+                    return CastHttpServer.Response.xml(200, scpd);
+                }
+            }
+            return null; // 404
+        }
+
+        if ("POST".equals(method)) {
+            DlnaProtocol.ServicePath sp = DlnaProtocol.parseServicePath(path);
+            if (sp != null && sp.udnBare.equals(DlnaProtocol.udnBare(udn))) {
+                if ("control.xml".equals(sp.file)) {
+                    if (DlnaProtocol.SVC_FOLDER_AV_TRANSPORT.equals(sp.svcFolder)) {
+                        return handleAvTransport(request);
+                    }
+                    if (DlnaProtocol.SVC_FOLDER_CONNECTION_MANAGER.equals(sp.svcFolder)) {
+                        return handleConnectionManager(request);
+                    }
+                    if (DlnaProtocol.SVC_FOLDER_RENDERING_CONTROL.equals(sp.svcFolder)) {
+                        return handleRenderingControl(request);
+                    }
+                    if (DlnaProtocol.SVC_FOLDER_NIRVANA_CONTROL.equals(sp.svcFolder)) {
+                        return handleNirvanaControl(request);
+                    }
+                }
+                if ("event.xml".equals(sp.file)) {
+                    // DLNA 控制点兼容：部分栈（如 Android HttpURLConnection）不支持
+                    // SUBSCRIBE/UNSUBSCRIBE 扩展方法，改用 POST + NT/SID 头操作 eventing
+                    String nt = request.header("nt");
+                    if (nt != null && nt.toLowerCase().contains("upnp:event")) {
+                        return handleSubscribe(request);
+                    }
+                    String sid = request.header("sid");
+                    if (sid != null) {
+                        subscribers.remove(sid);
+                        return CastHttpServer.Response.empty(200);
+                    }
+                }
+            }
+            return null; // 404
+        }
+
+        if ("SUBSCRIBE".equals(method)) {
+            return handleSubscribe(request);
+        }
+        if ("UNSUBSCRIBE".equals(method)) {
+            String sid = request.header("sid");
+            if (sid != null) {
+                subscribers.remove(sid);
+            }
+            return CastHttpServer.Response.empty(200);
+        }
+
+        return new CastHttpServer.Response(405, "text/plain; charset=\"utf-8\"",
+                "Method Not Allowed".getBytes(UTF_8), null);
+    }
+
+    /** 服务目录短名 → SCPD XML；未知目录返回 null。 */
+    private static String scpdForFolder(String svcFolder) {
+        if (DlnaProtocol.SVC_FOLDER_AV_TRANSPORT.equals(svcFolder)) {
+            return DlnaDeviceXml.buildAvTransportScpd();
+        }
+        if (DlnaProtocol.SVC_FOLDER_RENDERING_CONTROL.equals(svcFolder)) {
+            return DlnaDeviceXml.buildRenderingControlScpd();
+        }
+        if (DlnaProtocol.SVC_FOLDER_CONNECTION_MANAGER.equals(svcFolder)) {
+            return DlnaDeviceXml.buildConnectionManagerScpd();
+        }
+        if (DlnaProtocol.SVC_FOLDER_NIRVANA_CONTROL.equals(svcFolder)) {
+            return DlnaDeviceXml.buildNirvanaControlScpd();
+        }
+        return null;
+    }
+
+    /**
+     * NirvanaControl:3 控制面（私有服务，SCPD 见 DlnaDeviceXml.buildNirvanaControlScpd）。
+     *
+     * <p>仅 GetAppInfo 如实应答：本接收端不是 B 站官方应用——无 AppKey/Signature
+     * （留空如实）、未接入 B 站账号体系（CurrentSignedIn=false）。其余 7 动作
+     * （LoginWithCode 扫码登录 / PrepareForMirrorProjection 镜像 / SetDanmakuSwitch +
+     * AppendDanmaku 弹幕推送 / GetPlayInfo + GetAccountInfo + SwitchQuality 云播放
+     * 上下文）依赖 NvaLink 会话栈与 B 站账号，本实现不覆盖，回 UPnPError 501
+     * 如实标注未实现——不假装处理（PROTOCOL_NOTES.md §3）。
+     */
+    private CastHttpServer.Response handleNirvanaControl(SoapMessage.HttpRequest request) {
+        String body = request.body;
+        String action = SoapMessage.actionNameOf(body);
+        if (action == null) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ACTION,
+                            "Invalid Action"));
+        }
+        if ("GetAppInfo".equals(action)) {
+            return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                    DlnaProtocol.NIRVANA_CONTROL_TYPE, "GetAppInfo",
+                    SoapMessage.outArg("PackageName", getPackageName())
+                            + SoapMessage.outArg("AppKey", "")
+                            + SoapMessage.outArg("Signature", "")
+                            + SoapMessage.outArg("CurrentSignedIn", "false")));
+        }
+        return CastHttpServer.Response.xml(501,
+                SoapMessage.soapFault(SoapMessage.UpnpError.ACTION_FAILED,
+                        "NirvanaControl action not implemented: " + action));
+    }
+
+    private CastHttpServer.Response handleSubscribe(SoapMessage.HttpRequest request) {
+        String sid = request.header("sid");
+        String callback = request.header("callback");
+        if (sid == null || sid.isEmpty() || !subscribers.containsKey(sid)) {
+            if (callback == null || callback.isEmpty()) {
+                // 无 CALLBACK 且非续订 → 412 Precondition Failed（UPnP 事件惯例）
+                return new CastHttpServer.Response(412, "text/plain; charset=\"utf-8\"",
+                        "Precondition Failed".getBytes(UTF_8), null);
+            }
+            sid = "uuid:" + UUID.randomUUID();
+        }
+        subscribers.put(sid, callback);
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("SID", sid);
+        // UPnP 事件惯例：返回租期 ≤ 请求值（Second-N/Second-infinite 解析，
+        // 上限 EVENT_LEASE_SECONDS；缺省/非法 → 上限）
+        headers.put("TIMEOUT", "Second-"
+                + parseLeaseSeconds(request.header("timeout")));
+        return new CastHttpServer.Response(200, "text/xml; charset=\"utf-8\"",
+                new byte[0], headers);
+    }
+
+    /** 解析 SUBSCRIBE TIMEOUT 头（Second-N / Second-infinite）；非法 → 默认上限。 */
+    private static long parseLeaseSeconds(String timeoutHeader) {
+        long lease = DlnaProtocol.EVENT_LEASE_SECONDS;
+        if (timeoutHeader != null) {
+            String t = timeoutHeader.trim();
+            if (t.toLowerCase().startsWith("second-")) {
+                String num = t.substring("second-".length()).trim();
+                if (!"infinite".equalsIgnoreCase(num)) {
+                    try {
+                        long v = Long.parseLong(num);
+                        if (v > 0) {
+                            lease = Math.min(v, DlnaProtocol.EVENT_LEASE_SECONDS);
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // 非法数值 → 保持默认上限
+                    }
+                }
+            }
+        }
+        return Math.max(1, Math.min(lease, DlnaProtocol.EVENT_LEASE_SECONDS));
+    }
+
+    // ---------------------------------------------------------------- AVTransport 命令
+
+    private CastHttpServer.Response handleAvTransport(SoapMessage.HttpRequest request) {
+        String body = request.body;
+        String action = SoapMessage.actionNameOf(body);
+        if (action == null) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ACTION,
+                            "Invalid Action"));
+        }
+        // InstanceID 仅支持 0（单实例渲染器）；缺失/非法 → 402
+        String instanceId = SoapMessage.trimmedArgOf(body, "InstanceID");
+        if (!"0".equals(instanceId)) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                            "Invalid InstanceID"));
+        }
+        switch (action) {
+            case "SetAVTransportURI":
+                return avSetAVTransportURI(body);
+            case "Play":
+                return avPlay(body);
+            case "Pause":
+                return avPause();
+            case "Stop":
+                return avStop();
+            case "Seek":
+                return avSeek(body);
+            case "GetPositionInfo":
+                return avGetPositionInfo();
+            case "GetTransportInfo":
+                return avGetTransportInfo();
+            case "GetMediaInfo":
+                return avGetMediaInfo();
+            case "GetTransportSettings":
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.AV_TRANSPORT_TYPE, "GetTransportSettings",
+                        SoapMessage.outArg("PlayMode", "NORMAL_0")
+                                + SoapMessage.outArg("RecQualityMode", "NOT_IMPLEMENTED")));
+            case "GetCurrentTransportActions":
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.AV_TRANSPORT_TYPE, "GetCurrentTransportActions",
+                        SoapMessage.outArg("Actions", "Play, Pause, Stop, Seek")));
+            case "SetPlayMode":
+                String newPlayMode = SoapMessage.trimmedArgOf(body, "NewPlayMode");
+                if (newPlayMode == null || newPlayMode.isEmpty()) {
+                    return CastHttpServer.Response.xml(500,
+                            SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                                    "Missing NewPlayMode"));
+                }
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.AV_TRANSPORT_TYPE, "SetPlayMode", ""));
+            default:
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ACTION,
+                                "Invalid Action: " + action));
+        }
+    }
+
+    private CastHttpServer.Response avSetAVTransportURI(String body) {
+        String uri = SoapMessage.trimmedArgOf(body, "CurrentURI");
+        String meta = SoapMessage.argOf(body, "CurrentURIMetaData");
+        if (uri == null || uri.isEmpty()) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                            "Missing CurrentURI"));
+        }
+        // DIDL 元数据优先：部分控制点把真实流地址放 <res>（CurrentURI 仅为占位）
+        String didlUrl = SoapMessage.didlFirstResUrlOf(meta);
+        if (didlUrl == null && (uri.contains("<DIDL-Lite") || uri.startsWith("<?xml"))) {
+            didlUrl = SoapMessage.didlFirstResUrlOf(uri); // CurrentURI 本身是 DIDL 的畸形用法
+        }
+        String effectiveUri = (didlUrl != null && !didlUrl.isEmpty()) ? didlUrl : uri;
+        String title = SoapMessage.didlTitleOf(meta);
+        if (title == null) {
+            title = SoapMessage.didlTitleOf(uri.contains("<DIDL-Lite") ? uri : null);
+        }
+        if (title == null || title.isEmpty()) {
+            title = DlnaProtocol.FRIENDLY_NAME; // 无元数据标题：设备名占位
+        }
+        synchronized (stateLock) {
+            currentUri = effectiveUri;
+            currentTitle = title;
+            currentMetaData = (meta == null || meta.isEmpty())
+                    ? DlnaProtocol.buildDidlLite(title, effectiveUri) : meta;
+            transportState = DlnaProtocol.STATE_STOPPED;
+            playSpeed = "1";
+            positionMs = 0;
+            durationMs = 0;
+        }
+        Log.i(TAG, "SetAVTransportURI: " + effectiveUri + " title=" + title);
+        return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                DlnaProtocol.AV_TRANSPORT_TYPE, "SetAVTransportURI", ""));
+    }
+
+    private CastHttpServer.Response avPlay(String body) {
+        String speed = SoapMessage.trimmedArgOf(body, "Speed");
+        if (speed != null && !speed.isEmpty()) {
+            try {
+                double v = Double.parseDouble(speed);
+                if (v <= 0) {
+                    throw new NumberFormatException("non-positive");
+                }
+            } catch (NumberFormatException e) {
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                                "Invalid Speed"));
+            }
+        } else {
+            speed = "1";
+        }
+        String uri;
+        synchronized (stateLock) {
+            uri = currentUri;
+            if (uri == null || uri.isEmpty()) {
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.NO_CONTENTS,
+                                "No contents"));
+            }
+            playSpeed = speed;
+            transportState = DlnaProtocol.STATE_PLAYING;
+        }
+        // DEF-1：Play 指令分流——
+        // ① 控制器已 attach 且播放器当前内容 == 目标 URI：指令直达控制器，
+        //   由 PlayerActivity 按播放器实况决定 resume（清用户暂停意图 +
+        //   setPlayWhenReady(true)）还是 replay（IDLE/ENDED → 重新 prepare
+        //   直链，从 0 起）。不走 startActivity 的原因：singleTop 复用下
+        //   onNewIntent 对同 URL changed=false 早退，是 DEF-1 四变体全
+        //   no-op 的根因。
+        // ② 无控制器，或 Set 已换新直链（castCurrentUri != 目标 URI）：
+        //   必须走 Intent 投递——新 URL 只能经 onNewIntent 判变（changed=true）
+        //   切进播放器；直达路径会令「Set 新 URL + Play」继续播旧内容。
+        CastPlaybackBridge.Controller controller = CastPlaybackBridge.get().getController();
+        if (controller != null && uri.equals(controller.castCurrentUri())) {
+            controller.castPlay();
+        } else {
+            launchPlayer(uri, currentTitleSnapshot());
+            scheduleLaunchWatchdog(uri);
+        }
+        return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                DlnaProtocol.AV_TRANSPORT_TYPE, "Play", ""));
+    }
+
+    /**
+     * DEF-2：排定拉起看门狗。{@code uri} 仍为当前内容、状态仍停在乐观的
+     * PLAYING 且控制器始终未 attach（后台拉起被平台拦截的典型特征）时，
+     * 把 transportState 降级为 STOPPED 并记日志。控制器如期 attach、或
+     * 期间已有 Stop/Set/新 Play（状态或 URI 已变）→ 看门狗空转，不误伤。
+     */
+    private void scheduleLaunchWatchdog(String uri) {
+        if (scheduler == null) {
+            return;
+        }
+        ScheduledFuture<?> previous = launchWatchdog;
+        if (previous != null) {
+            previous.cancel(false);
+        }
+        launchWatchdog = scheduler.schedule(() -> {
+            synchronized (stateLock) {
+                if (uri.equals(currentUri)
+                        && DlnaProtocol.STATE_PLAYING.equals(transportState)
+                        && CastPlaybackBridge.get().getController() == null) {
+                    Log.w(TAG, "cast launch watchdog: controller not attached within "
+                            + LAUNCH_ATTACH_TIMEOUT_MS + "ms (background activity launch "
+                            + "likely blocked by platform); demoting PLAYING -> STOPPED");
+                    transportState = DlnaProtocol.STATE_STOPPED;
+                }
+            }
+        }, LAUNCH_ATTACH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+    }
+
+    private CastHttpServer.Response avPause() {
+        CastPlaybackBridge.Controller controller = CastPlaybackBridge.get().getController();
+        synchronized (stateLock) {
+            if (currentUri == null || currentUri.isEmpty()) {
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.NO_CONTENTS,
+                                "No contents"));
+            }
+            if (controller == null) {
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.TRANSITION_NOT_AVAILABLE,
+                                "Player not attached"));
+            }
+            transportState = DlnaProtocol.STATE_PAUSED_PLAYBACK;
+        }
+        controller.castPause();
+        return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                DlnaProtocol.AV_TRANSPORT_TYPE, "Pause", ""));
+    }
+
+    private CastHttpServer.Response avStop() {
+        CastPlaybackBridge.Controller controller = CastPlaybackBridge.get().getController();
+        synchronized (stateLock) {
+            if (currentUri == null || currentUri.isEmpty()) {
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.NO_CONTENTS,
+                                "No contents"));
+            }
+            if (controller == null) {
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.TRANSITION_NOT_AVAILABLE,
+                                "Player not attached"));
+            }
+            transportState = DlnaProtocol.STATE_STOPPED;
+            positionMs = 0;
+        }
+        controller.castStop();
+        return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                DlnaProtocol.AV_TRANSPORT_TYPE, "Stop", ""));
+    }
+
+    private CastHttpServer.Response avSeek(String body) {
+        String unit = SoapMessage.trimmedArgOf(body, "Unit");
+        if (unit == null || unit.isEmpty()) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                            "Missing Unit"));
+        }
+        if (!"REL_TIME".equals(unit) && !"ABS_TIME".equals(unit)) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                            "Invalid Unit: " + unit));
+        }
+        String target = SoapMessage.trimmedArgOf(body, "Target");
+        long targetMs = DlnaProtocol.parseHmsToMillis(target);
+        if (targetMs < 0) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                            "Invalid Target time: " + target));
+        }
+        CastPlaybackBridge.Controller controller = CastPlaybackBridge.get().getController();
+        synchronized (stateLock) {
+            if (currentUri == null || currentUri.isEmpty()) {
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.NO_CONTENTS,
+                                "No contents"));
+            }
+            if (controller == null) {
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.TRANSITION_NOT_AVAILABLE,
+                                "Player not attached"));
+            }
+            // STOPPED 下 Seek 亦宽容接受（先 Seek 后 Play 的控制点流程），快照即时更新
+            positionMs = targetMs;
+        }
+        controller.castSeek(targetMs);
+        return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                DlnaProtocol.AV_TRANSPORT_TYPE, "Seek", ""));
+    }
+
+    private CastHttpServer.Response avGetPositionInfo() {
+        String uri;
+        String meta;
+        String title;
+        long pos;
+        long dur;
+        synchronized (stateLock) {
+            uri = currentUri;
+            meta = currentMetaData;
+            title = currentTitle;
+            pos = positionMs;
+            dur = durationMs;
+        }
+        boolean hasContent = uri != null && !uri.isEmpty();
+        String trackMetaData = "";
+        String trackUri = "";
+        if (hasContent) {
+            trackMetaData = (meta != null && !meta.isEmpty())
+                    ? meta : DlnaProtocol.buildDidlLite(title, uri);
+            trackUri = uri;
+        }
+        String inner = SoapMessage.outArg("Track", hasContent ? "1" : "0")
+                + SoapMessage.rawOutArg("TrackDuration",
+                        DlnaProtocol.formatMillisToHms(hasContent ? dur : 0))
+                + SoapMessage.rawOutArg("TrackMetaData", trackMetaData)
+                + SoapMessage.outArg("TrackURI", trackUri)
+                + SoapMessage.rawOutArg("RelTime",
+                        DlnaProtocol.formatMillisToHms(hasContent ? pos : 0))
+                + SoapMessage.rawOutArg("AbsTime",
+                        DlnaProtocol.formatMillisToHms(hasContent ? pos : 0))
+                + SoapMessage.outArg("RelCount", "2147483647")
+                + SoapMessage.outArg("AbsCount", "2147483647");
+        return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                DlnaProtocol.AV_TRANSPORT_TYPE, "GetPositionInfo", inner));
+    }
+
+    private CastHttpServer.Response avGetTransportInfo() {
+        String state;
+        String speed;
+        synchronized (stateLock) {
+            state = transportState;
+            speed = playSpeed;
+        }
+        // 官方出参命名（CurrentTransportState/CurrentTransportStatus/CurrentSpeed，
+        // smali bl/g.smali 实证）；TransportStatus 与 TransportState 同词汇表
+        String inner = SoapMessage.outArg("CurrentTransportState", state)
+                + SoapMessage.outArg("CurrentTransportStatus", state)
+                + SoapMessage.outArg("CurrentSpeed", speed);
+        return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                DlnaProtocol.AV_TRANSPORT_TYPE, "GetTransportInfo", inner));
+    }
+
+    private CastHttpServer.Response avGetMediaInfo() {
+        String uri;
+        String meta;
+        String title;
+        long dur;
+        synchronized (stateLock) {
+            uri = currentUri;
+            meta = currentMetaData;
+            title = currentTitle;
+            dur = durationMs;
+        }
+        boolean hasContent = uri != null && !uri.isEmpty();
+        String currentMetaDataOut = "";
+        if (hasContent) {
+            currentMetaDataOut = (meta != null && !meta.isEmpty())
+                    ? meta : DlnaProtocol.buildDidlLite(title, uri);
+        }
+        // 官方出参命名（MediaDuration 而非标准 Duration，bl/g.smali 实证）；
+        // 时间字段统一 HH:MM:SS（DLNA 惯例）；录制类字段本设备无此能力
+        String inner = SoapMessage.outArg("NrTracks", hasContent ? "1" : "0")
+                + SoapMessage.rawOutArg("MediaDuration",
+                        DlnaProtocol.formatMillisToHms(hasContent ? dur : 0))
+                + SoapMessage.outArg("CurrentURI", hasContent ? uri : "")
+                + SoapMessage.rawOutArg("CurrentURIMetaData", currentMetaDataOut)
+                + SoapMessage.outArg("NextURI", "")
+                + SoapMessage.outArg("NextURIMetaData", "")
+                + SoapMessage.outArg("PlayMedium", "hnl")
+                + SoapMessage.outArg("RecordMedium", "NOT_IMPLEMENTED")
+                + SoapMessage.outArg("WriteStatus", "NOT_WRITABLE");
+        return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                DlnaProtocol.AV_TRANSPORT_TYPE, "GetMediaInfo", inner));
+    }
+
+    // ---------------------------------------------------------------- ConnectionManager / RenderingControl
+
+    private CastHttpServer.Response handleConnectionManager(SoapMessage.HttpRequest request) {
+        String action = SoapMessage.actionNameOf(request.body);
+        if (action == null) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ACTION,
+                            "Invalid Action"));
+        }
+        switch (action) {
+            case "GetProtocolInfo": {
+                String sink = "http-get:*:video/mp4:*,http-get:*:application/x-mpegURL:*,"
+                        + "http-get:*:video/x-flv:*,http-get:*:video/mp2t:*,"
+                        + "http-get:*:video/x-matroska:*,http-get:*:video/quicktime:*,"
+                        + "http-get:*:audio/mpeg:*,http-get:*:audio/mp4:*,"
+                        + "http-get:*:image/jpeg:*,http-get:*:image/png:*";
+                String inner = SoapMessage.outArg("Source", "")
+                        + SoapMessage.outArg("Sink", sink);
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.CONNECTION_MANAGER_TYPE, "GetProtocolInfo", inner));
+            }
+            case "GetCurrentConnectionIDs":
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.CONNECTION_MANAGER_TYPE, "GetCurrentConnectionIDs",
+                        SoapMessage.outArg("CurrentConnectionIDs", "0")));
+            default:
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ACTION,
+                                "Invalid Action: " + action));
+        }
+    }
+
+    private CastHttpServer.Response handleRenderingControl(SoapMessage.HttpRequest request) {
+        String action = SoapMessage.actionNameOf(request.body);
+        if (action == null) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ACTION,
+                            "Invalid Action"));
+        }
+        AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) {
+            return CastHttpServer.Response.xml(500,
+                    SoapMessage.soapFault(SoapMessage.UpnpError.TRANSITION_NOT_AVAILABLE,
+                            "Audio unavailable"));
+        }
+        switch (action) {
+            case "GetVolume": {
+                int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                int volume = (int) Math.round(
+                        audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100.0 / max);
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.RENDERING_CONTROL_TYPE, "GetVolume",
+                        SoapMessage.outArg("CurrentVolume", String.valueOf(volume))));
+            }
+            case "SetVolume": {
+                String desired = SoapMessage.trimmedArgOf(request.body, "DesiredVolume");
+                int target;
+                try {
+                    target = Integer.parseInt(desired);
+                } catch (RuntimeException e) {
+                    return CastHttpServer.Response.xml(500,
+                            SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                                    "Invalid DesiredVolume"));
+                }
+                if (target < 0 || target > 100) {
+                    return CastHttpServer.Response.xml(500,
+                            SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                                    "DesiredVolume out of range"));
+                }
+                int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int level = (int) Math.round(max * target / 100.0);
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0);
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.RENDERING_CONTROL_TYPE, "SetVolume", ""));
+            }
+            case "GetMute": {
+                boolean muted = isMuted(audio);
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.RENDERING_CONTROL_TYPE, "GetMute",
+                        SoapMessage.outArg("CurrentMute", muted ? "1" : "0")));
+            }
+            case "SetMute": {
+                String desired = SoapMessage.trimmedArgOf(request.body, "DesiredMute");
+                boolean mute;
+                if ("1".equals(desired) || "true".equalsIgnoreCase(desired)) {
+                    mute = true;
+                } else if ("0".equals(desired) || "false".equalsIgnoreCase(desired)) {
+                    mute = false;
+                } else {
+                    return CastHttpServer.Response.xml(500,
+                            SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ARGS,
+                                    "Invalid DesiredMute"));
+                }
+                setMuted(audio, mute);
+                return CastHttpServer.Response.xml(200, SoapMessage.soapResponse(
+                        DlnaProtocol.RENDERING_CONTROL_TYPE, "SetMute", ""));
+            }
+            default:
+                return CastHttpServer.Response.xml(500,
+                        SoapMessage.soapFault(SoapMessage.UpnpError.INVALID_ACTION,
+                                "Invalid Action: " + action));
+        }
+    }
+
+    private static boolean isMuted(AudioManager audio) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return audio.isStreamMute(AudioManager.STREAM_MUSIC);
+        }
+        // API < 28：无声即视为静音（近似）
+        return audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0;
+    }
+
+    private static void setMuted(AudioManager audio, boolean mute) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                    mute ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE, 0);
+        } else {
+            // API < 28 无静音 API：退化为音量 0（取消静音无法恢复原音量，已知限制）
+            if (mute) {
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- 播放器拉起
+
+    private String currentTitleSnapshot() {
+        synchronized (stateLock) {
+            return currentTitle;
+        }
+    }
+
+    /**
+     * 拉起 PlayerActivity 直链播放。注意：应用完全退后台时受 Android 10+
+     * 后台 Activity 启动限制（targetSdk 34）——部分设备/ROM 会拦截并仅打日志；
+     * 前台有界面时不受影响。手机控制点通常先发 SetAVTransportURI 再 Play，
+     * 此时应用多在前台或近期前台，实测口径见交付报告。
+     */
+    private void launchPlayer(String url, String title) {
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(PlayerActivity.EXTRA_PLAY_URL, url);
+        intent.putExtra(PlayerActivity.EXTRA_PLAY_TITLE,
+                title == null ? "" : title);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+            Log.i(TAG, "PlayerActivity launched for cast url");
+        } catch (RuntimeException e) {
+            Log.e(TAG, "launch PlayerActivity failed (background activity launch "
+                    + "restriction?)", e);
+        }
+    }
+}

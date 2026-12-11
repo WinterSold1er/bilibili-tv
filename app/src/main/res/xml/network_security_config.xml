@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DEF-3：DLNA 投屏 http:// cleartext 策略（方案 a：全局放行 + API 域钉死 https）。
+
+  选型理由（详见交付报告）：
+  - DMR 接收端最常见场景是 LAN 控制点推 http:// 直链（手机投屏工具/NAS/PC 共享，
+    基本全是 http）。Android 的 domain-config 只支持域匹配、不支持 CIDR/IP 段，
+    「仅放行私网」无法表达——私网 IP 无法穷举进 domain 列表。
+  - 折中：base-config 全局放行 cleartext（受益面=控制点注入的 http 媒体流）；
+    同时 B 站核心 API/登录域（bilibili.com 全子域）经 domain-config 钉死
+    cleartextTrafficPermitted=false——API/鉴权流量不存在合法 http 用法（代码内
+    全部 https:// 硬编码），钉死后即使依赖被降级也无法走明文，收敛 MITM 面。
+  - 残余风险（已知并接受）：控制点注入的 http:// 媒体流本身明文传输——这是
+    DLNA LAN 场景的固有属性（流内容不经第三方 CDN，且本 App 不主动发起任何
+    http 请求），非应用自身攻击面扩大。
+  - 回归安全性：App 自有代码对封面图等一律 http→https 改写（HistCardAdapter
+    等注释实证），全局放行不改变现有 https 行为；bvid 正常播放路径零影响。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">bilibili.com</domain>
+    </domain-config>
+</network-security-config>
