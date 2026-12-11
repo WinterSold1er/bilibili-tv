@@ -12,7 +12,9 @@ import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
+import android.net.NetworkRequest;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
@@ -124,13 +126,34 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      * 投屏可达的站点本地 IPv4。null = 无可用候选（见 findLanIp）：此时不拼
      * SSDP LOCATION（startHttpServer 置 locationUrl=null，应答/广播守卫跳过），
      * 绝不以 127.0.0.1 占位——回环地址对控制点不可达，广播出去必败。
+     *
+     * <p>线程安全：写方为 onCreate（主线程、网络回调注册前）与网络变化回调
+     * （{@link #onNetworkPossiblyChanged}，写经 ipLock 串行化）；读方为
+     * startHttpServer（主线程、回调注册前）与回调内 ipLock 串行读，无跨线程
+     * 裸读——volatile 为防御性保留（与 baseUrl/locationUrl 同组）。
      */
     @Nullable
-    private String lanIp;
-    private String baseUrl;
-    private String locationUrl;
+    private volatile String lanIp;
+    /**
+     * HTTP 基础地址（http://ip:port），随网络变化与 lanIp 一并重建；写方为网络
+     * 回调（ipLock 串行）与 startHttpServer（主线程），现时读方均同线程（拼 URL/
+     * 日志）——volatile 与 locationUrl 同组防御对齐。
+     */
+    private volatile String baseUrl;
+    /**
+     * 设备描述完整 URL（SSDP LOCATION）；null = 不应答/不广播。写方为网络回调
+     * （ipLock 串行）与 startHttpServer（主线程）；读方为 SSDP/调度线程 →
+     * volatile 保证跨线程可见。
+     */
+    private volatile String locationUrl;
 
-    private MulticastSocket ssdpSocket;
+    /** 串行化 lanIp/baseUrl/locationUrl 写入（网络回调线程 vs startHttpServer）。 */
+    private final Object ipLock = new Object();
+    /** onDestroy 起始置 true：服务停止后网络回调不再更新状态（防泄漏/停后写）。 */
+    private volatile boolean destroyed;
+
+    /** SSDP 组播 socket：SSDP 线程写；网络回调线程读（变化后立即 alive）→ volatile。 */
+    private volatile MulticastSocket ssdpSocket;
     private WifiManager.MulticastLock multicastLock;
     private Thread ssdpThread;
     private ScheduledExecutorService scheduler;
@@ -187,6 +210,8 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         startHttpServer();
         startSsdp();
         startScheduler();
+        // 网络变化监听放最后注册：回调触发时 HTTP/SSDP 状态已完全初始化
+        registerNetworkMonitoring();
     }
 
     @Override
@@ -203,6 +228,9 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
     @Override
     public void onDestroy() {
         Log.i(TAG, "DlnaCastService onDestroy");
+        // 先注销网络监听并置停止标记：在途回调不再更新状态、不泄漏注册
+        destroyed = true;
+        unregisterNetworkMonitoring();
         stopScheduler();
         stopHttpServer();
         stopSsdp();
@@ -383,6 +411,166 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         }
     }
 
+    // ---------------------------------------------------------------- 网络变化监听
+
+    /**
+     * 默认网络变化回调：onAvailable / onLost / onCapabilitiesChanged /
+     * onLinkPropertiesChanged（均 API 21 起即存在）与 onUnavailable（API 26 起，
+     * 21-25 平台无此方法、覆写惰性）统一走 {@link #onNetworkPossiblyChanged}
+     * 的「重解析 + diff」处理。投递线程由平台决定（emulator-5554 实测为独立
+     * 线程、非主线程）；状态写经 ipLock 串行化、字段 volatile，SSDP/调度线程
+     * 读取安全。
+     */
+    private final ConnectivityManager.NetworkCallback networkCallback =
+            new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    onNetworkPossiblyChanged("available");
+                }
+
+                @Override
+                public void onLost(Network network) {
+                    onNetworkPossiblyChanged("lost");
+                }
+
+                @Override
+                public void onCapabilitiesChanged(Network network,
+                        NetworkCapabilities networkCapabilities) {
+                    onNetworkPossiblyChanged("capabilities");
+                }
+
+                @Override
+                public void onLinkPropertiesChanged(Network network,
+                        LinkProperties linkProperties) {
+                    // API 21 起即存在（与 onAvailable/onLost 同代，两条注册路径
+                    // 均投递）：覆盖链路地址变而能力集不变的场景（DHCP 换址等，
+                    // 此时 onCapabilitiesChanged 不触发）→ 与 onAvailable 同处理
+                    onNetworkPossiblyChanged("linkProperties");
+                }
+
+                @Override
+                public void onUnavailable() {
+                    // API 26 起才回调（21-25 平台无此方法，覆写惰性、不会被调）：
+                    // 请求的网络无法满足 → 与 onLost 同处理
+                    onNetworkPossiblyChanged("unavailable");
+                }
+            };
+
+    /**
+     * 注册网络变化监听。minSdk 21 兼容：
+     * <ul>
+     *   <li>API 24+（N）：{@code registerDefaultNetworkCallback}——默认网络
+     *       回调，覆盖 Wi-Fi 更换/热点/以太网插拔等场景；</li>
+     *   <li>API 21-23：{@code registerNetworkCallback(NetworkRequest, callback)}
+     *       （API 21 起可用）。<b>不用</b> CONNECTIVITY_ACTION 广播兜底：Android
+     *       7.0 行为变更仅拦截 targetSdk≥24 应用的 manifest 声明接收，动态
+     *       registerReceiver 仍可接收（21-23 设备亦然）——但该常量 API 28 起
+     *       已废弃，NetworkRequest/NetworkCallback 才是官方推荐路径（全 API
+     *       行为一致、事件语义更精确），本实现统一走后者。</li>
+     * </ul>
+     * 注册失败仅降级为「网络变化不更新 IP」（等价旧行为），既有 SSDP/HTTP
+     * 语义不受影响。
+     */
+    private void registerNetworkMonitoring() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getApplicationContext()
+                    .getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                Log.w(TAG, "ConnectivityManager unavailable; network change monitoring disabled");
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                cm.registerDefaultNetworkCallback(networkCallback);
+            } else {
+                NetworkRequest request = new NetworkRequest.Builder()
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        .build();
+                cm.registerNetworkCallback(request, networkCallback);
+            }
+            Log.i(TAG, "network change monitoring registered (SDK "
+                    + Build.VERSION.SDK_INT + ")");
+        } catch (RuntimeException e) {
+            Log.w(TAG, "network change monitoring registration failed", e);
+        }
+    }
+
+    /** 注销网络变化监听（onDestroy 调用；两条注册路径同一 callback 注销）。 */
+    private void unregisterNetworkMonitoring() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getApplicationContext()
+                    .getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                cm.unregisterNetworkCallback(networkCallback);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "network change monitoring unregister failed", e);
+        }
+    }
+
+    /**
+     * 网络事件处理：重解析 LAN IP 并 diff 更新 locationUrl。
+     *
+     * <p>判定与动作（判定逻辑见纯函数 {@link CastNetworkChange}）：
+     * <ul>
+     *   <li>NONE（新旧一致，含双方 null）→ 直接返回（onCapabilitiesChanged
+     *       风暴不产生冗余更新）；</li>
+     *   <li>UPDATE（出现可用新 IP，含首次 null→IP）→ ipLock 下重建
+     *       baseUrl/locationUrl（HTTP 端口不变），随后立即重播 ssdp:alive
+     *       令控制点尽快以新 LOCATION 重发现；SSDP socket 未就绪时由 15s
+     *       周期 alive 与 M-SEARCH 应答自然覆盖；</li>
+     *   <li>SUPPRESS（IP 丢失 → null）→ locationUrl 置 null，
+     *       handleSsdpDatagram / sendAliveNotify 既有守卫停止应答与广播
+     *       （绝不广播不可达地址）。</li>
+     * </ul>
+     * destroyed 置位后（onDestroy）回调不再更新状态。
+     */
+    private void onNetworkPossiblyChanged(String reason) {
+        if (destroyed) {
+            return;
+        }
+        String newIp;
+        try {
+            newIp = findLanIp();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "lan ip re-resolve failed on network " + reason, e);
+            return;
+        }
+        String previousIp;
+        CastNetworkChange.Action action;
+        synchronized (ipLock) {
+            previousIp = lanIp;
+            action = CastNetworkChange.classify(previousIp, newIp);
+            if (action == CastNetworkChange.Action.NONE) {
+                return;
+            }
+            lanIp = newIp;
+            // HTTP 服务已启动则端口不变（getActualPort 成功后恒 >0；-1 为
+            // 未启动/异常态防御，此时 buildBaseUrl 返回 null → locationUrl 置空）。
+            // 先局部捕获再判空：stopHttpServer（onDestroy、主线程）会置 null
+            // httpServer，两次字段读之间留极窄 NPE 窗口；捕获后即便被置 null，
+            // 局部引用仍有效（停止后的 server getActualPort 安全返回 -1/旧端口）。
+            // httpServer 不加 volatile：写方均主线程，销毁窗口内过期读无害
+            // （destroyed 标记已把关主路径），保持最小改动。
+            final CastHttpServer server = httpServer;
+            int port = server != null ? server.getActualPort() : -1;
+            baseUrl = CastNetworkChange.buildBaseUrl(newIp, port);
+            locationUrl = baseUrl == null ? null
+                    : baseUrl + DlnaProtocol.DESCRIPTION_PATH;
+        }
+        Log.i(TAG, "network changed (" + reason + "): lan ip " + previousIp
+                + " -> " + newIp + " => " + action);
+        if (action == CastNetworkChange.Action.UPDATE) {
+            // 立即重播 alive：控制点缓存的旧 LOCATION（max-age=30）尽快刷新；
+            // sendAliveNotify 读 volatile locationUrl（已更新），内部自带异常防护
+            MulticastSocket socket = ssdpSocket;
+            if (socket != null) {
+                sendAliveNotify(socket);
+            }
+        }
+        // SUPPRESS：locationUrl 已置 null，既有守卫停止应答/广播；不发
+        // ssdp:byebye（最小改动，控制点按 max-age 过期自行判离线）。
+    }
+
     // ---------------------------------------------------------------- HTTP 服务
 
     private void startHttpServer() {
@@ -390,18 +578,16 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         try {
             httpServer.start();
             int port = httpServer.getActualPort();
-            if (lanIp == null) {
-                // 无投屏可达 IPv4：控制面仍监听 0.0.0.0（已知本机地址的控制点
-                // 可用），但不拼 LOCATION——127.0.0.1 占位对控制点不可达，
-                // 广播不可达地址不如不广播。SSDP 应答/alive 由 locationUrl==null
-                // 守卫跳过（handleSsdpDatagram / sendAliveNotify）。
-                baseUrl = null;
-                locationUrl = null;
+            // 无投屏可达 IPv4（buildBaseUrl 返回 null）：控制面仍监听 0.0.0.0
+            // （已知本机地址的控制点可用），但不拼 LOCATION——127.0.0.1 占位
+            // 对控制点不可达，广播不可达地址不如不广播。SSDP 应答/alive 由
+            // locationUrl==null 守卫跳过（handleSsdpDatagram / sendAliveNotify）。
+            baseUrl = CastNetworkChange.buildBaseUrl(lanIp, port);
+            locationUrl = baseUrl == null ? null : baseUrl + DlnaProtocol.DESCRIPTION_PATH;
+            if (locationUrl == null) {
                 Log.w(TAG, "cast HTTP listening on port " + port
                         + " but no LAN IP found; SSDP discovery suppressed");
             } else {
-                baseUrl = "http://" + lanIp + ":" + port;
-                locationUrl = baseUrl + DlnaProtocol.DESCRIPTION_PATH;
                 Log.i(TAG, "cast HTTP ready at " + baseUrl);
             }
         } catch (java.io.IOException e) {
