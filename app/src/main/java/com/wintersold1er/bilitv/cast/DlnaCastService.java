@@ -147,7 +147,14 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      */
     private volatile String locationUrl;
 
-    /** 串行化 lanIp/baseUrl/locationUrl 写入（网络回调线程 vs startHttpServer）。 */
+    /**
+     * 取锁范围仅网络回调路径 {@link #onNetworkPossiblyChanged}：串行化该路径内
+     * lanIp/baseUrl/locationUrl 的读-改-写（回调投递线程由平台决定，见
+     * networkCallback 注释）。startHttpServer/stopHttpServer 不取锁，靠生命周期
+     * 时序保证：onCreate 中 startHttpServer 先于 registerNetworkMonitoring 执行
+     * （写入时回调尚不可能触发）；onDestroy 先置 destroyed 并注销回调再执行
+     * stopHttpServer，且 stopHttpServer 本身不写这三个字段。
+     */
     private final Object ipLock = new Object();
     /** onDestroy 起始置 true：服务停止后网络回调不再更新状态（防泄漏/停后写）。 */
     private volatile boolean destroyed;
@@ -450,8 +457,15 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
 
                 @Override
                 public void onUnavailable() {
-                    // API 26 起才回调（21-25 平台无此方法，覆写惰性、不会被调）：
-                    // 请求的网络无法满足 → 与 onLost 同处理
+                    // 触发限定（AOSP NetworkCallback#onUnavailable javadoc）：仅
+                    // requestNetwork 注册路径（超时或请求无法满足）或网络预订被
+                    // 移除时触发；registerDefaultNetworkCallback 默认网络路径（本
+                    // 实现 API 24+ 分支）不触发——默认网络丢失走 onLost。本实现
+                    // API 21-23 分支为 registerNetworkCallback（监视式注册，同不
+                    // 属 requestNetwork 路径，网络丢失走 onLost）。且本方法 API 26
+                    // 起才存在（21-25 平台覆写惰性、不会被调）→ 本实现下实际不会
+                    // 触发，纯防御兜底；若触发语义为：请求的网络无法满足 → 与
+                    // onLost 同处理
                     onNetworkPossiblyChanged("unavailable");
                 }
             };
@@ -723,13 +737,17 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         if (!SsdpMessage.shouldRespond(search.st)) {
             return; // 非本设备搜索目标
         }
-        if (locationUrl == null) {
+        // 先捕获 volatile 字段到局部再判空：并发 SUPPRESS（网络回调，ipLock 下）
+        // 可能置 locationUrl 为 null，两次字段读之间留极窄 TOCTOU 窗口——间隙中
+        // 变 null 会使 buildResponse 构造出空 LOCATION 头（location==null 时发 ""）
+        final String loc = locationUrl;
+        if (loc == null) {
             return; // HTTP 未就绪：无 LOCATION 可给，不应答
         }
         // MX 随机延迟（UPnP DA：0..MX 秒内随机；钳制见 randomDelayCeilingMillis）
         int ceiling = SsdpMessage.randomDelayCeilingMillis(search.mx);
         int delayMs = ceiling == 0 ? 0 : new Random().nextInt(ceiling);
-        String response = SsdpMessage.buildResponse(udn, locationUrl, search.st);
+        String response = SsdpMessage.buildResponse(udn, loc, search.st);
         byte[] bytes = response.getBytes(UTF_8);
         if (delayMs <= 0) {
             sendSsdp(socket, bytes, from);
@@ -750,7 +768,11 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
     }
 
     private void sendAliveNotify(MulticastSocket socket) {
-        if (locationUrl == null) {
+        // 先捕获 volatile 字段到局部再判空：与 handleSsdpDatagram 同理（并发
+        // SUPPRESS 置 null，两次读之间变 null 会使 buildAliveNotifies 构造空
+        // LOCATION 头）
+        final String loc = locationUrl;
+        if (loc == null) {
             return;
         }
         try {
@@ -758,7 +780,7 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
                     InetAddress.getByName(DlnaProtocol.SSDP_GROUP), DlnaProtocol.SSDP_PORT);
             // 官方实测：每次 alive 广播 7 条 NOTIFY（rootdevice/裸 uuid/设备类型/
             // 四服务含 NirvanaControl:3），见 SsdpMessage.buildAliveNotifies
-            for (String packet : SsdpMessage.buildAliveNotifies(udn, locationUrl)) {
+            for (String packet : SsdpMessage.buildAliveNotifies(udn, loc)) {
                 byte[] bytes = packet.getBytes(UTF_8);
                 socket.send(new DatagramPacket(bytes, bytes.length, group));
             }

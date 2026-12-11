@@ -168,13 +168,13 @@ public class BiliHeaderPolicyTest {
     public void userinfoAndPortStripping() {
         // B 站域带端口/userinfo 仍判 B 站（extractHost 去端口/userinfo）
         assertTrue(BiliHeaderHttpDataSourceFactory.injectsBrowserHeaders(
-                "https://user:***@upos.bilivideo.com:8080/x.mp4", false));
+                "https://user:pass@upos.bilivideo.com:8080/x.mp4", false));
         assertTrue(BiliHeaderHttpDataSourceFactory.injectsCookie(
                 "https://upos.bilivideo.com:443/x.mp4"));
         // 第三方带端口：trusted 注入、Cookie 不注入
         assertTrue(BiliHeaderHttpDataSourceFactory.injectsBrowserHeaders(
                 "https://b-1.edge.mountaintoys.cn:4483/x", true));
         assertFalse(BiliHeaderHttpDataSourceFactory.injectsCookie(
-                "https://user:***@mountaintoys.cn:4483/x"));
+                "https://user:pass@mountaintoys.cn:4483/x"));
     }
 }
