@@ -63,6 +63,7 @@ import com.wintersold1er.bilitv.cast.CastPlaybackBridge;
 import com.wintersold1er.bilitv.cast.DlnaProtocol;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -953,6 +954,13 @@ public class PlayerActivity extends ScaledActivityBase {
      * 对支持该档的下一个视频照常生效）。
      */
     private int actualQualityQn;
+    /**
+     * 当前源支持的清晰度档（playurl accept_quality；null/empty=未知）：四处 playurl
+     * onSuccess 回调开头经 {@link #noteSourceAcceptQuality(Models.PlayurlData)} 回写；
+     * 清晰度面板经 {@link #qualityListFor(List, int)} 按源过滤行（官方 setting_4k_dec
+     * 口径：仅展示当前视频支持的清晰度档，见 strings.xml）。
+     */
+    private volatile List<Integer> sourceAcceptQuality;
     // ---- 设备硬解能力（DASH 选流过滤，见 pickDashVideo）----
     /** 能力位扫描失败哨兵值：选流完全不过滤，保持旧行为。 */
     private static final int HW_CAPS_UNKNOWN = -1;
@@ -2847,6 +2855,17 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
+     * 回写当前源支持的清晰度档（四处 playurl onSuccess 回调开头调用）。
+     * accept_quality null/empty=源能力未知：{@link #qualityListFor(List, int)} 退回全档；
+     * 原值打 log 便于设备 logcat 排查清晰度问题。
+     */
+    private void noteSourceAcceptQuality(Models.PlayurlData data) {
+        List<Integer> accept = data != null ? data.accept_quality : null;
+        sourceAcceptQuality = accept;
+        android.util.Log.i(TAG, "playurl accept_quality=" + accept);
+    }
+
+    /**
      * 普通视频清晰度路由：
      * ≥1080P 且大会员 → DASH（fnval=4048）合并音视频；否则 durl。
      * DASH 失败回退 durl 720P 并提示。
@@ -2865,6 +2884,7 @@ public class PlayerActivity extends ScaledActivityBase {
                         return; // 已有更新的请求发起：旧回调不得覆盖新状态（fetching 归新请求所有）
                     }
                     fetching = false;
+                    noteSourceAcceptQuality(playData); // 回写源支持档（面板按此过滤；陈旧代已在上文丢弃）
                     if (playData == null) {
                         fallbackToDurl(cid, "该清晰度未返回 DASH 流");
                         return;
@@ -2915,6 +2935,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     return; // 已有更新的请求发起：旧回调不得覆盖新状态
                 }
                 fetching = false;
+                noteSourceAcceptQuality(playData); // 回写源支持档（面板按此过滤）
                 String url = firstPlayableUrl(playData);
                 if (url == null) {
                     showError(isFallback
@@ -2972,6 +2993,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     return; // 已有更新的请求发起：旧回调不得覆盖新状态
                 }
                 fetching = false;
+                noteSourceAcceptQuality(data); // 回写源支持档（面板按此过滤）
                 // GM-043：会员专享试看——不再拦截为受限提示，而是播放试看段
                 // 并显示底部 VIP 提示叠层（官方 preview_tip2：按【OK】键开通超级大会员）。
                 if (data.is_preview == 1) {
@@ -3053,6 +3075,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     return; // 已有更新的请求发起：旧回调不得覆盖新状态
                 }
                 fetching = false;
+                noteSourceAcceptQuality(data); // 回写源支持档（面板按此过滤）
                 // GM-043：降清晰度回退路径同样支持试看叠层
                 if (data.is_preview == 1) {
                     vipPreviewActive = true;
@@ -10299,11 +10322,13 @@ public class PlayerActivity extends ScaledActivityBase {
             showHint(getString(R.string.player_quality_live));
             return; // 直播流无清晰度选择（官方同语义）
         }
-        int[] qns = {Prefs.QN_360, Prefs.QN_480, Prefs.QN_720,
-                Prefs.QN_1080, Prefs.QN_1080P, Prefs.QN_4K};
         // 面板 ✓ 按实际生效档定位（audit-quality-silent 方案 A）：源封顶钳回后
         // 不再停留在请求档；起播前（无回调落地）回退请求偏好（displayQuality 内部）。
         final int cur = displayQuality();
+        // 源能力过滤（官方 setting_4k_dec 口径）：仅展示当前源支持的档；accept 未知退回全 6 档。
+        int[] qns = qualityListFor(sourceAcceptQuality, cur);
+        android.util.Log.i(TAG, "quality panel: accept=" + sourceAcceptQuality
+                + " cur=" + cur + " qns=" + Arrays.toString(qns));
         List<OptionItem> options = new ArrayList<OptionItem>();
         for (final int qn : qns) {
             options.add(new OptionItem(
@@ -10494,6 +10519,63 @@ public class PlayerActivity extends ScaledActivityBase {
             return direction > 0 ? 0 : count - 1;
         }
         return (idx + direction + count) % count;
+    }
+
+    /** 已知清晰度档全集（低→高）：清晰度面板行全集，亦为源过滤白名单。 */
+    private static final int[] KNOWN_QUALITIES = {
+            Prefs.QN_360, Prefs.QN_480, Prefs.QN_720,
+            Prefs.QN_1080, Prefs.QN_1080P, Prefs.QN_4K};
+
+    /**
+     * 按当前源 accept_quality 生成清晰度面板档位列表的纯函数（单测见
+     * QualityListFilterTest）。官方口径（strings.xml setting_4k_dec）：
+     * 「4K清晰度仅在当前视频支持该清晰度时展示」——推广为仅展示当前源支持的档位。
+     * <ul>
+     *   <li>accept 非空：仅保留 accept 中出现的已知档（低→高顺序）；未知值
+     *       （如 116=1080P60，不在面板 6 档全集）忽略；currentQn 为已知档但不在
+     *       accept 中时按低→高位置补入，避免面板无选中项。</li>
+     *   <li>accept 空/null（源能力未知）：退回全 6 档。</li>
+     * </ul>
+     */
+    static int[] qualityListFor(List<Integer> accept, int currentQn) {
+        if (accept == null || accept.isEmpty()) {
+            android.util.Log.i(TAG, "accept_quality unknown, fallback all");
+            return KNOWN_QUALITIES.clone();
+        }
+        List<Integer> picked = new ArrayList<Integer>();
+        for (int qn : KNOWN_QUALITIES) {
+            if (accept.contains(qn)) {
+                picked.add(qn); // KNOWN_QUALITIES 低→高有序，picked 天然保持原顺序
+            }
+        }
+        boolean knownCurrent = false;
+        for (int qn : KNOWN_QUALITIES) {
+            if (qn == currentQn) {
+                knownCurrent = true;
+                break;
+            }
+        }
+        if (knownCurrent && !picked.contains(currentQn)) {
+            // 当前档不在源支持列表：按低→高位置补入，避免面板无选中项
+            int at = picked.size();
+            for (int i = 0; i < picked.size(); i++) {
+                if (picked.get(i) > currentQn) {
+                    at = i;
+                    break;
+                }
+            }
+            picked.add(at, currentQn);
+        }
+        if (picked.isEmpty()) {
+            // 防御：accept 只含未知值（无任何已知档）视为未知，退回全集（面板不可为空）
+            android.util.Log.i(TAG, "accept_quality has no known quality, fallback all");
+            return KNOWN_QUALITIES.clone();
+        }
+        int[] out = new int[picked.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = picked.get(i);
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- OGV「视频简介」浮层
