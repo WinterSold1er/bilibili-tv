@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GM-032：官方加载 spinner 旋转包装复刻（0x7f0802ab）：
+     rotate 0°→1440°、pivot 50%、repeatCount=infinite，内层 = 0x7f080286 弧线
+     （见 state_loading_arc.xml）。官方页面状态层 image_content（0x7f0c0198）
+     的 ViewStub@loading → ProgressBar（0x7f0c01b0）即引用此 drawable。 -->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/state_loading_arc"
+    android:fromDegrees="0"
+    android:toDegrees="1440"
+    android:pivotX="50%"
+    android:pivotY="50%"
+    android:repeatCount="infinite" />

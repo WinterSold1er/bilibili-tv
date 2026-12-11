@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 登录页模式切换按钮（扫码登录/Cookie 导入/验证码登录/TV 扫码登录）焦点底 selector。
+     缺陷：四钮原为 AppCompat 默认灰底，focused 无可见差异（5554 uiautomator+截图取证）。
+     口径来源（官方按钮焦点语言，app 既有复刻先例）：
+     - 官方 0x7f080311 按钮 selector：focused = #eeeeee solid；
+     - app bg_booking_action.xml（官方 0x7f080409/0x7f08040a 复刻）：focused =
+       white_text(#eeeeee) solid + default #26eeeeee，配 booking_action_text.xml
+       字色反转（focused #212121）。
+     本 selector 复用同口径：focused = white_text 亮底（字色 selector 反色为
+     focus_ink #212121，见 color/login_mode_btn_text.xml）；default = #26eeeeee
+     白 15% 药丸（与 bg_booking_action/bg_histfav_tab 默认底同 token）。
+     圆角恒用 @dimen/focus_radius（4.27dp，与 bg_card_focus 几何恒定口径一致）。
+     仅登录页四模式钮使用，不改公共 drawable。
+     第2轮审查补：pressed 态复用 focused 亮底 @color/white_text（与
+     bg_bubble_marketing 口径一致：focused/pressed 同色；D-pad 场景按下必
+     伴随焦点，视觉无变化，仅补齐状态声明）。disabled 无使用场景——四模式钮
+     从不 disable（LoginActivity setEnabled 仅作用于 btn_cookie_login/
+     btn_sms_send/btn_sms_login，均不用本底），故不加。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white_text" />
+            <corners android:radius="@dimen/focus_radius" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white_text" />
+            <corners android:radius="@dimen/focus_radius" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#26EEEEEE" />
+            <corners android:radius="@dimen/focus_radius" />
+        </shape>
+    </item>
+</selector>

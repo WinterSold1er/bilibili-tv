@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 页级加载/失败/空态：进度 + 中文提示 + 重试按钮（TV 焦点可见）。 -->
+<!-- 页级加载/失败/空态（GM-032）：官方 image_content（0x7f0c0198）复刻——
+     gravity=center 纵向堆叠：56x56 粉弧 spinner（0x7f0c01b0 ProgressBar +
+     0x7f0802ab rotate 0→1440° 无限 + 0x7f080286 弧线）+ 14.93px white_70 文案
+     （0x7f070284/0x7f07022c，marginTop 10.67px）。官方空/错态另有 106.67px
+     占位图（0x7f07022d biv_error/nothing）与「点击[OK]键再试试吧」（0x7f0702dd）；
+     调用方接口仅 4 个 id（View/ProgressBar/TextView/Button，MainActivity/FeedPage/
+     ChannelPage/FollowPage/PgcPartitionPage 共用），占位图无法按态切换，重试钮
+     保留为 TV 焦点 affordance。dump #loading（589,397 5x26 居中）为官方窗口
+     （1184x720）内 gravity=center 的换算结果，非绝对坐标——此处以居中堆叠复刻。
+     坐标口径：官方 1024 桶 1px=1px；dp=px÷1.5；UiScale/ScaledLayout 运行时
+     ×1.25 等比缩放至 1280x720 屏（=官方 1280 桶）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/state_view"
     android:layout_width="match_parent"
@@ -10,14 +20,17 @@
 
     <ProgressBar
         android:id="@+id/state_progress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+        style="?android:attr/progressBarStyleLarge"
+        android:layout_width="@dimen/state_ring_size"
+        android:layout_height="@dimen/state_ring_size"
+        android:indeterminateDrawable="@drawable/state_loading_ring" />
 
     <TextView
         android:id="@+id/state_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/state_text_mt"
+        android:gravity="center"
         android:textColor="@color/white_70"
         android:textSize="@dimen/card_title" />
 

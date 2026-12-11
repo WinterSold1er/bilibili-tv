@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GM-032：官方加载弧线复刻（0x7f080286 PNG，220x220 实测）——
+     圆心 (110,110)、半径 95、描边 20、色 #FF4F76（实测 (255,79,118)，
+     red_line 渐变端色 #fe4f78 同族）；覆盖 2°→276°（屏幕坐标 y 向下），
+     缺口 86°（360°−274°）位于右上（与官方截图 replica-audit5/official/tab1.png 观感一致）。
+     端点：θ=2° → (204.94,113.32)；θ=276° → (119.93,15.52)；sweep 274°>180° → large-arc=1。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="220dp"
+    android:viewportWidth="220"
+    android:viewportHeight="220">
+    <path
+        android:pathData="M204.94,113.32 A95,95 0 1 1 119.93,15.52"
+        android:strokeColor="#FFFF4F76"
+        android:strokeWidth="20"
+        android:strokeLineCap="round" />
+</vector>

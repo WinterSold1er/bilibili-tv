@@ -13,8 +13,9 @@
        vs_follow_remind（0x7f0c0331，194.67x32px=129.78x21.33dp）。
      G-02：根背景无（官方 item_main_title 0x7f0c012f 无焦点背景；白药丸
      bg_tab_focus_pill 系误用——官方药丸 selector 0x7f0802d9 仅气泡/优惠券
-     布局引用）——焦点态 = 白字 + bold + red_line 下划线（MainActivity
-     updateTabVisuals 代码设置）。
+     布局引用）——三态由 MainActivity updateTabVisuals 代码设置：焦点态 =
+     #212121(focus_ink) + bold + red_line 下划线；选中（未聚焦）= 白字 +
+     red_line 下划线；默认 = white_70。
      P3-1（replica-audit6 G3-xx）：根背景改 bg_tab_focus_frame（state_focused
      白圆角描边）——统一文字 tab 焦点框口径（系统默认高亮仅在焦点搜索路径
      绘制导致「推荐/国创」焦点框不一致），选中态文字/下划线视觉不变。 -->

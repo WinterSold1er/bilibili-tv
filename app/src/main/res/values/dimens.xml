@@ -38,7 +38,7 @@
     <dimen name="tab_sep_w">3.56dp</dimen>         <!-- blank_view 5.33px -->
     <dimen name="tab_sep_margin">7.11dp</dimen>    <!-- marginStart 10.67px -->
     <dimen name="tab_underline_w">17.78dp</dimen>  <!-- red_line 26.67px -->
-    <dimen name="tab_underline_h">2.0dp</dimen>    <!-- R-22：官方 red_line 3.7px 设计 → 5560 物理 5.6px；实测 dp→物理系数 2.81（17.78dp→50px 校验）→ 5.6/2.81≈2.0dp -->
+    <dimen name="tab_underline_h">2.85dp</dimen>   <!-- red_line 4.27px（0x7f0704c5 @1024 桶）÷1.5；回退 R-22 2.0dp（其 5560 物理 5.6px 实测与官方 1920 桶 8px 矛盾；corners radius 同链复用此值=官方 radius 4.27px） -->
     <!-- fix-home2：焦点 tab 白色药丸底圆角 = 官方药丸 selector 0x7f0805e0 的
          corners 0x7f07029b = 16px（官方顶栏 chip/气泡药丸同规格） -->
     <dimen name="tab_pill_radius">10.67dp</dimen>  <!-- 16px -->
@@ -492,4 +492,9 @@
     <dimen name="live_end_list_mt">6.4dp</dimen>          <!-- 9.6px 0x7f070215 liveRecommendList marginTop（距副标题） -->
     <dimen name="live_end_list_ms">27.73dp</dimen>        <!-- 41.6px 0x7f0704af liveRecommendList marginStart -->
     <dimen name="live_end_card_gap">10.67dp</dimen>       <!-- 16px 0x7f07029b 同族：横列卡片间距（官方横列卡距无 dump 证据，取 16px 族值） -->
+
+    <!-- 页面状态层（GM-032）：官方 image_content 0x7f0c0198 —— 56x56 spinner +
+         14.93px white_70 文案（字号复用 card_title 9.95sp=14.93px 0x7f070284）。 -->
+    <dimen name="state_ring_size">37.33dp</dimen>        <!-- 56px 0x7f0701be ProgressBar 边长 -->
+    <dimen name="state_text_mt">7.11dp</dimen>           <!-- 10.67px 0x7f07022c text marginTop -->
 </resources>

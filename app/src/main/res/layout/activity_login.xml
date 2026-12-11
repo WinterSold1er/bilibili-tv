@@ -37,6 +37,8 @@
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:nextFocusRight="@id/btn_mode_cookie"
+            android:background="@drawable/bg_login_mode_btn"
+            android:textColor="@color/login_mode_btn_text"
             android:text="扫码登录" />
 
         <Button
@@ -48,6 +50,8 @@
             android:focusableInTouchMode="true"
             android:nextFocusLeft="@id/btn_mode_qr"
             android:nextFocusRight="@id/btn_mode_sms"
+            android:background="@drawable/bg_login_mode_btn"
+            android:textColor="@color/login_mode_btn_text"
             android:text="Cookie 导入" />
 
         <Button
@@ -58,6 +62,8 @@
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:nextFocusLeft="@id/btn_mode_cookie"
+            android:background="@drawable/bg_login_mode_btn"
+            android:textColor="@color/login_mode_btn_text"
             android:text="@string/login_mode_sms" />
 
         <Button
@@ -67,6 +73,8 @@
             android:layout_marginStart="12dp"
             android:focusable="true"
             android:focusableInTouchMode="true"
+            android:background="@drawable/bg_login_mode_btn"
+            android:textColor="@color/login_mode_btn_text"
             android:text="@string/login_mode_tvqr" />
     </LinearLayout>
 

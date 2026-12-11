@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 登录页模式切换按钮字色 selector：与 bg_login_mode_btn.xml 焦点底配套。
+     口径来源：官方按钮焦点底 #eeeeee（0x7f080311）配深字反色——app 既有先例
+     booking_action_text.xml（官方 lib_focus_text_color_white_70_new 复刻）：
+     focused = black_grey_100(#212121) 配白底；default = 白字。
+     本钮默认态文字保持现状白字（AppCompat 默认），focused 反色 #212121
+     （token：@color/focus_ink，与气泡/tab 焦点字色同源）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/focus_ink" />
+    <item android:color="@color/white" />
+</selector>

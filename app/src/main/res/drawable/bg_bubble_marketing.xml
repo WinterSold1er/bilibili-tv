@@ -4,20 +4,20 @@
      营销位根背景 @null 无圆角轮廓 → 系统高亮按矩形轮廓绘制 = 灰色方角背板
      （04_tab_focus3.png 实测 #1F1F1F 方角矩形）。MainActivity 各气泡挂载点统一
      disableSystemFocusHighlight 后，焦点指示改应用自绘：
-     焦点 = 圆角胶囊底 white_15 #26ffffff（与药丸气泡同一圆角口径 bubble_radius，
-     白色营销文字在 15% 白底上保持可读，文字态由 marketing_text_color selector
-     + duplicateParentState 自动白）；默认 = 透明（官方 off_h3 实证营销位无药丸背板，
-     01_home/03 基线同）。 -->
+     焦点 = 圆角胶囊底 white_text #eeeeee（GM-008/官方审计#124：气泡行焦点药丸
+     统一口径——与 bg_bubble 药丸气泡同色 0x7f0802d9，文字态由
+     marketing_text_color selector focused #212121 + duplicateParentState 保证
+     对比度）；默认 = 透明（官方 off_h3 实证营销位无药丸背板，01_home/03 基线同）。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/white_15" />
+            <solid android:color="@color/white_text" />
             <corners android:radius="@dimen/bubble_radius" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/white_15" />
+            <solid android:color="@color/white_text" />
             <corners android:radius="@dimen/bubble_radius" />
         </shape>
     </item>

@@ -1012,7 +1012,8 @@ public class MainActivity extends ScaledActivityBase {
                 @Override
                 public void onFocusChange(View v, boolean hasFocus) {
                     // fix-home：焦点变化必刷三态视觉——聚焦不选中（suppress）场景
-                    // 同样需要焦点态视觉（白字加粗+下划线，见 updateTabVisuals）
+                    // 同样需要焦点态视觉（焦点 = #212121 + bold，下划线随焦点显示，
+                    // 见 updateTabVisuals）
                     updateTabVisuals();
                     if (hasFocus && !suppressFocusSelect) {
                         selectTab(index);
@@ -1157,10 +1158,9 @@ public class MainActivity extends ScaledActivityBase {
         }
     }
 
-    /** tab 三态视觉（官方 SPEC §1.4/§3.2 + decoded 树取证，G-02 修正）：
-     *  焦点（优先）= 白字 + bold + red_line 下划线，无背景（官方焦点无缩放无背景；
-     *  白药丸 bg_tab_focus_pill 系误用已删除——药丸 selector 0x7f0802d9 官方仅
-     *  气泡/优惠券布局引用，tab 布局 item_main_title 0x7f0c012f 无药丸）；
+    /** tab 三态视觉（官方 SPEC §1.4/§3.2 + decoded 树取证；GM-008/官方审计#124 修正焦点字色）：
+     *  焦点（优先）= 深色字 #212121 + bold + red_line 下划线，无背景（官方焦点 tab
+     *  为深色字非白字；白底药丸仅气泡布局引用、tab 无——replica-audit/REPORT.md）；
      *  选中（未聚焦）= 白字 #ffffffff + red_line 下划线（常规字重）；
      *  默认 = white_70 #b3ffffff 无下划线。
      *  官方焦点即选中切页（setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。 */
@@ -1183,16 +1183,12 @@ public class MainActivity extends ScaledActivityBase {
             boolean focused = tab.hasFocus();
             boolean imageTab = i < homeTabs.size() && homeTabs.get(i).isImage();
             if (focused) {
-                // G-02 官方三态（SPEC §1.4/§3.2 + decoded 树取证）：焦点 = 白字 + bold
-                // + red_line 下划线，无背景。白药丸 bg_tab_focus_pill 系误用（已删除）：
-                // 官方药丸 selector 0x7f0802d9 仅被气泡/优惠券布局引用（0x7f0c03d5~d9、
-                // 0x7f0c0094），tab 布局 item_main_title（0x7f0c012f）无药丸；0x7f0805e0
-                // 属儿童锁 chip 布局（0x7f0c0398）。官方 #212121 焦点文字分支无浅色底
-                // 支撑（SPEC §1.4 未决点），按保守复刻：白字 + bold（官方 bold 分支一致），
-                // 下划线与选中态同粉渐变。焦点优先于选中：官方焦点即切页
-                // （setCurrentItem），聚焦 tab 同时为选中，视觉以焦点态为准。
+                // GM-008/官方审计#124：官方焦点 tab = 深色字 #212121 + bold（非白字；
+                // 白底药丸仅气泡布局有、tab 无）。焦点优先于选中（官方焦点即切页
+                // setCurrentItem，聚焦 tab 同时为选中），下划线口径不变。图片 tab
+                // 不可聚焦，不走本分支（14 tab 结构/文案不变）。
                 title.setTextColor(androidx.core.content.ContextCompat.getColor(
-                        this, R.color.white));
+                        this, R.color.focus_ink));
                 title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 underline.setVisibility(imageTab ? View.GONE : View.VISIBLE);
             } else if (selected) {
