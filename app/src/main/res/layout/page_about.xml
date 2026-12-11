@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 关于页（官方 activity_about=0x7f0c001c 结构与尺寸复刻，reviewer-8 核实）：
+<!-- 关于页（官方 activity_about=0x7f0c001c 结构与尺寸复刻，reviewer-8 核实——
+     外部勘察口径，仓内无 dump 可复核）：
      标题「关于我们」25.6px→17.07sp、logo 位（文字占位——官方 logo 素材不得使用，
      版权风险）、正文 14.93px→9.95sp + lineSpacingExtra 5.33px→3.55dp + 左右
      margin 160px→106.67dp、4 个信息/协议按钮 128x42.67px→85.33x28.44dp +
@@ -18,9 +19,8 @@
     android:orientation="vertical"
     android:paddingBottom="40dp">
 
-    <!-- 标题：官方 25.6px→17.07sp；marginTop 43.73px→29.15dp（官方资源 dump
-         不在仓内，按 43.73px÷1.5 换算（无仓内独立出典）；第 7 轮由 26.67dp
-         修正） -->
+    <!-- 标题：官方 25.6px→17.07sp；marginTop 43.73px→29.15dp：外部勘察口径
+         （仓内无 dump 可复核），按 43.73px÷1.5 换算；第 7 轮由 26.67dp 修正 -->
     <TextView
         android:id="@+id/about_title"
         android:layout_width="wrap_content"

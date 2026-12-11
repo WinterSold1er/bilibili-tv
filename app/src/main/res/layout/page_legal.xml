@@ -14,10 +14,10 @@
     android:orientation="vertical"
     android:paddingBottom="40dp">
 
-    <!-- 标题：官方 25.6px→17.07sp，顶部居中；marginTop 26.67dp（40px）无仓内
-         独立出典，为仓内口径（与正文滚动区底部留白同值）。不与关于页同步为
-         29.15dp：该值出典（0x7f0704dc）属关于页布局，本页（0x7f0c0063 复刻）
-         无对应出典，跨布局搬运未经核实的数值不如如实注明。 -->
+    <!-- 标题：官方 25.6px→17.07sp，顶部居中；marginTop 26.67dp（40px）为仓内
+         口径（与正文滚动区底部留白同值）。不与关于页同步为 29.15dp：该值属
+         外部勘察口径（仓内无 dump 可复核，见 page_about 标题注），本页
+         （0x7f0c0063 复刻）无对应出典，跨布局搬运未经核实的数值不如如实注明。 -->
     <TextView
         android:id="@+id/legal_title"
         android:layout_width="wrap_content"

@@ -7,10 +7,21 @@
      右列小卡 ×2、第二行小卡 ×4、底部标题 384x29、sub_content 排行 981x116）。
      官方 id 原样保留（vip_name/vip_tip/login/title_big/title1..6/sub_content…），
      便于真机 XML dump 与官方断言对照。 -->
+<!-- fix-acctpad：滚动视口底部 paddingBottom 46.67dp——底部 cast 常驻行
+     （「手机投屏：已开启/已关闭」，MainActivity.buildMinePage 程序化加在
+     ScrollView 之下）实测高 70px（5556 dump：行 bounds [0,650][1280,720]），
+     与滚动视口底边（[0,140][1280,650]）零间距贴接：常用设置最后一行
+     （未成年人保护）底边/圆角/焦点环在视口裁剪边界被 cast 行同色背景
+     吞没，观感「半遮」。46.67dp = cast 行高 70px ÷ 1.875px/dp（5556 实测
+     行高 40px ÷ acct_btn_h 21.33dp）≈ 37.33dp + 安全间距 9.33dp（与本页
+     行距词汇同档）。clipToPadding 默认 true：滚到底时末行底边停在视口底
+     上方 46.67dp，cast 行不再贴接吞没末行；滚动中途末行在留白带下裁切，
+     不与 cast 行同色混叠。 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mine_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:paddingBottom="46.67dp"
     android:scrollbars="none"
     android:addStatesFromChildren="false">
 

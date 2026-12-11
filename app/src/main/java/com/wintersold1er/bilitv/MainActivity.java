@@ -463,16 +463,6 @@ public class MainActivity extends ScaledActivityBase {
         });
     }
 
-    /** 按内容页类型找 tab 索引（图片 tab 占位导致索引不连续时用）。 */
-    private int tabIndexByPage(int pageKind) {
-        for (int i = 0; i < homeTabs.size(); i++) {
-            if (homeTabs.get(i).page == pageKind) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     private View addBubble(String text, final Runnable action) {
         return addBubble(text, action, false);
     }
@@ -3117,7 +3107,7 @@ public class MainActivity extends ScaledActivityBase {
         }
         column.addView(row2, row2Lp);
 
-        // 区块标题：官方「会员影视榜奉上~精彩一键直达」(48,561)-(432,588)，
+        // 区块标题：官方「会员影视榜奉上~精彩一键直达」(48,561)-(432,590)，
         // GM-064：固定宽 384px=256dp acct_section_w（官方 off_08_home2 dump 384x29@48,561），gravity start；
         // 列 padding 43.2 + marginStart 4.8 对齐官方 x=48
         TextView sectionTitle = new TextView(this);
@@ -3133,12 +3123,15 @@ public class MainActivity extends ScaledActivityBase {
         sectionTitle.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 getResources().getDimensionPixelSize(R.dimen.acct_section_w),
-                dp(19.33f)); // 官方 #title 高 29 设计px（384x29@48,561）；19.33dp×1.5=29px
+                // 官方 #title 高 29 设计px（384x29@48,561）；复用 acct_section_h
+                // （19.33dp，29px 底部标题高）——dp() 与 getDimensionPixelSize 同走
+                // Activity resources（densityDpi 固定 240 设计基准），换算等价。
+                getResources().getDimensionPixelSize(R.dimen.acct_section_h));
         titleLp.topMargin = dp(22f); // 官方 y=561 设计px：实测 552+9=561；22dp×1.5=33px
         titleLp.setMarginStart(getResources().getDimensionPixelSize(R.dimen.card_pad));
         column.addView(sectionTitle, titleLp);
 
-        // 排行行：官方 sub_content 横滑（43,602)-(1024,720)，每卡 = 序号区 92x111 +
+        // 排行行：官方 sub_content 横滑（43,604)-(1024,720)，每卡 = 序号区 92x111 +
         // 竖版封面 125x111 + 角标 37x21，卡 pitch 238；数据源 popular 热门接口（rank=序）。
         rankAdapter = new RankAdapter(card -> playVideo(card));
         RecyclerView rankRow = new RecyclerView(this);
@@ -3156,7 +3149,8 @@ public class MainActivity extends ScaledActivityBase {
         int rankRowH = getResources().getDimensionPixelSize(R.dimen.rank_card_h);
         LinearLayout.LayoutParams popLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, rankRowH);
-        // 官方标题底 588 → 卡顶 604，间距 16px
+        // 官方标题底 590 → 卡顶 604，官方间距 14px；topMargin dp(10.67f)=16px 为
+        // 既有实现值（按旧注释 588 推算所致，2px 偏差，reviewer-9 判定非阻塞）。
         popLp.topMargin = dp(10.67f);
         rankRow.setAdapter(rankAdapter);
         column.addView(rankRow, popLp);
