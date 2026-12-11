@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- PGC（番剧/电影/纪录片/国创/电视剧）卡片：
-     封面同推荐卡规格 + 左上"更新至X话"角标（pink 底，iBiliTV follow_update_tex 复刻）
+     封面同推荐卡规格 + 右上"更新至X话"角标（GM-031 对齐官方 gl_item iv_marker
+     右上；pink 底 vs 官方半透明黑待真机截图裁决）
      + 底部标题覆盖。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card_root"
@@ -25,12 +26,15 @@
             android:contentDescription="@string/cover_desc"
             android:scaleType="fitXY" />
 
+        <!-- GM-031：官方 gl_item iv_marker（0x7f0c0103）右上——right_toRightOf+top_toTopOf=cover，
+             dump 54x21、高 21.33px（0x7f07030a）、marginTop 5.33px（0x7f0701b6）。
+             颜色待核：官方 0x7f0800ce=#99000000 半透明黑 vs 自研 pink，真机截图裁决。 -->
         <TextView
             android:id="@+id/tv_badge"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/badge_h"
-            android:layout_gravity="top|start"
-            android:layout_margin="4dp"
+            android:layout_width="@dimen/row_marker_w"
+            android:layout_height="14.22dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="3.55dp"
             android:background="@drawable/bg_badge_pink"
             android:gravity="center"
             android:maxLines="1"
