@@ -131,6 +131,9 @@ public class MainActivity extends ScaledActivityBase {
     private RankAdapter rankAdapter;
     /** GM-025：精选页顶部历史记录块（仅 PAGE_JX 页；buildFeedPage 注入，selectTab 刷新）。 */
     private JxHistoryBlock jxHistBlock;
+    /** GM-027：影视页「热门排行榜」section（仅 PAGE_POPULAR 页 FeedPage 网格
+     *  header；buildFeedPage 注入，selectTab 刷新；不参与 FeedPage 分页）。 */
+    private PopularRankSectionView popularRankSection;
     /** fix-home：首页组合页单列行卡 feed（手动 LinearLayout，与推荐 tab 行卡
      *  共用 HomeRowAdapter.bindRowView；bindHomeMosaic 填充，同源 rcmd 无额外请求）。 */
     private LinearLayout homeRowFeed;
@@ -1422,6 +1425,11 @@ public class MainActivity extends ScaledActivityBase {
         // ≥2s 串行风控；未登录零请求渲染登录态）。
         if (pageKind == HomeTabs.PAGE_JX && jxHistBlock != null) {
             jxHistBlock.refresh(false);
+        }
+        // GM-027：影视页热门排行榜——每次选中刷新（5min TTL 缓存 + HomeFetchGate
+        // ≥2s 串行风控；缓存命中零请求）。section 为网格 header，不参与分页。
+        if (pageKind == HomeTabs.PAGE_POPULAR && popularRankSection != null) {
+            popularRankSection.refresh(false);
         }
         scrollTabIntoView(index);
         // integration12：切页后焦点收敛——缓存页重挂时容器（rv）可能恢复持焦，
@@ -2954,7 +2962,7 @@ public class MainActivity extends ScaledActivityBase {
                     season -> playPgc(season));
         } else {
             // PAGE_POPULAR（影视/热门）：6 列网格，现有数据源
-            feed = new FeedPage<Models.VideoCard>(this,
+            FeedPage<Models.VideoCard> popularFeed = new FeedPage<Models.VideoCard>(this,
                     (page, cb) -> HomeFetchGate.run(() -> BiliClient.fetchPopular(page,
                             new BiliClient.Callback<Models.PopularData>() {
                                 @Override
@@ -2972,6 +2980,14 @@ public class MainActivity extends ScaledActivityBase {
                             })),
                     cb -> new VideoGridAdapter(card -> playVideo(card)),
                     card -> playVideo(card));
+            // GM-027：官方影视页底部 [热门排行榜] section（SPEC.md:161-167，
+            // main_initial.xml 1184x720 dump 实测）——replica 为网格 header
+            // （span 6 全宽）：标题 + 4 子 tab（电影榜/纪录片榜/电视剧榜/综艺榜）
+            // + 横向排行卡行。section 自带 season 映射与 5min TTL 缓存，不参与
+            // FeedPage 分页；卡点击 → fetchPgcSeasonDetail 解首集 → playPgc。
+            popularRankSection = new PopularRankSectionView(this, season -> playPgc(season));
+            popularFeed.setHeaderView(popularRankSection);
+            feed = popularFeed;
         }
         // fix-coldstart-focus：FeedPage 系内容页（推荐/影视/推广位）首屏数据晚到
         // （HomeFetchGate ≥2s 串行 + 网络）→ 冷启动初始焦点曾只能落 tab 行占位或

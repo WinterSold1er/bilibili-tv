@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GM-027 影视页「热门排行榜」section（官方影视页底部内嵌模块，SPEC.md:161-167 /
+     main_initial.xml 1184x720 dump 实测：[热门排行榜] LinearLayout (0,646)-(1184,720)）。
+     坐标口径：官方 1024 桶 1px=1px；dp=px÷1.5；UiScale/ScaledLayout 运行时 ×1.25
+     等比缩放至 1280x720 屏。官方 section 位于影视页底部（y=646），replica 影视页 =
+     热门 6 列网格（无 hero/索引行），故 replica 画布纵向坐标不复用官方绝对 y
+     （画布高 576px < 官方 720px），仅复用官方尺寸（高度/字号/间距）。
+     标题行 ll_title_parent (43,646)-(1141,675) 高 29px→19.33dp；tv_title
+     '热门排行榜' (48,646)-(143,673) ~19px 字→12.67sp（与 section_title 同值；
+     x=48 距内容左缘 4.8px→3.2dp，section 为 grid item0 已含左 padding 43.2px）。
+     4 子 tab（dump 起点 164,649，顺序 电影榜/纪录片榜/电视剧榜/综艺榜）与排行卡行
+     由 PopularRankSectionView / PgcRankRowAdapter 代码构建（tab item 官方 0x7f0c02ed、
+     卡复用 item_rank_card.xml——GM-027 lead 指令）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/popular_rank_section_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="10.67dp"
+    android:paddingBottom="10.67dp">
+
+    <!-- 标题行：标题 + 4 子 tab（tab 由代码构建后 addView 进本行；官方 tab 容器
+         起点 x=143 与标题右缘齐平，item1 marginStart 8px→5.33dp）。 -->
+    <LinearLayout
+        android:id="@+id/popular_rank_title_row"
+        android:layout_width="match_parent"
+        android:layout_height="19.33dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_popular_rank_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3.2dp"
+            android:maxLines="1"
+            android:text="@string/popular_rank_title"
+            android:textColor="@color/white"
+            android:textSize="12.67sp" />
+
+        <LinearLayout
+            android:id="@+id/popular_rank_tab_row"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginStart="5.33dp"
+            android:orientation="horizontal" />
+    </LinearLayout>
+
+    <!-- 横向排行卡行容器：官方 rv_membership_top_chart (0,685)-(1184,720)，卡间距
+         10px、标题行底 675 → 卡行顶 685 = 10px 间距→6.67dp；首卡 x=43 = 页网格左
+         padding（43.2px），section 为 grid item0（起点已含左 padding）→ marginStart=0。
+         卡复用 item_rank_card.xml（GM-027 lead 指令），卡宽 227px/间距 10px 官方尺寸
+         在 PgcRankRowAdapter.onCreateViewHolder 覆写（不改共享布局）。
+         行高固定=卡高 rank_card_h(77.33dp)：在途/空态预留行高，section 高度稳定
+         不跳变（rv wrap_content 0 项会塌缩；match_parent 于 wrap 容器内测量为 0）；
+         空态文案 overlay 于容器内左侧。 -->
+    <FrameLayout
+        android:id="@+id/popular_rank_row_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6.67dp">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/popular_rank_rv"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/rank_card_h"
+            android:clipToPadding="false"
+            android:overScrollMode="never" />
+
+        <!-- 空态：官方该 section 无独立空态节点（dump 未见），按任务口径空数据显示
+             「暂无内容」（复用 R.string.empty）；灰字 9.95sp（官方副文本 11.73px÷1.5
+             同量级），容器内左侧垂直居中。 -->
+        <TextView
+            android:id="@+id/tv_popular_rank_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="start|center_vertical"
+            android:layout_marginStart="28.67dp"
+            android:text="@string/empty"
+            android:textColor="@color/grey_70"
+            android:textSize="9.95sp"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

@@ -78,6 +78,17 @@
     <!-- 首页马赛克 -->
     <string name="home_section_title">会员影视榜奉上~精彩一键直达</string>
     <string name="rank_badge">热</string>
+
+    <!-- GM-027 影视页「热门排行榜」section（官方影视页底部内嵌模块，SPEC.md:161-167）。
+         tab 文案来源：官方 main_initial.xml 1184x720 dump 实测子 tab 文本（起点 164,649，
+         顺序 电影榜/纪录片榜/电视剧榜/综艺榜）；官方口径为服务端下发，本地按实测常量固化。
+         season_type 映射见 PopularRankSectionView.officialTabSeasonTypes()（2/3/5/7）。 -->
+    <string name="popular_rank_title">热门排行榜</string>
+    <string name="popular_rank_tab_movie">电影榜</string>
+    <string name="popular_rank_tab_documentary">纪录片榜</string>
+    <string name="popular_rank_tab_tvseries">电视剧榜</string>
+    <string name="popular_rank_tab_variety">综艺榜</string>
+    <string name="popular_rank_no_episode">该节目暂无可播放剧集</string>
     <string name="home_login_tip">登录后可观看大会员清晰度</string>
     <string name="home_login_action">登录</string>
     <string name="home_logout_action">退出登录</string>

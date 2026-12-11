@@ -12,6 +12,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -65,6 +67,14 @@ public class FeedPage<T> extends FrameLayout implements PageController {
     private boolean loading;
     private boolean done;
     private String emptyText;
+
+    /**
+     * GM-027：网格 header（影视页「热门排行榜」section，MainActivity 经
+     * {@link #setHeaderView} 挂载）。null=无 header——无 header 的页面（推荐/
+     * 直播/搜索等）不重建适配器、不设 span lookup，行为与改动前完全一致。
+     */
+    @Nullable
+    private View headerView;
 
     /**
      * fix-live-follow-hist：数据代际。start()/reload() 递增；异步回调携带发出时
@@ -190,6 +200,66 @@ public class FeedPage<T> extends FrameLayout implements PageController {
      */
     public void reload() {
         start();
+    }
+
+    /**
+     * GM-027：挂载/卸载网格 header（影视页「热门排行榜」section）。
+     *
+     * <p>实现：ConcatAdapter(header 单项适配器, 数据适配器) +
+     * GridLayoutManager.setSpanSizeLookup——header 占满 6 列（position 0），
+     * 数据项各占 1 列（{@link #gridSpanSize}）。header 不参与分页/状态机/
+     * 空态（那些是数据适配器语义），仅占网格 position 0；滚动触底翻页判定
+     * 经 {@link #shouldLoadMore} 补偿整体位置偏移。</p>
+     *
+     * <p>headerView == null（卸载/从未挂载）：恢复纯数据适配器并复位 span
+     * lookup——推荐/直播/搜索等页行为与改动前完全一致。</p>
+     */
+    public void setHeaderView(@Nullable View header) {
+        if (header == headerView) {
+            return;
+        }
+        headerView = header;
+        RecyclerView.LayoutManager lm = grid.getLayoutManager();
+        if (headerView == null) {
+            grid.setAdapter(adapter);
+            if (lm instanceof GridLayoutManager) {
+                // 复位为默认 lookup（每位置 1 列 = 未挂载 header 时的原始行为）。
+                // 不可传 null：androidx 在下一次 layout 调用 getSpanSize，null 会
+                // NPE（当前无卸载调用方，防御性复位）。recyclerview 1.3.2 的
+                // SpanSizeLookup 基类为抽象，DefaultSpanSizeLookup 是其具体默认实现
+                // （getSpanSize 恒 1，GridLayoutManager 构造时缺省即它）。
+                ((GridLayoutManager) lm).setSpanSizeLookup(
+                        new GridLayoutManager.DefaultSpanSizeLookup());
+            }
+            return;
+        }
+        grid.setAdapter(new ConcatAdapter(new HeaderViewAdapter(headerView), adapter));
+        if (lm instanceof GridLayoutManager) {
+            ((GridLayoutManager) lm).setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+                @Override
+                public int getSpanSize(int position) {
+                    // GM-027：网格恒 6 列（构造器 GridLayoutManager(context, 6)）。
+                    return gridSpanSize(position, 1);
+                }
+            });
+        }
+    }
+
+    /**
+     * GM-027 纯函数（可单测）：header span 判定——header 之前的位置占满 6 列，
+     * 数据位置各占 1 列；headerCount=0（无 header）时所有位置返回 1。
+     */
+    static int gridSpanSize(int position, int headerCount) {
+        return position < headerCount ? 6 : 1;
+    }
+
+    /**
+     * GM-027 纯函数（可单测）：滚动触底翻页判定——有 header 时数据区位置整体
+     * +headerCount 偏移（header 占 position 0），数据末位 = headerCount +
+     * itemCount - 1；无 header（headerCount=0）与原式 last >= itemCount-1 一致。
+     */
+    static boolean shouldLoadMore(int lastVisiblePosition, int headerCount, int itemCount) {
+        return lastVisiblePosition >= headerCount + itemCount - 1;
     }
 
     /**
@@ -403,7 +473,9 @@ public class FeedPage<T> extends FrameLayout implements PageController {
             return;
         }
         int last = ((GridLayoutManager) lm).findLastVisibleItemPosition();
-        if (last >= adapter.getItemCount() - 1) {
+        // GM-027：有 header 时数据区位置整体 +1 偏移（header 占 position 0）；
+        // 无 header 时 headerCount=0，与原式一致。
+        if (shouldLoadMore(last, headerView != null ? 1 : 0, adapter.getItemCount())) {
             fetch(page + 1);
         }
     }
@@ -459,7 +531,66 @@ public class FeedPage<T> extends FrameLayout implements PageController {
      */
     public void focusFirstItem() {
         grid.scrollToPosition(0);
+        // GM-027：有 header 时焦点先落 header 内首个可聚焦视图（影视页 =
+        // 热门排行榜首 tab）；无 header 走原路径（首卡）。
+        if (headerView != null) {
+            focusHeaderFirstItemRetry(0);
+            return;
+        }
         focusFirstItemRetry(0);
+    }
+
+    /**
+     * GM-027：header 内首个可聚焦视图获焦（pre-order 搜索，不假设 header 内部
+     * 结构——影视页 = 热门排行榜首 tab）。有界重试与 {@link #focusFirstItemRetry}
+     * 同模式（布局未完成时 200ms×10）。
+     */
+    private void focusHeaderFirstItemRetry(final int attempt) {
+        grid.post(new Runnable() {
+            @Override
+            public void run() {
+                View header = headerView;
+                View first = header == null ? null : findFirstFocusableIn(header);
+                if (first != null && (first.isLaidOut() || first.getWidth() > 0)) {
+                    // X-1 模式：补 focusableInTouchMode + requestFocusFromTouch
+                    // 兜底（触摸模式窗口 requestFocus 静默失败，同 focusFirstItemRetry）。
+                    first.setFocusableInTouchMode(true);
+                    if (!first.requestFocus()) {
+                        first.requestFocusFromTouch();
+                    }
+                    return;
+                }
+                if (header != null && attempt < 10) {
+                    grid.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            focusHeaderFirstItemRetry(attempt + 1);
+                        }
+                    }, 200);
+                }
+            }
+        });
+    }
+
+    /** GM-027：pre-order 首个可聚焦可见视图（无则 null）。 */
+    @Nullable
+    private static View findFirstFocusableIn(@Nullable View root) {
+        if (root == null || root.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (root.isFocusable()) {
+            return root;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findFirstFocusableIn(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private void focusFirstItemRetry(final int attempt) {
@@ -570,6 +701,40 @@ public class FeedPage<T> extends FrameLayout implements PageController {
 
     public RecyclerView getGrid() {
         return grid;
+    }
+
+    /**
+     * GM-027：网格 header 单项适配器（固定 1 个外部 View；挂载/卸载由
+     * {@link FeedPage#setHeaderView} 管理，本适配器只负责占位 position 0）。
+     */
+    private static class HeaderViewAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        private final View header;
+
+        HeaderViewAdapter(View header) {
+            this.header = header;
+        }
+
+        @Override
+        public int getItemCount() {
+            return 1;
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            // 外部单例 View 复用：若 RecyclerView 回收后重建请求，先从旧父
+            // 摘除（防 IllegalStateException: view already has a parent）。
+            if (header.getParent() instanceof ViewGroup) {
+                ((ViewGroup) header.getParent()).removeView(header);
+            }
+            return new RecyclerView.ViewHolder(header) {
+            };
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            // header 为静态单例，无绑定逻辑。
+        }
     }
 
     private static int dp(Context context, float value) {
