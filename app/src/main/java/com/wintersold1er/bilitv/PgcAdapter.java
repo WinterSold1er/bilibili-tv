@@ -113,9 +113,9 @@ public class PgcAdapter extends FeedAdapter<Season> {
     }
 
     /** P3-2：统一封面加载入口——placeholder 透明（露出容器自身占位底）、圆角；
-     *  url=null 直接占位；加载失败 1.2s 后自动重试一次（双守卫：视图已脱离窗口、
-     *  或 tag 比对发现视图已被复用绑定新 URL 则放弃），重试仍失败保留占位底
-     *  （官方占位口径），绝不注入伪造封面。
+     *  url=null 直接占位；加载失败 1.2s 后自动重试一次（守卫：视图已脱离窗口、
+     *  tag 比对发现视图已被复用绑定新 URL、同 URL 已成功加载——详见 shouldRetry，
+     *  均放弃），重试仍失败保留占位底（官方占位口径），绝不注入伪造封面。
      *  全站接入点（17 类/19 处，含非 PGC 页面）：PGC 系 PgcAdapter/PgcRowAdapter/
      *  PgcRankRowAdapter/PgcPartitionPage；首页与排行 RankAdapter/HomeRowAdapter/
      *  VideoGridAdapter/MainActivity（会员影视榜卡位）；直播 LiveSquareAdapter；
@@ -135,6 +135,9 @@ public class PgcAdapter extends FeedAdapter<Season> {
         // loadCoverImpl 已覆写 tag，旧 runnable 比对失败即放弃，旧 URL 不覆盖新图。
         // 每次绑定都覆写 tag（含 null 清空），绑定处无需手工清理。
         target.setTag(R.id.cover_retry_url_tag, url);
+        // reviewer-22 N4：每次重绑清空"已加载 URL"记录——该记录只反映本次请求轮的
+        // 成功（onResourceReady 写入），防止上一轮的旧成功记录误跳过本轮重试。
+        target.setTag(R.id.cover_loaded_url_tag, null);
         if (url == null) {
             Glide.with(anchor).load("")
                     .placeholder(android.R.color.transparent)
@@ -158,11 +161,12 @@ public class PgcAdapter extends FeedAdapter<Season> {
                             target.postDelayed(new Runnable() {
                                 @Override
                                 public void run() {
-                                    // 双守卫：仍附着窗口 且 视图仍属本次 URL 请求
-                                    // （tag 比对）——视图被复用绑定新 URL 时 tag 已被
-                                    // 覆写为新值，放弃重试（reviewer-20 N4）。
-                                    if (target.isAttachedToWindow() && retryUrlMatches(
+                                    // 守卫（全过才重发）：仍附着窗口；retry tag 比对——
+                                    // 视图未被复用绑定新 URL（reviewer-20 N4）；loaded tag
+                                    // 跳过——同 URL 已成功加载，重发只会闪占位（reviewer-22 N4）。
+                                    if (target.isAttachedToWindow() && shouldRetry(
                                             (String) target.getTag(R.id.cover_retry_url_tag),
+                                            (String) target.getTag(R.id.cover_loaded_url_tag),
                                             url)) {
                                         loadCoverImpl(anchor, target, url,
                                                 radiusPx, false);
@@ -176,9 +180,14 @@ public class PgcAdapter extends FeedAdapter<Season> {
                     @Override
                     public boolean onResourceReady(
                             android.graphics.drawable.Drawable resource, Object model,
-                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            // 参数名 readyTarget：避免遮蔽外层 target ImageView（需向其写回 tag）。
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> readyTarget,
                             com.bumptech.glide.load.DataSource dataSource,
                             boolean isFirstResource) {
+                        // reviewer-22 N4：写入已成功加载的 URL（第二 tag，loadCoverImpl 每次
+                        // 重绑清空）——重试 runnable 重发前经 shouldRetry 比对：同 URL 已加载
+                        // 则跳过重发，防透明占位闪烁盖到已成图。
+                        target.setTag(R.id.cover_loaded_url_tag, url);
                         return false;
                     }
                 } : null)
@@ -196,5 +205,27 @@ public class PgcAdapter extends FeedAdapter<Season> {
     static boolean retryUrlMatches(@androidx.annotation.Nullable String taggedUrl,
                                    @androidx.annotation.Nullable String requestedUrl) {
         return taggedUrl != null && taggedUrl.equals(requestedUrl);
+    }
+
+    /**
+     * 重试重发决策纯函数（reviewer-20 N4 + reviewer-22 N4，JVM 可测）：1.2s 延迟重试
+     * 触发后决定是否重发请求。双 tag 守卫：
+     * <ol>
+     *   <li>retry tag 守卫（cover_retry_url_tag）：视图在等待期间被复用绑定新 URL →
+     *       tag 已被覆写为新值，比对失败 → 不重试（防旧 URL 覆盖新图，reviewer-20 N4）；</li>
+     *   <li>loaded tag 跳过（cover_loaded_url_tag）：本视图已成功加载过同一 URL（onResourceReady
+     *       写入）→ 图已在视图上，重试多余且重发只会让透明占位闪烁盖到已成图 → 跳过
+     *       （reviewer-22 N4）。</li>
+     * </ol>
+     * 口径：null 防御一律保守——retry tag null / 请求 URL null / 比对不等 → 不重试；
+     * loaded tag null（本轮未成功加载）→ 不触发跳过，照常重试。
+     */
+    static boolean shouldRetry(@androidx.annotation.Nullable String retryTagUrl,
+                               @androidx.annotation.Nullable String loadedTagUrl,
+                               @androidx.annotation.Nullable String retryUrl) {
+        if (!retryUrlMatches(retryTagUrl, retryUrl)) {
+            return false;
+        }
+        return !retryUrlMatches(loadedTagUrl, retryUrl);
     }
 }

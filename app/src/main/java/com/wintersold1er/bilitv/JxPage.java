@@ -597,6 +597,11 @@ public class JxPage extends FrameLayout implements PageController {
             if (data == null) {
                 // 占位卡：结构保留（XML 断言），不可聚焦避免死焦点位。
                 Glide.with(cover).clear(cover);
+                // reviewer-22 N2：本分支绕过 loadCover（直调 Glide.clear），tag 未经入口
+                // 清空——旧 1.2s 重试会把旧封面画到占位卡上。补清 tag（loadCover 的
+                // 空 URL 分支入口已 setTag(null)，彼处无需补）。
+                cover.setTag(R.id.cover_retry_url_tag, null);
+                cover.setTag(R.id.cover_loaded_url_tag, null);
                 title.setVisibility(View.GONE);
                 tag.setVisibility(View.GONE);
                 dur.setVisibility(View.GONE);

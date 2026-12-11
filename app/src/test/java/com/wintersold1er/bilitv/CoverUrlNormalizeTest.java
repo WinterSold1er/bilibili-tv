@@ -26,6 +26,10 @@ import org.junit.Test;
  *       走占位 + 一次重试（loadCover 口径），避免误伤合法内容。</li>
  *   <li>retryUrlMatches（重试 URL 守卫）：tag URL 与请求 URL 相等才允许重试；
  *       任一为 null 保守不允许——防视图复用绑定新 URL 后旧 runnable 覆盖新图。</li>
+ *   <li>shouldRetry（重试重发决策，reviewer-20 N4 + reviewer-22 N4）：双 tag 守卫合成
+ *       决策——retry tag 不等（视图被复用）→ 不重试；loaded tag 等于请求 URL（同 URL
+ *       已成功加载，重发只会闪占位）→ 跳过；loaded tag null（本轮未成功加载）→ 照常
+ *       重试；null 防御一律保守。</li>
  * </ul>
  */
 public class CoverUrlNormalizeTest {
@@ -168,5 +172,58 @@ public class CoverUrlNormalizeTest {
         // 空与非空混合 → 不允许（equals 语义的自然结果）。
         assertFalse(PgcAdapter.retryUrlMatches("", "https://i0.hdslb.com/a.jpg"));
         assertFalse(PgcAdapter.retryUrlMatches("https://i0.hdslb.com/a.jpg", ""));
+    }
+
+    // ------------------------------------------------------------- N4 重试重发决策（shouldRetry）
+
+    /**
+     * reviewer-22 N4（同 URL 重绑闪烁）：shouldRetry 合成决策。四口径——
+     * <ul>
+     *   <li>成功跳过：loaded tag == 重试 URL → false（不重发——图已在视图上，重发
+     *       只会让透明占位闪烁盖到已成图）；</li>
+     *   <li>失败重试：loaded tag null（本轮未成功加载）→ true（照常重试）；</li>
+     *   <li>URL 变化不跳过：loaded tag 为不同 URL → 不触发跳过；</li>
+     *   <li>null 防御：retry tag / 请求 URL null → 保守不重试。</li>
+     * </ul>
+     */
+    @Test
+    public void shouldRetrySkipsWhenSameUrlAlreadyLoaded() {
+        // 成功跳过：同 URL 已成功加载（loaded tag 命中）→ 不重发。
+        assertFalse(PgcAdapter.shouldRetry("https://i0.hdslb.com/a.jpg",
+                "https://i0.hdslb.com/a.jpg", "https://i0.hdslb.com/a.jpg"));
+    }
+
+    @Test
+    public void shouldRetryProceedsWhenNotLoadedYet() {
+        // 失败重试：loaded tag null（loadCoverImpl 重绑清空 / 从未成功加载）→ 照常重试。
+        assertTrue(PgcAdapter.shouldRetry("https://i0.hdslb.com/a.jpg",
+                null, "https://i0.hdslb.com/a.jpg"));
+    }
+
+    @Test
+    public void shouldRetryProceedsWhenLoadedUrlChanged() {
+        // URL 变化不跳过：loaded tag 为不同 URL → loaded 守卫不触发跳过，重试照常。
+        // （视图真被重绑到别的 URL 时，第一层 retry tag 守卫会先拦截；此处只测第二层口径。）
+        assertTrue(PgcAdapter.shouldRetry("https://i0.hdslb.com/a.jpg",
+                "https://i0.hdslb.com/other.jpg", "https://i0.hdslb.com/a.jpg"));
+    }
+
+    @Test
+    public void shouldRetryNullDefenseConservative() {
+        // null 防御：retry tag null（视图被清空/从未打标）→ 不重试。
+        assertFalse(PgcAdapter.shouldRetry(null, null, "https://i0.hdslb.com/a.jpg"));
+        // 请求 URL null（理论不可达，重试只存在于非 null 分支）→ 不重试。
+        assertFalse(PgcAdapter.shouldRetry("https://i0.hdslb.com/a.jpg",
+                "https://i0.hdslb.com/a.jpg", null));
+        // 双 null → 不重试（保守口径）。
+        assertFalse(PgcAdapter.shouldRetry(null, null, null));
+    }
+
+    @Test
+    public void shouldRetryViewReboundBlocksOldRetry() {
+        // 第一层守卫（reviewer-20 N4）：视图被复用绑定新 URL → retry tag 已被覆写为新
+        // 值，旧 runnable 比对失败 → 不重试（防旧 URL 覆盖新图），即使 loaded tag 命中。
+        assertFalse(PgcAdapter.shouldRetry("https://i0.hdslb.com/new.jpg",
+                "https://i0.hdslb.com/a.jpg", "https://i0.hdslb.com/a.jpg"));
     }
 }

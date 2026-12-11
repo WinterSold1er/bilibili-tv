@@ -93,8 +93,9 @@ public class HistCardAdapter extends FeedAdapter<Models.HistoryItem> {
 
         // 封面统一入口（与 FavMediaAdapter/HistoryAdapter/VideoGridAdapter 同口径）：
         // normalizeCoverUrl 归一（API 返回 http://i0.hdslb.com，沿用官方口径统一升级
-        // https）+ loadCover（透明占位露 ImageView 自身 cover_placeholder 底 + 圆角 +
-        // 失败 1.2s 重试）。
+        // https）+ loadCover（透明占位露 ImageView 自身 ph_cover 圆角占位底——与加载后
+        // RoundedCorners 切角同 2.85dp 圆角，reviewer-22 N3，防切角露直角底色 + 失败
+        // 1.2s 重试）。
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         PgcAdapter.loadCover(itemView, h.cover,
                 PgcAdapter.normalizeCoverUrl(item.cover), radius);

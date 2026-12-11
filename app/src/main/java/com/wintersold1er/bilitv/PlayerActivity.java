@@ -9650,6 +9650,10 @@ public class PlayerActivity extends ScaledActivityBase {
         // 失败 1.2s 重试一次）；空 URL 分支保持官方文字占位（视觉不变）。
         String url = PgcAdapter.normalizeCoverUrl(coverUrl);
         if (TextUtils.isEmpty(url)) {
+            // reviewer-22 N2：空 URL 分支绕过 loadCover（未经入口 setTag）——旧重试会把
+            // 旧封面画到本卡。补清 tag（loadCover 的空 URL 分支入口已 setTag(null)）。
+            cover.setTag(R.id.cover_retry_url_tag, null);
+            cover.setTag(R.id.cover_loaded_url_tag, null);
             cover.setVisibility(View.GONE);
             placeholder.setText(placeholderText == null ? "" : placeholderText);
             placeholder.setVisibility(View.VISIBLE);

@@ -15,11 +15,14 @@
         android:layout_width="120dp"
         android:layout_height="70.67dp">
 
+        <!-- reviewer-22 N3：圆角占位底——原直角 @color/cover_placeholder 在加载后
+             RoundedCorners(cover_radius) 切角下会露出四角直角底色（~4px #313131）；
+             ph_cover 与切角同 2.85dp 圆角，占位与成图圆角一致（JxPage 行卡/banner 同口径）。 -->
         <ImageView
             android:id="@+id/iv_cover"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/cover_placeholder"
+            android:background="@drawable/ph_cover"
             android:contentDescription="@null"
             android:scaleType="centerCrop" />
 
