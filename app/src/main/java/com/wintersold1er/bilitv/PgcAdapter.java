@@ -90,7 +90,9 @@ public class PgcAdapter extends FeedAdapter<Season> {
     private static final long COVER_RETRY_DELAY_MS = 1200L;
 
     /** P3-2：封面 URL 归一化——trim 空白；协议相对 //host → https://host；
-     *  http:// → https://（TV 端 cleartext 默认禁）；空串/null → null
+     *  http:// → https://（沿用官方口径统一升级 https：network_security_config.xml
+     *  base-config 为 DLNA 投屏全局放行 cleartext、bilibili.com 域钉死
+     *  cleartext=false，封面 CDN 一律走 https）；空串/null → null
      *  （Glide 走占位底，不注入伪造图）。 */
     @androidx.annotation.Nullable
     public static String normalizeCoverUrl(@androidx.annotation.Nullable String raw) {
@@ -111,9 +113,15 @@ public class PgcAdapter extends FeedAdapter<Season> {
     }
 
     /** P3-2：统一封面加载入口——placeholder 透明（露出容器自身占位底）、圆角；
-     *  url=null 直接占位；加载失败 1.2s 后自动重试一次（视图已脱离窗口则放弃），
-     *  重试仍失败保留占位底（官方占位口径），绝不注入伪造封面。
-     *  供 PGC 各适配器/页复用（PgcRowAdapter 等接入点见任务报告）。 */
+     *  url=null 直接占位；加载失败 1.2s 后自动重试一次（双守卫：视图已脱离窗口、
+     *  或 tag 比对发现视图已被复用绑定新 URL 则放弃），重试仍失败保留占位底
+     *  （官方占位口径），绝不注入伪造封面。
+     *  全站接入点（17 类/19 处，含非 PGC 页面）：PGC 系 PgcAdapter/PgcRowAdapter/
+     *  PgcRankRowAdapter/PgcPartitionPage；首页与排行 RankAdapter/HomeRowAdapter/
+     *  VideoGridAdapter/MainActivity（会员影视榜卡位）；直播 LiveSquareAdapter；
+     *  搜索 SearchActivity；历史收藏 HistoryAdapter/HistCardAdapter/FavMediaAdapter/
+     *  JxHistoryBlock；追番 FollowAdapter；精选页 JxPage（banner/行卡）；播放器
+     *  PlayerActivity（CTS 卡/预览页封面）。LiveAdapter 为已标注死代码，不计。 */
     public static void loadCover(View anchor, ImageView target,
                                  @androidx.annotation.Nullable String url, int radiusPx) {
         loadCoverImpl(anchor, target, url, radiusPx, true);
@@ -122,6 +130,11 @@ public class PgcAdapter extends FeedAdapter<Season> {
     private static void loadCoverImpl(final View anchor, final ImageView target,
                                       @androidx.annotation.Nullable final String url,
                                       final int radiusPx, final boolean allowRetry) {
+        // 重试 URL 守卫（reviewer-20 N4）：给目标 View 记录本次请求 URL。1.2s 延迟
+        // 重试前经 retryUrlMatches 比对 tag——若期间视图被复用绑定新 URL，新一次
+        // loadCoverImpl 已覆写 tag，旧 runnable 比对失败即放弃，旧 URL 不覆盖新图。
+        // 每次绑定都覆写 tag（含 null 清空），绑定处无需手工清理。
+        target.setTag(R.id.cover_retry_url_tag, url);
         if (url == null) {
             Glide.with(anchor).load("")
                     .placeholder(android.R.color.transparent)
@@ -145,7 +158,12 @@ public class PgcAdapter extends FeedAdapter<Season> {
                             target.postDelayed(new Runnable() {
                                 @Override
                                 public void run() {
-                                    if (target.isAttachedToWindow()) {
+                                    // 双守卫：仍附着窗口 且 视图仍属本次 URL 请求
+                                    // （tag 比对）——视图被复用绑定新 URL 时 tag 已被
+                                    // 覆写为新值，放弃重试（reviewer-20 N4）。
+                                    if (target.isAttachedToWindow() && retryUrlMatches(
+                                            (String) target.getTag(R.id.cover_retry_url_tag),
+                                            url)) {
                                         loadCoverImpl(anchor, target, url,
                                                 radiusPx, false);
                                     }
@@ -165,5 +183,18 @@ public class PgcAdapter extends FeedAdapter<Season> {
                     }
                 } : null)
                 .into(target);
+    }
+
+    /**
+     * 重试 URL 守卫纯函数（reviewer-20 N4，JVM 可测）：1.2s 延迟重试前比对目标
+     * View tag 记录的 URL 与本次重试请求的 URL，一致才允许重试。视图在等待期间
+     * 被复用绑定新 URL 时，tag 已被新 loadCoverImpl 覆写为新值，旧 runnable 比对
+     * 失败即放弃，旧 URL 不覆盖新图。
+     * 口径：任一为 null 不允许重试（保守——宁可留占位底也不覆盖新绑定）；
+     * 否则字符串相等才允许。
+     */
+    static boolean retryUrlMatches(@androidx.annotation.Nullable String taggedUrl,
+                                   @androidx.annotation.Nullable String requestedUrl) {
+        return taggedUrl != null && taggedUrl.equals(requestedUrl);
     }
 }

@@ -10,8 +10,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 import java.util.List;
 
@@ -77,12 +75,11 @@ public class FavMediaAdapter extends FeedAdapter<Models.FavMedia> {
         h.meta.setText(meta.toString());
         h.meta.setVisibility(meta.length() == 0 ? View.GONE : View.VISIBLE);
 
-        String url = media.cover == null ? "" : media.cover.replace("http://", "https://");
+        // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明
+        // 占位露容器 ph_cover_bg 底 + 圆角 + 失败 1.2s 重试）。
         int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(h.cover);
+        PgcAdapter.loadCover(itemView, h.cover,
+                PgcAdapter.normalizeCoverUrl(media.cover), radius);
 
         VideoGridAdapter.applyFocusScale(itemView, h.coverFrame);
         itemView.setOnClickListener(new View.OnClickListener() {

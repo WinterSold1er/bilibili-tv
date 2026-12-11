@@ -14,7 +14,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -609,12 +608,11 @@ public class JxPage extends FrameLayout implements PageController {
             card.setFocusable(true);
             card.setFocusableInTouchMode(true); // 5557 触摸模式窗口：仅 focusable 拿不到焦
             card.setClickable(true);
-            String url = data.pic == null ? "" : data.pic.replace("http://", "https://");
+            // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明
+            // 占位露 ImageView 自身 ph_cover 底 + 圆角 + 失败 1.2s 重试）。
             int radius = getResources().getDimensionPixelSize(R.dimen.cover_radius);
-            Glide.with(cover).load(TextUtils.isEmpty(url) ? null : url)
-                    .placeholder(R.drawable.ph_cover)
-                    .transform(new RoundedCorners(radius))
-                    .into(cover);
+            PgcAdapter.loadCover(cover, cover,
+                    PgcAdapter.normalizeCoverUrl(data.pic), radius);
             title.setText(data.title);
             title.setVisibility(View.VISIBLE);
             // cmv_tag：VideoCard 无角标字段 → 保持 GONE（结构保留，不造假数据）。
@@ -683,12 +681,11 @@ public class JxPage extends FrameLayout implements PageController {
             } else {
                 marker.setVisibility(View.GONE);
             }
-            String url = card.pic == null ? "" : card.pic.replace("http://", "https://");
+            // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明
+            // 占位露容器 jx_section_cover_frame 的 ph_cover 底 + 圆角 + 失败 1.2s 重试）。
             int radius = getResources().getDimensionPixelSize(R.dimen.cover_radius);
-            Glide.with(cover).load(TextUtils.isEmpty(url) ? null : url)
-                    .placeholder(R.drawable.ph_cover)
-                    .transform(new RoundedCorners(radius))
-                    .into(cover);
+            PgcAdapter.loadCover(root, cover,
+                    PgcAdapter.normalizeCoverUrl(card.pic), radius);
             // 焦点态：封面瞬时 1.05 + 副标替换提示文案 + lv_play 显示（同 HomeRowAdapter）。
             root.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 @Override

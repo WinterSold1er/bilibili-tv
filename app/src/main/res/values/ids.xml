@@ -2,6 +2,9 @@
 <!-- P0⑧ 官方复刻 resource-id（与官方 dump 的 resource-id 同名，便于 XML 断言对照）：
      官方来源 replica-audit/states/off_histfav.xml、off_search.xml。 -->
 <resources>
+    <!-- 非官方复刻：View tag key——封面重试 URL 守卫（PgcAdapter.loadCoverImpl 经
+         setTag(int,Object) 记录本次请求 URL，1.2s 重试前比对，防视图复用错图）。 -->
+    <item name="cover_retry_url_tag" type="id"/>
     <item name="tv_page_title" type="id"/>
     <item name="rv_left_tab" type="id"/>
     <item name="tv_tab_name" type="id"/>

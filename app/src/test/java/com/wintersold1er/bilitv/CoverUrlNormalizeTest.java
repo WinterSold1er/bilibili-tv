@@ -2,23 +2,30 @@ package com.wintersold1er.bilitv;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 /**
  * 封面 URL 归一纯函数单测（JVM，无 Android/网络依赖）：
- * {@link PgcAdapter#normalizeCoverUrl} —— 4 处旧内联实现（RankAdapter 排行卡 /
- * LiveAdapter 直播卡 / VideoGridAdapter.bindCover 马赛克 / PlayerActivity.bindCtsCard
- * CTS 卡）接入统一入口后的归一口径：
+ * {@link PgcAdapter#normalizeCoverUrl} 与 {@link PgcAdapter#retryUrlMatches} 口径。
+ * 旧内联实现（replace("http://","https://") 全文替换 + Glide…into）已全站收口到
+ * 统一入口：17 类/19 处接入点，含非 PGC 页面（首页行卡/会员影视榜、历史/收藏、
+ * 追番、精选页、播放器预览页等；清单见 PgcAdapter.loadCover javadoc）。归一口径：
  * <ul>
  *   <li>null / 空串 / 纯空白 → null（Glide 走透明占位露容器底，不注入伪造图、
  *       不伪造 URL）；</li>
  *   <li>协议相对 //host → https://host；</li>
- *   <li>http:// 前缀 → https://（TV 端 cleartext 默认禁）；</li>
+ *   <li>http:// 前缀 → https://（沿用官方口径统一升级：base-config 为 DLNA 投屏
+ *       全局放行 cleartext、bilibili.com 域钉死 cleartext=false，封面 CDN 一律走
+ *       https）；</li>
  *   <li>https 原样透传；query / 图片后缀参数原样保留；</li>
  *   <li>未知 scheme（ftp:/file:）与非匹配前缀（httpx://、大写 HTTP://、URL 中段
  *       内嵌 http 子串、无 scheme 相对路径）→ 原样透传不改写——Glide 加载失败
  *       走占位 + 一次重试（loadCover 口径），避免误伤合法内容。</li>
+ *   <li>retryUrlMatches（重试 URL 守卫）：tag URL 与请求 URL 相等才允许重试；
+ *       任一为 null 保守不允许——防视图复用绑定新 URL 后旧 runnable 覆盖新图。</li>
  * </ul>
  */
 public class CoverUrlNormalizeTest {
@@ -121,5 +128,45 @@ public class CoverUrlNormalizeTest {
             String once = PgcAdapter.normalizeCoverUrl(in);
             assertEquals("idempotent: " + in, once, PgcAdapter.normalizeCoverUrl(once));
         }
+    }
+
+    // ------------------------------------------------------------- 重试 URL 守卫
+
+    @Test
+    public void retryUrlMatchesSameUrlAllowed() {
+        // 相同 URL：视图仍属本次请求 → 允许重试。
+        assertTrue(PgcAdapter.retryUrlMatches("https://i0.hdslb.com/a.jpg",
+                "https://i0.hdslb.com/a.jpg"));
+        // 双空串视为同一请求身份（生产路径 normalizeCoverUrl 空→null 不进重试，
+        // 该分支不可达，口径仍一致）。
+        assertTrue(PgcAdapter.retryUrlMatches("", ""));
+    }
+
+    @Test
+    public void retryUrlMatchesDifferentUrlRejected() {
+        // 1.2s 内视图复用绑定新 URL：tag 被新 loadCoverImpl 覆写为新值，旧 runnable
+        // 比对失败 → 不允许重试（防旧图覆盖新图）。
+        assertFalse(PgcAdapter.retryUrlMatches("https://i0.hdslb.com/old.jpg",
+                "https://i0.hdslb.com/new.jpg"));
+        // 仅 query 参数不同的同路径 URL 也判不等。
+        assertFalse(PgcAdapter.retryUrlMatches("https://i0.hdslb.com/a.jpg?w=100",
+                "https://i0.hdslb.com/a.jpg?w=200"));
+    }
+
+    @Test
+    public void retryUrlMatchesNullRejected() {
+        // tag 为 null（视图未打标/被空 URL 重绑清空）→ 保守不允许。
+        assertFalse(PgcAdapter.retryUrlMatches(null, "https://i0.hdslb.com/a.jpg"));
+        // 请求 URL 为 null（重试路径仅存在于非 null 分支，理论不可达）→ 不允许。
+        assertFalse(PgcAdapter.retryUrlMatches("https://i0.hdslb.com/a.jpg", null));
+        // 双 null → 不允许（保守口径）。
+        assertFalse(PgcAdapter.retryUrlMatches(null, null));
+    }
+
+    @Test
+    public void retryUrlMatchesEmptyVsNonEmptyRejected() {
+        // 空与非空混合 → 不允许（equals 语义的自然结果）。
+        assertFalse(PgcAdapter.retryUrlMatches("", "https://i0.hdslb.com/a.jpg"));
+        assertFalse(PgcAdapter.retryUrlMatches("https://i0.hdslb.com/a.jpg", ""));
     }
 }

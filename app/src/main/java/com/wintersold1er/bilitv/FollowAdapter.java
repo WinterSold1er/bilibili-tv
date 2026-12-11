@@ -11,8 +11,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -228,12 +226,11 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             } else {
                 marker.setVisibility(View.GONE);
             }
-            String url = season.cover == null ? "" : season.cover.replace("http://", "https://");
+            // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明
+            // 占位露容器 ph_cover_bg 底 + 圆角 + 失败 1.2s 重试）。
             int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-            Glide.with(itemView).load(TextUtils.isEmpty(url) ? null : url)
-                    .placeholder(android.R.color.transparent)
-                    .transform(new RoundedCorners(radius))
-                    .into(cover);
+            PgcAdapter.loadCover(itemView, cover,
+                    PgcAdapter.normalizeCoverUrl(season.cover), radius);
             itemView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {

@@ -14,8 +14,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -315,12 +313,10 @@ public class JxHistoryBlock extends FrameLayout {
         if (TextUtils.isEmpty(url) && item.covers != null && !item.covers.isEmpty()) {
             url = item.covers.get(0);
         }
-        url = url == null ? "" : url.replace("http://", "https://");
+        // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明占位
+        // 露容器 ph_cover_bg 底 + 圆角 + 失败 1.2s 重试）。covers[] 兜底语义不变。
         int radius = h.root.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(h.root).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(h.cover);
+        PgcAdapter.loadCover(h.root, h.cover, PgcAdapter.normalizeCoverUrl(url), radius);
 
         VideoGridAdapter.applyFocusScale(h.root, h.coverFrame);
         h.root.setOnClickListener(new View.OnClickListener() {

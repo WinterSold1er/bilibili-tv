@@ -9968,13 +9968,14 @@ public class PlayerActivity extends ScaledActivityBase {
         if (tvPreviewOnline != null) {
             tvPreviewOnline.setVisibility(View.GONE);
         }
-        // 封面：Glide（与首页 FeedPage 用法一致；http→https 避免明文限制）
-        String url = data.pic == null ? "" : data.pic.replace("http://", "https://");
+        // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明占位
+        // 露 ImageView 自身 cover_placeholder 底 + 圆角 + 失败 1.2s 重试）。仅改显示
+        // 加载：data.pic 原值不改写，OGV 简介面板封面（populateOgvDetail）仍用原 URL。
         if (previewCover != null) {
-            Glide.with(this)
-                    .load(TextUtils.isEmpty(url) ? null : url)
-                    .placeholder(R.drawable.ph_cover)
-                    .into(previewCover);
+            int radius = previewCover.getResources().getDimensionPixelSize(
+                    R.dimen.cover_radius);
+            PgcAdapter.loadCover(previewCover, previewCover,
+                    PgcAdapter.normalizeCoverUrl(data.pic), radius);
         }
         if (previewOverlay != null) {
             previewOverlay.setVisibility(View.VISIBLE);

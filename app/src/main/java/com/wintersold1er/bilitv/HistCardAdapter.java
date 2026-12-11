@@ -11,8 +11,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
-
 import java.util.Calendar;
 import java.util.Date;
 
@@ -93,12 +91,13 @@ public class HistCardAdapter extends FeedAdapter<Models.HistoryItem> {
             h.progress.setProgress((int) Math.min(item.progress, Integer.MAX_VALUE));
         }
 
-        // 封面 http→https：与 FavMediaAdapter/HistoryAdapter/VideoGridAdapter 同款
-        // （API 返回 http://i0.hdslb.com，app 禁 cleartext，不改写则 Glide IOException）。
-        String url = TextUtils.isEmpty(item.cover) ? "" : item.cover.replace("http://", "https://");
-        Glide.with(itemView).load(url)
-                .placeholder(R.color.cover_placeholder)
-                .into(h.cover);
+        // 封面统一入口（与 FavMediaAdapter/HistoryAdapter/VideoGridAdapter 同口径）：
+        // normalizeCoverUrl 归一（API 返回 http://i0.hdslb.com，沿用官方口径统一升级
+        // https）+ loadCover（透明占位露 ImageView 自身 cover_placeholder 底 + 圆角 +
+        // 失败 1.2s 重试）。
+        int radius = itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
+        PgcAdapter.loadCover(itemView, h.cover,
+                PgcAdapter.normalizeCoverUrl(item.cover), radius);
 
         itemView.setOnClickListener(v -> {
             if (callback != null) {

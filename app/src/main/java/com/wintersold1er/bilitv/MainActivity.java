@@ -4123,10 +4123,11 @@ public class MainActivity extends ScaledActivityBase {
                 continue;
             }
             title.setText(card.title);
-            String url = TextUtils.isEmpty(card.pic) ? "" : card.pic.replace("http://", "https://");
-            Glide.with(this).load(TextUtils.isEmpty(url) ? null : url)
-                    .placeholder(android.R.color.transparent)
-                    .into(cover);
+            // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明
+            // 占位露卡位 bg_acct_slot 底 + 圆角 + 失败 1.2s 重试）。
+            int radius = cover.getResources().getDimensionPixelSize(R.dimen.cover_radius);
+            PgcAdapter.loadCover(cover, cover,
+                    PgcAdapter.normalizeCoverUrl(card.pic), radius);
             final View slotFinal = slot;
             slotFinal.setOnClickListener(v -> playVideo(card));
         }

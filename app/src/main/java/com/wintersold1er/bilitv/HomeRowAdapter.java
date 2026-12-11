@@ -11,8 +11,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 
 import java.util.List;
 import java.util.Locale;
@@ -113,12 +111,10 @@ public class HomeRowAdapter extends FeedAdapter<Models.VideoCard> {
         source.setText(formatSource(card, context));
         source.setTag(card);
 
-        String url = card.pic == null ? "" : card.pic.replace("http://", "https://");
+        // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明占位
+        // 露容器 ph_cover_bg 底 + 圆角 + 失败 1.2s 重试）；锚点=row 视图。
         int radius = context.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-        Glide.with(context).load(TextUtils.isEmpty(url) ? null : url)
-                .placeholder(android.R.color.transparent)
-                .transform(new RoundedCorners(radius))
-                .into(cover);
+        PgcAdapter.loadCover(row, cover, PgcAdapter.normalizeCoverUrl(card.pic), radius);
 
         // 焦点态：封面瞬时 1.05（官方无 animator）+ 副标替换提示文案 + lv_play 显示
         row.setOnFocusChangeListener(new View.OnFocusChangeListener() {
