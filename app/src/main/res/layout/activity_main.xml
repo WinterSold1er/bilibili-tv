@@ -116,7 +116,9 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-        <!-- 气泡行：高 51px(34dp)；左侧气泡列表 + 右侧时间/品牌区 -->
+        <!-- 气泡行：高 51px(34dp)；气泡列表。GM-055：时间/品牌区移出气泡行——
+             官方 0x7f0c03c1 中 switcherTopRight 与 rvTopBubbles 同容器覆盖式布局，
+             自研对应 top_bar 覆盖层 switcher 容器（见下）。 -->
         <LinearLayout
             android:id="@+id/bubble_row"
             android:layout_width="match_parent"
@@ -131,62 +133,6 @@
                 android:layout_marginStart="@dimen/bubble_indent"
                 android:gravity="bottom"
                 android:orientation="horizontal" />
-
-            <!-- switcherTopRight 复刻（官方 0x7f0c03de + off_h3 实测 bounds，
-                 画布换算 = 官方 1184 画布 px × 1280/1184，纵向不变）：
-                 容器 172.97x32 @1055.13,19（右距 51.89px）；
-                 品牌行右锚 1228.11：时钟 31.35x18 + 分隔线 1.08x9(间隔 9.73)
-                 + logo 20.54x16(间隔 9.73) + 字标 76.76x10(间隔 2.16)；
-                 备案行 70.27x11 @1157.84,40.2（右锚同品牌行）。
-                 品牌内容保持 BiliTV 自有素材（不恢复官方 YST 商标/备案号），
-                 几何/尺寸/字号完全按官方换算值。 -->
-            <!-- gaps4-p1 G-14：row1 仅剩时钟+分隔线（logo/字标移入覆盖行），
-                 右缘回官方分隔线位（canvas 875）保持官方 row1 几何。 -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/top_right_h"
-                android:layout_marginEnd="@dimen/brand_row1_me"
-                android:layout_marginTop="12.67dp"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="end"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <!-- 时钟：官方 29x18 @996,19，dump px=画布 px ×1.0（calib-p1，bc11c52 重校）；
-                         DIN-Medium bold 11.73px(7.82sp)，灰 #7FEEEEEE(grey_50)。
-                         G-03：本地 DIN 字宽超官方（实测 4 字≈29px，"23:42" 折两行）——
-                         maxLines=1 禁止折行 + textScaleX 0.75 横压（5 字 ≤29px 恒单行），
-                         gravity center 保持盒内居中，几何 29x18 不动。 -->
-                    <TextView
-                        android:id="@+id/tv_time"
-                        android:layout_width="@dimen/clock_w"
-                        android:layout_height="@dimen/clock_h"
-                        android:fontFamily="@font/din_medium"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:textColor="@color/grey_50"
-                        android:textSize="@dimen/clock_text"
-                        android:textScaleX="0.75"
-                        android:textStyle="bold" />
-
-                    <!-- 分隔线：官方 viewDivider 1x9 @1034,23 → 1.08x9 @1117.84,23 -->
-                    <View
-                        android:id="@+id/viewDivider"
-                        android:layout_width="@dimen/top_divider_w"
-                        android:layout_height="@dimen/top_divider_h"
-                        android:layout_marginStart="@dimen/top_divider_ms"
-                        android:background="@color/grey_50" />
-
-                    <!-- gaps4-p1 G-14：iv_logo/iv_brand 双图拼接移除——品牌区改顶栏
-                         FrameLayout 上的单图 lockup 覆盖行（官方 logo_img_for_absolute 几何）。 -->
-                </LinearLayout>
-
-                <!-- gaps4-p1 G-14：备案行不再落第二行——与单图 logo 同行（覆盖行内右侧）。 -->
-            </LinearLayout>
         </LinearLayout>
 
         <!-- Tab 行：高 61px(40.67dp)；MagicIndicator 左 padding 32px 右 25.6px -->
@@ -208,40 +154,77 @@
         </HorizontalScrollView>
         </LinearLayout>
 
-        <!-- P3-3（replica-audit6 G3-xx）+ 官方 1:1：品牌 lockup 改纵向双行整体收进
-             气泡行（bubble_row 0..51px）：行1 = logo+字标 lockup 92x16 @y20（官方
-             switcherTopRight 内 ivYstLogo 19x16 @1044,20 + ivYstTextBrand 71x10
-             口径：19+2 间隔+71 = 92 宽、16 高）；行2 = 备案行 65x11 @y40（官方
-             tvPublishNo [1071,40][1136,51]）。旧横向单行 126x40 @y38 底缘 y78
-             压进 tab 行（y51..112）19px 且与行1 时钟右缘（canvas 875）拥挤；
-             新几何右锚仍官方 switcherTopRight 右缘（marginEnd 32dp=48px），
-             左缘 1024-48-92=884 > 875 无重叠；备案行底缘 y51 = 气泡行底缘，
-             与 tab 行（y51 起）零重叠。dp 内联（dimens.xml 非本任务写范围）。 -->
+        <!-- GM-055 switcherTopRight 复刻：官方 0x7f0c03c1（气泡行 ConstraintLayout）
+             内 switcherTopRight 容器 + 0x7f0c03de 内部双行。容器 160x32px
+             （宽 0x7f07029c / 高 0x7f0703e8），marginTop 18.667px（0x7f0702d2）
+             + marginEnd 48px（0x7f070535），focusable=false，gravity=end；
+             行1 = tvTime（11.73px bold grey_50）+ viewDivider（0.53x8.53px）
+             + 品牌 lockup（官方 ivYstLogo 16px + ivYstTextBrand 10.13px，自研
+             以单图 lockup 承载）；行2 = 备案号（官方 tvPublishNo 7.47px
+             white_30 gravity=end marginTop 3.2px=0x7f0703e7）。品牌内容保持
+             BiliTV 自有素材（lockup/备案文案不变），仅容器与右锚按官方合并。 -->
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:id="@+id/switcher"
+            android:layout_width="@dimen/top_right_w"
+            android:layout_height="@dimen/top_right_h"
             android:layout_gravity="top|end"
-            android:layout_marginEnd="@dimen/brand_lockup_me"
-            android:layout_marginTop="13.33dp"
+            android:layout_marginTop="@dimen/top_right_margin_top"
+            android:layout_marginEnd="@dimen/top_right_margin_end"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
             android:gravity="end"
             android:orientation="vertical">
 
-            <!-- fix-home-logo-geometry：lockup 画布改 524x90（两盒固有尺寸零重叠，
-                 见 bilitv_logo_lockup.xml 注释）后 fitXY 会带 1.3% 各向异性拉伸，
-                 改 fitCenter 等比缩放；盒尺寸保持官方品牌行 92x16px 口径不动。 -->
-            <ImageView
-                android:id="@+id/iv_logo"
-                android:layout_width="61.33dp"
-                android:layout_height="10.67dp"
-                android:contentDescription="@string/app_name"
-                android:scaleType="fitCenter"
-                android:src="@drawable/bilitv_logo_lockup" />
+            <!-- 行1：官方 0x7f0c03de 内层 horizontal（gravity=center_vertical）。
+                 GM-020：时钟官方 tvTime wrap_content——去 textScaleX 0.75 hack、
+                 宽改 wrap_content（maxLines=1 防 DIN 字宽折行，G-03 口径）；
+                 lockup 间隔复用 top_divider_ms（官方 ivYstLogo/ivYstTextBrand
+                 marginStart 0x7f0701ff=8.53px 与分隔线间隔同值）。 -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
+                <TextView
+                    android:id="@+id/tv_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/clock_h"
+                    android:fontFamily="@font/din_medium"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:textColor="@color/grey_50"
+                    android:textSize="@dimen/clock_text"
+                    android:textStyle="bold" />
+
+                <!-- 分隔线：官方 viewDivider 0x7f0701b5 x 0x7f0701ff（0.53x8.53px） -->
+                <View
+                    android:id="@+id/viewDivider"
+                    android:layout_width="@dimen/top_divider_w"
+                    android:layout_height="@dimen/top_divider_h"
+                    android:layout_marginStart="@dimen/top_divider_ms"
+                    android:background="@color/grey_50" />
+
+                <!-- fix-home-logo-geometry：lockup 画布 524x90 两盒固有尺寸零重叠
+                     （见 bilitv_logo_lockup.xml 注释），fitCenter 等比缩放；
+                     盒尺寸保持官方品牌行 92x16px 口径不动。 -->
+                <ImageView
+                    android:id="@+id/iv_logo"
+                    android:layout_width="61.33dp"
+                    android:layout_height="10.67dp"
+                    android:layout_marginStart="@dimen/top_divider_ms"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/bilitv_logo_lockup" />
+            </LinearLayout>
+
+            <!-- 行2：备案行（官方 tvPublishNo：ellipsize=end maxLines=1
+                 gravity=end marginTop 3.2px；宽度保持自研 65px 盒 brand_publish_w）。 -->
             <TextView
                 android:id="@+id/tv_publish_no"
                 android:layout_width="@dimen/brand_publish_w"
                 android:layout_height="@dimen/publish_h"
-                android:layout_marginTop="2.67dp"
+                android:layout_marginTop="@dimen/publish_margin_top"
                 android:ellipsize="end"
                 android:gravity="end"
                 android:maxLines="1"

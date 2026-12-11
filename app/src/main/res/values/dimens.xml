@@ -12,16 +12,20 @@
     <dimen name="bubble_gap">7.33dp</dimen>        <!-- 实测气泡间距约 11px -->
     <dimen name="bubble_indent">32dp</dimen>       <!-- 首个气泡左缩进 48px -->
 
-    <!-- 右上时间+品牌区：160x32px，marginEnd 48px -->
-    <!-- 顶栏右上区：官方 switcherTopRight 160x32 @976,19，右锚 marginEnd 48px
+    <!-- GM-055 顶栏右上 switcher 容器：官方 switcherTopRight 160x32px（0x7f0c03c1：
+         宽 0x7f07029c=160px、高 0x7f0703e8=32px、marginTop 0x7f0702d2=18.667px、
+         marginEnd 0x7f070535=48px、focusable=false）
          （calib-p1：dump px = 画布 px ×1.0，bc11c52 已重校，此处仅留口径） -->
-    <dimen name="top_right_w">106.67dp</dimen>     <!-- 160px（1024 画布=官方 1184 实测） -->
-    <dimen name="top_right_h">21.33dp</dimen>      <!-- 32px -->
-    <dimen name="top_right_margin_end">32dp</dimen><!-- 48px（官方右距） -->
-    <dimen name="clock_text">7.82sp</dimen>        <!-- 11.73px bold DIN-Medium -->
-    <dimen name="clock_w">19.33dp</dimen>           <!-- 29px（官方 tv_time 宽 @1024 桶实测） -->
-    <dimen name="clock_h">12dp</dimen>             <!-- 18px（官方纵向不变） -->
-    <dimen name="publish_text">4.98sp</dimen>      <!-- 7.47px（官方约 7.5px） -->
+    <dimen name="top_right_w">106.67dp</dimen>     <!-- 160px（0x7f07029c） -->
+    <dimen name="top_right_h">21.33dp</dimen>      <!-- 32px（0x7f0703e8） -->
+    <dimen name="top_right_margin_top">12.44dp</dimen><!-- 18.667px（0x7f0702d2） -->
+    <dimen name="top_right_margin_end">32dp</dimen><!-- 48px（0x7f070535） -->
+    <!-- GM-020：官方 tvTime 0x7f070242=11.73px bold grey_50 wrap_content——
+         宽已改 wrap_content（clock_w 删除、textScaleX 0.75 hack 移除） -->
+    <dimen name="clock_text">7.82sp</dimen>        <!-- 11.73px bold DIN-Medium（0x7f070242） -->
+    <dimen name="clock_h">12dp</dimen>             <!-- 18px（官方 tvTime 盒高，@996,19 29x18 实测） -->
+    <dimen name="publish_text">4.98sp</dimen>      <!-- 7.47px（0x7f0701e8） -->
+    <dimen name="publish_margin_top">2.13dp</dimen><!-- 3.2px（0x7f0703e7 tvPublishNo marginTop） -->
     <dimen name="publish_w">43.33dp</dimen>        <!-- 65px（官方 tv_publish_no 宽 @1024 桶实测） -->
     <dimen name="publish_h">7.33dp</dimen>         <!-- 11px -->
     <dimen name="brand_logo_h">10.67dp</dimen>     <!-- 16px -->
@@ -199,8 +203,8 @@
     <dimen name="row_marker_h">14dp</dimen>        <!-- iv_marker 21px -->
     <dimen name="row_text_w">127.33dp</dimen>      <!-- 文本列 191px -->
     <dimen name="row_title_w">110dp</dimen>        <!-- tv_title 165px -->
-    <dimen name="row_title_text">10.67sp</dimen>   <!-- 标题 16px（2 行行高 22.5px） -->
-    <dimen name="row_source_text">9.95sp</dimen>   <!-- 副标 14.93px -->
+    <dimen name="row_title_text">9.95sp</dimen>    <!-- GM-053：官方行卡 tv_title 0x7f070284=14.933px ÷1.5（gl_item 0x7f0c0103，maxLines=2） -->
+    <dimen name="row_source_text">7.82sp</dimen>   <!-- GM-053：官方 tv_subtitle/tv_source 0x7f070242=11.733px ÷1.5 -->
     <dimen name="row_text_margin_start">8.67dp</dimen><!-- 13px（x206-193） -->
     <dimen name="row_source_margin_top">2.67dp</dimen><!-- 4px（title 底 → source 顶） -->
     <dimen name="row_play_icon">7.33dp</dimen>     <!-- lv_play 11px -->
@@ -311,8 +315,8 @@
     <dimen name="jx_section_text_w">127.33dp</dimen><!-- 191px 文本列宽 -->
     <dimen name="jx_section_title_w">110dp</dimen><!-- 165px 标题宽 -->
     <dimen name="jx_section_title_margin_start">8.67dp</dimen><!-- 13px 标题左移 -->
-    <dimen name="jx_section_title_text_size">10.67sp</dimen><!-- 16px 行卡标题字 -->
-    <dimen name="jx_section_source_text_size">9.95sp</dimen><!-- 14.93px 行卡副标字 -->
+    <dimen name="jx_section_title_text_size">9.95sp</dimen><!-- GM-053：官方行卡 tv_title 0x7f070284=14.933px ÷1.5（同 row_title_text） -->
+    <dimen name="jx_section_source_text_size">7.82sp</dimen><!-- GM-053：官方 tv_subtitle/tv_source 0x7f070242=11.733px ÷1.5（同 row_source_text） -->
     <dimen name="jx_section_source_margin_top">2.67dp</dimen><!-- 4px title→source 间距 -->
     <dimen name="jx_section_play_icon">7.33dp</dimen><!-- 11px lv_play 焦点图标 -->
     <dimen name="jx_section_marker_w">36dp</dimen><!-- 54px 时长角标宽 -->
@@ -379,10 +383,10 @@
     <dimen name="brand_lockup_h">26.67dp</dimen>               <!-- 40px -->
     <dimen name="brand_lockup_mt">25.33dp</dimen>              <!-- y38（官方 logo 顶） -->
     <dimen name="brand_lockup_ms">24dp</dimen>                 <!-- 36px（logo 右缘 1035 → tvPublishNo 左缘 1071） -->
-    <dimen name="brand_lockup_me">32dp</dimen>                 <!-- 48px（右边距 1184-1136） -->
     <dimen name="brand_publish_mt">1.33dp</dimen>              <!-- 2px（publish 顶 y40 − logo 顶 y38） -->
-    <dimen name="brand_publish_w">43.33dp</dimen>              <!-- 65px（官方 tvPublishNo 盒宽 1136-1071；固定盒保右距 48 与 logo 间隔 36 同时成立） -->
-    <dimen name="brand_row1_me">99.33dp</dimen>                <!-- 149px（row1 时钟+分隔线右缘=官方分隔线右缘 875=1024-149） -->
+    <dimen name="brand_publish_w">43.33dp</dimen>              <!-- 65px（官方 tvPublishNo 盒宽 1136-1071；自研固定盒 + ellipsize=end，右距由 switcher 容器 marginEnd 32dp 保证） -->
+    <!-- GM-055：brand_lockup_me（32dp）/brand_row1_me（149px）随右上两块合并入
+         switcher 容器删除——右锚统一由 top_right_margin_end=48px 承载。 -->
 
     <!-- 在追页：左竖 tab（rv_left 0,320,128,532；item 109x43 pitch 53） -->
     <dimen name="follow_tab_margin_top">138.67dp</dimen>       <!-- 208px（320-112） -->
