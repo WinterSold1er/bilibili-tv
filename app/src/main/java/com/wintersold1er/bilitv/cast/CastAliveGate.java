@@ -21,8 +21,18 @@ package com.wintersold1er.bilitv.cast;
  * <p><b>残余窗口</b>：判定通过到 socket.send 生效之间存在微秒级 check-then-act
  * 间隙（并发迁移 + byebye 发出 + 本包发送恰在间隙内完成才可抢跑）。清零需对
  * 发送路径加锁串行化 alive/byebye（网络回调线程将被突发时长阻塞 ~120ms+）或
- * 引入有序发送队列，均超出最小加固范围；极端情形下控制点仍按 max-age=30 过期
- * 自愈，语义与加固前一致（详见 DlnaCastService.sendAliveNotify 注释）。
+ * 引入有序发送队列，均超出最小加固范围。
+ *
+ * <p><b>残余窗口后果（reviewer-24 N1）</b>：其一为「byebye 之后的 alive 抢跑」
+ * （控制点短暂误判在线）；其二为「基于旧 LOCATION 的 alive 晚于 UPDATE 重播
+ * 到达」——判定实参自左向右求值（epoch 读先于 locationUrl 读），迁移（locationUrl
+ * 写毕、epoch++ 未执行）恰落在两次读之间的间隙时，旧纪元判定误放行，而 alive
+ * 报文按入口捕获的旧 loc 构造，控制点短暂重新缓存旧 LOCATION，由其下一轮 15s
+ * alive 或 max-age=30 过期自愈。M-SEARCH 延迟应答侧的同类后果（旧 LOCATION
+ * 应答晚于状态迁移，窗口 ≤3s）已由 {@link CastReplyGate} 身份复查闭合
+ * （reviewer-24 N2，见 DlnaCastService.handleSsdpDatagram）。极端情形下控制点
+ * 仍按 max-age=30 过期自愈，语义与加固前一致（详见 DlnaCastService.sendAliveNotify
+ * 注释）。
  */
 public final class CastAliveGate {
 

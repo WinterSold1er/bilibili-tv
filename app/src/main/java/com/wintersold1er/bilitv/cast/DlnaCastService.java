@@ -177,7 +177,27 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      * 可自愈，但违背 UPnP §1.3.2 下线声明语义）。UPDATE 亦自增（恢复语义）：
      * LOCATION 身份已变（旧 IP→新 IP），基于旧 LOCATION 构造的在途 alive 同为
      * 过期，UPDATE 分支的立即重播即新状态的权威公告。竞态残余窗口分析见
-     * {@link #sendAliveNotify} 与 {@link CastAliveGate} 类注释。
+     * {@link #sendAliveNotify} 与 {@link CastAliveGate} 类注释。M-SEARCH 延迟
+     * 应答复用同一纪元（reviewer-24 N2，见 {@link CastReplyGate} 与
+     * {@link #handleSsdpDatagram}）。
+     *
+     * <p><b>自增前提条件（reviewer-24 N3）</b>：stateEpoch 为 volatile int，
+     * {@code ++}（读-改-写）本身非原子，正确性依赖三前提——
+     * <ol>
+     *   <li>回调串行：回调路径的 RMW 在 ipLock 内，且平台将 ConnectivityManager
+     *       回调按序投递至单一回调线程（回调路径无并发 RMW，见 networkCallback
+     *       注释）；</li>
+     *   <li>destroyed 先行：onDestroy（主线程）先写 destroyed=true、后
+     *       stateEpoch++——门判定读到 destroyed=true 即直接拒绝、不依赖纪元值，
+     *       故 onDestroy 的过期写不可能产出「纪元相等+未销毁」组合（volatile
+     *       一致性可证）；</li>
+     *   <li>门读序：门实参自左向右求值、stateEpoch 先于 locationUrl 读取，配合
+     *       写方「先写 locationUrl、后 epoch++」的 volatile 写序，保证「读到新
+     *       纪元的线程必见新 LOCATION」（见 {@link CastAliveGate} /
+     *       {@link CastReplyGate} 类注释）。</li>
+     * </ol>
+     * 若未来新增 ipLock 外/主线程外的写方（如定时器线程直接自增），三前提被
+     * 破坏，须改 AtomicInteger 或将自移入 ipLock。
      */
     private volatile int stateEpoch;
 
@@ -788,6 +808,13 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         if (!SsdpMessage.shouldRespond(search.st)) {
             return; // 非本设备搜索目标
         }
+        // 读序不变量（reviewer-24 N4）：先读 epoch、后读 locationUrl，不可交换——
+        // 写方为「先写 locationUrl、后 stateEpoch++」（volatile 写序），读方 epoch
+        // 先行才可保证「读到新纪元的线程必见新 LOCATION」，令门判定不会放行
+        // 「新纪元+旧 LOCATION」组合；反向（先读 loc 后读 epoch）捕获对可能成为
+        // 「新纪元+旧 LOCATION」，门判定随之失效。「旧纪元+新 LOCATION」撕裂读
+        // 由 CastReplyGate 的身份复查（captured vs current）拦截。
+        final int epochAtSchedule = stateEpoch;
         // 先捕获 volatile 字段到局部再判空：并发 SUPPRESS（网络回调，ipLock 下）
         // 可能置 locationUrl 为 null，两次字段读之间留极窄 TOCTOU 窗口——间隙中
         // 变 null 会使 buildResponse 构造出空 LOCATION 头（location==null 时发 ""）
@@ -795,7 +822,8 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         if (loc == null) {
             return; // HTTP 未就绪：无 LOCATION 可给，不应答
         }
-        // MX 随机延迟（UPnP DA：0..MX 秒内随机；钳制见 randomDelayCeilingMillis）
+        // MX 随机延迟（UPnP DA：0..MX 秒内随机；钳制见 randomDelayCeilingMillis，
+        // 上界 3s）——分布与钳制均不因加固改动
         int ceiling = SsdpMessage.randomDelayCeilingMillis(search.mx);
         int delayMs = ceiling == 0 ? 0 : new Random().nextInt(ceiling);
         String response = SsdpMessage.buildResponse(udn, loc, search.st);
@@ -803,8 +831,25 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         if (delayMs <= 0) {
             sendSsdp(socket, bytes, from);
         } else if (scheduler != null && !scheduler.isShutdown()) {
-            scheduler.schedule(() -> sendSsdp(socket, bytes, from), delayMs,
-                    TimeUnit.MILLISECONDS);
+            // 延迟应答状态复查（reviewer-24 N2）：MX 随机延迟窗口上界 3s，期间
+            // 网络回调线程 UPDATE/SUPPRESS 或主线程 onDestroy 均可能迁移广播
+            // 状态——本应答基于解析时的 loc 构造，迁移后发出即过期应答（控制点
+            // 按旧/不可达 LOCATION 拉取 description.xml；onDestroy 后 HTTP 已
+            // 停止）。执行前经 {@link CastReplyGate#allowDelayedReply} 复查（与
+            // alive 门同一 stateEpoch 真相）：未销毁、lanIp 可用、纪元未变且
+            // locationUrl 与捕获值相同 → 发送；否则丢弃（仅 debug 日志）。
+            // 正常路径（无迁移）恒放行，行为不变；判定无锁、不改延迟分布。
+            // stopScheduler 的 shutdownNow 不等已开跑任务，destroyed/纪元复查
+            // 为 onDestroy 竞态的最后防线。
+            scheduler.schedule(() -> {
+                if (!CastReplyGate.allowDelayedReply(epochAtSchedule, stateEpoch,
+                        lanIp, destroyed, loc, locationUrl)) {
+                    Log.d(TAG, "delayed M-SEARCH reply dropped: state transitioned"
+                            + " (epoch " + epochAtSchedule + " -> " + stateEpoch + ")");
+                    return;
+                }
+                sendSsdp(socket, bytes, from);
+            }, delayMs, TimeUnit.MILLISECONDS);
         } else {
             sendSsdp(socket, bytes, from);
         }
@@ -837,12 +882,23 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      * 发出+本包发送恰在间隙内完成才可抢跑；逐包复查已把暴露面从「整轮 7 包
      * 突发+地址解析（毫秒级）可整体晚于 byebye」收窄到「单包尾段（微秒级）」。
      * 清零需发送路径加锁串行 alive/byebye（网络回调线程被突发时长阻塞 ~120ms+）
-     * 或有序发送队列，超出最小加固范围；极端抢跑仍由控制点 max-age=30 过期
-     * 自愈（加固前后语义一致，仅窗口量级不同）。失败路径仅日志不抛。
+     * 或有序发送队列，超出最小加固范围。
+     *
+     * <p><b>残余窗口后果（reviewer-24 N1）</b>：其一为「byebye 之后 alive 抢跑」
+     * （上段，控制点短暂误判在线）；其二为「基于旧 LOCATION 的 alive 晚于 UPDATE
+     * 重播到达」——迁移（locationUrl 写毕、epoch++ 未执行）恰落在判定两次读
+     * （epoch 读、locationUrl 读）之间的间隙时，旧纪元判定误放行，而本包按入口
+     * 捕获的旧 loc 构造，控制点短暂重新缓存旧 LOCATION，由其下一轮 15s alive
+     * 或 max-age=30 过期自愈。M-SEARCH 延迟应答侧的同类后果（旧 LOCATION 应答
+     * 晚于状态迁移）已由 {@link CastReplyGate} 身份复查闭合（reviewer-24 N2）。
+     * 极端抢跑仍由控制点 max-age=30 过期自愈（加固前后语义一致，仅窗口量级
+     * 不同）。失败路径仅日志不抛。
      */
     private void sendAliveNotify(MulticastSocket socket) {
         // 纪元快照（发送路径入口）：此后任何广播状态迁移（UPDATE/SUPPRESS 经
-        // ipLock、onDestroy 经主线程）自增 stateEpoch，本 alive 即过期
+        // ipLock、onDestroy 经主线程）自增 stateEpoch，本 alive 即过期。
+        // 读序不变量（reviewer-24 N4）：先读 epoch、后读 locationUrl，不可交换
+        // ——与 handleSsdpDatagram 入口 / CastReplyGate 类注释同一论证
         final int epochAtStart = stateEpoch;
         // 先捕获 volatile 字段到局部再判空：与 handleSsdpDatagram 同理（并发
         // SUPPRESS 置 null，两次读之间变 null 会使 buildAliveNotifies 构造空
