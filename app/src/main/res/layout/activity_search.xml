@@ -253,7 +253,15 @@
              tab_layout [624,17][1184,62] 全宽 560px=373.33dp（列内起点 624-592=32px=21.33dp、
              顶 17px=11.33dp、高 45px=30dp）；title_tv 每个 42x32px=28x21.33dp、
              首个 @640（容器内 16px=10.67dp）、相邻间隙 32px=21.33dp、顶偏 9px=6dp。
-             默认选中=视频，与官方 dump 状态一致；两 tab 均 focusable + focusableInTouchMode。 -->
+             默认选中=视频，与官方 dump 状态一致；两 tab 均 focusable + focusableInTouchMode。
+             fix-search-tabs-font（reviewer-46 N7 遗留）：官方顶部 tabs 由 TabLayoutVH
+             （TopTabVh.kt，item 布局 0x7f0c01bb layout_search_result_tablayout）渲染，
+             运行期 title_tv setTextSize(0, px_40=0x7f07030a=21.33px)→14.22sp、
+             item 根 setPadding(px_30=16px 左右, px_8=4.27px 顶, 0)；title_tv 布局即
+             wrap_content。原复刻 10sp 为偏差 → 改 14.22sp；固定 28dp 宽容不下
+             2×14.22sp≈28.44dp 文本（会折行/裁切）→ 宽改 wrap_content（官方 title_tv
+             同 wrap_content；两 tab 文案均 2 字，文本位仍由 marginLeft 10.67/21.33dp
+             锚定，与官方 dump 640/714px 一致，tab2 右移 0.44dp 内）。 -->
         <LinearLayout
             android:id="@+id/search_tab_layout"
             android:layout_width="373.33dp"
@@ -264,7 +272,7 @@
 
             <TextView
                 android:id="@+id/search_tab_overall"
-                android:layout_width="28dp"
+                android:layout_width="wrap_content"
                 android:layout_height="21.33dp"
                 android:layout_marginLeft="10.67dp"
                 android:layout_marginTop="6dp"
@@ -273,11 +281,11 @@
                 android:gravity="center"
                 android:text="@string/search_tab_overall"
                 android:textColor="@color/search_tab_text"
-                android:textSize="10sp" />
+                android:textSize="14.22sp" />
 
             <TextView
                 android:id="@+id/search_tab_video"
-                android:layout_width="28dp"
+                android:layout_width="wrap_content"
                 android:layout_height="21.33dp"
                 android:layout_marginLeft="21.33dp"
                 android:layout_marginTop="6dp"
@@ -286,7 +294,7 @@
                 android:gravity="center"
                 android:text="@string/search_tab_video"
                 android:textColor="@color/search_tab_text"
-                android:textSize="10sp" />
+                android:textSize="14.22sp" />
         </LinearLayout>
 
         <!-- 过滤行：当前 tab 名 + 排序 chips（官方默认排序/新发布/播放多 → web order=totalrank/pubdate/click）。
@@ -302,9 +310,19 @@
                布局值 0x7f07030a=21.33px 被 TabFilterVh.c 运行期 setTextSize 覆盖为
                px_28=0x7f070284 14.93px→9.95sp（与词条行/顶部键同源）；dump chip 文字高 25px
                （14.93px 行高+官方 3.2px 顶边距）佐证。原 8sp 无官方出典，已改 9.95sp。
-               官方 chip 运行期 setPadding px_20=10.67px/顶 px_6=3.2px（复刻画无 padding，
-               固定宽居中即可容纳：52dp≥4×14.93px、42.67dp≥3×14.93px）；官方指示条
-               px_36×px_6=19.2×3.2px=12.8×2.13dp，现采 12.67×2dp 差 0.13dp（观察项，本次未动）。 -->
+                官方 chip 运行期 setPadding px_20=10.67px/顶 px_6=3.2px（TabFilterVh.smali
+                bind 段；复刻画无 padding，固定宽居中即可容纳：52dp≥4×14.93px、
+                42.67dp≥3×14.93px）；官方指示条 title_view 运行期 LayoutParams
+                width=px_36=19.2px、height=px_6=3.2px（TabFilterVh.smali bind 段）
+                =12.8×2.13dp，fix-search-tabs-font 已按此微调（原 12.67×2dp）。
+              - label padding 核查结论（fix-search-tabs-font，修正 N7 观察项口径）：
+                官方 label 无运行期 padding——PageTitleVH.smali 全程无 setPadding
+                （grep 0 命中）；px_20=10.67px 实为 chips RecyclerView(title_filter_rv)
+                的 setMarginStart（showSubTabPrefix 分支 ±10.67px），10.67px/3.2px
+                padding 属 TabFilterVh 的 chip（见上）。dump label 宽 38px=2×19.2px
+                文本、无 padding 余量佐证。若给 label 加 7.11dp 左右 padding 会把
+                chips 整体右移 14.22dp（偏离官方 dump chips @688px）→ 不加 padding，
+                仅补 bold（029c 布局属性 textStyle="bold"，我方原缺失）。 -->
         <LinearLayout
             android:id="@+id/search_filter_row"
             android:layout_width="wrap_content"
@@ -320,6 +338,7 @@
                 android:gravity="center"
                 android:text="@string/search_tab_video"
                 android:textColor="@color/grey_50"
+                android:textStyle="bold"
                 android:textSize="12.8sp" />
 
             <TextView
@@ -357,11 +376,12 @@
                 android:textSize="9.95sp" />
         </LinearLayout>
 
-        <!-- 排序指示条（官方 title_view [717,106][736,109] 19x3；代码随选中 chip 移动） -->
+        <!-- 排序指示条（官方 title_view [717,106][736,109] 19x3；运行期 19.2×3.2px
+             =12.8×2.13dp（TabFilterVh bind）；代码随选中 chip 中心移动，只改 leftMargin） -->
         <View
             android:id="@+id/search_sort_indicator"
-            android:layout_width="12.67dp"
-            android:layout_height="2dp"
+            android:layout_width="12.8dp"
+            android:layout_height="2.13dp"
             android:layout_marginLeft="83.33dp"
             android:layout_marginTop="70.67dp"
             android:background="@color/pink" />
