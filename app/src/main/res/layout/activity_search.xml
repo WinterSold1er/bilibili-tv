@@ -389,7 +389,8 @@
         </LinearLayout>
 
         <!-- 排序指示条（官方 title_view [717,106][736,109] 19x3；运行期 19.2×3.2px
-             =12.8×2.13dp（TabFilterVh bind）；代码随选中 chip 中心移动，只改 leftMargin） -->
+             =12.8×2.13dp（TabFilterVh bind）；代码随选中 chip 中心动态移动
+             （fix-sort-indicator：label 变长重排后按 chip 实际几何跟随），只改 leftMargin） -->
         <View
             android:id="@+id/search_sort_indicator"
             android:layout_width="12.8dp"

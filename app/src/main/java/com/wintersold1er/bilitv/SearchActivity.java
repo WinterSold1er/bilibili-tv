@@ -20,6 +20,7 @@ import android.view.animation.LinearInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -85,8 +86,6 @@ public class SearchActivity extends ScaledActivityBase {
     /** 排序 chips → web search order 参数（官方 TV 接口 default/pubtime/view 同语义映射：
      *  默认排序=totalrank / 新发布=pubdate / 播放多=click）。 */
     private static final String[] SORT_ORDERS = {"totalrank", "pubdate", "click"};
-    /** 排序指示条列内左缘（官方 title_view 19x3 @717,106 起、随选中 chip 中心移动；列起点 592）。 */
-    private static final float[] SORT_INDICATOR_DP = {83.67f, 131f, 173.67f};
 
     // ---- S-5 中列三分区 + 榜单 ----
     /** 结果区内容模式：搜索 / 总榜（popular）/ PGC 榜单（pgc/season/rank/list）。 */
@@ -124,6 +123,8 @@ public class SearchActivity extends ScaledActivityBase {
     private TextView tabOverall;
     private TextView tabVideo;
     private TextView filterLabel;
+    /** 过滤行（label + 排序 chips 的容器）；指示条动态定位的坐标基准（fix-sort-indicator）。 */
+    private LinearLayout filterRow;
     private TextView[] sortChips;
     private View sortIndicator;
     private RecyclerView suggestRv;
@@ -392,11 +393,17 @@ public class SearchActivity extends ScaledActivityBase {
         tabOverall = findViewById(R.id.search_tab_overall);
         tabVideo = findViewById(R.id.search_tab_video);
         filterLabel = findViewById(R.id.search_filter_label);
+        filterRow = findViewById(R.id.search_filter_row);
         sortChips = new TextView[]{
                 findViewById(R.id.search_sort_default),
                 findViewById(R.id.search_sort_new),
                 findViewById(R.id.search_sort_play)};
         sortIndicator = findViewById(R.id.search_sort_indicator);
+        // fix-sort-indicator（reviewer-47 N1）：label（综合/视频/榜单名 2-4 字）wrap_content
+        // 变长会重排 chips → row 每次重排（首次 layout / label 变化 / 窗口变化）后按选中
+        // chip 实际几何重定位指示条；moveSortIndicator 内含未布局防御，无 NPE。
+        filterRow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) ->
+                moveSortIndicator(currentSort));
 
         systemTab.setOnClickListener(v -> selectModeTab(0));
         phoneTab.setOnClickListener(v -> selectModeTab(1));
@@ -497,12 +504,46 @@ public class SearchActivity extends ScaledActivityBase {
         }
     }
 
-    /** 排序指示条随选中 chip 中心移动（官方 title_view @717,106 口径）。 */
+    /** 排序指示条随选中 chip 中心移动（官方 title_view @717,106 口径）。
+     *  fix-sort-indicator（reviewer-47 N1）：过滤 label（综合/视频/榜单名 2-4 字）为
+     *  wrap_content，榜单态变长（最多 +2 字 ≈25.6dp）整体右移 chips，原常量坐标
+     *  SORT_INDICATOR_DP（仅对 2 字 label 基线成立，保留即死代码）已删除 →
+     *  动态取选中 chip 实际几何：leftMargin = row.left + chip.left + chip.width/2
+     *  - indicator.width/2（row 与 indicator 同属结果区 FrameLayout，同一坐标空间；
+     *  外层 ScaledLayout 等比缩放不影响列内相对几何）。
+     *  未布局（宽 0）时 post 到布局完成后重算；filterRow 的 layout 监听保证
+     *  label 变长重排/窗口变化后跟随（见 {@link #bindSearchTabs}）。 */
     private void moveSortIndicator(int idx) {
+        if (idx < 0 || idx >= sortChips.length || sortChips[idx] == null || sortIndicator == null) {
+            return;
+        }
+        final TextView chip = sortChips[idx];
+        if (chip.isLaidOut() && chip.getWidth() > 0) {
+            applySortIndicatorPosition(chip);
+        } else {
+            // 初始化早于首次 measure/layout → 排到下一帧重算；若届时仍未布局，
+            // filterRow 首次 layout 监听亦会触发定位，双保险。
+            chip.post(() -> {
+                if (chip.isLaidOut() && chip.getWidth() > 0) {
+                    applySortIndicatorPosition(chip);
+                }
+            });
+        }
+    }
+
+    /** 按 chip 实际几何定位指示条：指示条中心对准 chip 中心，仅改 leftMargin。 */
+    private void applySortIndicatorPosition(View chip) {
+        if (filterRow == null || sortIndicator == null) {
+            return;
+        }
+        float chipCenterX = filterRow.getLeft() + chip.getLeft() + chip.getWidth() / 2f;
+        int leftMargin = Math.round(chipCenterX - sortIndicator.getWidth() / 2f);
         android.widget.FrameLayout.LayoutParams lp =
                 (android.widget.FrameLayout.LayoutParams) sortIndicator.getLayoutParams();
-        lp.leftMargin = Math.round(SORT_INDICATOR_DP[idx] * getResources().getDisplayMetrics().density);
-        sortIndicator.setLayoutParams(lp);
+        if (lp.leftMargin != leftMargin) {
+            lp.leftMargin = leftMargin;
+            sortIndicator.setLayoutParams(lp);
+        }
     }
 
     /** 猜你想搜词条点击：填入搜索框并搜索（官方词条行行为）。 */
