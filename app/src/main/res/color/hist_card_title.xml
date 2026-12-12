@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- worker-t1-histcard H-2（reviewer-42 #1084）：历史卡标题色 selector。
+     官方 item_small_card（0x7f0c0146）tv_title textColor=@color/focus_text_color_white_text_70
+     三态：state_focused/state_selected → @color/white_text(#EEEEEE)；default →
+     @color/white_text_70(#B3EEEEEE)（仓内 token 与官方同值，官方复刻另见
+     focus_text_color_white_text_70.xml）。原静态 @color/histfav_tab_active(#FFFFFF)
+     与官方不符，订正为本 selector。焦点/选中态经 item_hist_card 文字列+标题
+     duplicateParentState 链传导（官方 card_bg/tv_title 同构）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/white_text" />
+    <item android:state_selected="true" android:color="@color/white_text" />
+    <item android:color="@color/white_text_70" />
+</selector>

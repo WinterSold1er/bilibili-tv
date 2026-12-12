@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- fix-home P0：营销位气泡文字（rvTopBubbles 第 5 项 tvMarketingText）：
-     官方默认 #4dffffff(white_30)、无药丸背景。焦点态按 GM-008/官方审计#124
-     气泡行统一口径：焦点底 #eeeeee（bg_bubble_marketing）→ 文字深色 #212121
-     （focus_ink，与药丸气泡 bubble_text_color 同口径，保证对比度）。
-     第2轮审查补：bg_bubble_marketing 另有 pressed 亮底（#eeeeee），按下时
-     文字若回落浅色会浅上浅 → pressed 态复用 #212121（根节点
-     duplicateParentState 传递 pressed，见 item_bubble_marketing.xml）。 -->
+<!-- fix-home P0 + reviewer-42 #1084 M-2：营销位气泡文字（tvMarketingText）
+     对齐官方色 selector（ystui_topbar_item_unfolded_marketing 0x7f0c03d5）：
+     焦点 #212121(focus_ink) / 默认 white_text_70 #B3EEEEEE（官方默认，
+     原 white_30 #4DFFFFFF）。焦点底 #eeeeee（bg_bubble_marketing 两态）时
+     深色文字保证对比度。pressed 态复用 #212121：TextView
+     duplicateParentState 传递 pressed，按下时文字保持深色，避免浅上浅
+     （背景两态无 pressed 亮底，#212121 于 #26FFFFFF 上仍有对比）。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/focus_ink" android:state_focused="true" />
     <item android:color="@color/focus_ink" android:state_pressed="true" />
-    <item android:color="@color/white_30" />
+    <item android:color="@color/white_text_70" />
 </selector>

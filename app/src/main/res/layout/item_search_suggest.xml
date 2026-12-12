@@ -1,19 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 复审⑧ 猜你想搜/热门搜索词条行（官方 off_search.xml hot_words_view 行：
-     行高 42px=28dp，tv_tab_text @列内 48px=32dp，字约 12px=8sp）。 -->
+<!-- 复审⑧ 猜你想搜/热门搜索词条行。reviewer-42 #1084 S-1/S-3/S-4/S-5 校正
+     （官方一手证据：decoded/res/layout/APKTOOL_RENAMED_0x7f0c02c7.xml 行布局 [tv_tab_text] +
+     replica-audit off_search.xml dump 实测：行 pitch 42px、文字起点=列+48px、行宽=全列宽）：
+     - S-1 字号：官方 decoded 0x7f0c02c7（secondary_search_tab_word_item_layout）tv_tab_text
+       0x7f070284=14.93px ÷1.5 = 9.95sp，运行期 k56 仅 setText/setTextColor 无 textSize
+       override；dump 12px 系字形高非字号（原 8sp 为偏差，已修）；
+     - S-3 左起点：官方行无 margin + paddingLeft 0x7f070535=48px=32dp → 文字起点=列+48px
+       （原 marginLeft 32dp + paddingLeft 10.67dp = 64px，多 16px）；
+     - S-4 行宽：官方 0x7f070342=240px（1024 画布变体）= 本列 RV 160dp 全宽 → match_parent
+       即官方行宽（120.89dp 系 0x7f0c02a2 之 181.33px 口径，该布局非 hot_words_view 所用行，不采）；
+     - S-5 焦点底：官方 0x7f0802ca → bg_search_suggest_row_focus（焦点 grey_white r2.85dp/默认透明）。
+     行高 42px=28dp、行 pitch 42px 口径不变；文字区 240-48-48=144px（官方同口径，ellipsize=end）。 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/suggest_text"
     android:layout_width="match_parent"
     android:layout_height="28dp"
-    android:layout_marginLeft="32dp"
-    android:layout_marginRight="10.67dp"
-    android:background="@drawable/bg_search_row_focus"
+    android:background="@drawable/bg_search_suggest_row_focus"
     android:focusable="true"
     android:focusableInTouchMode="true"
     android:gravity="center_vertical"
-    android:paddingLeft="10.67dp"
-    android:paddingRight="5.33dp"
+    android:paddingLeft="32dp"
+    android:paddingRight="32dp"
     android:singleLine="true"
     android:ellipsize="end"
-    android:textColor="@color/search_tab_text"
-    android:textSize="8sp" />
+    android:textColor="@color/search_suggest_text"
+    android:textSize="9.95sp" />

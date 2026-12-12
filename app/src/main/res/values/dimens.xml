@@ -55,6 +55,10 @@
     <dimen name="live_group_indicator_w">2.84dp</dimen>   <!-- 4.27px 0x7f0704c5（选中指示条宽/圆角） -->
     <dimen name="live_group_indicator_h">12.8dp</dimen>   <!-- 19.2px 0x7f0702dd（选中指示条高） -->
     <dimen name="live_group_indicator_gap">7.11dp</dimen> <!-- 10.67px 0x7f07022c（指示条 marginStart） -->
+    <!-- worker-t2-livecard L-6（reviewer-42 #1084）：官方 0x7f0c01e5 分组行高
+         0x7f0704c6 42.666656px÷1.5=28.4444→28.44dp；follow_tab_h=28.67dp 与
+         item_follow_tab 共用，故新增专用 dimen 只在本布局使用（不改共享值）。 -->
+    <dimen name="live_group_h">28.44dp</dimen>            <!-- 42.666656px÷1.5（分组行高，官方口径） -->
     <dimen name="live_cover_h">54.4dp</dimen>             <!-- 81.6px 0x7f0701f7（直播卡封面高；不动共享 cover_h=64dp） -->
     <!-- P1-1 直播广场横排行卡（官方 0x7f0c01e4 @values-nodpi-1024x768 桶 px÷1.5）：
          cover 145.07x81.6px + 文本列 190.4px + 根 padding 4.8x2 = 345.07x91.2px，
@@ -62,6 +66,10 @@
          状态行 11.73px；mCardListRv 左右 padding 16px。 -->
     <dimen name="live_cover_w">96.71dp</dimen>            <!-- 145.07px 0x7f07027c（直播卡封面宽） -->
     <dimen name="live_text_col_w">126.93dp</dimen>        <!-- 190.4px 0x7f0702da（文本列/bgView 宽） -->
+    <!-- worker-t2-livecard L-1（reviewer-42 #1084）：官方文本列 bg 0x7f0803f0
+         右圆角 = 0x7f0704c5 4.2666626px÷1.5=2.8444→2.84dp（与 live_group_indicator_w
+         同 dimen 同口径；lead 规格 2.85dp 按证据订正为 2.84dp）。 -->
+    <dimen name="live_text_col_radius">2.84dp</dimen>     <!-- 4.2666626px÷1.5（文本列背景右圆角） -->
     <dimen name="live_card_w">230.04dp</dimen>            <!-- 345.07px 行卡总宽（padding 4.8x2+cover+文本列） -->
     <dimen name="live_card_h">60.8dp</dimen>              <!-- 91.2px 行卡总高（padding 4.8x2+cover 81.6） -->
     <dimen name="live_card_gap">2.13dp</dimen>            <!-- 3.2px 0x7f0703e7 行距（pitch 94.4px） -->
@@ -174,10 +182,11 @@
     <!-- 气泡左图标 bivLeftIcon（0x7f0c03d9）：16x16px、marginEnd 0x7f0701b6=5.33px -->
     <dimen name="bubble_icon_margin_end">3.56dp</dimen><!-- 5.33px -->
 
-    <!-- fix-home P0：营销位气泡（rvTopBubbles 第 5 项）：bivLogo 21x21px + tvMarketingText，
-         无药丸背景；官方文字 #4dffffff(white_30) -->
-    <dimen name="marketing_logo">14dp</dimen>       <!-- bivLogo 21px -->
-    <dimen name="marketing_text_margin">3.33dp</dimen><!-- 5px（logo 右缘 422 → 文字 427） -->
+    <!-- reviewer-42 #1084 M-3：营销位气泡药丸化（官方 ystui_topbar_item_unfolded_marketing
+         0x7f0c03d5）：bivLogo 21.33px→14.22dp；间距 5.33px→3.56dp（官方 bivLogo
+         marginEnd / tvMarketingText marginLeft 同值） -->
+    <dimen name="marketing_logo">14.22dp</dimen>       <!-- bivLogo 21.33px -->
+    <dimen name="marketing_text_margin">3.56dp</dimen><!-- 5.33px -->
 
     <!-- fix-home P0：官方单列行卡（gl_item 346x91，rv_list x=27 单列垂直滚动；
          封面 145x81 offset(5,5)；iv_marker 54x21 封面右上；文本列 x=193 w191 h81；

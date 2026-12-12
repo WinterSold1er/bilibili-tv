@@ -1,16 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- fix-home P0：营销位气泡（rvTopBubbles 第 5 项）：官方 bivLogo 21x21 +
-     tvMarketingText（#4dffffff），无药丸背景（off_h3 实测 logo 401..422、
-     文字 427..）。遥控可达：LEFT/RIGHT 纳入 bubbleViews 遍历，CENTER 触发。 -->
+<!-- fix-home P0 + reviewer-42 #1084 M-1/M-3：营销位气泡（rvTopBubbles 第 5 项）
+     药丸化，对齐官方 ystui_topbar_item_unfolded_marketing（0x7f0c03d5）：
+     根 minHeight 32px→21.33dp、两态背景 bg_bubble_marketing（focused #eeeeee /
+     默认 #26FFFFFF）、paddingStart 5.33px→3.56dp、paddingEnd 10.67px→7.11dp；
+     bivLogo 21.33px→14.22dp（marketing_logo）、文字间距 5.33px→3.56dp
+     （marketing_text_margin）。遥控可达：LEFT/RIGHT 纳入 bubbleViews 遍历，
+     CENTER 触发。MainActivity setBackgroundResource 同指向该 drawable。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/bubble_marketing"
     android:layout_width="wrap_content"
     android:layout_height="@dimen/bubble_h"
-    android:background="@null"
+    android:minHeight="21.33dp"
+    android:background="@drawable/bg_bubble_marketing"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="3.56dp"
+    android:paddingEnd="7.11dp">
 
     <ImageView
         android:id="@+id/biv_logo"

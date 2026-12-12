@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- P0⑧ 历史卡（官方 off_histfav.xml 横向卡，pitch 229.5px → item 153dp 宽）：
-     iv_cover 180x106 @x,92；pb_history 170x3 @x+5,190（封面底）；
+     iv_cover 180x106 @x,92；pb_history 170x3.2 @x+5,190（封面底，H-4 订正）；
      card_bg 171x84 @x+5,193：tv_title 171x22(2行45) @+9、tv_subtitle 171x16 @+36、tv_info wrap x18 @+57。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="120dp"
@@ -26,39 +26,59 @@
             android:contentDescription="@null"
             android:scaleType="centerCrop" />
 
-        <!-- 续播进度条：官方 pb_history 170x3 @cover x+5,y+98 → 113.33x2dp @3.33,65.33dp -->
+        <!-- 续播进度条：官方 pb_history 170x3.2px @cover x+5,y+98 → 113.33x2.13dp @3.33,65.33dp。
+             worker-t1-histcard H-4（reviewer-42 #1084）：高 2dp→2.13dp（官方 0x7f0703e7
+             =3.2px÷1.5）。worker-fix-b1-progress（reviewer-45 B1）：官方 progressDrawable
+             0x7f0800f7 已解码——background 层 black_40 #66000000、progress 层 #FF6186、
+             圆角 0x7f0701d2=6.4px（原注释「白前景/灰背景、drawable 未导出」为假，配色
+             已反）。圆角以 hist_progress.xml（layer-list 双层 + focus_radius 4.27dp=6.4px
+             ÷1.5）复刻；进度条自身背景官方 0x7f08028b 为 transparent，不设。配色由 tint
+             上色（AOSP applyProgressTints 按 layer id 给 progress/background 层上色）。
+             宽/位置/高度不变。 -->
         <ProgressBar
             android:id="@+id/pb_history"
             style="@android:style/Widget.ProgressBar.Horizontal"
             android:layout_width="113.33dp"
-            android:layout_height="2dp"
+            android:layout_height="2.13dp"
             android:layout_marginLeft="3.33dp"
             android:layout_marginTop="65.33dp"
             android:max="100"
-            android:progressDrawable="@android:drawable/progress_horizontal" />
+            android:progressBackgroundTint="@color/black_40"
+            android:progressDrawable="@drawable/hist_progress"
+            android:progressTint="@color/pink" />
     </FrameLayout>
 
     <!-- 文字列 card_bg 171x84px @card x+5,y+101 → 114dp 宽 wrap_content 高
          @3.33,67.33dp；官方 1 行标题时块高 84px = pad 9 + 22 + 5 + 16 + 5 + 18 + pad 9，
-         2 行标题时块扩至 107px（wrap_content 跟随），故高度 wrap + padding 6dp(9px)。 -->
+         2 行标题时块扩至 107px（wrap_content 跟随），故高度 wrap + padding 6dp(9px)。
+         文字列 duplicateParentState：卡根 focus/selected 态传导至标题 selector
+         （官方 card_bg 同构；CTS 选集卡 reviewer-31 B2 同模式，worker-t1-histcard H-2）。 -->
     <LinearLayout
         android:layout_width="114dp"
         android:layout_height="wrap_content"
         android:layout_marginLeft="3.33dp"
         android:layout_marginTop="67.33dp"
+        android:duplicateParentState="true"
         android:paddingTop="6dp"
         android:paddingBottom="6dp"
         android:orientation="vertical">
 
+        <!-- 标题色 worker-t1-histcard H-2（reviewer-42 #1084）：原静态 histfav_tab_active
+             （#FFFFFF）→ 官方 tv_title @color/focus_text_color_white_text_70 三态
+             （0x7f0c0146），仓内复刻 color/hist_card_title；dup 传导焦点/选中态。
+             字号 9.95sp（0x7f070284=14.93px）不变，两行换行/块高不变。 -->
         <TextView
             android:id="@+id/tv_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:duplicateParentState="true"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="@color/histfav_tab_active"
+            android:textColor="@color/hist_card_title"
             android:textSize="9.95sp" />
 
+        <!-- 副标题 H-1/H-3（reviewer-42 #1084）：官方 tv_subtitle 字 0x7f070242=11.73px
+             →7.82sp（原 7.33sp=11px）；色 grey_50→grey_40 #66EEEEEE（官方 @color/grey_40）。 -->
         <TextView
             android:id="@+id/tv_subtitle"
             android:layout_width="match_parent"
@@ -66,9 +86,11 @@
             android:layout_marginTop="3.33dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/grey_50"
-            android:textSize="7.33sp" />
+            android:textColor="@color/grey_40"
+            android:textSize="7.82sp" />
 
+        <!-- 时间行 H-1/H-3：官方 tv_info 同用 0x7f070242 →7.82sp（原 8.33sp=12.5px）；
+             色 grey_50→grey_40（官方 @color/grey_40）。 -->
         <TextView
             android:id="@+id/tv_info"
             android:layout_width="wrap_content"
@@ -76,7 +98,7 @@
             android:layout_marginTop="3.33dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/grey_50"
-            android:textSize="8.33sp" />
+            android:textColor="@color/grey_40"
+            android:textSize="7.82sp" />
     </LinearLayout>
 </FrameLayout>

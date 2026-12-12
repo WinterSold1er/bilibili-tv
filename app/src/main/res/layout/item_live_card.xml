@@ -17,12 +17,17 @@
      （item_home_row 346x91 实测口径），文本列 center_vertical + 4px 行距
      与官方「标题距顶 10.67px / 副标距底 9.07px」近似（Δ<2px）。
 
-     与官方的已知差异（本批写范围无新建 drawable/color 文件，留后续批次）：
-     官方文本列有 bgView 背景面板（默认 #212121 / 焦点 #eeeeee 右圆角，
-     0x7f08035d selector）+ 标题颜色 selector（焦点 #212121 / 默认 white_70）；
-     我方沿用全 app 统一 bg_card_focus 白描边 + 白标题（item_home_row 同口径）。
-     官方 tvTitle 宽 170.67px 为固定值（比列内宽 1px 宽），我方取列满宽减
-     左右 margin（112.71dp vs 官方 113.78dp，Δ<1%）。
+      与官方的已知差异（worker-t2-livecard 已收编 L-1/L-2/L-3）：
+      文本列背景已对齐官方 0x7f0803f0（bg_live_text_col：solid #212121 +
+      右圆角 2.84dp）；标题色已对齐官方 color/text_pink_default_white_70
+      （color/live_card_title：焦点 pink / 默认 white_text_70）；主播名色
+      已对齐官方 @color/white_40(#66FFFFFF)。遗留差异：官方 bgView selector
+      焦点态 #eeeeee（0x7f08035d 系）未复刻（本批仅默认态 #212121）；官方
+      标题默认项 @color/white_70(#b3ffffff)，我方按 lead 规格用同系
+      white_text_70(#B3EEEEEE)。卡根焦点反馈仍为全 app 统一 bg_card_focus
+      白描边（item_home_row 同口径）。官方 tvTitle 宽 170.67px 为固定值
+      （比列内宽 1px 宽），我方取列满宽减左右 margin（112.71dp vs 官方
+      113.78dp，Δ<1%）。
 
      焦点（L-1/X-1）：card_root focusable+focusableInTouchMode 双开保持；
      LIVE/分区角标（L-5）保留封面左上/右上；原叠层标题与底部渐变遮罩
@@ -41,6 +46,7 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
+        android:duplicateParentState="true"
         android:orientation="horizontal">
 
         <!-- 封面 96.71x54.4dp（官方 145.07x81.6px；高沿用上一批 live_cover_h）。 -->
@@ -115,30 +121,38 @@
 
         <!-- 文本列 126.93dp（官方 bgView/layoutSubtitle 宽 190.4px）。
              center_vertical + 标题/状态行 2.67dp 行距 ≈ 官方「标题距顶
-             10.67px / layoutSubtitle 距底 9.07px」的居中近似（Δ<2px）。 -->
+             10.67px / layoutSubtitle 距底 9.07px」的居中近似（Δ<2px）。
+             worker-t2-livecard L-1：背景 bg_live_text_col（官方 0x7f0803f0
+             solid #212121 + 右圆角 2.84dp），宽度不变。 -->
         <LinearLayout
             android:layout_width="@dimen/live_text_col_w"
             android:layout_height="match_parent"
+            android:background="@drawable/bg_live_text_col"
+            android:duplicateParentState="true"
             android:gravity="center_vertical"
             android:orientation="vertical">
 
             <!-- 标题 2 行 9.95sp（官方 14.93px maxLines=2 ellipsize end；
-                 margin L/R 7.11dp=10.67px；lineSpacingExtra 1.78dp=2.67px）。 -->
+                 margin L/R 7.11dp=10.67px；lineSpacingExtra 1.78dp=2.67px）。
+                 worker-t2-livecard L-2：文字色改 color/live_card_title selector
+                 （焦点 @color/pink / 默认 @color/white_text_70），原纯白订正。 -->
             <TextView
                 android:id="@+id/tv_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/card_title_margin_start"
                 android:layout_marginEnd="@dimen/card_title_margin_start"
+                android:duplicateParentState="true"
                 android:ellipsize="end"
                 android:lineSpacingExtra="@dimen/live_title_line_spacing"
                 android:maxLines="2"
-                android:textColor="@color/white"
+                android:textColor="@color/live_card_title"
                 android:textSize="@dimen/card_title" />
 
             <!-- 状态行（官方 layoutSubtitle 槽位；uploaderNickname/tvSubtitle
-                 字 11.73px=0x7f070242→7.82sp、white_40 系）：主播名，单行截断。
-                 在线人气在封面 pill、分区在右上角标，不重复。 -->
+                 字 11.73px=0x7f070242→7.82sp、官方 @color/white_40=#66FFFFFF）：
+                 主播名，单行截断。在线人气在封面 pill、分区在右上角标，不重复。
+                 worker-t2-livecard L-3：grey_40(#66EEEEEE) 订正为官方 white_40。 -->
             <TextView
                 android:id="@+id/tv_uname"
                 android:layout_width="match_parent"
@@ -148,7 +162,7 @@
                 android:layout_marginEnd="@dimen/card_title_margin_start"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/grey_40"
+                android:textColor="@color/white_40"
                 android:textSize="@dimen/live_card_sub_text" />
         </LinearLayout>
     </LinearLayout>

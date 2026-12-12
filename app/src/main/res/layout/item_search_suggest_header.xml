@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 复审⑧ 猜你想搜/热门搜索 列头（官方 tv_search_title 122x29 @列内 32px，区高约 66px）。
-     字号 decoded 0x7f0702dd suggest_title 19.2px÷1.5=12.8sp（reviewer-43 N2，原 12.5sp）。 -->
+<!-- 复审⑧ 猜你想搜/热门搜索 列头。reviewer-42 #1084 S-6 校正 +
+     reviewer-45 B5 bold 纠错（官方一手证据：decoded/res/layout/
+     APKTOOL_RENAMED_0x7f0c029f.xml suggest_title + off_search dump 实测：
+     标题 122x29px @列+32px、区块高 48px）：
+     - 字号 0x7f0702dd=19.2px ÷1.5 = 12.8sp（不变，reviewer-43 N2）；
+     - 色 @color/white_text_40 #66EEEEEE（官方 0x7f0c029f textColor 同 token 同值；原 text_primary 白）；
+     - bold（官方 0x7f0c029f.xml:4 控件为 com.xiaodianshi.tv.yst.widget.BoldTextView；
+       decoded smali BoldTextView.smali:62/120/174 构造默认 isBold=true，
+       :517-519 setFakeBoldText(isBold) 生效——textStyle=bold 即等效 fakeBold 视觉）；
+     - 高度 44dp 固定 → wrap_content + marginBottom 0x7f07029b=16px=10.67dp；
+     - 左起点 paddingLeft 0x7f0703e8=32px=21.33dp（不变）。 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/suggest_header_text"
     android:layout_width="match_parent"
-    android:layout_height="44dp"
-    android:gravity="center_vertical"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10.67dp"
     android:paddingLeft="21.33dp"
     android:singleLine="true"
-    android:textColor="@color/text_primary"
+    android:textColor="@color/white_text_40"
     android:textSize="12.8sp"
     android:textStyle="bold" />

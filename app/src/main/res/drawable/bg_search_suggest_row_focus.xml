@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- reviewer-42 #1084 S-5：搜索词条行焦点底，官方 0x7f0802ca 一手复刻
+     （decoded/res/drawable/APKTOOL_RENAMED_0x7f0802ca.xml）：
+     state_focused → solid @color/grey_white #FFEEEEEE（与官方 grey_white 同值）+ 圆角
+     r=0x7f0704c5=4.27px ÷1.5 = 2.85dp；default → 透明（官方 selector 无 default 项，
+     此处显式透明 shape 等价表达）。
+     注：既有 bg_search_row_focus（粉描边+白10%填充）与 item_region_manage.xml 共用
+     （RegionManageActivity 行），不可原地改 → 搜索行新建专用 drawable，仅
+     item_search_suggest.xml 引用。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/grey_white" />
+            <corners android:radius="2.85dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+</selector>

@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- audit7 FAIL-1 根因修复：营销位气泡（开通大会员）焦点背板异常。
-     根因：气泡行未关闭系统默认焦点高亮（Android 12+ defaultFocusHighlight），
-     营销位根背景 @null 无圆角轮廓 → 系统高亮按矩形轮廓绘制 = 灰色方角背板
-     （04_tab_focus3.png 实测 #1F1F1F 方角矩形）。MainActivity 各气泡挂载点统一
-     disableSystemFocusHighlight 后，焦点指示改应用自绘：
-     焦点 = 圆角胶囊底 white_text #eeeeee（GM-008/官方审计#124：气泡行焦点药丸
-     统一口径——与 bg_bubble 药丸气泡同色 0x7f0802d9，文字态由
-     marketing_text_color selector focused #212121 + duplicateParentState 保证
-     对比度）；默认 = 透明（官方 off_h3 实证营销位无药丸背板，01_home/03 基线同）。 -->
+<!-- reviewer-42 #1084 M-1：营销位气泡两态药丸底，对齐官方
+     ystui_topbar_item_unfolded_marketing（0x7f0c03d5）背景 0x7f0802d9：
+     focused #eeeeee(white_text) / 默认 white_15 #26FFFFFF，
+     圆角 16px→10.67dp=bubble_radius。MainActivity 两处挂载点
+     （:454 静态营销位 / :917 服务端营销位）setBackgroundResource
+     (R.drawable.bg_bubble_marketing) 仍指向本 drawable，语义一致；
+     焦点态随父容器焦点（item 根 duplicateParentState 链路）。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
@@ -15,15 +13,9 @@
             <corners android:radius="@dimen/bubble_radius" />
         </shape>
     </item>
-    <item android:state_pressed="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/white_text" />
-            <corners android:radius="@dimen/bubble_radius" />
-        </shape>
-    </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@android:color/transparent" />
+            <solid android:color="@color/white_15" />
             <corners android:radius="@dimen/bubble_radius" />
         </shape>
     </item>

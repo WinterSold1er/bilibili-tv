@@ -11,11 +11,15 @@
      焦点即选中（LiveGroupAdapter onFocusChange→select），marquee 原生触发。
      X-1 触摸语义：tv_group_name focusableInTouchMode（tap 落焦即选中）+
      group_root clickable 承接触摸死区（指示条/gap 区 tap → 落焦文字+选中）。
-     官方 item 无焦点描边：选中态（白底+黑粗字+粉指示条）即焦点反馈。 -->
+     官方 item 无焦点描边：选中态（白底+黑粗字+粉指示条）即焦点反馈。
+     worker-t2-livecard L-6（reviewer-42 #1084）：行高 follow_tab_h(28.67dp)
+     订正为官方 0x7f0c01e5 口径 0x7f0704c6 42.666656px÷1.5=28.44dp——新增
+     live_group_h 专用 dimen（follow_tab_h 与 item_follow_tab 共用，不改共享值）；
+     文字 12.8sp/grey_70 已对，不动。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/group_root"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/follow_tab_h"
+    android:layout_height="@dimen/live_group_h"
     android:background="@drawable/bg_group_selected"
     android:clickable="true"
     android:focusable="false"

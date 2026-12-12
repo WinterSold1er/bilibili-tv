@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 搜索页词条行（item_search_suggest「猜你想搜」行）文字色 selector，
+     官方一手复刻：行布局 0x7f0c02c7（decoded/res/layout/APKTOOL_RENAMED_0x7f0c02c7.xml
+     [tv_tab_text]）所用字色 selector decoded/res/color/focus_text_color_pink_default_white_70_new.xml：
+     state_focused → @color/black_grey_100 #212121（行焦点底 bg_search_suggest_row_focus
+     grey_white 浅底配深字）；state_selected → @color/pink #FF6186；
+     default → @color/white_text_70 #B3EEEEEE。
+     注：官方 default 项引用 white_70（#b3ffffff），本仓采同 alpha 白 token white_text_70
+     （#B3EEEEEE），差异仅白基色 238 vs 255。
+     本 selector 词条行专用；搜索页 tab/chip（activity_search.xml 7 处）用 search_tab_text。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/black_grey_100" />
+    <item android:state_selected="true" android:color="@color/pink" />
+    <item android:color="@color/white_text_70" />
+</selector>

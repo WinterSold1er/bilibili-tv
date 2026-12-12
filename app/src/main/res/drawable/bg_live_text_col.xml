@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- worker-t2-livecard L-1（reviewer-42 #1084）：直播广场行卡文本列背景。
+     官方 live_square_card_item（0x7f0c01e3）文本列（bgView/layoutSubtitle）
+     背景 0x7f0803f0 = solid #212121（仓内同值 token black_grey_100）+
+     右圆角 0x7f0704c5 4.2666626px÷1.5 → 2.84dp（仅 topRight/bottomRight，
+     左角方；与 live_group_indicator_w 同 dimen 同口径）。
+     文本列宽 126.93dp（live_text_col_w，190.4px）保持不变。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/black_grey_100" />
+    <corners
+        android:topRightRadius="@dimen/live_text_col_radius"
+        android:bottomRightRadius="@dimen/live_text_col_radius" />
+</shape>

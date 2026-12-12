@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 复审⑧ 搜索页 tab/排序/推荐词文字色 selector：焦点/选中白，默认 #66EEEEEE
-     （与 histfav_tab_text 同口径，供系统/手机搜索、综合/视频、排序 chips、猜你想搜行共用）。 -->
+<!-- 搜索 tab/chip 专用（activity_search.xml 7 处：系统/手机搜索 tab、综合/视频 tab、
+     3 个排序 chips），非官方 selector——官方模式 tab 布局 0x7f0c01b9 无 textColor 属性，
+     不用焦点字色 selector。保持旧行为：焦点/选中 → 白（histfav_tab_active #FFFFFFFF），
+     默认 → #66EEEEEE（histfav_tab_default，与 grey_40 同值）。
+     词条行（item_search_suggest）另用 search_suggest_text（官方三态复刻）。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true" android:color="@color/histfav_tab_active" />
     <item android:state_selected="true" android:color="@color/histfav_tab_active" />

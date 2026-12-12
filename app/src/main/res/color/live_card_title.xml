@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- worker-t2-livecard L-2（reviewer-42 #1084）：直播广场行卡标题色 selector。
+     官方 live_square_card_item（0x7f0c01e3）tvTitle 颜色随焦点态切换：
+     state_focused → @color/pink(#FF6186，官方品牌粉唯一 token，GM-050)；
+     default → @color/white_text_70(#B3EEEEEE)。
+     原实现纯白 @color/white 与官方不符，订正为本 selector。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/pink" />
+    <item android:color="@color/white_text_70" />
+</selector>

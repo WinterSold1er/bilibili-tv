@@ -2,7 +2,7 @@
 <!-- P0⑧ 历史/收藏两级导航页（HistoryActivity/FavActivity 共用，GM-034/035；复审⑧浮层重锚定）。
      官方 off_histfav.xml（1184x720 窗口）→ 复刻画布 1024x576@240（ScaledLayout，dp=px/1.5，
      画布 px=官方 1184 窗 px 1:1，右缘元素以画布右缘 1024 锚定，见 bc11c52 顶栏口径）：
-     页标题 tv_page_title 113x39 @61,44；左 rail1 [0,0][196,720] 历史记录/我的收藏 76x29 @97,102/155；
+     页标题 tv_page_title 官方 113x39 @61,43.73px，本复刻左对齐 marginLeft 40.67dp/mt 29.15dp、尺寸 wrap_content（H-6，0x7f0c01d5）；左 rail1 [0,0][196,720] 历史记录/我的收藏 76x29 @97,102/155；
      左 rail2 [196,0][392,720] 全部/连载/影视/视频/课堂 38x29 @331,102..314（步进 53）；
      内容区 vp_right_page [392,81][1184,720]；未登录浮层三段右缘重锚 @531.33,246 / @541.33,276.67 / @580,304.67dp。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -11,17 +11,24 @@
     android:layout_height="match_parent"
     android:background="@color/root_black">
 
-    <!-- 页标题：官方 tv_page_title "历史/收藏" 113x39 @61,44 → 75.33x26dp @40.67,29.33dp -->
+    <!-- 页标题（H-6，reviewer-42 #1084；worker-fix-t5-title 回退左对齐）：官方资源 0x7f0c01d5.xml
+         tv_page_title 为右锚（mr 22.4px → 14.93dp），但官方 dump（states/off_histfav.xml）记录标题
+         实为 x=61 左对齐，且右锚与自研搜索药丸 btn_histfav_search 水平重叠约 49.6dp；
+         我方结构/容器宽度与官方不同，不能直接搬右锚——按 dump 口径保留左对齐（待真机复核）。
+         保留本轮 17.07sp / bold / grey_40 / mt 29.15dp（43.73px）；尺寸 75.33x26dp 改 wrap_content
+         （B7：17.07sp 4 汉字+斜杠 ≈113.7px vs 定宽盒 113px 临界，wrap 避免折行/裁切；右侧搜索药丸 x≈849px 无碰撞）；
+         恢复 marginLeft 40.67dp（与搜索药丸 marginRight 对称）；内部文字 gravity=center 不变；
+         id 不变（Java 零引用，结构保真保留）。 -->
     <TextView
         android:id="@id/tv_page_title"
-        android:layout_width="75.33dp"
-        android:layout_height="26dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginLeft="40.67dp"
-        android:layout_marginTop="29.33dp"
+        android:layout_marginTop="29.15dp"
         android:gravity="center"
         android:text="@string/histfav_page_title"
-        android:textColor="@color/histfav_tab_active"
-        android:textSize="16sp"
+        android:textColor="@color/grey_40"
+        android:textSize="17.07sp"
         android:textStyle="bold" />
 
     <!-- 集成修复（integrator10 Round4）：tabstart-p1 官方 4 气泡行（推荐位/历史收藏/账号/营销位）
@@ -42,42 +49,57 @@
         android:textColor="@color/histfav_tab_text"
         android:textSize="12.5sp" />
 
-    <!-- 左 rail1：历史记录/我的收藏（官方 rv_left_tab [0,0][196,720]，tab 76x29 @97,102/155） -->
+    <!-- 左 rail1：历史记录/我的收藏（官方 rv_left_tab [0,0][196,720]，tab 76x29 @97,102/155）。
+         H-7（reviewer-42 #1084）：官方 0x7f0c02bc.xml 行高 42.67px→28.44dp、文字 19.2px→12.8sp
+         @color/grey_70（静态；官方焦点反馈为底色非文字色，原 histfav_tab_text selector 不再用于本 rail）、
+         行右缘锚定 marginEnd 22.93px→15.29dp（官方行 gravity end|center；本复刻以定宽盒≈字宽 +
+         layout_gravity=right 等价表达，盒右缘 115.38dp 与原 115.33dp 差 0.05dp 视觉无感）、
+         rail paddingTop 95.47px→63.64dp。焦点底色：官方=白底仅右圆角 4.27px(2.85dp)；
+         现 bg_histfav_tab 为白 15% 全圆角 3.2dp——drawable 文件不在本任务写范围（仅 layout），
+         保留现有 bg，留待后续专项对齐。
+         B3/B4 修复：行步进官方 53px（dump @102→155）→ marginTop 16dp 改 6.89dp（10.33px，pitch 28.44+6.89=35.33dp）；
+         tab 宽定宽 50.67dp 改 wrap_content（官方 tv_tab_name 即 wrap_content；4 字 12.8sp ≈76.8px > 定宽盒 76px 会折行/裁切）。 -->
     <LinearLayout
         android:id="@id/rv_left_tab"
         android:layout_width="130.67dp"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:paddingLeft="64.67dp"
-        android:paddingTop="68dp">
+        android:paddingTop="63.64dp">
 
         <TextView
             android:id="@id/tv_tab_name"
-            android:layout_width="50.67dp"
-            android:layout_height="19.33dp"
+            android:layout_width="wrap_content"
+            android:layout_height="28.44dp"
+            android:layout_gravity="right"
+            android:layout_marginRight="15.29dp"
             android:background="@drawable/bg_histfav_tab"
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:gravity="center"
             android:text="@string/histfav_tab_history"
-            android:textColor="@color/histfav_tab_text"
-            android:textSize="12.5sp" />
+            android:textColor="@color/grey_70"
+            android:textSize="12.8sp" />
 
         <TextView
             android:id="@id/tv_tab_name"
-            android:layout_width="50.67dp"
-            android:layout_height="19.33dp"
-            android:layout_marginTop="16dp"
+            android:layout_width="wrap_content"
+            android:layout_height="28.44dp"
+            android:layout_gravity="right"
+            android:layout_marginRight="15.29dp"
+            android:layout_marginTop="6.89dp"
             android:background="@drawable/bg_histfav_tab"
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:gravity="center"
             android:text="@string/histfav_tab_fav"
-            android:textColor="@color/histfav_tab_text"
-            android:textSize="12.5sp" />
+            android:textColor="@color/grey_70"
+            android:textSize="12.8sp" />
     </LinearLayout>
 
-    <!-- 左 rail2：子 tab 全部/连载/影视/视频/课堂（官方 rv_left_tab [196,0][392,720]，tab 38x29 @331,102..314 步进 53） -->
+    <!-- 左 rail2：子 tab 全部/连载/影视/视频/课堂（官方 rv_left_tab [196,0][392,720]，tab 38x29 @331,102..314 步进 53）。
+         H-7 行规格同 rail1（见 rail1 注释：28.44dp 高 / 12.8sp grey_70 / 右锚 marginEnd 15.29dp / paddingTop 63.64dp；
+         B3/B4：行步进 53px → marginTop 6.89dp / 宽 wrap_content，2 字 12.8sp ≈38.4px > 定宽盒 38px 会裁切）。 -->
     <LinearLayout
         android:id="@id/rv_left_tab"
         android:layout_width="130.67dp"
@@ -85,71 +107,81 @@
         android:layout_marginLeft="130.67dp"
         android:orientation="vertical"
         android:paddingLeft="90dp"
-        android:paddingTop="68dp">
+        android:paddingTop="63.64dp">
 
         <TextView
             android:id="@id/tv_tab_name"
-            android:layout_width="25.33dp"
-            android:layout_height="19.33dp"
+            android:layout_width="wrap_content"
+            android:layout_height="28.44dp"
+            android:layout_gravity="right"
+            android:layout_marginRight="15.29dp"
             android:background="@drawable/bg_histfav_tab"
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:gravity="center"
             android:text="@string/histfav_sub_all"
-            android:textColor="@color/histfav_tab_text"
-            android:textSize="12.5sp" />
+            android:textColor="@color/grey_70"
+            android:textSize="12.8sp" />
 
         <TextView
             android:id="@id/tv_tab_name"
-            android:layout_width="25.33dp"
-            android:layout_height="19.33dp"
-            android:layout_marginTop="16dp"
+            android:layout_width="wrap_content"
+            android:layout_height="28.44dp"
+            android:layout_gravity="right"
+            android:layout_marginRight="15.29dp"
+            android:layout_marginTop="6.89dp"
             android:background="@drawable/bg_histfav_tab"
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:gravity="center"
             android:text="@string/histfav_sub_serial"
-            android:textColor="@color/histfav_tab_text"
-            android:textSize="12.5sp" />
+            android:textColor="@color/grey_70"
+            android:textSize="12.8sp" />
 
         <TextView
             android:id="@id/tv_tab_name"
-            android:layout_width="25.33dp"
-            android:layout_height="19.33dp"
-            android:layout_marginTop="16dp"
+            android:layout_width="wrap_content"
+            android:layout_height="28.44dp"
+            android:layout_gravity="right"
+            android:layout_marginRight="15.29dp"
+            android:layout_marginTop="6.89dp"
             android:background="@drawable/bg_histfav_tab"
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:gravity="center"
             android:text="@string/histfav_sub_movie"
-            android:textColor="@color/histfav_tab_text"
-            android:textSize="12.5sp" />
+            android:textColor="@color/grey_70"
+            android:textSize="12.8sp" />
 
         <TextView
             android:id="@id/tv_tab_name"
-            android:layout_width="25.33dp"
-            android:layout_height="19.33dp"
-            android:layout_marginTop="16dp"
+            android:layout_width="wrap_content"
+            android:layout_height="28.44dp"
+            android:layout_gravity="right"
+            android:layout_marginRight="15.29dp"
+            android:layout_marginTop="6.89dp"
             android:background="@drawable/bg_histfav_tab"
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:gravity="center"
             android:text="@string/histfav_sub_video"
-            android:textColor="@color/histfav_tab_text"
-            android:textSize="12.5sp" />
+            android:textColor="@color/grey_70"
+            android:textSize="12.8sp" />
 
         <TextView
             android:id="@id/tv_tab_name"
-            android:layout_width="25.33dp"
-            android:layout_height="19.33dp"
-            android:layout_marginTop="16dp"
+            android:layout_width="wrap_content"
+            android:layout_height="28.44dp"
+            android:layout_gravity="right"
+            android:layout_marginRight="15.29dp"
+            android:layout_marginTop="6.89dp"
             android:background="@drawable/bg_histfav_tab"
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:gravity="center"
             android:text="@string/histfav_sub_class"
-            android:textColor="@color/histfav_tab_text"
-            android:textSize="12.5sp" />
+            android:textColor="@color/grey_70"
+            android:textSize="12.8sp" />
     </LinearLayout>
 
     <!-- 内容区：官方 vp_right_page [392,81][1184,720] → @261.33,54dp 528x426dp -->
