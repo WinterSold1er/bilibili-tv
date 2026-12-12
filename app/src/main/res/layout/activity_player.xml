@@ -1245,14 +1245,15 @@
                 android:textSize="9.95sp"
                 android:visibility="gone" />
 
-            <!-- liveHotDivider（官方 1.07×8.53px=0.71×5.69dp，white_text_40 #66eeeeee，
-                 marginEnd 8px=5.33dp；两侧 margin 取 REPORT §5.1A 的 5.33dp）；
+            <!-- liveHotDivider（官方 0x7f0c0191:13：1.07×8.53px=0.71×5.69dp，
+                 white_text_40 #66eeeeee，仅 marginEnd 8px=5.33dp（0x7f0701f3），
+                 无 marginStart——reviewer-40 #1074 项4：此前按 REPORT §5.1A 口径
+                 ms+me 各 5.33dp，ms 属多余，删除；分隔线→人气文本间距仍 me 5.33dp。
                  官方 U() 语义：人气文案为空 → 分隔线 GONE（syncLiveInfoSubRow 同口径） -->
             <View
                 android:id="@+id/vLiveHotDivider"
                 android:layout_width="0.71dp"
                 android:layout_height="5.69dp"
-                android:layout_marginStart="5.33dp"
                 android:layout_marginEnd="5.33dp"
                 android:background="@color/white_text_40"
                 android:visibility="gone" />

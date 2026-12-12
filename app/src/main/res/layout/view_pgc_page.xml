@@ -63,12 +63,19 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- reviewer-40 #1074 项1：官方 tvScore（0x7f0c00ef:14）=#e9653a（橙）、
+                 textStyle=bold、gravity=center、minWidth 40.53px=27.02dp（0x7f070499）；
+                 此前 white/普通字重/无宽度下限，按官方口径改。字号 0x7f070284=9.96sp
+                 ≈ row_title_text 9.95sp 已对齐，不变。 -->
             <TextView
                 android:id="@+id/tv_score"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/white"
+                android:gravity="center"
+                android:minWidth="@dimen/pgc_score_min_w"
+                android:textColor="#e9653a"
                 android:textSize="@dimen/row_title_text"
+                android:textStyle="bold"
                 android:visibility="gone" />
 
             <!-- G-16：官方 dividerPgcType = 8.53x0.53px 不可见间隔（decoded 布局无 background，
@@ -80,12 +87,16 @@
                 android:layout_gravity="bottom"
                 android:visibility="gone" />
 
+            <!-- reviewer-40 #1074 项3：官方 tvPgcType（0x7f0c00ef:16）maxLines=3、
+                 maxWidth 426.66px=284.44dp（0x7f0704c7）；此前 maxLines=1 无宽度上限。
+                 ellipsize/white_70/字号本已对齐官方，不变。 -->
             <TextView
                 android:id="@+id/tv_pgc_type"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxWidth="@dimen/pgc_type_max_w"
+                android:maxLines="3"
                 android:textColor="@color/white_70"
                 android:textSize="@dimen/row_title_text" />
 
@@ -101,10 +112,13 @@
         </LinearLayout>
 
         <!-- G-12：行2 官方 tvDescV2 条目（0x7f0c0136：iv_left_icon + desc_blank_left +
-             tv_desc_content + desc_blank_right + iv_right_icon）。iv_left_icon 无素材默认 gone。 -->
+             tv_desc_content + desc_blank_right + iv_right_icon）。iv_left_icon 无素材默认 gone。
+             reviewer-40 #1074 项2：行宽改官方 tvDesc/tvDescV2 宽 406.93px=271.29dp
+             （0x7f07049d）；此前 match_parent（信息栏 400dp）无上限。271.29 < 400，
+             不超出信息栏宽，无布局约束冲突。 -->
         <LinearLayout
             android:id="@+id/pgc_desc_row"
-            android:layout_width="match_parent"
+            android:layout_width="@dimen/pgc_desc_row_w"
             android:layout_height="@dimen/pgc_desc_row_h"
             android:layout_marginTop="@dimen/pgc_detail_row_gap"
             android:gravity="center_vertical"
@@ -123,7 +137,9 @@
                 android:layout_height="@dimen/pgc_desc_blank" />
 
             <!-- 官方条目 iv_right_icon 紧跟 tv_desc_content（wrap 序），故 content 不加
-                 weight（weight 会把箭头推到行尾）；maxWidth 保长文案行内省略。 -->
+                 weight（weight 会把箭头推到行尾）；maxWidth 保长文案行内省略（有效上限
+                 现为行宽 271.29dp）。reviewer-40 #1074 项2：色改官方 tvDesc grey_40
+                 #66EEEEEE（0x7f0c00ef:19），此前 acct_grey_70 #B2EEEEEE。 -->
             <TextView
                 android:id="@+id/tv_desc_content"
                 android:layout_width="wrap_content"
@@ -131,7 +147,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:maxWidth="360dp"
-                android:textColor="@color/acct_grey_70"
+                android:textColor="@color/grey_40"
                 android:textSize="@dimen/pgc_desc_text" />
 
             <View

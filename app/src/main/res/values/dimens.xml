@@ -346,6 +346,10 @@
     <dimen name="pgc_detail_row_gap">8dp</dimen>               <!-- 12px（行1底 652→行2顶 664） -->
     <dimen name="pgc_detail_divider_w">5.69dp</dimen>          <!-- 8.53px dividerPgcType（G-16 官方 dimen 0x7f0701ff @1024 桶） -->
     <dimen name="pgc_detail_divider_h">0.36dp</dimen>          <!-- 0.53px（G-16 官方 dimen 0x7f0701b5；官方无 background=不可见间隔） -->
+    <!-- reviewer-40 #1074 安全静态项：评分/类型/简介官方值（0x7f0c00ef；px=1024x600 桶 ÷1.5） -->
+    <dimen name="pgc_score_min_w">27.02dp</dimen>               <!-- 40.53px 0x7f070499（官方 tvScore minWidth） -->
+    <dimen name="pgc_type_max_w">284.44dp</dimen>               <!-- 426.66px 0x7f0704c7（官方 tvPgcType maxWidth） -->
+    <dimen name="pgc_desc_row_w">271.29dp</dimen>               <!-- 406.93px 0x7f07049d（官方 tvDesc/tvDescV2 行宽） -->
     <!-- gaps4-p1 G-12：右侧详情缺项几何（官方 off_tab_fanju 实测，px=设计px） -->
     <dimen name="pgc_tags_ms">8.67dp</dimen>                   <!-- 13px（tvPgcType 右缘 610 → fl_tags 首 chip 623） -->
     <dimen name="pgc_chip_h">14dp</dimen>                      <!-- 21px（官方 fl_tags chip y633..654） -->
