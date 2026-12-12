@@ -95,7 +95,6 @@
     <string name="player_menu_follow_drama">追剧</string>
     <string name="player_menu_followed_drama">已追剧</string>
     <string name="player_follow_need_login">登录后才能%1$s哦</string>
-    <string name="player_follow_need_tv_login">需要先在登录页完成 TV 扫码登录</string>
     <string name="player_follow_in_progress">%1$s操作中，请稍候</string>
     <string name="player_follow_success">%1$s成功</string>
     <string name="player_follow_cancel_success">已取消%1$s</string>

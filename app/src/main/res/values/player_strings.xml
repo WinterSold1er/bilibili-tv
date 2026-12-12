@@ -2,9 +2,6 @@
 <!-- 播放页增强（弹幕/评论/直播/PGC）专用字符串。独立文件避免与 dev-ui 的 strings.xml 冲突。 -->
 <resources>
     <!-- 控制条（MENU 长按弹出） -->
-    <string name="player_menu_danmaku_on">弹幕：开</string>
-    <string name="player_menu_danmaku_off">弹幕：关</string>
-    <string name="player_menu_comments">评论区</string>
     <string name="player_menu_quality">清晰度</string>
 
     <!-- 屏幕提示 -->
@@ -12,7 +9,6 @@
     <string name="player_hint_danmaku_off">弹幕 关</string>
     <string name="player_danmaku_empty">该视频暂无弹幕</string>
     <string name="player_danmaku_load_failed">弹幕加载失败</string>
-    <string name="player_quality_changed">清晰度：%1$s</string>
     <string name="player_quality_live">直播暂不支持切换清晰度</string>
 
     <!-- 评论面板 -->
@@ -29,7 +25,6 @@
     <string name="player_comments_like">赞 %1$d</string>
 
     <!-- 直播 -->
-    <string name="player_live_badge">LIVE</string>
     <string name="player_live_status">直播中</string>
     <string name="player_live_not_started">主播暂未开播</string>
     <string name="player_live_addr_loading">正在获取直播地址…</string>
@@ -40,31 +35,21 @@
     <string name="player_live_hls_fallback">FLV 不受支持，已切换 HLS 播放</string>
 
     <!-- 直播实时弹幕（WS） -->
-    <string name="player_live_danmaku_connecting">弹幕连接中…</string>
     <string name="player_live_danmaku_error">弹幕异常：%1$s</string>
 
     <!-- 其它 -->
-    <string name="player_aid_failed">获取视频 aid 失败：%1$s</string>
 
     <!-- 控制条新增项 -->
     <string name="player_menu_danmaku_settings">弹幕设置</string>
-    <string name="player_menu_chatlist_on">弹幕列表：开</string>
-    <string name="player_menu_chatlist_off">弹幕列表：关</string>
 
     <!-- 弹幕设置面板 -->
-    <string name="player_dm_settings_title">弹幕设置</string>
     <string name="player_dm_switch">弹幕开关</string>
-    <string name="player_dm_settings_hint">↑↓ 选择 · ←→ 调整 · OK/返回 关闭</string>
-    <string name="player_dm_opacity">不透明度</string>
-    <string name="player_dm_font">字号</string>
     <string name="player_dm_font_small">小</string>
     <string name="player_dm_font_mid">中</string>
     <string name="player_dm_font_big">大</string>
-    <string name="player_dm_area">显示区域</string>
     <string name="player_dm_area_quarter">1/4屏</string>
     <string name="player_dm_area_half">半屏</string>
     <string name="player_dm_area_full">全屏</string>
-    <string name="player_dm_speed">速度</string>
     <string name="player_dm_speed_slow">慢</string>
     <string name="player_dm_speed_mid">适中</string>
     <string name="player_dm_speed_fast">快</string>
@@ -72,9 +57,6 @@
     <string name="player_dm_type_top">顶部弹幕</string>
     <string name="player_dm_type_bottom">底部弹幕</string>
     <string name="player_dm_type_color">彩色弹幕</string>
-    <string name="player_dm_on">显示</string>
-    <string name="player_dm_off">屏蔽</string>
-    <string name="player_hint_dm_settings_applied">弹幕设置已生效</string>
 
     <!-- P2 弹幕设置全屏 overlay（官方 0x7f0c021f/0220/021e 分组+勾选形态）。
          分组标题/说明 + 选项标签；选项值标签复用上方 player_dm_font_*/area_*/speed_*。 -->
@@ -135,9 +117,7 @@
     <string name="player_preview_up_fmt">UP: %1$s</string>      <!-- gaps4-p1 G-18：预览页 UP 行（官方 dump 无 UP 节点，文案复刻自定，对照表记录） -->
     <!-- 设置面板（官方 rv_first_menu 869,68 268x270；行 268x43 step54） -->
     <string name="player_settings_title">设置</string>
-    <string name="player_settings_hint">↑↓ 选行 · ←→ 调整 · OK 确认 · 返回 关闭</string>
     <string name="player_speed_label">倍速</string>
-    <string name="player_speed_value">%1$sx</string>
     <string name="player_menu_speed_value">倍速 %1$s</string>
     <string name="player_play_mode">播放方式</string>
     <string name="player_play_mode_auto">自动连播</string>
@@ -147,7 +127,6 @@
     <string name="player_line_backup">备用线路</string>
     <string name="player_longpress_ok">全屏长按【OK】效果</string>
     <string name="player_longpress_2x">二倍速</string>
-    <string name="player_longpress_none">无</string>
     <string name="player_switch_on">开</string>
     <string name="player_switch_off">关</string>
     <!-- feat-autoplay：设置面板「自动播放」行（官方无此行，按用户需求新增；默认开。
@@ -164,7 +143,6 @@
     <string name="player_hint_speed_restored">倍速 %1$s</string>
     <string name="player_hint_line_switched">线路：%1$s</string>
     <string name="player_hint_play_mode">播放方式：%1$s</string>
-    <string name="player_hint_quality_vip">该清晰度需要大会员</string>
     <!-- G-07：设置面板对齐官方 off_setting2 五键行（播放方式/弹幕设置/线路/全屏长按/更多） -->
     <string name="player_settings_more">更多</string>
     <!-- G-08：官方退出文案（strings.xml lib_exit_app / double_back_exit_play 同文） -->

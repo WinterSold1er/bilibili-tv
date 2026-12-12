@@ -7,7 +7,6 @@
     <!-- L-2：左侧分区组 rail 首项（官方 LiveSquare mGroupRv 首项「全部推荐」语义；
          parent_area_id=0 对应 BiliClient.fetchLiveRooms(0,...) 全房间口径）。 -->
     <string name="live_group_all">全部推荐</string>
-    <string name="live_rail_desc">直播分区</string>
 
     <!-- L-5：直播卡角标（LIVE 角标文案；分区角标文字为接口 parent_name，无需字符串）。 -->
     <string name="live_badge_live">LIVE</string>
