@@ -25,7 +25,13 @@
         <!-- 复审⑧ 模式 tabs（官方 search_system_tab [48,48][176,85] 128x37 +
              search_phone_tab [176,48][304,85]；指示条 27x4：系统 @99,81 / 手机 @226.5,81）：
              → tabs @32/117.33,32dp 85.33x24.67dp，指示条 @66/151,54dp 18x2.67dp。
-             手机搜索官方行为无法从 dump 判定 → 选中时以 GM-032 状态层明示范围（见 SearchActivity）。 -->
+             手机搜索官方行为无法从 dump 判定 → 选中时以 GM-032 状态层明示范围（见 SearchActivity）。
+             fix-search-mode-tabs：字号 10sp→14.22sp。证据：官方 0x7f0c01b9
+             layout_search_left_tabs 两 tab 静态 textSize=0x7f07030a=21.33px（bucket
+             values-nodpi-1024x600）÷1.5=14.22sp；官方 SearchActivity.smali 仅
+             findViewById 存字段（5230/5241 行），无 setTextSize/setPadding 运行期覆盖。
+             宽度不改：官方即固定宽 0x7f070259=128px→85.33dp（非 wrap_content），我方同口径；
+             文本 4 字×14.22sp≈56.9dp<85.33dp 不折行/不裁切（高 24.67dp 容 14.22sp 行高≈20dp）。 -->
         <TextView
             android:id="@+id/search_system_tab"
             android:layout_width="85.33dp"
@@ -37,7 +43,7 @@
             android:gravity="center"
             android:text="@string/search_system_tab"
             android:textColor="@color/search_tab_text"
-            android:textSize="10sp" />
+            android:textSize="14.22sp" />
 
         <TextView
             android:id="@+id/search_phone_tab"
@@ -50,7 +56,7 @@
             android:gravity="center"
             android:text="@string/search_phone_tab"
             android:textColor="@color/search_tab_text"
-            android:textSize="10sp" />
+            android:textSize="14.22sp" />
 
         <View
             android:id="@+id/search_system_tab_indicator"
@@ -204,7 +210,13 @@
         <!-- S-3 系统键盘功能键（fix-search-ui 1:1 官方 off_search.xml bottom_text）：
              [48,494][304,537] 256x43px → @32,329.33dp 170.67x28.67dp，位于 6x6 键盘
              （键区止于 y=470）下方；D-pad DOWN 自键盘末行经几何寻焦可达。
-             点击 → 聚焦搜索输入框并唤起系统软键盘（SearchActivity.showSystemKeyboard）。 -->
+             点击 → 聚焦搜索输入框并唤起系统软键盘（SearchActivity.showSystemKeyboard）。
+             fix-search-mode-tabs：字号 10sp→9.95sp。证据：官方 0x7f0c0188
+             layout_keyboard_item_bottom_btn 之 bottom_text 静态 textSize=
+             0x7f070284=14.93px÷1.5=9.95sp；官方 SearchKeyboardView.smali 仅
+             findViewById 后交 s(Z,TextView)（该法只 setTextColor），无 setTextSize/
+             setPadding 运行期覆盖。尺寸 170.67x28.67dp=官方根 0x7f070363=256px/
+             0x7f0704c6=42.67px（dump 取整 43px）÷1.5，文本 4 字×9.95sp≈39.8dp 不溢出。 -->
         <TextView
             android:id="@+id/search_syskb_btn"
             android:layout_width="170.67dp"
@@ -217,7 +229,7 @@
             android:gravity="center"
             android:text="@string/search_syskb"
             android:textColor="@color/histfav_tab_text"
-            android:textSize="10sp" />
+            android:textSize="9.95sp" />
     </FrameLayout>
 
     <!-- 复审⑧ 中列：猜你想搜/热门搜索（官方 fragment_container_suggest [352,0][592,720] →
