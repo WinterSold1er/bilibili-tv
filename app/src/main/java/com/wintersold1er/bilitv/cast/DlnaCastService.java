@@ -49,6 +49,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -196,6 +197,11 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      *       纪元的线程必见新 LOCATION」（见 {@link CastAliveGate} /
      *       {@link CastReplyGate} 类注释）。</li>
      * </ol>
+     * <p><b>丢更新说明（reviewer-25 N4）</b>：onDestroy 的自增不在 ipLock 内，
+     * 与回调 RMW 并发交错可能丢失一次自增；但丢更新良性——onDestroy 先写
+     * destroyed=true 再自增（前提 2 的 volatile 写序），门判定同时读
+     * destroyed：丢更新涉及的窗口内 destroyed 已可见，门直接拒绝、不依赖
+     * 纪元差值，不会产出错误放行。
      * 若未来新增 ipLock 外/主线程外的写方（如定时器线程直接自增），三前提被
      * 破坏，须改 AtomicInteger 或将自移入 ipLock。
      */
@@ -205,7 +211,15 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
     private volatile MulticastSocket ssdpSocket;
     private WifiManager.MulticastLock multicastLock;
     private Thread ssdpThread;
-    private ScheduledExecutorService scheduler;
+    /**
+     * 调度器：主线程创建（onCreate）/销毁（onDestroy）；读方为 SSDP 线程
+     * （handleSsdpDatagram 延迟应答分支）与 HTTP 线程（scheduleLaunchWatchdog）
+     * → volatile 保证跨线程可见（reviewer-25 N3）。onCreate 先 startSsdp 后
+     * startScheduler：此间 SSDP 线程可能读到 null，走即时应答兜底分支——该
+     * 分支本就是 scheduler 不可用时的设计降级路径（微秒级窗口，主线程连续
+     * 语句），行为正确。
+     */
+    private volatile ScheduledExecutorService scheduler;
     private CastHttpServer httpServer;
 
     // 播放状态机（HTTP 线程写 / 轮询线程读，volatile + synchronized 更新）
@@ -798,6 +812,15 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
     }
 
     private void handleSsdpDatagram(String text, SocketAddress from, MulticastSocket socket) {
+        // 销毁窗口守卫（reviewer-25 N1，零锁裸读）：onDestroy 置位 destroyed 后
+        // stopSsdp 前本线程仍可能收到 M-SEARCH，若无此守卫，即时应答分支会发出
+        // 指向已停止 HTTP 的 LOCATION（延迟分支另有 CastReplyGate 复查，但排定
+        // 与发送同样多余）。入口直接拒绝：destroyed 置位后新到的搜索不应答；
+        // 置位前已进入处理中的请求仍可能走完发出（极窄窗口；后果为发送失败
+        // 或过期应答，由控制点重试自愈）。
+        if (destroyed) {
+            return;
+        }
         if (text == null || !text.startsWith("M-SEARCH")) {
             return; // NOTIFY/其它：MVP 不处理
         }
@@ -808,12 +831,16 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         if (!SsdpMessage.shouldRespond(search.st)) {
             return; // 非本设备搜索目标
         }
-        // 读序不变量（reviewer-24 N4）：先读 epoch、后读 locationUrl，不可交换——
-        // 写方为「先写 locationUrl、后 stateEpoch++」（volatile 写序），读方 epoch
-        // 先行才可保证「读到新纪元的线程必见新 LOCATION」，令门判定不会放行
-        // 「新纪元+旧 LOCATION」组合；反向（先读 loc 后读 epoch）捕获对可能成为
-        // 「新纪元+旧 LOCATION」，门判定随之失效。「旧纪元+新 LOCATION」撕裂读
-        // 由 CastReplyGate 的身份复查（captured vs current）拦截。
+        // 读序不变量（reviewer-24 N4；措辞修正 reviewer-25 N4）：先读 epoch、后读
+        // locationUrl，不可交换——写方为「先写 locationUrl、后 stateEpoch++」
+        // （volatile 写序），读方 epoch 先行才可保证「读到新纪元的线程必见新
+        // LOCATION」，令 epoch 判定不会放行「新纪元+旧 LOCATION」组合。反向
+        // （先读 loc 后读 epoch）捕获对可能成为「新纪元+旧 LOCATION」，epoch
+        // 判定会被骗过误放行，但 CastReplyGate 的身份复查（captured ≠ current）
+        // 仍会拒绝——读序的刚性需求实际在 CastAliveGate 一侧：alive 门无身份
+        // 复查，反向读序会让旧 LOCATION 的 alive 通过放行。「旧纪元+新 LOCATION」
+        // 撕裂读（限定迁移恰落在门内 epoch→locationUrl 两次读之间）由
+        // CastReplyGate 的身份复查（captured vs current）拦截。
         final int epochAtSchedule = stateEpoch;
         // 先捕获 volatile 字段到局部再判空：并发 SUPPRESS（网络回调，ipLock 下）
         // 可能置 locationUrl 为 null，两次字段读之间留极窄 TOCTOU 窗口——间隙中
@@ -830,28 +857,47 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         byte[] bytes = response.getBytes(UTF_8);
         if (delayMs <= 0) {
             sendSsdp(socket, bytes, from);
-        } else if (scheduler != null && !scheduler.isShutdown()) {
-            // 延迟应答状态复查（reviewer-24 N2）：MX 随机延迟窗口上界 3s，期间
-            // 网络回调线程 UPDATE/SUPPRESS 或主线程 onDestroy 均可能迁移广播
-            // 状态——本应答基于解析时的 loc 构造，迁移后发出即过期应答（控制点
-            // 按旧/不可达 LOCATION 拉取 description.xml；onDestroy 后 HTTP 已
-            // 停止）。执行前经 {@link CastReplyGate#allowDelayedReply} 复查（与
-            // alive 门同一 stateEpoch 真相）：未销毁、lanIp 可用、纪元未变且
-            // locationUrl 与捕获值相同 → 发送；否则丢弃（仅 debug 日志）。
-            // 正常路径（无迁移）恒放行，行为不变；判定无锁、不改延迟分布。
-            // stopScheduler 的 shutdownNow 不等已开跑任务，destroyed/纪元复查
-            // 为 onDestroy 竞态的最后防线。
-            scheduler.schedule(() -> {
-                if (!CastReplyGate.allowDelayedReply(epochAtSchedule, stateEpoch,
-                        lanIp, destroyed, loc, locationUrl)) {
-                    Log.d(TAG, "delayed M-SEARCH reply dropped: state transitioned"
-                            + " (epoch " + epochAtSchedule + " -> " + stateEpoch + ")");
-                    return;
-                }
-                sendSsdp(socket, bytes, from);
-            }, delayMs, TimeUnit.MILLISECONDS);
         } else {
-            sendSsdp(socket, bytes, from);
+            // 局部捕获（reviewer-25 N2 竞态修复）：scheduler 为 volatile 字段，
+            // stopScheduler 会 shutdownNow 后置 null；分支内多次裸读字段存在
+            // 竞态——判空通过后字段被并发置 null，后续调用 NPE，且 NPE 不被
+            // 下方 catch（RE/ISE）覆盖，ssdpLoop 仅 catch IOException，异常会
+            // 击穿 SSDP 守护线程。入口一次性捕获到 final 局部变量，之后统一
+            // 用局部变量判空调用；null → 走既有即时应答降级。
+            final ScheduledExecutorService sched = scheduler;
+            if (sched != null && !sched.isShutdown()) {
+                // 延迟应答状态复查（reviewer-24 N2）：MX 随机延迟窗口上界 3s，期间
+                // 网络回调线程 UPDATE/SUPPRESS 或主线程 onDestroy 均可能迁移广播
+                // 状态——本应答基于解析时的 loc 构造，迁移后发出即过期应答（控制点
+                // 按旧/不可达 LOCATION 拉取 description.xml；onDestroy 后 HTTP 已
+                // 停止）。执行前经 {@link CastReplyGate#allowDelayedReply} 复查（与
+                // alive 门同一 stateEpoch 真相）：未销毁、lanIp 可用、纪元未变且
+                // locationUrl 与捕获值相同 → 发送；否则丢弃（仅 debug 日志）。
+                // 正常路径（无迁移）恒放行，行为不变；判定无锁、不改延迟分布。
+                // stopScheduler 的 shutdownNow 不等已开跑任务，destroyed/纪元复查
+                // 为 onDestroy 竞态的最后防线。
+                // 排定竞态（reviewer-25 N2）：预检与本调用之间 onDestroy 可并发
+                // shutdownNow——ScheduledThreadPoolExecutor#schedule 关停后经
+                // delayedExecute→reject 恒抛 RejectedExecutionException（ISE 在
+                // 本调用契约下不可达，catch 保留纯属防御）；预检不保证调用安全，
+                // catch 兜底：丢弃本次应答（仅 debug 日志），不做即时回退。
+                try {
+                    sched.schedule(() -> {
+                        if (!CastReplyGate.allowDelayedReply(epochAtSchedule, stateEpoch,
+                                lanIp, destroyed, loc, locationUrl)) {
+                            Log.d(TAG, "delayed M-SEARCH reply dropped: state transitioned"
+                                    + " (epoch " + epochAtSchedule + " -> " + stateEpoch + ")");
+                            return;
+                        }
+                        sendSsdp(socket, bytes, from);
+                    }, delayMs, TimeUnit.MILLISECONDS);
+                } catch (RejectedExecutionException | IllegalStateException e) {
+                    Log.d(TAG, "delayed M-SEARCH reply dropped: scheduler rejected schedule ("
+                            + e.getClass().getSimpleName() + ")");
+                }
+            } else {
+                sendSsdp(socket, bytes, from);
+            }
         }
     }
 
