@@ -1,7 +1,6 @@
 package com.wintersold1er.bilitv;
 
 import android.content.Context;
-import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -152,9 +151,9 @@ public class ChannelPage extends FrameLayout implements PageController {
         });
         chipRv.setLayoutManager(new LinearLayoutManager(context));
         chipRv.setAdapter(chipAdapter);
-        // chip 间距 11px（官方 pitch 59 = 48+11）
-        int gap = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
-                7.33f, context.getResources().getDisplayMetrics()));
+        // chip 间距 11px→7.33dp（官方 dump pitch 59 = chip 48 + gap 11；资源同值
+        // 11px，两口径一致；r19 起读 dimen 单源不硬编码——reviewer-31 B1 垂直口径统一）
+        int gap = getResources().getDimensionPixelSize(R.dimen.channel_chip_gap);
         chipRv.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(@NonNull android.graphics.Rect outRect,

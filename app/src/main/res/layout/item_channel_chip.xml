@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- G-13 官方频道 chip（0x7f0c01e5 复刻）：LinearLayout(horizontal, center_vertical,
-     focusable) > tvName 157x48 gravity=end|center（右对齐）paddingRight 5.33px(3.55dp,
-     0x7f0701b6) singleLine maxEms=6 marquee duplicateParentState
-     + 胶囊 indicator（0x7f080416 渐变 #ff6473→#fe4f78 radius=宽）4.27x19.2px@1024
-     marginStart 10.67px(7.11dp, 0x7f07022c)，默认 invisible → 选中可见
-     （选中态=药丸，按资源证据；下划线属 tab 0x7f080496、加粗属 tab variant 0x7f0c03b6）。
-     官方 bounds（off_tab_pd 实测）：mGroupRv (0,120,162,720)；chip 157x48，
-     pitch 59（gap 11），首个 y=125 → 页面 y 13。replica dp = px÷1.5。
-     焦点态：官方 dump 无视觉证据 → replica 统一 bg_card_focus 白描边 + 白字。 -->
+<!-- G-13 官方频道 chip（0x7f0c01e5 复刻；横向尺寸按官方资源值、垂直口径按官方 dump
+     页面内实测，reviewer-30 面板 7 + reviewer-31 B1 r19 修复）：
+     LinearLayout(horizontal, center_vertical, focusable) > tvName 119.11x32dp
+     （宽 178.67px 官方资源；高 48px dump chip 高 ÷1.5——资源 tvName 高 42.67px
+     冲突记录）gravity=end|center（右对齐）paddingRight 5.33px→3.55dp
+     （0x7f0701b6）singleLine maxEms=6 marquee duplicateParentState，textColor grey_70
+     #B2EEEEEE（官方 0x7f0c01e5 tvName）12.8sp（19.2px）
+     + 胶囊 indicator（0x7f080416 渐变 #ff6473→#fe4f78 radius=宽）2.85x12.8dp
+     （4.27x19.2px）marginStart 10.67px→7.11dp（0x7f07022c），默认 invisible → 选中可见。
+     焦点态：官方无证据 → root 保持 bg_card_focus 白描边（replica 统一约定）；文字色按
+     官方 grey_70，焦点不再切白（旧 @color/channel_chip_text 选择器废弃，无官方焦点证据）。
+     官方 dump（off_tab_pd 实测）mGroupRv (0,120,162,720)/chip 157x48/pitch 59 与
+     资源值（列宽 237.33px、tvName 178.67x42.67px）冲突 → 垂直（高/pitch/列 marginTop）
+     按 dump、横向（宽/列宽）按资源，不混用（reviewer-31 B1）。replica dp = px÷1.5。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/channel_chip_root"
     android:layout_width="@dimen/channel_chip_item_w"
@@ -17,6 +22,9 @@
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
+    <!-- grey_70：官方 0x7f0c01e5 tvName 文字色 #b3eeeeee（仓内 token grey_70=#B2EEEEEE）。
+         焦点态官方无证据 → 仅 root bg_card_focus 白描边保留（replica 约定）；文字不再随
+         焦点切白（旧 @color/channel_chip_text 选择器无官方焦点证据，废弃不用）。 -->
     <TextView
         android:id="@+id/tv_chip_name"
         android:layout_width="@dimen/channel_chip_w"
@@ -27,7 +35,7 @@
         android:maxEms="6"
         android:paddingRight="@dimen/channel_chip_text_pad_right"
         android:singleLine="true"
-        android:textColor="@color/channel_chip_text"
+        android:textColor="@color/grey_70"
         android:textSize="@dimen/channel_chip_text" />
 
     <View

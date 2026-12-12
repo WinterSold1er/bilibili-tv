@@ -417,36 +417,47 @@
     <dimen name="follow_login_btn_h">25.33dp</dimen>           <!-- 38px -->
     <dimen name="follow_section_text">12.67sp</dimen>          <!-- 19px（标题 1017x29） -->
 
-    <!-- 频道页：左 chips 列（mGroupRv 0,120,162,720；tvName 157x48 pitch 59）+ 右侧单列（mCardListRv 147,115,535,720 388 宽） -->
-    <!-- G-13：chip 列宽 ≥ chip 总宽 166.6（tvName 157 + margin 5.33 + indicator 4.27）。
-         官方 dump mGroupRv=162 与布局资源 198.93@1024 自相矛盾（162 容不下官方 chip
-         结构 tvName+indicator）；取 172 保证胶囊可见且不与内容卡列（x=168）抢焦点。 -->
-    <dimen name="channel_col_w">114.67dp</dimen>              <!-- 172px -->
-    <dimen name="channel_chip_margin_top">8.67dp</dimen>       <!-- 13px（125-112） -->
-    <dimen name="channel_chip_w">104.67dp</dimen>              <!-- 157px -->
-    <dimen name="channel_chip_h">32dp</dimen>                  <!-- 48px -->
-    <dimen name="channel_chip_gap">7.33dp</dimen>              <!-- 11px（pitch 59） -->
-    <dimen name="channel_chip_text">12sp</dimen>               <!-- 估 18px（tvName 满格 157x48，dump 无字号证据） -->
-    <!-- G-13 chip 结构（官方 0x7f0c01e5）：tvName 157 + indicator marginStart 5.33
-         + indicator 4.27 = 166.6px（< 内容卡列 x=168，D-pad 左移可达 chips）。 -->
-    <dimen name="channel_chip_item_w">111.07dp</dimen>         <!-- 166.6px（tvName+indicator 总宽） -->
+    <!-- 频道页：左 chips 列 + 右侧单列。口径决策（reviewer-30 面板 7 + reviewer-31
+         B1 r19 修复，px÷1.5=dp）：横向几何按官方资源 0x7f0c0055/0x7f0c01e5（列宽
+         237.33px→158.22dp、tvName 178.67px→119.11dp、chip 总宽 193.61px→129.07dp）；
+         垂直口径按官方 dump 页面内实测（off_tab_pd：chip 高 48px→32dp、gap 11px→
+         7.33dp、pitch 59px→39.33dp、首 chip y=125→页面 13px→8.67dp）——dump 与资源
+         冲突项（资源 tvName 高 42.67px、rv_channel_list marginTop 48px、mGroupRv 宽
+         162px）记录于对照表；垂直不混用两口径（reviewer-31：优先 dump 页面内实测值）。
+         右侧列表起点 = chips 列宽 + 官方间距的 FrameLayout 绝对等效值 187.02dp
+         （见 channel_list_margin_start 注释）。 -->
+    <dimen name="channel_col_w">158.22dp</dimen>              <!-- 237.33px 官方 0x7f0c0055 rv_channel_list 宽（dump 162px 冲突，横向按资源） -->
+    <dimen name="channel_chip_margin_top">8.67dp</dimen>        <!-- 13px dump off_tab_pd 首 chip y=125→页面 13px（÷1.5）；资源 marginTop 48px 冲突，垂直按 dump -->
+    <dimen name="channel_chip_w">119.11dp</dimen>              <!-- 178.67px 官方 0x7f0c01e5 tvName 宽 -->
+    <dimen name="channel_chip_h">32dp</dimen>                 <!-- 48px dump off_tab_pd chip 高（÷1.5）；资源 tvName 高 42.67px 冲突，垂直按 dump -->
+    <dimen name="channel_chip_gap">7.33dp</dimen>              <!-- 11px dump pitch 59=48+11；资源同值 11px，两口径一致 -->
+    <dimen name="channel_chip_text">12.8sp</dimen>             <!-- 19.2px 官方 0x7f0c01e5 tvName 字号 -->
+    <!-- reviewer-30 面板 7：chip 总宽 = tvName 178.67 + indicator marginStart 10.67
+         + indicator 4.27 = 193.61px→129.07dp（官方 0x7f0c01e5 资源值）。 -->
+    <dimen name="channel_chip_item_w">129.07dp</dimen>        <!-- 193.61px（tvName+indicator 总宽，官方资源） -->
     <dimen name="channel_chip_text_pad_right">3.55dp</dimen>   <!-- 5.33px 官方 0x7f0701b6 -->
     <dimen name="channel_chip_indicator_w">2.85dp</dimen>      <!-- 4.27px 官方 0x7f0704c5（radius=宽=胶囊） -->
     <dimen name="channel_chip_indicator_h">12.8dp</dimen>      <!-- 19.2px 官方 0x7f0702dd -->
-    <!-- G-13：官方 marginStart 10.67(0x7f07022c) 会使 chip 右缘 171.94 压过内容卡列
-         x=168（官方 dump 同构重叠）→ D-pad 左移 FocusFinder 无"完全左侧"候选、焦点
-         到不了 chips。压缩为 5.33px：chip 右缘 166.6 < 168，胶囊仍在 tvName 右侧
-         （文字右缘 151.67 → 胶囊间隙 10.66 与官方观感一致）。 -->
-    <dimen name="channel_chip_indicator_margin_start">3.55dp</dimen> <!-- 5.33px（官方 10.67 压缩，见上） -->
+    <!-- reviewer-30 面板 7：indicator marginStart 恢复官方 10.67px→7.11dp（0x7f07022c）。
+         旧 replica 因 chip 右缘压过内容卡列 x=168 影响 D-pad 焦点而压缩为 5.33px；
+         现列宽按官方资源 237.33px（158.22dp），chip 右缘 193.61 < 237.33 不再需要压缩。 -->
+    <dimen name="channel_chip_indicator_margin_start">7.11dp</dimen> <!-- 10.67px 官方 0x7f07022c -->
     <!-- G-11 搜索结果卡：官方结果区 [592,1184] 两列 cover 227x132；画布 1024 右缘截断 →
          结果区 432px，2×227+间距不可行 → 两列满宽 216px（最接近设计 227，Δ4.8%），
          右缘贴边/右边距 0；cover 高按官方比例 216×132/227≈126px。 -->
     <dimen name="search_card_w">144dp</dimen>                  <!-- 216px -->
     <dimen name="search_cover_h">84dp</dimen>                  <!-- 126px（官方 227x132 比例） -->
-    <dimen name="channel_list_margin_start">98dp</dimen>       <!-- 147px mCardListRv x -->
-    <dimen name="channel_list_margin_top">2dp</dimen>          <!-- 3px（115-112） -->
+    <!-- reviewer-31 B1 修复（r19）：官方 rv_video_list 的 start 约束到 chips 列右缘
+         （ConstraintLayout start_toEndOf），43.2px 是相对 chips 列的间距、非父容器；
+         本布局 FrameLayout 绝对定位 → 列表起点取绝对等效值 = chips 列宽 158.22dp +
+         间距 28.8dp = 187.02dp。旧值 28.8dp 绝对定位使行卡起点 28.8dp << chips 列
+         右缘 158.22dp / 条目右缘 129.07dp → 行卡被 chips 列覆盖（设备复现
+         09-channel.png）。官方 dump mCardListRv x=147 与资源关系冲突记录于对照表。
+         marginTop 13.87px→9.24dp、padding 16px→10.67dp 不变（资源口径）。 -->
+    <dimen name="channel_list_margin_start">187.02dp</dimen>    <!-- 158.22(chips 列宽)+28.8(官方 43.2px 间距) FrameLayout 绝对等效 -->
+    <dimen name="channel_list_margin_top">9.24dp</dimen>        <!-- 13.87px 官方 0x7f0c0055 rv_video_list marginTop -->
     <dimen name="channel_list_w">258.67dp</dimen>              <!-- 388px（官方固定宽，右侧留黑=官方同构） -->
-    <dimen name="channel_list_pad_h">14dp</dimen>              <!-- 21px（卡片 x=168=147+21） -->
+    <dimen name="channel_list_pad_h">10.67dp</dimen>           <!-- 16px 官方 0x7f0c0055 rv_video_list padding -->
     <!-- ===== audit-baseline P1-2 Phase A：右侧预览氛围层「查看详情」（官方 off_h3 tab_br）=====
          换算口径（报告 §0 规则 2）：官方 values-nodpi-1024x600 桶 px ÷1.5 = dp；
          官方 dump px 与桶 px 1:1（gl_item 346x91 ↔ pgc_row_root 345.6x91.2 实证），

@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- pgcstruct-p1：频道页骨架（官方 UGCChannelFragment 结构复刻）。
-     官方 bounds（off_tab_pd 实测，页面内 y = 官方 y − 112）：
-       左 chips 列 mGroupRv (0,120,162,720) → 页面 y 8..底，宽 162（chip 见 item_channel_chip）
-       右侧单列 mCardListRv (147,115,535,720) 388 宽 → x 147 起固定宽，右侧留黑（官方同构）
-         行卡 346x92 @x=168（list padding 21）
+     尺寸/边距口径（reviewer-30 面板 7 + reviewer-31 B1 r19 修复，px÷1.5=dp）：
+       rv_channel_list（左 chips 列）宽 237.33px→158.22dp（官方资源 0x7f0c0055）；
+       rv_video_list（右侧列表）起点 = chips 列右缘 + 官方间距的 FrameLayout 绝对
+       等效值 158.22+28.8=187.02dp——官方 ConstraintLayout start_toEndOf=chips 列
+       右缘、43.2px 为相对 chips 列间距（非父容器）；旧 28.8dp 绝对定位致行卡起点
+       28.8dp << chips 列右缘 158.22dp → 行卡被 chips 覆盖，r19 修复；
+       marginTop 13.87px→9.24dp、padding 16px→10.67dp（资源口径）；
+       tv_title 11.38sp/marginLeft 32dp/marginTop 27.38dp——replica 无标题视图
+       （ChannelPage 仅 chipRv/list），无实施对象，记录对照表。
+     垂直口径按官方 dump 页面内实测（off_tab_pd，页面内 y = 官方 y − 112：chip 高
+     48px→32dp、pitch 59px→39.33dp、首 chip 页面 y 13px→8.67dp；与资源值冲突记录
+     于 dimens.xml）。官方 dump（mGroupRv 宽 162 / mCardListRv x=147）与资源值冲突
+     → 横向按资源、垂直按 dump，不混用（reviewer-31 B1）。
      replica：右侧复用 item_home_row 行卡（346x91，与官方 346x92 差 1px，记录对照表）；
      数据源 = popular feed（现有接口）。官方频道内容按 CategoryManager 服务端分区下发，
      无可用拉取 API → chips 承载结构/焦点/选中态 1:1，切换不过滤内容（记录对照表）。 -->
@@ -12,7 +21,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- 右侧行卡列表（官方 388 固定宽） -->
+    <!-- 右侧行卡列表（官方 388 固定宽；marginStart=187.02dp 为 chips 列右缘 +
+         官方 43.2px 间距的 FrameLayout 绝对等效值，见 dimens channel_list_margin_start） -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/channel_list"
         android:layout_width="@dimen/channel_list_w"
@@ -23,7 +33,7 @@
         android:paddingStart="@dimen/channel_list_pad_h"
         android:paddingEnd="@dimen/channel_list_pad_h" />
 
-    <!-- 空态/加载态 -->
+    <!-- 空态/加载态（marginStart 与列表同源 dimen，r19 起点同步 187.02dp） -->
     <include
         layout="@layout/view_page_state"
         android:layout_width="match_parent"
