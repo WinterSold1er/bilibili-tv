@@ -11,8 +11,10 @@ import org.junit.Test;
  * 封面 URL 归一纯函数单测（JVM，无 Android/网络依赖）：
  * {@link PgcAdapter#normalizeCoverUrl} 与 {@link PgcAdapter#retryUrlMatches} 口径。
  * 旧内联实现（replace("http://","https://") 全文替换 + Glide…into）已全站收口到
- * 统一入口：17 类/19 处接入点，含非 PGC 页面（首页行卡/会员影视榜、历史/收藏、
- * 追番、精选页、播放器预览页等；清单见 PgcAdapter.loadCover javadoc）。归一口径：
+ * 统一入口：16 类/19 处接入点（loadCover 调用点；SearchActivity:675 仅调
+ * normalizeCoverUrl；BookingAdapter:96、PlayerActivity:11130 OGV 简介仍内联
+ * Glide），含非 PGC 页面（首页行卡/会员影视榜、历史/收藏、追番、精选页、
+ * 播放器预览页等；清单见 PgcAdapter.loadCover javadoc）。归一口径：
  * <ul>
  *   <li>null / 空串 / 纯空白 → null（Glide 走透明占位露容器底，不注入伪造图、
  *       不伪造 URL）；</li>

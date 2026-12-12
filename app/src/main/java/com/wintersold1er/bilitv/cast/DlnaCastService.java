@@ -167,6 +167,19 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
     private final Object ipLock = new Object();
     /** onDestroy 起始置 true：服务停止后网络回调不再更新状态（防泄漏/停后写）。 */
     private volatile boolean destroyed;
+    /**
+     * 广播状态纪元（reviewer-23 N1）：每次 SSDP 广播状态迁移自增——
+     * UPDATE/SUPPRESS（网络回调线程，ipLock 内 locationUrl 更新后自增）与
+     * onDestroy（主线程，随 destroyed 置位一并自增）。sendAliveNotify 入口
+     * 捕获纪元、每包发送前经 {@link CastAliveGate#allowAliveSend} 复查，不一致
+     * 即放弃本次 alive（仅 debug 日志）：在途 alive 不得晚于 byebye（网络丢失
+     * 突发 / onDestroy 优雅停止）发出，否则控制点短暂误判在线（max-age=30
+     * 可自愈，但违背 UPnP §1.3.2 下线声明语义）。UPDATE 亦自增（恢复语义）：
+     * LOCATION 身份已变（旧 IP→新 IP），基于旧 LOCATION 构造的在途 alive 同为
+     * 过期，UPDATE 分支的立即重播即新状态的权威公告。竞态残余窗口分析见
+     * {@link #sendAliveNotify} 与 {@link CastAliveGate} 类注释。
+     */
+    private volatile int stateEpoch;
 
     /** SSDP 组播 socket：SSDP 线程写；网络回调线程读（变化后立即 alive）→ volatile。 */
     private volatile MulticastSocket ssdpSocket;
@@ -244,8 +257,12 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
     @Override
     public void onDestroy() {
         Log.i(TAG, "DlnaCastService onDestroy");
-        // 先注销网络监听并置停止标记：在途回调不再更新状态、不泄漏注册
+        // 先注销网络监听并置停止标记：在途回调不再更新状态、不泄漏注册。
+        // 一并自增纪元（reviewer-23 N1）：stopScheduler 不等待在途 alive 任务
+        // （cancel(false)+shutdownNow），已通过 destroyed 检查的在途 alive 由
+        // 逐包纪元复查作废——下方 byebye 不得被过期 alive 抢跑。
         destroyed = true;
+        stateEpoch++;
         unregisterNetworkMonitoring();
         stopScheduler();
         // UPnP DA 1.1 §1.3.2 优雅停止：SSDP socket 关闭前发 ssdp:byebye 令
@@ -590,6 +607,12 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
             baseUrl = CastNetworkChange.buildBaseUrl(newIp, port);
             locationUrl = baseUrl == null ? null
                     : baseUrl + DlnaProtocol.DESCRIPTION_PATH;
+            // 广播状态迁移（UPDATE/SUPPRESS）自增纪元：基于旧状态构造的在途
+            // alive 由 sendAliveNotify 的逐包纪元复查作废（reviewer-23 N1）。
+            // 自增必须在 locationUrl 写之后：JMM volatile 写序保证「读到新纪元
+            // 的线程必见到新 locationUrl」，不会出现新纪元+旧 LOCATION 组合
+            // 通过复查放行；反向（旧纪元+新 LOCATION）由发送前复查捕获。
+            stateEpoch++;
         }
         Log.i(TAG, "network changed (" + reason + "): lan ip " + previousIp
                 + " -> " + newIp + " => " + action);
@@ -795,7 +818,32 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         }
     }
 
+    /**
+     * 发送一轮 ssdp:alive（7 条 NOTIFY）。三个调用点共用本方法：15s 调度周期
+     * （startScheduler lambda）、网络 UPDATE 重播（onNetworkPossiblyChanged）、
+     * SSDP 绑定后首播（ssdpLoop）——纪元快照统一在本方法入口捕获（三处调用前
+     * 仅隔 trivial 的 socket 判空/分支，无需调用方分别捕获）。
+     *
+     * <p><b>纪元加固（reviewer-23 N1）</b>：入口捕获 stateEpoch 快照，每包
+     * socket.send 前经 {@link CastAliveGate#allowAliveSend} 复查（判定输入：
+     * epochAtStart/epochNow/lanIp/destroyed/locationUrl 可用），不一致即放弃
+     * 剩余包（仅 debug 日志）：15s 调度线程与 SUPPRESS byebye 突发（网络回调
+     * 线程）/onDestroy byebye（主线程）并发时，基于旧状态构造的在途 alive
+     * 不得晚于 byebye 发出（否则控制点短暂误判在线，违背 UPnP §1.3.2 下线
+     * 声明语义）。
+     *
+     * <p><b>竞态残余窗口</b>：check-then-act 非原子——判定通过到本包 send 生效
+     * 间存在微秒级间隙（volatile 读+分支+send 系统调用入口），并发迁移+byebye
+     * 发出+本包发送恰在间隙内完成才可抢跑；逐包复查已把暴露面从「整轮 7 包
+     * 突发+地址解析（毫秒级）可整体晚于 byebye」收窄到「单包尾段（微秒级）」。
+     * 清零需发送路径加锁串行 alive/byebye（网络回调线程被突发时长阻塞 ~120ms+）
+     * 或有序发送队列，超出最小加固范围；极端抢跑仍由控制点 max-age=30 过期
+     * 自愈（加固前后语义一致，仅窗口量级不同）。失败路径仅日志不抛。
+     */
     private void sendAliveNotify(MulticastSocket socket) {
+        // 纪元快照（发送路径入口）：此后任何广播状态迁移（UPDATE/SUPPRESS 经
+        // ipLock、onDestroy 经主线程）自增 stateEpoch，本 alive 即过期
+        final int epochAtStart = stateEpoch;
         // 先捕获 volatile 字段到局部再判空：与 handleSsdpDatagram 同理（并发
         // SUPPRESS 置 null，两次读之间变 null 会使 buildAliveNotifies 构造空
         // LOCATION 头）
@@ -810,6 +858,14 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
             // 四服务含 NirvanaControl:3），见 SsdpMessage.buildAliveNotifies
             for (String packet : SsdpMessage.buildAliveNotifies(udn, loc)) {
                 byte[] bytes = packet.getBytes(UTF_8);
+                // 每包发送前复查（紧挨 send，间隙最小化）：状态已迁移/已销毁/
+                // 已无 LOCATION 或 IP → 放弃剩余包
+                if (!CastAliveGate.allowAliveSend(epochAtStart, stateEpoch,
+                        lanIp, destroyed, locationUrl == null)) {
+                    Log.d(TAG, "alive send abandoned: broadcast state transitioned"
+                            + " (epoch " + epochAtStart + " -> " + stateEpoch + ")");
+                    return;
+                }
                 socket.send(new DatagramPacket(bytes, bytes.length, group));
             }
         } catch (java.io.IOException | RuntimeException e) {
