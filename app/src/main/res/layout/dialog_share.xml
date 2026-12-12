@@ -1,97 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- impl-share「分享」播放器内居中面板（官方菜单 type=44 分享项的落地形态；
-     官方 /x/tv/share/detail 端点探测 2026-12-09（note #529）：无官方 access_key
-     恒 code=0+data=None，拿不到官方 share_url/二维码 → 二维码内容=本地推导链接
-     （PlayerActivity.buildShareUrl：UGC video/<bvid>、PGC bangumi/play/ep<epId>，
-     格式已实测可用），面板如实展示该 URL，不伪造官方数据）。
-     样式复用既有对话框语汇：半透明底（#B3000000 scrim）+ 居中黑色圆角卡片
-     （@drawable/dialog_exit_bg，与 G-08 退出确认弹窗同 bg）；二维码白底+8dp padding
-     与位图内 4 模块静区共同构成 quiet zone（同 LoginActivity 扫码登录二维码口径，
-     ZXing MARGIN=4 + 纠错 M，makeShareQrBitmap 生成）。
-     画布口径：1024x576@240 设计画布，dp = 官方 dump px ÷ 1.5（与 activity_player.xml 同口径）。
-     几何预算：面板高 ≈328dp < 画布高 384dp、宽 340dp < 画布宽 682dp，居中不越界。
-     交互：面板 focusableInTouchMode 持焦（无子可聚焦项）；BACK/MENU 关闭
-     （PlayerActivity.onKeyDown shareOpen 分支），关闭后焦点回「分享」菜单项；
-     其余键模态吞掉（不暂停播放、不 seek，同 OGV 简介浮层语义）。 -->
+<!-- worker-fix-share：「分享」面板按官方右侧抽屉重写（官方布局 0x7f0c00b4，
+     decoded/res/layout/APKTOOL_RENAMED_0x7f0c00b4.xml；原居中 340dp 卡片形态废弃）。
+     官方几何（px，1024x576@240 基线桶 values-nodpi-1024x600/768，dp = px ÷ 1.5，
+     与 activity_player.xml 同口径）：
+     - root 全屏 scrim 官方 black_50 #80000000（字面量，同旧版口径；不新增
+       colors.xml 条目）；
+     - 面板 LinearLayout：宽 502.39844px→334.93dp、match_parent 高、layout_gravity=right
+       （本实现 end|center_vertical，高 match_parent 时纵向 gravity 为 no-op）、
+       bg 0x7f0804bb = #212121 纯直角 shape（无圆角）、gravity=center_horizontal；
+     - 标题 tv_title：25.6px→17.07sp bold white_text #eeeeee、singleLine、ellipsize=end、
+       includeFontPadding=false、marginTop 53.33px→35.56dp。官方 tv_title 无静态 text
+       （程序化赋值，原文不可考）→ 沿用自研「分享」（player_share_dialog_title）；
+     - QR 外框 FrameLayout：324.27x372.27px→216.18x248.18dp、bg 0x7f080489（白底
+       + radius 4.27px→2.85dp，直角外框语义见 bg_share_qr_frame.xml）、padding
+       2.13px→1.42dp、marginTop 40.53px→27.02dp；
+     - 内层 content_container LinearLayout：320x368px→213.33x245.33dp、bg 0x7f08047e
+       （白底 + radius 2.85dp + stroke black_grey_100 #212121 1.42dp，见
+       bg_share_qr_inner.xml）、gravity=center_horizontal；
+     - iv_qr：291.2px→194.13dp 方形、marginTop 16.53px→11.02dp。官方为
+       SimpleDraweeView（服务端图）→ 自研 ImageView + ZXing 本地位图
+       （PlayerActivity.makeShareQrBitmap：UTF-8、MARGIN=4 静区、纠错 M、640px）；
+     - tip：19.2px→12.8sp、black_grey_100 #212121（白卡上深色字，官方原值；
+       非 #eeeeee——#eeeeee 在白卡上不可见）、singleLine、ellipsize=end、
+       includeFontPadding=false、marginTop 17.07px→11.38dp、文案=官方
+       ystui_share_tip「使用哔哩哔哩 / 微信扫码查看更多」原文；
+     - 官方无 URL 行/关闭提示/按钮 → 自研旧版 URL 文本行/扫码提示/关闭提示全部移除。
+     交互（官方面板不可聚焦）：panel focusable=false；焦点锚点=root scrim（面板外部，
+     PlayerActivity.openShareDialog requestFocus）；BACK/MENU 关闭（onKeyDown
+     shareOpen 分支），关闭后焦点回「分享」菜单项；其余键模态吞掉（不暂停播放、
+     不 seek，同 OGV 简介浮层语义）。
+     画布预算：抽屉宽 334.93dp < 画布宽 682dp；内容高 ≈35.56+20+27.02+248.18
+     ≈330.8dp < 画布高 384dp，不越界。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/share_dialog_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#B3000000"
-    android:focusable="false">
+    android:background="#80000000"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
+    <!-- 右侧全高抽屉（官方 0x7f0c00b4 LinearLayout；bg 0x7f0804bb 纯 #212121
+         shape 与 @color/black_grey_100 同值，直接用 color 免增 drawable） -->
     <LinearLayout
         android:id="@+id/share_dialog_panel"
-        android:layout_width="340dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:background="@drawable/dialog_exit_bg"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
+        android:layout_width="334.93dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end|center_vertical"
+        android:background="@color/black_grey_100"
+        android:gravity="center_horizontal"
         android:orientation="vertical">
 
-        <!-- 标题「分享」：与退出确认弹窗标题同字号（15.65sp 白） -->
+        <!-- 标题（官方 tv_title 同规格；text 官方程序化赋值不可考 → 自研「分享」） -->
         <TextView
             android:id="@+id/share_dialog_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="35.56dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:singleLine="true"
             android:text="@string/player_share_dialog_title"
             android:textColor="@color/white_text"
-            android:textSize="15.65sp"
+            android:textSize="17.07sp"
             android:textStyle="bold" />
 
-        <!-- 二维码：白底+8dp padding（quiet zone，同登录二维码口径）；位图由
-             PlayerActivity.makeShareQrBitmap(url, 640) ZXing 生成后 setImageBitmap。
-             生成失败（WriterException）时 PlayerActivity 置 GONE，仅留 URL 文本。 -->
-        <ImageView
-            android:id="@+id/share_qr_image"
-            android:layout_width="184dp"
-            android:layout_height="184dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="14dp"
-            android:background="@android:color/white"
-            android:contentDescription="@string/player_share_qr_desc"
-            android:padding="8dp"
-            android:scaleType="fitCenter" />
+        <!-- QR 外框（官方 0x7f080489：白底 + radius 2.85dp）+ padding 1.42dp -->
+        <FrameLayout
+            android:id="@+id/share_qr_frame"
+            android:layout_width="216.18dp"
+            android:layout_height="248.18dp"
+            android:layout_marginTop="27.02dp"
+            android:background="@drawable/bg_share_qr_frame"
+            android:padding="1.42dp">
 
-        <!-- 分享 URL 文本：单行省略（ellipsize=end），完整链接可由手机扫码获取 -->
-        <TextView
-            android:id="@+id/share_dialog_url"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="20dp"
-            android:ellipsize="end"
-            android:maxWidth="300dp"
-            android:singleLine="true"
-            android:textColor="#B3FFFFFF"
-            android:textSize="11.38sp" />
+            <!-- 内层容器（官方 content_container，bg 0x7f08047e：白底 + radius
+                 2.85dp + #212121 描边 1.42dp） -->
+            <LinearLayout
+                android:id="@+id/share_content_container"
+                android:layout_width="213.33dp"
+                android:layout_height="245.33dp"
+                android:background="@drawable/bg_share_qr_inner"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
-        <!-- 提示「用手机扫码打开」 -->
-        <TextView
-            android:id="@+id/share_dialog_hint"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="6dp"
-            android:text="@string/player_share_dialog_hint"
-            android:textColor="#99FFFFFF"
-            android:textSize="10.67sp" />
+                <!-- 二维码位图（ZXing 本地生成；生成失败时 PlayerActivity 不开面板） -->
+                <ImageView
+                    android:id="@+id/share_qr_image"
+                    android:layout_width="194.13dp"
+                    android:layout_height="194.13dp"
+                    android:layout_marginTop="11.02dp"
+                    android:contentDescription="@string/player_share_qr_desc"
+                    android:scaleType="fitCenter" />
 
-        <!-- 关闭提示（TV 无鼠标，明示 BACK 关闭；与选项面板/OGV 浮层关闭提示同语汇） -->
-        <TextView
-            android:id="@+id/share_dialog_close_hint"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="18dp"
-            android:text="@string/player_share_dialog_close_hint"
-            android:textColor="#66FFFFFF"
-            android:textSize="10.67sp" />
+                <!-- tip（官方 ystui_share_tip 同文案同规格；#212121 白卡上深色字） -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="11.38dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:singleLine="true"
+                    android:text="@string/player_share_dialog_tip"
+                    android:textColor="@color/black_grey_100"
+                    android:textSize="12.8sp" />
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

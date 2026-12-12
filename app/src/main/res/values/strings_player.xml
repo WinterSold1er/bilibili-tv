@@ -146,13 +146,17 @@
     <!-- impl-share：行1 末尾「分享」（官方菜单 type=44，note #474）。官方端点
          /x/tv/share/detail 探测（2026-12-09，note #529）：无官方 access_key 恒
          code=0+data=None → URL 本地推导（PlayerActivity.buildShareUrl）。
-         分享不需要登录（无登录门控）。 -->
+         分享不需要登录（无登录门控）。
+         worker-fix-share：面板改官方右侧抽屉（0x7f0c00b4）——官方仅 标题/QR/tip
+         三元素（无 URL 行/关闭提示）；title 官方程序化赋值原文不可考 → 沿用自研
+         「分享」；tip=官方 ystui_share_tip 原文；旧 player_share_dialog_hint /
+         player_share_dialog_close_hint 仅旧居中卡片引用，已删。 -->
     <string name="player_menu_share">分享</string>
     <string name="player_share_dialog_title">分享</string>
-    <string name="player_share_dialog_hint">用手机扫码打开</string>
-    <string name="player_share_dialog_close_hint">按【返回】键关闭</string>
+    <string name="player_share_dialog_tip">使用哔哩哔哩 / 微信扫码查看更多</string>
     <string name="player_share_qr_desc">分享二维码</string>
     <string name="player_share_url_fail">无法生成分享链接</string>
+    <string name="player_share_qr_fail">二维码生成失败</string>
 
     <!-- impl-live-info-block：直播页左下信息块人气行（官方 layout_live_decoration_widget
          0x7f0c0191 的 tvLiveHot，grey_90 #e6eeeeee 9.95sp）。官方文案为服务端预格式化

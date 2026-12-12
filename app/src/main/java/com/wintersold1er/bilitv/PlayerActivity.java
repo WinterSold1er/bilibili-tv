@@ -698,16 +698,17 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private boolean ogvCoverSuppressed;
 
-    // impl-share「分享」播放器内居中面板（官方菜单 type=44 分享项的落地形态）：
-    // 行1「分享」OK → 半透明底 + 居中卡片（ZXing 二维码 + 分享 URL 文本 + 扫码提示）；
+    // impl-share「分享」播放器内右侧抽屉面板（官方菜单 type=44 分享项的落地形态；
+    // worker-fix-share 按官方 0x7f0c00b4 重写：右缘 334.93dp 全高抽屉 #212121，
+    // 仅 标题 + 白底 QR 框 + tip 三元素，无 URL 行/关闭提示）：
+    // 行1「分享」OK → 半透明底 #80000000 + 右侧抽屉（ZXing 二维码）；
     // BACK/MENU 关闭（焦点回「分享」菜单项）；打开不触碰播放态（同 OGV 浮层语义）。
     // 官方 /x/tv/share/detail 端点探测（2026-12-09，note #529）：无官方 access_key
-    // 恒 code=0+data=None → URL 本地推导（buildShareUrl），二维码内容=该 URL，
-    // 面板如实展示、不伪造官方数据。布局 dialog_share.xml 由 onCreate 程序化 inflate
-    // 挂 root_player（同 OGV 浮层方式）。
+    // 恒 code=0+data=None → URL 本地推导（buildShareUrl），二维码内容=该 URL。
+    // 布局 dialog_share.xml 由 onCreate 程序化 inflate 挂 root_player（同 OGV 浮层
+    // 方式）。官方面板不可聚焦 → 焦点锚点=root scrim（面板外部），BACK 退出。
     private View shareOverlay;
     private ImageView shareQrImage;
-    private TextView shareUrlView;
     private boolean shareOpen;
     /** 关闭面板后焦点回退的目标菜单项（打开时记录，官方关闭后焦点仍在菜单）。 */
     private View shareReturnFocus;
@@ -1383,7 +1384,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     });
         }
 
-        // impl-share「分享」居中面板：dialog_share.xml 程序化 inflate 挂根容器
+        // impl-share「分享」右侧抽屉面板：dialog_share.xml 程序化 inflate 挂根容器
         // （同 OGV 浮层方式，activity_player.xml 写范围仅菜单项），默认 GONE。
         // 按键路由经 onKeyDown shareOpen 分支等价实现（官方独立 Dialog 语义）。
         FrameLayout shareRoot = findViewById(R.id.root_player);
@@ -1395,7 +1396,6 @@ public class PlayerActivity extends ScaledActivityBase {
                     FrameLayout.LayoutParams.MATCH_PARENT));
             shareOverlay.setVisibility(View.GONE);
             shareQrImage = shareOverlay.findViewById(R.id.share_qr_image);
-            shareUrlView = shareOverlay.findViewById(R.id.share_dialog_url);
         }
 
         // impl-watch-on-phone「用手机看」居中面板：dialog_watch_phone.xml 程序化
@@ -10681,11 +10681,14 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- impl-share「分享」面板
 
     /**
-     * 打开「分享」居中面板（官方菜单 type=44 分享项的落地形态，note #474）。
-     * 菜单打开时先收菜单（官方全屏浮层与菜单互斥，同 OGV 浮层）；记录原焦点菜单项
-     * 供关闭时回退；打开不触碰播放态。分享不需要登录——无登录门控（任务契约）。
-     * URL 来源：官方 /x/tv/share/detail 探测不可用（note #529：无官方 access_key
-     * 恒 code=0+data=None）→ 本地推导链接（{@link #buildShareUrl}），面板如实展示。
+     * 打开「分享」右侧抽屉面板（官方菜单 type=44 分享项的落地形态，note #474；
+     * worker-fix-share 按官方 0x7f0c00b4 重写：右缘全高抽屉 #212121，仅 QR，无
+     * URL 行/关闭提示）。菜单打开时先收菜单（官方全屏浮层与菜单互斥，同 OGV
+     * 浮层）；记录原焦点菜单项供关闭时回退；打开不触碰播放态。分享不需要登录
+     * ——无登录门控（任务契约）。URL 来源：官方 /x/tv/share/detail 探测不可用
+     * （note #529：无官方 access_key 恒 code=0+data=None）→ 本地推导链接
+     * （{@link #buildShareUrl}），二维码内容=该 URL。官方面板无 URL 行 → QR
+     * 生成失败时不开空面板、如实提示。
      */
     private void openShareDialog() {
         if (shareOverlay == null) {
@@ -10699,20 +10702,23 @@ public class PlayerActivity extends ScaledActivityBase {
             android.util.Log.w(TAG, "share dialog open aborted: no derivable url");
             return;
         }
+        if (!populateShareDialog(url)) {
+            // QR 生成失败（WriterException，短 URL 理论上不可达）：官方抽屉仅 QR，
+            // 不开空面板、如实提示（旧版「仅留 URL 文本」降级已随 URL 行移除失效）。
+            showHint(getString(R.string.player_share_qr_fail));
+            android.util.Log.w(TAG, "share dialog open aborted: qr bitmap unavailable");
+            return;
+        }
         shareReturnFocus = menuVisible ? getCurrentFocus() : null;
         if (menuVisible) {
             hideMenu();
         }
-        populateShareDialog(url);
         shareOpen = true;
         shareOverlay.setVisibility(View.VISIBLE);
         shareOverlay.bringToFront(); // z-order：浮在设置面板/评论面板之上（官方顶层 Dialog 语义）
-        // 焦点落面板容器（focusableInTouchMode，无子可聚焦项）：键事件经焦点分发后
+        // 焦点锚点=root scrim（面板外部；官方面板不可聚焦）：键事件经焦点分发后
         // 冒泡到 Activity.onKeyDown shareOpen 分支（BACK/MENU 关闭、其余吞掉）。
-        View panel = shareOverlay.findViewById(R.id.share_dialog_panel);
-        if (panel != null) {
-            panel.requestFocus();
-        }
+        shareOverlay.requestFocus();
         android.util.Log.i(TAG, "share dialog open: url=" + url);
     }
 
@@ -10986,31 +10992,31 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 填充分享面板：URL 文本 + ZXing 本地生成二维码位图（同 LoginActivity 扫码登录
-     * 二维码口径：UTF-8、MARGIN=4 静区、纠错 M、640px）。生成失败（WriterException，
-     * 短 URL 理论上不可达）时二维码置 GONE、仅留 URL 文本——不伪造空帧。
+     * 填充分享面板：ZXing 本地生成二维码位图（同 LoginActivity 扫码登录二维码
+     * 口径：UTF-8、MARGIN=4 静区、纠错 M、640px）。worker-fix-share：官方右侧
+     * 抽屉仅 QR（无 URL 行）→ 返回生成是否成功；失败时调用方 openShareDialog
+     * 不开面板、如实提示——旧版「QR 置 GONE、仅留 URL 文本」降级已失效（URL 行
+     * 已随官方形态移除）。
      */
-    private void populateShareDialog(String url) {
-        if (shareUrlView != null) {
-            shareUrlView.setText(url);
+    private boolean populateShareDialog(String url) {
+        if (shareQrImage == null) {
+            return false; // 布局损坏：图片未挂载，不开空面板
         }
-        if (shareQrImage != null) {
-            Bitmap bmp = makeShareQrBitmap(url, SHARE_QR_SIZE_PX);
-            if (bmp != null) {
-                shareQrImage.setImageBitmap(bmp);
-                shareQrImage.setVisibility(View.VISIBLE);
-            } else {
-                shareQrImage.setVisibility(View.GONE);
-                android.util.Log.w(TAG, "share qr bitmap unavailable, url text only");
-            }
+        Bitmap bmp = makeShareQrBitmap(url, SHARE_QR_SIZE_PX);
+        if (bmp == null) {
+            return false;
         }
+        shareQrImage.setImageBitmap(bmp);
+        shareQrImage.setVisibility(View.VISIBLE);
+        return true;
     }
 
     /**
      * ZXing 本地生成二维码位图（LoginActivity.makeQrBitmap 同实现口径：白底黑码，
      * 纠错 M 平衡扫码鲁棒性/密度；MARGIN=4 满足 QR 规范静区）。
      *
-     * @return 位图；编码失败返回 null（调用方降级为仅 URL 文本）
+     * @return 位图；编码失败返回 null（用手机看面板降级为仅 URL 文本；分享右侧
+     *         抽屉仅 QR，失败时由 openShareDialog 不开面板、如实提示）
      */
     @Nullable
     private static Bitmap makeShareQrBitmap(String content, int sizePx) {
