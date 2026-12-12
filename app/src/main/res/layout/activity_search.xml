@@ -83,16 +83,18 @@
             android:layout_marginTop="67.33dp"
             android:background="@drawable/bg_search_pill">
 
-            <!-- 放大镜：官方 15x15 @61,115 → 10x10dp 容器内 @8.67,9.33dp -->
+            <!-- 放大镜：官方 decoded 0x7f0c018b 14.93px→9.95dp（dump 口径 15x15 @61,115 →
+                 容器内 @8.67,9.33dp）；fix-search-p2：10dp→9.95dp 对齐 decoded 尺寸 -->
             <ImageView
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="9.95dp"
+                android:layout_height="9.95dp"
                 android:layout_marginLeft="8.67dp"
                 android:layout_marginTop="9.33dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_search_small" />
 
             <!-- 输入框：官方 search_text 217x26 @87,109 → 144.67x17.33dp 容器内 @26,5.33dp。
+                 字号 11.38sp = 官方 decoded 0x7f0c018b EditText 17.07px÷1.5（fix-search-p2：11.5sp→11.38sp）。
                  fix-search-ime：EditText → KeywordEditText（id/尺寸/样式/hint/inputType 等
                  属性原样保留）。TV 遥控下默认仍不作 D-pad 焦点（focusable=false，输入由
                  屏幕键盘 OK 键驱动、硬件键盘由 Activity dispatchKeyEvent 接管）；点「系统
@@ -114,7 +116,7 @@
                 android:maxLines="1"
                 android:textColor="@color/histfav_tab_active"
                 android:textColorHint="@color/grey_50"
-                android:textSize="11.5sp" />
+                android:textSize="11.38sp" />
         </FrameLayout>
 
         <!-- 下划线：官方 [48,143][304,144] → @32,95.33dp 170.67x0.67dp -->
@@ -126,7 +128,9 @@
             android:background="@color/search_underline" />
 
         <!-- 清空键：官方 search_top_btn [48,165][133,197] → @32,110dp 56.67x21.33dp
-             （top_ic 15x15 @11.33,5.33dp + top_text 30x22 @24.67,3.33dp） -->
+             （top_ic 15x15 @11.33,5.33dp + top_text 30x22 @24.67,3.33dp）。
+             尺寸口径冲突（fix-search-p2 仅标注不改）：官方 decoded 0x7f0c029f 清空键
+             72.53x26.67px→48.36x17.78dp vs dump 85x32px；现采 dump 口径 56.67x21.33dp，待真机裁决。 -->
         <FrameLayout
             android:id="@id/search_top_btn"
             android:layout_width="56.67dp"
@@ -212,7 +216,9 @@
     </FrameLayout>
 
     <!-- 复审⑧ 中列：猜你想搜/热门搜索（官方 fragment_container_suggest [352,0][592,720] →
-         @234.67dp 160dp 宽；hot_words_view 行高 42px=28dp、列头 44dp，行/列头布局见 item_search_suggest*） -->
+         @234.67dp 160dp 宽；hot_words_view 行高 42px=28dp、列头 44dp，行/列头布局见 item_search_suggest*）。
+         行/列头字号无官方资源出典，待真机：行 8sp（item_search_suggest.xml，dump 估行字约 12px≈12.8sp?
+         口径未定）、列头 12.5sp（item_search_suggest_header.xml）；fix-search-p2 仅标注不改。 -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/hot_words_view"
         android:layout_width="160dp"
