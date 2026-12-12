@@ -21,7 +21,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- 右侧行卡列表（官方 388 固定宽；marginStart=187.02dp 为 chips 列右缘 +
+    <!-- 右侧行卡列表（dump 来源（147..535），与资源 wrap_content 口径冲突，按 dump 宽 388px 实施；marginStart=187.02dp 为 chips 列右缘 +
          官方 43.2px 间距的 FrameLayout 绝对等效值，见 dimens channel_list_margin_start） -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/channel_list"

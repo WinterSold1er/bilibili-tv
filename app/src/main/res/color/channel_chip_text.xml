@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- pgcstruct-p1：频道页左列 chips 文字（tvName 157x48）。
-     官方 off_tab_pd dump 无 chips 焦点态证据 → replica 统一约定：
-     焦点/选中 = 白字 + bg_card_focus 白描边，默认 = white_70。 -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/white" android:state_focused="true" />
-    <item android:color="@color/white" android:state_selected="true" />
-    <item android:color="@color/white_70" />
-</selector>

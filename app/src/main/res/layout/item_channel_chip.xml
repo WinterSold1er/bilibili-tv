@@ -22,7 +22,7 @@
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
-    <!-- grey_70：官方 0x7f0c01e5 tvName 文字色 #b3eeeeee（仓内 token grey_70=#B2EEEEEE）。
+    <!-- grey_70：官方 0x7f0c01e5 tvName 文字色 #b2eeeeee（仓内 token grey_70=#B2EEEEEE，同值）。
          焦点态官方无证据 → 仅 root bg_card_focus 白描边保留（replica 约定）；文字不再随
          焦点切白（旧 @color/channel_chip_text 选择器无官方焦点证据，废弃不用）。 -->
     <TextView

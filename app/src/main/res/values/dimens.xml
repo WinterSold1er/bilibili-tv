@@ -456,7 +456,7 @@
          marginTop 13.87px→9.24dp、padding 16px→10.67dp 不变（资源口径）。 -->
     <dimen name="channel_list_margin_start">187.02dp</dimen>    <!-- 158.22(chips 列宽)+28.8(官方 43.2px 间距) FrameLayout 绝对等效 -->
     <dimen name="channel_list_margin_top">9.24dp</dimen>        <!-- 13.87px 官方 0x7f0c0055 rv_video_list marginTop -->
-    <dimen name="channel_list_w">258.67dp</dimen>              <!-- 388px（官方固定宽，右侧留黑=官方同构） -->
+    <dimen name="channel_list_w">258.67dp</dimen>              <!-- 388px：dump 来源（147..535），与资源 wrap_content 口径冲突，按 dump 宽 388px 实施 -->
     <dimen name="channel_list_pad_h">10.67dp</dimen>           <!-- 16px 官方 0x7f0c0055 rv_video_list padding -->
     <!-- ===== audit-baseline P1-2 Phase A：右侧预览氛围层「查看详情」（官方 off_h3 tab_br）=====
          换算口径（报告 §0 规则 2）：官方 values-nodpi-1024x600 桶 px ÷1.5 = dp；
