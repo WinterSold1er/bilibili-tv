@@ -169,9 +169,9 @@
     <string name="acct_notice_privilege_msg">电视端权益页由 B 站服务端下发（官方为 H5 页面），本客户端未接入该接口。</string>
     <string name="acct_notice_account_fmt">当前账号：%1$s\n会员状态：%2$s</string>
     <string name="acct_notice_confirm">确定</string>
-    <!-- 常用设置区块（官方 fragment_main_my_ex 行入口结构；为可用性新增，
-         官方 VIP 中心页无此区块——四入口见 MainActivity.buildMinePage 接线） -->
-    <string name="common_settings_title">常用设置</string>
+    <!-- 常用功能区块（对齐官方「常用功能」：官方 usual_settings=常用功能，
+         0x7f0c00eb settings_title；四入口见 MainActivity.buildMinePage 接线） -->
+    <string name="common_settings_title">常用功能</string>
     <string name="setting_about">关于我们</string>
     <string name="setting_agreement">用户协议</string>
     <string name="setting_privacy">隐私政策</string>
