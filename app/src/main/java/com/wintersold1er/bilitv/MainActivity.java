@@ -2922,8 +2922,8 @@ public class MainActivity extends ScaledActivityBase {
                     cb -> new VideoGridAdapter(card -> playVideo(card)),
                     card -> playVideo(card));
         } else if (pageKind == HomeTabs.PAGE_CHANNEL) {
-            // pgcstruct-p1：频道页 = 左 chips 列（157x48 pitch 59）+ 右侧单列行卡（mCardListRv
-            // dump 来源（147..535），与官方资源 wrap_content 口径冲突，按 dump 宽 388px 实施）。
+            // pgcstruct-p1：频道页 = 左 chips 列（157x48 pitch 59）+ 右侧单列行卡。
+            // mCardListRv 宽：dump 来源 147..535（=388px）与官方资源 wrap_content 口径冲突，按 dump 宽 388px 实施。
             // 官方频道内容无拉取 API → chips 承载结构/焦点/选中态 1:1，
             // 右侧 = popular feed（与替换前占位同源）。详见 ChannelPage javadoc。
             feed = new ChannelPage(this, card -> playVideo(card));

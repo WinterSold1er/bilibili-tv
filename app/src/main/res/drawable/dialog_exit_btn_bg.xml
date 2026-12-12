@@ -9,6 +9,7 @@
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
+            <!-- 按压态：品牌粉 alpha 0x40≈25% 字面量；官方 iBiliTV 无对应 token（无 pink_25；官方 pink_40=0x66=40% alpha，不可混用） -->
             <solid android:color="#40FF6186" />
             <corners android:radius="4dp" />
         </shape>

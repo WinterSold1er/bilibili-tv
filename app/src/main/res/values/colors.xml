@@ -19,6 +19,7 @@
     <color name="white_30">#4DFFFFFF</color>            <!-- 顶栏项目标语文字 -->
     <color name="grey_50">#7FEEEEEE</color>             <!-- 时钟/分隔线/品牌区文字 -->
     <color name="pink">#FF6186</color>                  <!-- 官方品牌粉（GM-050 统一：全部 UI 品牌粉唯一 token，spec.json color_pink_ff6186） -->
+    <color name="pink_40">#66FF6186</color>             <!-- 官方 pink_40（iBiliTV 1.9.0 0x7f0603bf；#66=40% alpha 品牌粉，同 RGB 于 pink） -->
     <!-- fix-live-square-visuals：官方 values/colors.xml 原值别名（审计映射用） -->
     <color name="grey_40">#66EEEEEE</color>            <!-- 官方 grey_40（0x7f0c00ea 页标题 / 0x7f0c0150 副标题）；同值 white_text_40 -->
     <color name="grey_70">#B2EEEEEE</color>            <!-- 官方 grey_70（0x7f0c01e5 分组文字 / 0x7f0c0150 标题）；同值 acct_grey_70 -->

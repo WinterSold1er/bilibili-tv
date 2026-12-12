@@ -9,7 +9,7 @@
      + 胶囊 indicator（0x7f080416 渐变 #ff6473→#fe4f78 radius=宽）2.85x12.8dp
      （4.27x19.2px）marginStart 10.67px→7.11dp（0x7f07022c），默认 invisible → 选中可见。
      焦点态：官方无证据 → root 保持 bg_card_focus 白描边（replica 统一约定）；文字色按
-     官方 grey_70，焦点不再切白（已删除的旧选择器 channel_chip_text.xml，无官方焦点证据）。
+     官方 grey_70，焦点不再切白（已删除的旧选择器 @color/channel_chip_text，无官方焦点证据；与 @dimen/channel_chip_text 同名勿混）。
      官方 dump（off_tab_pd 实测）mGroupRv (0,120,162,720)/chip 157x48/pitch 59 与
      资源值（列宽 237.33px、tvName 178.67x42.67px）冲突 → 垂直（高/pitch/列 marginTop）
      按 dump、横向（宽/列宽）按资源，不混用（reviewer-31 B1）。replica dp = px÷1.5。 -->
@@ -24,7 +24,7 @@
 
     <!-- grey_70：官方 0x7f0c01e5 tvName 文字色 #b2eeeeee（仓内 token grey_70=#B2EEEEEE，同值）。
          焦点态官方无证据 → 仅 root bg_card_focus 白描边保留（replica 约定）；文字不再随
-         焦点切白（已删除的旧选择器 channel_chip_text.xml 无官方焦点证据，不再使用）。 -->
+         焦点切白（已删除的旧选择器 @color/channel_chip_text 无官方焦点证据，不再使用；与 @dimen/channel_chip_text 同名）。 -->
     <TextView
         android:id="@+id/tv_chip_name"
         android:layout_width="@dimen/channel_chip_w"
