@@ -858,7 +858,7 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         if (delayMs <= 0) {
             sendSsdp(socket, bytes, from);
         } else {
-            // 局部捕获（reviewer-25 N2 竞态修复）：scheduler 为 volatile 字段，
+            // 局部捕获（reviewer-26 N2 竞态修复）：scheduler 为 volatile 字段，
             // stopScheduler 会 shutdownNow 后置 null；分支内多次裸读字段存在
             // 竞态——判空通过后字段被并发置 null，后续调用 NPE，且 NPE 不被
             // 下方 catch（RE/ISE）覆盖，ssdpLoop 仅 catch IOException，异常会
@@ -876,7 +876,7 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
                 // 正常路径（无迁移）恒放行，行为不变；判定无锁、不改延迟分布。
                 // stopScheduler 的 shutdownNow 不等已开跑任务，destroyed/纪元复查
                 // 为 onDestroy 竞态的最后防线。
-                // 排定竞态（reviewer-25 N2）：预检与本调用之间 onDestroy 可并发
+                // 排定竞态（reviewer-25 N2；ISE 措辞修正 reviewer-26 N2）：预检与本调用之间 onDestroy 可并发
                 // shutdownNow——ScheduledThreadPoolExecutor#schedule 关停后经
                 // delayedExecute→reject 恒抛 RejectedExecutionException（ISE 在
                 // 本调用契约下不可达，catch 保留纯属防御）；预检不保证调用安全，
@@ -896,6 +896,13 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
                             + e.getClass().getSimpleName() + ")");
                 }
             } else {
+                // 销毁窗口复查（reviewer-27 非阻塞②）：入口守卫通过后至本分支，
+                // onDestroy 可能已置 destroyed（并关停/置 null scheduler——恰
+                // 触发本降级）——复查避免即时回退仍发出指向已停止 HTTP 的过期
+                // 应答。正常路径（未销毁）行为不变。
+                if (destroyed) {
+                    return;
+                }
                 sendSsdp(socket, bytes, from);
             }
         }
@@ -1426,25 +1433,39 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      * 期间已有 Stop/Set/新 Play（状态或 URI 已变）→ 看门狗空转，不误伤。
      */
     private void scheduleLaunchWatchdog(String uri) {
-        if (scheduler == null) {
+        // 局部捕获（reviewer-27 非阻塞①，与 SSDP 延迟应答分支同模式）：scheduler
+        // 为 volatile 字段，onDestroy 的 stopScheduler 会 shutdownNow 后置
+        // null——判空通过与 schedule 调用之间 check-then-act 竞态：并发置
+        // null → NPE，或已关停 → RE；两者均不被服务内覆盖，会击穿到
+        // CastHttpServer 被 RuntimeException 捕获 → 500（仅本次 Play 请求
+        // 失败）。入口一次性捕获到 final 局部，之后统一用局部变量判空调
+        // 用；RE/ISE catch 兜底：丢弃本次看门狗（仅 debug 日志），不影响
+        // 已投递的 Play。
+        final ScheduledExecutorService sched = scheduler;
+        if (sched == null) {
             return;
         }
         ScheduledFuture<?> previous = launchWatchdog;
         if (previous != null) {
             previous.cancel(false);
         }
-        launchWatchdog = scheduler.schedule(() -> {
-            synchronized (stateLock) {
-                if (uri.equals(currentUri)
-                        && DlnaProtocol.STATE_PLAYING.equals(transportState)
-                        && CastPlaybackBridge.get().getController() == null) {
-                    Log.w(TAG, "cast launch watchdog: controller not attached within "
-                            + LAUNCH_ATTACH_TIMEOUT_MS + "ms (background activity launch "
-                            + "likely blocked by platform); demoting PLAYING -> STOPPED");
-                    transportState = DlnaProtocol.STATE_STOPPED;
+        try {
+            launchWatchdog = sched.schedule(() -> {
+                synchronized (stateLock) {
+                    if (uri.equals(currentUri)
+                            && DlnaProtocol.STATE_PLAYING.equals(transportState)
+                            && CastPlaybackBridge.get().getController() == null) {
+                        Log.w(TAG, "cast launch watchdog: controller not attached within "
+                                + LAUNCH_ATTACH_TIMEOUT_MS + "ms (background activity launch "
+                                + "likely blocked by platform); demoting PLAYING -> STOPPED");
+                        transportState = DlnaProtocol.STATE_STOPPED;
+                    }
                 }
-            }
-        }, LAUNCH_ATTACH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            }, LAUNCH_ATTACH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (RejectedExecutionException | IllegalStateException e) {
+            Log.d(TAG, "cast launch watchdog dropped: scheduler rejected schedule ("
+                    + e.getClass().getSimpleName() + ")");
+        }
     }
 
     private CastHttpServer.Response avPause() {
