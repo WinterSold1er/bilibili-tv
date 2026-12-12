@@ -312,7 +312,10 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         // 控制点即时判离线（而非等 max-age=30 过期）。仅在此前在广播时发
         // （locationUrl 非 null；从未广播则无公告可撤销）；单轮无间隔。调度器
         // 已停（无并发 alive）、网络回调已注销（无并发 byebye 突发）、
-        // multicastLock 尚未释放——byebye 必须在 stopSsdp 关 socket 之前发出。
+        // multicastLock 尚未释放——byebye 在 stopHttpServer/stopSsdp 之前由
+        // "cast-byebye" daemon 线程发起；join 超时则 daemon 线程可能跨过这些
+        // 调用继续发送：stopSsdp 关 socket 前已发出的包正常生效，其余因 socket
+        // 关闭而发送失败（仅日志，见 sendByebyeNotify 的 catch）——可能部分发送。
         // 线程模型：StrictMode（部分模拟器/ROM 强制启用，或构建开启 StrictMode）
         // 对主线程网络 I/O 抛 NetworkOnMainThreadException，异常被
         // sendByebyeNotify 的 catch(IOException|RuntimeException) 捕获记日志，
@@ -329,6 +332,12 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
             byebyeThread.start();
             try {
                 byebyeThread.join(BYEBYE_DESTROY_JOIN_TIMEOUT_MS);
+                // reviewer-29 N2：诊断日志（不改变控制流）——join 超时后线程仍存活，
+                // 即 byebye 未在 200ms 内完成，daemon 线程继续后台发送（可能跨过
+                // stopHttpServer/stopSsdp，见上方注释）；供运行时诊断与 StrictMode 复验。
+                if (byebyeThread.isAlive()) {
+                    Log.d(TAG, "onDestroy: cast-byebye still alive after join timeout");
+                }
             } catch (InterruptedException e) {
                 // 复位中断标志后继续销毁流程（byebye 线程为 daemon，不阻进程退出）。
                 Thread.currentThread().interrupt();
@@ -951,7 +960,8 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
      * socket.send 前经 {@link CastAliveGate#allowAliveSend} 复查（判定输入：
      * epochAtStart/epochNow/lanIp/destroyed/locationUrl 可用），不一致即放弃
      * 剩余包（仅 debug 日志）：15s 调度线程与 SUPPRESS byebye 突发（网络回调
-     * 线程）/onDestroy byebye（主线程）并发时，基于旧状态构造的在途 alive
+     * 线程）/onDestroy byebye（"cast-byebye" daemon 线程，主线程仅 join 至多
+     * BYEBYE_DESTROY_JOIN_TIMEOUT_MS）并发时，基于旧状态构造的在途 alive
      * 不得晚于 byebye 发出（否则控制点短暂误判在线，违背 UPnP §1.3.2 下线
      * 声明语义）。
      *
