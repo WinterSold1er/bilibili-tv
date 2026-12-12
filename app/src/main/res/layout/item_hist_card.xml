@@ -31,9 +31,14 @@
              =3.2px÷1.5）。worker-fix-b1-progress（reviewer-45 B1）：官方 progressDrawable
              0x7f0800f7 已解码——background 层 black_40 #66000000、progress 层 #FF6186、
              圆角 0x7f0701d2=6.4px（原注释「白前景/灰背景、drawable 未导出」为假，配色
-             已反）。圆角以 hist_progress.xml（layer-list 双层 + focus_radius 4.27dp=6.4px
-             ÷1.5）复刻；进度条自身背景官方 0x7f08028b 为 transparent，不设。配色由 tint
-             上色（AOSP applyProgressTints 按 layer id 给 progress/background 层上色）。
+             已反）。worker-fix-histprogress-radius（reviewer-46 N1）：官方圆角仅
+             bottomLeft/bottomRight（行 7/15/24）、顶部直角；hist_progress.xml 按
+             三层 layer-list（background/secondaryProgress/progress）复刻，圆角
+             focus_radius 4.27dp=6.4px÷1.5——条高 3.2px（半高 1.6dp），底部圆角>
+             半高呈胶囊端、顶部直角（非全角胶囊端）。secondaryProgress 层为结构
+             对齐官方的死层（HistCardAdapter 未调 setSecondaryProgress）；进度条
+             自身背景官方 0x7f08028b 为 transparent，不设。配色由 tint 上色
+             （AOSP applyProgressTints 按 layer id 给 progress/background 层上色）。
              宽/位置/高度不变。 -->
         <ProgressBar
             android:id="@+id/pb_history"

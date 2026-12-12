@@ -1,24 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- worker-fix-b1-progress（reviewer-45 B1）：官方 pb_history progressDrawable
-     0x7f0800f7 圆角复刻（layer-list 双层）：background 层官方 black_40
-     #66000000、progress 层官方 pink #FF6186、圆角 0x7f0701d2=6.4px÷1.5
-     =4.27dp（同 focus_radius；条高仅 3.2px，圆角>半高呈胶囊端）。
-     两层以不透明白底 shape 绘制，实际配色由 item_hist_card.xml 的
-     progressTint/progressBackgroundTint 上色（AOSP applyProgressTints 按
-     layer id @android:id/background/progress 套 TintDrawable）。
+<!-- worker-fix-b1-progress（reviewer-45 B1）→ worker-fix-histprogress-radius
+     （reviewer-46 N1）：官方 pb_history progressDrawable 0x7f0800f7 三层
+     layer-list 结构对齐（background/secondaryProgress/progress），原「全角
+     圆角 + 双层」口径订正：
+     ① 圆角仅 bottomLeft/bottomRight（官方行 7/15/24），顶部直角；圆角值
+     0x7f0701d2=6.4px÷1.5=4.27dp（同 focus_radius）。条高仅 3.2px（半高
+     1.6dp），底部圆角>半高呈胶囊端、顶部保持直角——原注释「圆角>半高
+     呈胶囊端（全角）」不准确，已订正。
+     ② secondaryProgress 层结构对齐官方（官方 solid 即 @color/black_40
+     #66000000）；HistCardAdapter 仅调 setProgress、未用该层，属死层，为
+     与官方结构一致而保留；且 AOSP applyProgressTints 只按 layer id 染
+     background/progress 两层（getTintTarget），secondary 层不吃 tint，
+     故直接用官方色值而非白底。
+     ③ background/progress 层以不透明白底 shape 绘制，实际配色由
+     item_hist_card.xml 的 progressTint/progressBackgroundTint 上色
+     （AOSP applyProgressTints 按 layer id @android:id/background/progress
+     套 TintDrawable）。
      官方进度条自身 android:background 0x7f08028b 为 transparent，不复刻。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <solid android:color="#FFFFFFFF" />
-            <corners android:radius="@dimen/focus_radius" />
+            <corners
+                android:bottomLeftRadius="@dimen/focus_radius"
+                android:bottomRightRadius="@dimen/focus_radius" />
         </shape>
+    </item>
+    <!-- secondaryProgress：死层（HistCardAdapter 未调 setSecondaryProgress），
+         结构与官方 0x7f0800f7 对齐；该层不经 applyProgressTints 染色，直用官方色值 -->
+    <item android:id="@android:id/secondaryProgress">
+        <clip>
+            <shape android:shape="rectangle">
+                <solid android:color="@color/black_40" />
+                <corners
+                    android:bottomLeftRadius="@dimen/focus_radius"
+                    android:bottomRightRadius="@dimen/focus_radius" />
+            </shape>
+        </clip>
     </item>
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
                 <solid android:color="#FFFFFFFF" />
-                <corners android:radius="@dimen/focus_radius" />
+                <corners
+                    android:bottomLeftRadius="@dimen/focus_radius"
+                    android:bottomRightRadius="@dimen/focus_radius" />
             </shape>
         </clip>
     </item>

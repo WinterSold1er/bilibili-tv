@@ -289,7 +289,22 @@
                 android:textSize="10sp" />
         </LinearLayout>
 
-        <!-- 过滤行：当前 tab 名 + 排序 chips（官方默认排序/新发布/播放多 → web order=totalrank/pubdate/click） -->
+        <!-- 过滤行：当前 tab 名 + 排序 chips（官方默认排序/新发布/播放多 → web order=totalrank/pubdate/click）。
+             N7 残留 8sp 核查（官方 decoded + smali 运行期证据；bucket=values-nodpi-1024x600，dp=px/1.5）：
+             - label（id/title「视频」= 当前 tab 名，不可聚焦）：官方 0x7f0c029c
+               recycler_view_item_search_page_title 之 BoldTextView 布局值 0x7f070362=25.6px
+               被 PageTitleVH.c 运行期 setTextSize 覆盖为 px_36=0x7f0702dd 19.2px→12.8sp
+               （默认分支；px_48/px_56 系搜索背景卡/大标题卡分支，非本 tab 名 label）；
+               dump label [640,81][678,110] 宽 38px=2×19.2px 佐证（25.6px 字应≈51px、8sp 应≈24px，均不符）。
+               原 8sp 无官方出典，已改 12.8sp；官方 wrap_content，固定 25.33dp（38px）容不下
+               2×19.2px=38.4px 文本会折行 → 同步改 wrap_content（官方即 wrap_content）。
+             - 排序 chips（可聚焦）：官方 0x7f0c01bb layout_search_result_tablayout 之 title_tv
+               布局值 0x7f07030a=21.33px 被 TabFilterVh.c 运行期 setTextSize 覆盖为
+               px_28=0x7f070284 14.93px→9.95sp（与词条行/顶部键同源）；dump chip 文字高 25px
+               （14.93px 行高+官方 3.2px 顶边距）佐证。原 8sp 无官方出典，已改 9.95sp。
+               官方 chip 运行期 setPadding px_20=10.67px/顶 px_6=3.2px（复刻画无 padding，
+               固定宽居中即可容纳：52dp≥4×14.93px、42.67dp≥3×14.93px）；官方指示条
+               px_36×px_6=19.2×3.2px=12.8×2.13dp，现采 12.67×2dp 差 0.13dp（观察项，本次未动）。 -->
         <LinearLayout
             android:id="@+id/search_filter_row"
             android:layout_width="wrap_content"
@@ -300,12 +315,12 @@
 
             <TextView
                 android:id="@+id/search_filter_label"
-                android:layout_width="25.33dp"
+                android:layout_width="wrap_content"
                 android:layout_height="19.33dp"
                 android:gravity="center"
                 android:text="@string/search_tab_video"
                 android:textColor="@color/grey_50"
-                android:textSize="8sp" />
+                android:textSize="12.8sp" />
 
             <TextView
                 android:id="@+id/search_sort_default"
@@ -317,7 +332,7 @@
                 android:gravity="center"
                 android:text="@string/search_sort_default"
                 android:textColor="@color/search_tab_text"
-                android:textSize="8sp" />
+                android:textSize="9.95sp" />
 
             <TextView
                 android:id="@+id/search_sort_new"
@@ -328,7 +343,7 @@
                 android:gravity="center"
                 android:text="@string/search_sort_new"
                 android:textColor="@color/search_tab_text"
-                android:textSize="8sp" />
+                android:textSize="9.95sp" />
 
             <TextView
                 android:id="@+id/search_sort_play"
@@ -339,7 +354,7 @@
                 android:gravity="center"
                 android:text="@string/search_sort_play"
                 android:textColor="@color/search_tab_text"
-                android:textSize="8sp" />
+                android:textSize="9.95sp" />
         </LinearLayout>
 
         <!-- 排序指示条（官方 title_view [717,106][736,109] 19x3；代码随选中 chip 移动） -->

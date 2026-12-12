@@ -10,11 +10,14 @@
      - S-4 行宽：官方 0x7f070342=240px（1024 画布变体）= 本列 RV 160dp 全宽 → match_parent
        即官方行宽（120.89dp 系 0x7f0c02a2 之 181.33px 口径，该布局非 hot_words_view 所用行，不采）；
      - S-5 焦点底：官方 0x7f0802ca → bg_search_suggest_row_focus（焦点 grey_white r2.85dp/默认透明）。
-     行高 42px=28dp、行 pitch 42px 口径不变；文字区 240-48-48=144px（官方同口径，ellipsize=end）。 -->
+     行高：官方 0x7f0c02c7 根 0x7f0704af=41.6px÷1.5=27.73dp（原 28dp=42px 系 dump 运行期
+     取整口径）；1.5 密度下 27.73dp→41.6px→运行期取整 42px，行 pitch（RV 无 ItemDecoration，
+     pitch=行高）与官方 dump 42px pitch 一致、不受影响；
+     文字区 240-48-48=144px（官方同口径，ellipsize=end）。 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/suggest_text"
     android:layout_width="match_parent"
-    android:layout_height="28dp"
+    android:layout_height="27.73dp"
     android:background="@drawable/bg_search_suggest_row_focus"
     android:focusable="true"
     android:focusableInTouchMode="true"
