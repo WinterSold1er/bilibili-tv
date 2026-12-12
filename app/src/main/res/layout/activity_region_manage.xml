@@ -5,7 +5,10 @@
      ystui_click_ok_to_adjust_and_back_to_save「点击【OK键】进入调整状态，按返回保存并退出状态」、
      恢复项 setting_reverse_default「恢复默认配置」。
      复刻画布 1024x576@240（dp=px/1.5，ScaledLayout）：页标题与 histfav 同口径
-     75.33x26dp @40.67,29.33；列表内容区左右边距 40.67dp；底部操作条右锚「恢复默认配置」。 -->
+     75.33x26dp @40.67,29.33；底部操作条右锚「恢复默认配置」。
+     regionpage-p1-fix：列表区间距按官方 0x7f0c03c0 L4 对齐——paddingStart/End
+     43.73px→29.16dp、paddingTop 6.4px→4.27dp、paddingBottom 43.73px→29.16dp、
+     layout_marginTop 2.13px→1.42dp；官方无页标题/提示条/底部操作条，三者为有意保留复刻件。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/region_manage_root"
     android:layout_width="match_parent"
@@ -13,7 +16,9 @@
     android:background="@color/root_black"
     android:orientation="vertical">
 
-    <!-- 页标题：官方 setting_custom_tab「分区管理」（同 histfav tv_page_title 口径） -->
+    <!-- 页标题：官方 setting_custom_tab「分区管理」（同 histfav tv_page_title 口径）。
+         【有意保留】官方 0x7f0c03c0 仅一个 RecyclerView、无页标题（标题由宿主提供），
+         此标题为复刻自建，无官方布局证据。 -->
     <TextView
         android:id="@+id/tv_page_title"
         android:layout_width="75.33dp"
@@ -27,7 +32,8 @@
         android:textStyle="bold" />
 
     <!-- 操作提示/调整态横幅：正常态=官方 ystui_click_ok_to_adjust_and_back_to_save（灰）；
-         调整态=本复刻按键说明（白粗）。文案由 Activity 按模式切换。 -->
+         调整态=本复刻按键说明（白粗）。文案由 Activity 按模式切换。
+         【有意保留】官方 0x7f0c03c0 无提示条；此条为复刻增强，无官方布局证据。 -->
     <TextView
         android:id="@+id/tv_region_mode"
         android:layout_width="wrap_content"
@@ -38,22 +44,29 @@
         android:textColor="@color/grey_50"
         android:textSize="10sp" />
 
-    <!-- 列表内容区：官方 rvCategoryManage 垂直列表 + R-24 统一空态 -->
+    <!-- 列表内容区：官方 rvCategoryManage 垂直列表 + R-24 统一空态。
+         官方间距口径（0x7f0c03c0 L4，px→dp 按画布 1.5）：paddingStart/End=0x7f0704dc
+         43.73px→29.16dp、paddingTop=0x7f0701d2 6.4px→4.27dp、paddingBottom=0x7f0704dc
+         43.73px→29.16dp、layout_marginTop=0x7f070309 2.13px→1.42dp。
+         结构映射（最小改动）：官方左右 padding 由本结构容器 margin 等效承载（行宽=容器宽
+         -2x29.16dp，与官方一致）；官方 marginTop 为「列表上方元素→列表」间距（官方上方=页顶，
+         本复刻上方=模式提示条，见上有意保留件）；paddingTop/Bottom 原样落在 RecyclerView。 -->
     <FrameLayout
         android:id="@+id/region_list_container"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginLeft="40.67dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginRight="40.67dp">
+        android:layout_marginLeft="29.16dp"
+        android:layout_marginTop="1.42dp"
+        android:layout_marginRight="29.16dp">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_region_manage"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="6dp"
+            android:paddingTop="4.27dp"
+            android:paddingBottom="29.16dp"
             android:scrollbars="vertical" />
 
         <!-- R-24 统一空态：图标(drawableTop) + 居中 + 灰字（同 activity_player 空态口径） -->
@@ -71,7 +84,8 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- 底部操作条：右锚「恢复默认配置」（官方 setting_reverse_default） -->
+    <!-- 底部操作条：右锚「恢复默认配置」（官方 setting_reverse_default 字符串口径）。
+         【有意保留】官方 0x7f0c03c0 无底部操作条；此条为复刻自建，无官方布局证据。 -->
     <LinearLayout
         android:id="@+id/region_bottom_bar"
         android:layout_width="match_parent"
