@@ -98,6 +98,15 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
     private static final int BYEBYE_ROUNDS = 3;
     /** byebye 轮次间隔（毫秒）：小间隔错开发送、提高组播到达率，非协议语义。 */
     private static final long BYEBYE_ROUND_INTERVAL_MS = 60L;
+    /**
+     * onDestroy byebye 后台线程 join 超时（毫秒）：主线程网络 I/O 被 StrictMode
+     * 拦截（NetworkOnMainThreadException，背景见 onDestroy 注释），byebye 移交
+     * daemon 线程 "cast-byebye"；主线程仅短暂 join——200ms 足够 7 条本地组播
+     * UDP 包一次发送（单包亚毫秒级），又不至于拖慢服务退出过久；join 超时/
+     * 中断则继续销毁流程，daemon 线程自行完成剩余发送、或因 socket 已被
+     * stopSsdp 关闭而发送失败（仅日志，见 sendByebyeNotify 的 catch）。
+     */
+    private static final long BYEBYE_DESTROY_JOIN_TIMEOUT_MS = 200L;
     /** 轮询播放器状态周期（毫秒）：1Hz 足够控制点显示进度。 */
     private static final long POLL_INTERVAL_MS = 1000L;
     /**
@@ -301,13 +310,29 @@ public final class DlnaCastService extends Service implements CastHttpServer.Rou
         stopScheduler();
         // UPnP DA 1.1 §1.3.2 优雅停止：SSDP socket 关闭前发 ssdp:byebye 令
         // 控制点即时判离线（而非等 max-age=30 过期）。仅在此前在广播时发
-        // （locationUrl 非 null；从未广播则无公告可撤销）；单轮无间隔（主
-        // 线程快出，7 条 UDP 亚毫秒级）。调度器已停（无并发 alive）、网络
-        // 回调已注销（无并发 byebye 突发），multicastLock 尚未释放。
+        // （locationUrl 非 null；从未广播则无公告可撤销）；单轮无间隔。调度器
+        // 已停（无并发 alive）、网络回调已注销（无并发 byebye 突发）、
+        // multicastLock 尚未释放——byebye 必须在 stopSsdp 关 socket 之前发出。
+        // 线程模型：StrictMode（部分模拟器/ROM 强制启用，或构建开启 StrictMode）
+        // 对主线程网络 I/O 抛 NetworkOnMainThreadException，异常被
+        // sendByebyeNotify 的 catch(IOException|RuntimeException) 捕获记日志，
+        // byebye 实际未发出（控制点只能等 max-age=30 过期判离线）——故移交
+        // daemon 线程 "cast-byebye" 单轮发送，主线程仅短暂 join（超时取舍见
+        // BYEBYE_DESTROY_JOIN_TIMEOUT_MS）：join 超时/中断则继续销毁流程；
+        // 线程异常仅日志（沿用 sendByebyeNotify 的 catch），不新建线程池。
         MulticastSocket byebyeSocket = ssdpSocket;
         if (byebyeSocket != null && locationUrl != null) {
             Log.i(TAG, "onDestroy: sending ssdp:byebye");
-            sendByebyeNotify(byebyeSocket);
+            Thread byebyeThread = new Thread(() -> sendByebyeNotify(byebyeSocket),
+                    "cast-byebye");
+            byebyeThread.setDaemon(true);
+            byebyeThread.start();
+            try {
+                byebyeThread.join(BYEBYE_DESTROY_JOIN_TIMEOUT_MS);
+            } catch (InterruptedException e) {
+                // 复位中断标志后继续销毁流程（byebye 线程为 daemon，不阻进程退出）。
+                Thread.currentThread().interrupt();
+            }
         }
         stopHttpServer();
         stopSsdp();
