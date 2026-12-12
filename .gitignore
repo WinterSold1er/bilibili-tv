@@ -10,3 +10,27 @@ captures/
 *.apk
 *.ap_
 *.dex
+
+# 本地工具/证据（勿入库）
+/.claude/
+/.codex/
+/.cursor/
+/.vscode/
+/R1-before-exit
+/R1-resume
+/R2-before-exit
+/R2-resume
+/R3-before-exit
+/R3-resume
+/R4-before-exit
+/R4-resume
+/R5-before-exit
+/R5-resume
+/XB-now
+/r0-preview
+/.mcp.json
+/.vectrignore
+/CLAUDE.md
+/reg-suggest-before.txt
+/reg-suggest-after.txt
+/ui*.xml
