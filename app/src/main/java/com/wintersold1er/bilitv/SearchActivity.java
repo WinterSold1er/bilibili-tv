@@ -400,8 +400,9 @@ public class SearchActivity extends ScaledActivityBase {
                 findViewById(R.id.search_sort_play)};
         sortIndicator = findViewById(R.id.search_sort_indicator);
         // fix-sort-indicator（reviewer-47 N1）：label（综合/视频/榜单名 2-4 字）wrap_content
-        // 变长会重排 chips → row 每次重排（首次 layout / label 变化 / 窗口变化）后按选中
-        // chip 实际几何重定位指示条；moveSortIndicator 内含未布局防御，无 NPE。
+        // 变长会重排 chips → row 重排（首次 layout / label 变化）后按选中 chip 实际几何
+        // 重定位指示条；窗口变化仅画布缩放、不改列内几何，无需重算；moveSortIndicator
+        // 内含未布局防御，无 NPE。
         filterRow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) ->
                 moveSortIndicator(currentSort));
 
@@ -508,11 +509,13 @@ public class SearchActivity extends ScaledActivityBase {
      *  fix-sort-indicator（reviewer-47 N1）：过滤 label（综合/视频/榜单名 2-4 字）为
      *  wrap_content，榜单态变长（最多 +2 字 ≈25.6dp）整体右移 chips，原常量坐标
      *  SORT_INDICATOR_DP（仅对 2 字 label 基线成立，保留即死代码）已删除 →
-     *  动态取选中 chip 实际几何：leftMargin = row.left + chip.left + chip.width/2
-     *  - indicator.width/2（row 与 indicator 同属结果区 FrameLayout，同一坐标空间；
-     *  外层 ScaledLayout 等比缩放不影响列内相对几何）。
+     *  动态取选中 chip 实际几何（纯函数 {@link #computeIndicatorLeft}）：
+     *  leftMargin = row.left + chip.left + chip.width/2 - indicator.width/2 - 父 paddingLeft
+     *  （row 与 indicator 同属结果区 FrameLayout，同一坐标空间；父容器 padding 当前为 0，
+     *  防御性扣减以备未来；外层 ScaledLayout 等比缩放不影响列内相对几何）。
      *  未布局（宽 0）时 post 到布局完成后重算；filterRow 的 layout 监听保证
-     *  label 变长重排/窗口变化后跟随（见 {@link #bindSearchTabs}）。 */
+     *  label 变长重排后跟随；窗口变化仅画布缩放、不改列内几何，无需重算
+     *  （见 {@link #bindSearchTabs}）。 */
     private void moveSortIndicator(int idx) {
         if (idx < 0 || idx >= sortChips.length || sortChips[idx] == null || sortIndicator == null) {
             return;
@@ -531,19 +534,60 @@ public class SearchActivity extends ScaledActivityBase {
         }
     }
 
-    /** 按 chip 实际几何定位指示条：指示条中心对准 chip 中心，仅改 leftMargin。 */
+    /** 按 chip 实际几何定位指示条：指示条中心对准 chip 中心，仅改 leftMargin。
+     *  定位计算抽为纯函数 {@link #computeIndicatorLeft}（reviewer-50 N7，零 Android
+     *  依赖可单测）；本方法仅做视图侧防御（LayoutParams 类型 / 首帧宽度回退 / 父 padding）。 */
     private void applySortIndicatorPosition(View chip) {
         if (filterRow == null || sortIndicator == null) {
             return;
         }
-        float chipCenterX = filterRow.getLeft() + chip.getLeft() + chip.getWidth() / 2f;
-        int leftMargin = Math.round(chipCenterX - sortIndicator.getWidth() / 2f);
-        android.widget.FrameLayout.LayoutParams lp =
-                (android.widget.FrameLayout.LayoutParams) sortIndicator.getLayoutParams();
+        // N3：leftMargin 仅对 FrameLayout.LayoutParams 有意义；类型不符/为 null 时跳过
+        // 并记日志（防御未来布局结构变化，避免 ClassCastException）。
+        android.view.ViewGroup.LayoutParams rawLp = sortIndicator.getLayoutParams();
+        if (!(rawLp instanceof android.widget.FrameLayout.LayoutParams)) {
+            android.util.Log.w("SearchActivity", "sort indicator layout params unexpected: "
+                    + (rawLp == null ? "null" : rawLp.getClass().getName()));
+            return;
+        }
+        // N2：leftMargin 相对父容器内容区 → 扣减父容器 paddingLeft（当前为 0，防御性扣减）。
+        android.view.ViewGroup parent = (android.view.ViewGroup) sortIndicator.getParent();
+        int parentPaddingLeft = parent != null ? parent.getPaddingLeft() : 0;
+        // N1：首帧指示条可能尚未 layout（getWidth()=0 而测量宽已就绪）→ 回退测量宽，
+        // 避免按 0 宽扣减导致指示条右偏半宽。
+        int indicatorWidth = sortIndicator.getWidth() > 0
+                ? sortIndicator.getWidth() : sortIndicator.getMeasuredWidth();
+        int leftMargin = computeIndicatorLeft(filterRow.getLeft(), parentPaddingLeft,
+                chip.getLeft(), chip.getWidth(), indicatorWidth);
+        android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) rawLp;
         if (lp.leftMargin != leftMargin) {
             lp.leftMargin = leftMargin;
             sortIndicator.setLayoutParams(lp);
         }
+    }
+
+    /** 指示条定位纯计算（reviewer-50 N7，零 Android 依赖）：指示条中心对准选中 chip
+     *  中心，返回指示条 leftMargin（相对父容器内容区）。
+     *
+     *  <p>公式：leftMargin = rowLeft + chipLeft + chipWidth/2 - indicatorWidth/2
+     *  - rowPaddingLeft。舍入与原 float 实现 Math.round(x)=floor(x+0.5) 一致：
+     *  chipWidth/indicatorWidth 奇数产生 .5 分数向上舍入，偶数精确；≤0 宽防御按 0。
+     *
+     *  @param rowLeft        过滤行在结果区内的左缘（filterRow.getLeft()，已含父容器 padding 偏移）
+     *  @param rowPaddingLeft 行/指示条宿主容器（结果区 FrameLayout）左 padding（当前 0，防御扣减）
+     *  @param chipLeft       选中 chip 在行内的左缘（chip.getLeft()）
+     *  @param chipWidth      选中 chip 宽（chip.getWidth()，≤0 按 0）
+     *  @param indicatorWidth 指示条宽（未布局回退测量宽；≤0 按 0，避免负宽右偏）
+     *  @return leftMargin；long 中间计算防溢出，超出 int 范围时饱和于边界。
+     */
+    static int computeIndicatorLeft(int rowLeft, int rowPaddingLeft, int chipLeft,
+                                    int chipWidth, int indicatorWidth) {
+        int cw = Math.max(chipWidth, 0);
+        int iw = Math.max(indicatorWidth, 0);
+        // floor(base + (cw - iw)/2 + 0.5) = base + floor((cw - iw + 1)/2)，
+        // base = rowLeft + chipLeft - rowPaddingLeft（与 Math.round 的 floor(x+0.5) 同口径）。
+        long base = (long) rowLeft + chipLeft - rowPaddingLeft;
+        long result = base + Math.floorDiv(cw - iw + 1, 2);
+        return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, result));
     }
 
     /** 猜你想搜词条点击：填入搜索框并搜索（官方词条行行为）。 */

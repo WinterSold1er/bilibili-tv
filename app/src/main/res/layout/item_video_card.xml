@@ -49,6 +49,11 @@
             android:scaleType="fitCenter"
             android:visibility="gone" />
 
+        <!-- 字级 N5 复证：官方首页卡 0x7f0c02e4（host/R$layout.smali:1179
+             tab_item_ogv_subzone_spotlight_card）无任何角标控件，本角标为仓库扩展
+             （rcmd_reason 服务端驱动）；字级参照官方 BadgeView 内部布局
+             layout_badge（0x7f0c0166:4）badge_text = 0x7f070258 12.8px ÷1.5 →
+             8.53sp（与搜索卡 tv_search_badge 同口径）。 -->
         <TextView
             android:id="@+id/tv_card_badge"
             android:layout_width="wrap_content"
@@ -63,7 +68,7 @@
             android:paddingBottom="2dp"
             android:singleLine="true"
             android:textColor="@color/white"
-            android:textSize="8sp"
+            android:textSize="8.53sp"
             android:visibility="gone" />
 
         <View

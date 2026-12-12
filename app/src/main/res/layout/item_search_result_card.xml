@@ -51,8 +51,11 @@
             android:scaleType="fitCenter"
             android:visibility="gone" />
 
-        <!-- 文字角标：官方 10-12px 字级按 1.5 缩放口径 → 8sp；内边距 2dp/4dp、
-             文字白色；背景色运行时取自 badge_color（回退 #99000000）。 -->
+        <!-- 文字角标：字级 N5 复证（官方 decoded）= BadgeView 内部布局 layout_badge
+             （0x7f0c0166:4）badge_text = 0x7f070258 12.8px ÷1.5 → 8.53sp；官方运行期
+             setBadgeText 仅传 -1 退化值（BadgeView.smali:846-867→:426 setTextSize），
+             非设计字级，以 XML 默认 12.8px 为准。内边距 2dp/4dp、文字白色；背景色
+             运行时取自 badge_color（回退 #99000000）。 -->
         <TextView
             android:id="@+id/tv_search_badge"
             android:layout_width="wrap_content"
@@ -67,11 +70,13 @@
             android:paddingBottom="2dp"
             android:singleLine="true"
             android:textColor="@color/white"
-            android:textSize="8sp"
+            android:textSize="8.53sp"
             android:visibility="gone" />
 
         <!-- 时长角标：官方 tv_duration 封面右下角（距右/下缘 10px=6.67dp；此处 4dp 与
-             item_video 角标范式一致，文字 wrap_content） -->
+             item_video 角标范式一致，文字 wrap_content）。字级 N5 复证：官方
+             0x7f0c012c:10 = 0x7f070215 9.6px ÷1.5 → 6.4sp（dimens 1024x600:98；
+             dump 实测角标 31x16px），本卡 7sp 略大于官方、非「偏小」，维持现状。 -->
         <TextView
             android:id="@+id/tv_duration"
             android:layout_width="wrap_content"
@@ -103,7 +108,10 @@
         android:textColor="@color/white"
         android:textSize="@dimen/card_title" />
 
-    <!-- 副标：官方 tv_subtitle 播放数（[640,307]） -->
+    <!-- 副标：官方 tv_subtitle 播放数（[640,307]）。N5 复证：官方 0x7f0c012c:21 =
+         0x7f070242 11.73px ÷1.5 → 7.82sp（dimens 1024x600:143）、颜色 white_40
+         #66ffffff（decoded colors.xml:982）、lines=1（dump 实测 16px 单行）。
+         本卡 8sp 略大于官方、非「偏小」，维持字级；颜色对齐官方 white_40。 -->
     <TextView
         android:id="@+id/tv_subtitle"
         android:layout_width="match_parent"
@@ -113,10 +121,13 @@
         android:layout_marginRight="3.33dp"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="@color/grey_50"
+        android:textColor="@color/white_40"
         android:textSize="8sp" />
 
-    <!-- 信息行：官方 tv_info 发布/更新日期（[640,328]） -->
+    <!-- 信息行：官方 tv_info 发布/更新日期（[640,328]）。N5 复证：官方
+         0x7f0c012c:25 = 0x7f070242 11.73px ÷1.5 → 7.82sp、颜色 white_40
+         #66ffffff（decoded colors.xml:982）、lines=1。本卡 8sp 略大于官方、
+         非「偏小」，维持字级；颜色对齐官方 white_40。 -->
     <TextView
         android:id="@+id/tv_info"
         android:layout_width="match_parent"
@@ -127,6 +138,6 @@
         android:layout_marginBottom="5.33dp"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="@color/grey_50"
+        android:textColor="@color/white_40"
         android:textSize="8sp" />
 </LinearLayout>
