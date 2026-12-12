@@ -12,7 +12,8 @@
      卡间距官方 marginRight 0x7f0702dd=19.199982px → 代码 marginEnd canvasPx(19.2f)。
 
      复刻扩展（官方 item 仅封面+标题；以下为委托方要求的角标/进度形态）：
-     - tv_card_marker 封面右上时长（HomeRowAdapter iv_marker 同惯例）；
+     - tv_card_marker 封面右上时长（fix-ctscard P1 起按官方变体 0x7f0c026c L5
+       iv_marker 形态复刻：高 14.22dp、底 #99000000、圆角 3.56dp、文字 9.95sp）；
      - tv_card_badge 封面右下的 badgeLabel（会员/付费，BadgeText 归一，不硬编码）；
      - v_card_progress 封面底 2dp 进度条：仅当前集有真实播放进度数据时显示
        （player.getCurrentPosition()/该集 duration），其余集恒 GONE——不造假；
@@ -26,9 +27,13 @@
     android:background="@drawable/bg_card_focus"
     android:focusable="true">
 
+    <!-- 中间容器：官方 cts_tv_title 直挂 focusable 根且 duplicateParentState="true"
+         （0x7f0c026a 一手证据）；replica 扩展本容器 → 同加 duplicateParentState
+         使卡根 focusable/selected 态传递到标题（reviewer-31 B2 r19）。 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:duplicateParentState="true"
         android:orientation="vertical">
 
         <!-- 封面区 217.6x122.67 画布 px（官方 cts_sv_cover SimpleDraweeView fitXY） -->
@@ -54,21 +59,24 @@
                 android:textSize="13.33sp"
                 android:visibility="gone" />
 
-            <!-- 时长角标（封面右上，iv_marker 惯例） -->
+            <!-- 时长角标（封面右上）：官方变体 0x7f0c026c L5 iv_marker 形态
+                 （fix-ctscard P1）：高 21.33px→14.22dp、底色 0x7f0800ce=#99000000、
+                 圆角 5.33px→3.56dp（bg_cts_card_marker）、文字 9.95sp 白；
+                 宽 wrap_content + 左右 padding（官方原件 43.38x14.22dp 为图片，
+                 此处以文字+shape 底复刻同形态）。 -->
             <TextView
                 android:id="@+id/tv_card_marker"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="14.22dp"
                 android:layout_gravity="top|end"
                 android:layout_marginTop="2.67dp"
                 android:layout_marginEnd="2.67dp"
-                android:background="@drawable/player_bg_card_badge"
+                android:background="@drawable/bg_cts_card_marker"
+                android:gravity="center"
                 android:paddingStart="2.67dp"
                 android:paddingEnd="2.67dp"
-                android:paddingTop="0.67dp"
-                android:paddingBottom="0.67dp"
-                android:textColor="@color/white_text"
-                android:textSize="7.99sp"
+                android:textColor="@color/white"
+                android:textSize="9.95sp"
                 android:visibility="gone" />
 
             <!-- 内容角标（封面右下：badgeLabel 会员/付费等，BadgeText 归一文案） -->
@@ -106,7 +114,13 @@
                 android:visibility="gone" />
         </FrameLayout>
 
-        <!-- 标题：官方 cts_tv_title（maxLines=2 + ellipsize + 0x7f07022c 上边距） -->
+        <!-- 标题：官方 cts_tv_title（maxLines=2 + ellipsize + 0x7f07022c 上边距）；
+             字色官方引用 focus_text_color_white_text_70 三态 selector（selected/
+             focused→#EEEEEE、default→#B3EEEEEE，一手证据 decoded 资源；reviewer-31
+             B2 r19 订正旧两态 #FFFFFFFF/#B3FFFFFF 口径）。官方 cts_tv_title 带
+             duplicateParentState="true"（0x7f0c026a）；replica 中间 LinearLayout 为
+             扩展层 → 与标题同加 duplicateParentState，使卡根 focusable/selected 态
+             传递到标题（updatePgcEpisodeHighlight 的 setSelected 经此联动标题色）。 -->
         <TextView
             android:id="@+id/tv_card_title"
             android:layout_width="match_parent"
@@ -114,9 +128,10 @@
             android:layout_marginStart="3.56dp"
             android:layout_marginTop="7.11dp"
             android:layout_marginEnd="3.56dp"
+            android:duplicateParentState="true"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="#FFFFFFFF"
+            android:textColor="@color/focus_text_color_white_text_70"
             android:textSize="11.38sp" />
     </LinearLayout>
 </FrameLayout>

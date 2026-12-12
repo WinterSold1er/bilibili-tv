@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-ctscard P1 + reviewer-31 B2（r19 修复）：官方 focus_text_color_white_text_70
+     三态复刻（一手证据 decoded/res/color/focus_text_color_white_text_70.xml，CTS
+     选集卡标题 recycler_item_common_cts=0x7f0c026a cts_tv_title 引用）：
+     state_selected → @color/white_text(#EEEEEE)；state_focused → @color/white_text；
+     default → @color/white_text_70(#B3EEEEEE)。仓内 token white_text=#FFEEEEEE /
+     white_text_70=#B3EEEEEE 与官方 colors.xml 同值。旧两态版（focused→@color/white
+     #FFFFFFFF、无 state_selected 项）与官方不符，r19 订正。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/white_text" />
+    <item android:state_focused="true" android:color="@color/white_text" />
+    <item android:color="@color/white_text_70" />
+</selector>

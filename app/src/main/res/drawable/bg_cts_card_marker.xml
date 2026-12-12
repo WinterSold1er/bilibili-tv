@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fix-ctscard P1：官方 CTS 选集卡时长角标底复刻（变体 0x7f0c026c L5 iv_marker）：
+     底色 0x7f0800ce=#99000000 半透明黑 + 圆角 5.33px→3.56dp（÷1.5）。
+     tv_card_marker 专用；不复用 player_bg_card_badge（#CC000000/1.33dp，
+     会员 badge 共用，规格不同且官方角标底色值独立）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#99000000" />
+    <corners android:radius="3.56dp" />
+</shape>
