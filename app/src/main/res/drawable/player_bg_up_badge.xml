@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- P2-8 评论 UP 主角标：B 站粉小圆角底（白字「UP」由布局侧 TextView 承载）。 -->
+<!-- P2-8 评论 UP 主角标：品牌粉小圆角底 #FF6186（白字「UP」由布局侧 TextView 承载）。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#FB7299" />
+    <solid android:color="@color/pink" />
     <corners android:radius="2.67dp" />
 </shape>

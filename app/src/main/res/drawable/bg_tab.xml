@@ -3,19 +3,19 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/bili_pink" />
+            <solid android:color="@color/pink" />
             <corners android:radius="18dp" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="#CCFB7299" />
+            <solid android:color="#CCFF6186" />
             <corners android:radius="18dp" />
         </shape>
     </item>
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/bili_pink" />
+            <solid android:color="@color/pink" />
             <corners android:radius="18dp" />
         </shape>
     </item>

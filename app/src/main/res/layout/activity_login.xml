@@ -11,7 +11,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="登录 BiliTV"
-        android:textColor="@color/bili_pink"
+        android:textColor="@color/pink"
         android:textSize="22sp"
         android:textStyle="bold" />
 

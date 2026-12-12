@@ -6,8 +6,8 @@
         <item name="android:windowBackground">@color/root_black</item>
         <item name="android:statusBarColor">@color/root_black</item>
         <item name="android:navigationBarColor">@color/root_black</item>
-        <!-- 官方品牌粉 #FF6186（spec.json color_pink_ff6186/pink；旧 bili_pink #FB7299
-             仅官方 appcompat 链 color_primary legacy 值，主题强调色按 SPEC2 §8-2 改引 pink） -->
+        <!-- 官方品牌粉 #FF6186（spec.json color_pink_ff6186/pink；GM-050：全 UI 品牌粉
+             已统一引用 pink，旧 legacy 品牌粉 token 已删除） -->
         <item name="colorPrimary">@color/pink</item>
         <item name="colorPrimaryDark">@color/root_black</item>
         <item name="colorAccent">@color/pink</item>

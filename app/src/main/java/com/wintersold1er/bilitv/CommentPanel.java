@@ -119,7 +119,9 @@ public class CommentPanel extends FrameLayout {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         View divider = new View(getContext());
-        divider.setBackgroundColor(0x66FB7299);
+        // GM-050：官方 1.9.0 无原生评论 UI（reviewer-30 实证），无 grey 分隔线证据；
+        // 保留自研强调分隔语义：alpha 不变（40%）、RGB 换官方品牌粉 → #66FF6186
+        divider.setBackgroundColor(0x66FF6186);
         column.addView(divider, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
 
@@ -640,7 +642,7 @@ public class CommentPanel extends FrameLayout {
 
                 TextView repliesHint = new TextView(getContext());
                 repliesHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                repliesHint.setTextColor(0x99FB7299);
+                repliesHint.setTextColor(0x99FF6186); // GM-050：60% 官方品牌粉
                 repliesHint.setPadding(0, dp(2), 0, 0);
                 ll.addView(repliesHint, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,

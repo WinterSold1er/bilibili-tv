@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- P2-4 播放器进度条（官方 B 站粉样式）：
-     底槽 #33FFFFFF 半透白 + 二级缓冲进度 #66FFFFFF + 主进度 #FB7299（B 站粉）。
+     底槽 #33FFFFFF 半透白 + 二级缓冲进度 #66FFFFFF + 主进度 #FF6186（官方品牌粉，GM-050）。
      根因修复：ProgressBar 通过 LayerDrawable.setLevel(0..10000) 驱动进度层，
      但 LayerDrawable 只会把 level 传播给子 Drawable——普通 <shape> 不消费 level，
      会被按 100% 宽度画满整条（5559 实测整条全粉 bug）。progress / secondaryProgress
@@ -28,14 +28,14 @@
             </shape>
         </clip>
     </item>
-    <!-- 主进度（已播）：ClipDrawable 按 level 水平裁剪的 B 站粉细条 -->
+    <!-- 主进度（已播）：ClipDrawable 按 level 水平裁剪的品牌粉细条 -->
     <item android:id="@android:id/progress"
           android:top="8.67dp"
           android:bottom="8.67dp">
         <clip android:clipOrientation="horizontal"
               android:gravity="left">
             <shape android:shape="rectangle">
-                <solid android:color="#FB7299" />
+                <solid android:color="@color/pink" />
                 <corners android:radius="1.33dp" />
             </shape>
         </clip>

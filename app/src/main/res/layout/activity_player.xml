@@ -489,7 +489,7 @@
                 android:contentDescription="@string/player_preview_play"
                 android:src="@drawable/ic_player_play_small" />
 
-            <!-- P2-4：B 站粉进度条——底槽 #33FFFFFF / 缓冲 #66FFFFFF / 主进度 #FB7299
+            <!-- P2-4：品牌粉进度条——底槽 #33FFFFFF / 缓冲 #66FFFFFF / 主进度 #FF6186
                  + 粉色滑块圆点（player_seekbar.xml layer-list + player_seekbar_thumb）；
                  track 细条由 layer top/bottom inset 在 21.33dp 行内收窄为 4dp。
                  fix-player-seekbar-focus：官方语义进度条可聚焦——官方 APK 全部 6 份控制条
@@ -1479,7 +1479,7 @@
             android:id="@+id/player_progress"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:indeterminateTint="@color/bili_pink" />
+            android:indeterminateTint="@color/pink" />
 
         <!-- P2-11 加载文案（spinner 下方「加载中...」，仅加载态显示） -->
         <TextView

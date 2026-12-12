@@ -19,7 +19,7 @@
         android:layout_width="2.67dp"
         android:layout_height="16dp"
         android:layout_marginRight="8dp"
-        android:background="@color/bili_pink" />
+        android:background="@color/pink" />
 
     <TextView
         android:id="@+id/tv_folder_title"

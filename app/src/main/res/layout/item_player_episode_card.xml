@@ -110,7 +110,7 @@
                 android:layout_width="0dp"
                 android:layout_height="2dp"
                 android:layout_gravity="bottom|start"
-                android:background="#FFFB7299"
+                android:background="@color/pink"
                 android:visibility="gone" />
         </FrameLayout>
 

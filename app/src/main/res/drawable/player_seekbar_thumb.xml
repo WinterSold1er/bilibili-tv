@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- P2-4 进度条滑块指示圆点：B 站粉圆 + 白色描边圈（官方 tv 进度条滑块观感）。 -->
+<!-- P2-4 进度条滑块指示圆点：品牌粉圆 #FF6186 + 白色描边圈（官方 tv 进度条滑块观感）。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
     <size
         android:width="9.33dp"
         android:height="9.33dp" />
-    <solid android:color="#FB7299" />
+    <solid android:color="@color/pink" />
     <stroke
         android:width="1.33dp"
         android:color="#FFFFFFFF" />

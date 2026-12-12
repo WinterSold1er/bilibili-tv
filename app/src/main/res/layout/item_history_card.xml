@@ -66,7 +66,7 @@
             android:layout_gravity="bottom"
             android:max="100"
             android:progressBackgroundTint="@color/white_30"
-            android:progressTint="@color/bili_pink"
+            android:progressTint="@color/pink"
             android:visibility="gone" />
     </FrameLayout>
 </FrameLayout>

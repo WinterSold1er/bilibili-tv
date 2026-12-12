@@ -11279,7 +11279,8 @@ public class PlayerActivity extends ScaledActivityBase {
                 ? getString(R.string.player_fix_option_check)
                 : getString(R.string.player_fix_option_check_placeholder));
         check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        check.setTextColor(o.selected ? 0xFFFB7299 : 0x00FFFFFF);
+        // GM-050：选中勾 = 官方品牌粉 #FF6186（全仓唯一品牌粉）
+        check.setTextColor(o.selected ? 0xFFFF6186 : 0x00FFFFFF);
         row.addView(check, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
