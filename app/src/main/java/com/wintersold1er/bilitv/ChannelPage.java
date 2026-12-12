@@ -21,7 +21,8 @@ import java.util.List;
  * <ul>
  *   <li>左 chips 列 mGroupRv (0,120,162,720)：chip 157x48，pitch 59（gap 11），
  *       首个 y=125 → 页面 y 13。11 chips 总高 649 > 页高 → 官方可滚动（RecyclerView）。</li>
- *   <li>右侧单列 mCardListRv (147,115,535,720) 388 固定宽：行卡 346x92 @x=168
+ *   <li>右侧单列 mCardListRv (147,115,535,720) dump 来源（147..535），与官方资源
+ *       wrap_content 口径冲突，按 dump 宽 388px 实施：行卡 346x92 @x=168
  *       （list padding 21）；535 右为空白区（官方同构，replica 保留）。</li>
  * </ul>
  *
