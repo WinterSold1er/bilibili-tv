@@ -67,6 +67,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 import zipfile
@@ -113,8 +114,40 @@ DEVICE_LOCK_PATH = "/tmp/emulator-e2e-{serial}.lock"
 LOCK_WAIT_S = float(os.environ.get("E2E_LOCK_WAIT_S", "0"))
 
 # H3/H6 播放器菜单断言常量（源码口径）：
-# - 菜单 3s 自动隐藏：PlayerActivity.MENU_AUTO_HIDE_DELAY_MS=3_000L（:162）——唤出后须
-#   <2s 内 dump（_open_menu_and_dump 循环「DOWN→dump→命中即停」）；
+# - 菜单 3s 自动隐藏：PlayerActivity.MENU_AUTO_HIDE_DELAY_MS=3_000L（:162）。
+#   round-001 实测：uiautomator dump 单次 2–5s（step13 三轮 DOWN→dump 均 ~5s 全未命中，
+#   step14 ~2s 侥幸命中）——快照常落在菜单收起后（hideMenu→bottomBar GONE，
+#   uiautomator 排除 GONE 子树 → 菜单 rid 从 dump 消失）→ 假 UNVERIFIED。
+#   修复 = 捕获期间保活（下述），不再赌「<2s 窗口」；
+# - 菜单保活（源码口径）：PlayerActivity.dispatchKeyEvent（fix-overlay-auto-hide
+#   唯一收口点，:4934 附近）——menuVisible 期间任意键 ACTION_DOWN →
+#   scheduleMenuAutoHide() 幂等重置 3s 计时（含被焦点条目/seekbar OnKeyListener
+#   消费的键）。保活键取 DPAD_UP(19)：焦点在进度条（VOD showMenu 默认焦点）→
+#   wireSeekBarFocusKeys → moveMenuFocusVertical(-1) 纯焦点移动；焦点在菜单行 →
+#   onKeyDown menuVisible 分支 → 同样纯焦点移动（边界不环绕、不点击）。
+#   弃用键：LEFT/RIGHT（seekbar 持焦时 seekRelative 快进/快退，有副作用）、
+#   OK/ENTER（播/暂切换或点击菜单项）、BACK/MENU（直接收菜单）；
+MENU_KEEPALIVE_KEY = "DPAD_UP"
+# reviewer-8(缺陷2)：保活间隔合法域硬约束——≤0 时 Event.wait 立即返回，adb 往返
+# 速度高频发 DPAD_UP 洪泛干扰 dump；≥3.0（=菜单自动隐藏延时）时首个保活键必然
+# 晚于自动隐藏，保活失效。校验函数 parse_keepalive_interval 在 RoundError 定义后
+# 立即执行（import fail-fast）；0 < interval < 0.1 为软下限（技术合法，自测注入
+# 用 0.02），仅 WARN 不拒绝。
+MENU_KEEPALIVE_MIN_S = 0.1
+MENU_KEEPALIVE_MAX_S = 3.0
+try:
+    MENU_KEEPALIVE_INTERVAL_S = float(os.environ.get("E2E_MENU_KEEPALIVE_INTERVAL", "1.0"))
+except ValueError:
+    raise ValueError("E2E_MENU_KEEPALIVE_INTERVAL 须为数字（秒，0 < 值 < 3.0）: "
+                     + repr(os.environ.get("E2E_MENU_KEEPALIVE_INTERVAL")))
+# reviewer-8(缺陷3)：单次保活 adb 往返上限——须明确小于 join 宽限
+# （MENU_KA_JOIN_TIMEOUT_S），超时判失败（tick 抛 RoundError → 循环 WARN 停止），
+# 绝不让一次卡死的 input 拖穿主线程 join；join 超时后主线程二次宽限 + WARN。
+MENU_KEEPALIVE_TICK_TIMEOUT_S = 2.0
+MENU_KA_JOIN_TIMEOUT_S = 5.0
+# reviewer-8(缺陷2)：菜单唤出重试轮数上限——attempts 须 1..10 整数
+# （≤0 旧实现静默返回空结果、非整数抛裸 TypeError，均显式拒绝）。
+MENU_KA_MAX_ATTEMPTS = 10
 # - 清晰度按钮实际标签 = Prefs.qualityLabelDesc(displayQuality())：「360P 流畅/480P 标清/
 #   720P 高清/1080P 蓝光/4K」——「清晰度」三字永不出现，断言改 quality label 正则；
 # - 菜单形态分化 applyMenuVisibilityForContent（PlayerActivity:7618）：
@@ -209,6 +242,43 @@ def severity_of(assert_id):
 
 class RoundError(Exception):
     """参数/工具错误 → 退出码 2。"""
+
+
+def parse_keepalive_interval(raw, name="E2E_MENU_KEEPALIVE_INTERVAL"):
+    """reviewer-8(缺陷2)：保活间隔区间校验。硬约束 0 < interval < 3.0
+    （PlayerActivity.MENU_AUTO_HIDE_DELAY_MS=3s）：≤0 → Event.wait 立即返回，
+    adb 往返速度高频发 DPAD_UP 洪泛干扰 dump；≥3.0 → 首个保活键必然晚于
+    自动隐藏，保活失效。非数字 → RoundError。0 < interval < MENU_KEEPALIVE_MIN_S
+    为软下限（技术合法，自测注入用 0.02）：不拒绝，由调用方按上下文 WARN。
+    → 校验后的 float。"""
+    try:
+        iv = float(raw)
+    except (TypeError, ValueError):
+        raise RoundError(f"{name}={raw!r} 非数字（保活间隔秒数，须满足 0 < 值 < {MENU_KEEPALIVE_MAX_S}）")
+    if not iv > 0:
+        raise RoundError(f"{name}={iv} 非法：保活间隔须 >0（≤0 使 Event.wait 立即返回，"
+                         "adb 往返速度高频发 DPAD_UP 洪泛干扰 dump）")
+    if iv >= MENU_KEEPALIVE_MAX_S:
+        raise RoundError(f"{name}={iv} 非法：保活间隔须 <{MENU_KEEPALIVE_MAX_S}s"
+                         "（菜单 3s 自动隐藏，保活键必然晚于自动隐藏 → 保活失效）")
+    return iv
+
+
+def validate_menu_attempts(attempts):
+    """reviewer-8(缺陷2)：attempts（菜单唤出重试轮数）须为 1..MENU_KA_MAX_ATTEMPTS
+    整数。≤0 旧实现静默返回 (False,None,None,0)、非整数抛裸 TypeError——均在此
+    显式 RoundError。bool 是 int 子类，一并拒绝。→ attempts。"""
+    if isinstance(attempts, bool) or not isinstance(attempts, int):
+        raise RoundError(f"attempts={attempts!r} 非法：须为正整数（1..{MENU_KA_MAX_ATTEMPTS}）")
+    if not 1 <= attempts <= MENU_KA_MAX_ATTEMPTS:
+        raise RoundError(f"attempts={attempts} 非法：须为 1..{MENU_KA_MAX_ATTEMPTS} 整数"
+                         "（≤0 静默空结果，过大无意义洪泛）")
+    return attempts
+
+
+# reviewer-8(缺陷2)：import fail-fast——env 保活间隔非法立即报错（消息含原值与
+# 合法区间），不等 step13/14 运行期才暴露。
+MENU_KEEPALIVE_INTERVAL_S = parse_keepalive_interval(MENU_KEEPALIVE_INTERVAL_S)
 
 
 class CmdResult:
@@ -2646,20 +2716,141 @@ def _quality_label_text(root):
     return ""
 
 
-def _open_menu_and_dump(rnd, base_tag, attempts=3):
-    """H3：唤出菜单后 <2s 内 dump。PlayerActivity 菜单 3s 自动隐藏
-    （MENU_AUTO_HIDE_DELAY_MS=3_000L 源码口径，PlayerActivity:162）——
-    round-001-draft 教训：DOWN→5s→dump 菜单已收，dump 无菜单节点假 FAIL。
-    循环「DOWN→截图→dump→菜单节点命中即停」（≤attempts 轮），每轮唤出后
-    立即 dump；截图与 dump 同轮（菜单可见窗口内）。→ (ok, root, path, 轮数)。"""
+def _menu_keepalive_tick(rnd):
+    """发一次保活键。键选取依据 MENU_KEEPALIVE_KEY 注释与源码核实：
+    menuVisible 期间 DPAD_UP(19) 落 moveMenuFocusVertical 纯焦点移动
+    （seekbar OnKeyListener 与 onKeyDown menuVisible 分支，无点击/无 seek/
+    不开面板/不收菜单）；菜单隐藏态 onKeyDown DPAD_UP 分支
+    （PlayerActivity.java:5369-5381）调用 showMenu() 重新唤出控制条——
+    对保活属正向兜底（菜单被误收时下一发保活键重新唤出），非副作用键。
+
+    reviewer-8(缺陷1)：走 shr 结构化通道——Device.sh 只取 stdout、超时返回
+    空串、丢弃 rc/stderr，无法判定成败（未送达会被记成成功保活）。单次往返
+    超时 MENU_KEEPALIVE_TICK_TIMEOUT_S（明确小于 join 宽限）；超时/非零 rc →
+    RoundError（循环如实 WARN 并停止，不把失败尝试计为成功）。"""
+    cmd = f"input keyevent {keycode_for(MENU_KEEPALIVE_KEY)}"
+    to = MENU_KEEPALIVE_TICK_TIMEOUT_S
+    r = rnd.dev.shr(cmd, timeout=to)
+    if r.timed_out:
+        raise RoundError(f"保活键发送超时({to}s): {cmd}")
+    if not r.ok:
+        raise RoundError(f"保活键发送失败 rc={r.rc}: {r.stderr[:200] or '<无 stderr>'}")
+
+
+def _menu_keepalive_loop(rnd, stop_evt, interval=None, tick=None, stats=None,
+                         stats_lock=None):
+    """后台保活循环：每 interval 秒发一次键直到 stop_evt 置位，返回成功次数。
+    interval 必须显著小于菜单自动隐藏延时（3s），保证每次重置都先于上一个
+    计时到期（parse_keepalive_interval 区间校验）；tick 可注入（离线自测用
+    计数替身；默认 _menu_keepalive_tick）。
+
+    reviewer-8(缺陷1)：attempts 与 success 分开统计——tick 失败（抛错，含
+    shr rc≠0/超时的 RoundError）不计入 success；WARN 消息含尝试序号/成功数/
+    原因，如实记录后停止：保活失效交重试轮兜底，绝不让保活线程异常打断
+    主取证流程。
+    reviewer-8(缺陷3)：stats（dict {attempts,success}）与 stats_lock 在循环内
+    实时累加——主线程 join 超时、线程未返回时也能读到真实计数（旧实现只在
+    循环返回后赋值 state["n"]，join 超时记 0 次而实际已发按键）。"""
+    interval = parse_keepalive_interval(
+        MENU_KEEPALIVE_INTERVAL_S if interval is None else interval, name="ka_interval")
+    tick = tick or _menu_keepalive_tick
+    if stats is None:
+        stats = {"attempts": 0, "success": 0}
+    if stats_lock is None:
+        stats_lock = threading.Lock()
+    while not stop_evt.wait(interval):
+        with stats_lock:
+            stats["attempts"] += 1
+            att, suc = stats["attempts"], stats["success"]
+        try:
+            tick(rnd)
+        except Exception as e:
+            msg = (f"WARN: 菜单保活键发送失败（第 {att} 次尝试/已成功 {suc}）：{e}"
+                   "——保活失效，交重试轮兜底")
+            log = getattr(rnd, "log", None)
+            if log:
+                log(msg)
+            break
+        with stats_lock:
+            stats["success"] += 1
+    with stats_lock:
+        return stats["success"]
+
+
+def _open_menu_and_dump(rnd, base_tag, attempts=3, ka_interval=None,
+                        ka_tick=None, ka_join_timeout=None):
+    """H3（round-001 根因修复）：唤出菜单 → 保活期「截图+dump」→ 命中即停。
+
+    根因（round-001 实测）：uiautomator dump 单次 2–5s（step13 三轮 DOWN→dump
+    均 ~5s 全未命中；step14 ~2s 侥幸命中）——菜单唤出 3s 后自动隐藏
+    （menuHideRunnable→hideMenu→bottomBar GONE；uiautomator 排除 GONE 子树 →
+    菜单 rid 从 dump 消失），旧序列 DOWN→截图→dump 的快照常落在收起后，
+    三轮全 miss（假 UNVERIFIED）。「<2s 窗口」赌注不稳健，dump 耗时不可控。
+
+    修复（源码口径，不松判）：dispatchKeyEvent 唯一收口点——menuVisible 期间
+    任意键 ACTION_DOWN 重置 3s 自动隐藏计时；后台线程每 ka_interval 秒发
+    DPAD_UP(19) 覆盖截图+dump 全程（menuVisible 期纯焦点移动；隐藏态重新
+    唤出控制条，见 _menu_keepalive_tick 源码口径），菜单恒 VISIBLE → dump
+    快照必然命中菜单容器 rid。循环「DOWN→保活(截图+dump)→命中即停」
+    （≤attempts 轮）；保活尝试/成功数与覆盖时长记入步骤日志（诚实证据）。
+
+    reviewer-8(缺陷2)：attempts（1..10 整数）与 interval（0 < iv < 3.0）入口
+    显式校验（RoundError），软下限以下 WARN。
+    reviewer-8(缺陷3)：保活线程生命周期防御——tick 单发 adb 往返 ≤2s
+    （明确小于 join 宽限 5s）；stop 置位后循环不再发新键；join 超时 →
+    二次宽限 + WARN（在飞 tick 至多一发自然结束，adb 子进程由超时 kill）；
+    计数经 stats+锁实时累加，主线程按读取时刻如实记录（不再只在线程返回
+    后赋值）。ka_interval/ka_tick/ka_join_timeout 仅离线自测注入（确定性
+    覆盖慢 tick/join 超时路径；真实执行走默认值）。
+    → (ok, root, path, 轮数)。"""
+    attempts = validate_menu_attempts(attempts)
+    iv = parse_keepalive_interval(
+        MENU_KEEPALIVE_INTERVAL_S if ka_interval is None else ka_interval, name="ka_interval")
+    if iv < MENU_KEEPALIVE_MIN_S:
+        rnd.log(f"WARN: 保活间隔 {iv}s < 软下限 {MENU_KEEPALIVE_MIN_S}s——adb 往返"
+                "高频发键可能干扰 dump（自测注入场景）")
+    jt = MENU_KA_JOIN_TIMEOUT_S if ka_join_timeout is None else ka_join_timeout
     last = (False, None, None)
     used = 0
     for attempt in range(1, attempts + 1):
         rnd.key("DPAD_DOWN", settle=0.4)
         used = attempt
         tag = base_tag if attempt == 1 else f"{base_tag}-r{attempt}"
-        shot = rnd.shot(f"{tag}-shot")
-        ok, root, p = rnd.dump(tag)
+        stop = threading.Event()
+        ka_stats = {"attempts": 0, "success": 0}
+        ka_lock = threading.Lock()
+
+        # 默认参数绑定当轮对象：杜绝循环闭包晚绑定——若上一轮线程病存（两次
+        # join 宽限后仍活），其闭包仍指向旧 stop（已置位）而非下一轮新 Event，
+        # 返回后绝不会再发新保活键。
+        def _ka(_stop=stop, _stats=ka_stats, _lock=ka_lock, _iv=iv, _tick=ka_tick):
+            _menu_keepalive_loop(rnd, _stop, _iv, tick=_tick,
+                                 stats=_stats, stats_lock=_lock)
+
+        ka = threading.Thread(target=_ka, daemon=True, name=f"menu-ka-{tag}")
+        t0 = time.monotonic()
+        ka.start()
+        try:
+            shot = rnd.shot(f"{tag}-shot")
+            ok, root, p = rnd.dump(tag)
+        finally:
+            stop.set()
+            ka.join(timeout=jt)
+            if ka.is_alive():
+                # tick 单发 ≤2s < join 宽限：在飞 tick 本应在宽限内结束；仍存活
+                # 说明通道病卡——二次宽限 + WARN（stop 已置位：至多一发在飞
+                # tick 自然结束，不会再发新键）。
+                rnd.log(f"WARN: 保活线程 {jt}s 内未退出（tick 通道病卡?）——"
+                        "二次宽限等待；stop 已置位，不会再发新保活键，"
+                        "至多一发在飞 tick 自然结束")
+                ka.join(timeout=jt)
+                if ka.is_alive():
+                    rnd.log("WARN: 保活线程仍存活（daemon 线程随进程退出兜底）——"
+                            "本轮计数以实时读取为准，可能不含未结束一发")
+        with ka_lock:
+            att, suc = ka_stats["attempts"], ka_stats["success"]
+        rnd.slog(f"保活: {suc}×{MENU_KEEPALIVE_KEY}(尝试 {att}，间隔 {iv}s，"
+                 f"覆盖截图+dump {time.monotonic() - t0:.1f}s)")
         if ok and root is not None and _menu_visible(root):
             if shot is not None:
                 rnd.cur.screenshot = shot
@@ -2671,8 +2862,8 @@ def _open_menu_and_dump(rnd, base_tag, attempts=3):
 
 def _vod_form_probe(rnd, tag):
     """H6（reviewer-5 修复）：VOD/直播形态判别（菜单探针）。复用
-    _open_menu_and_dump 多轮时序（DOWN→截图→dump→菜单容器 rid 命中即停，
-    ≤attempts 轮；菜单 3s 自动隐藏，单次 DOWN+dump 会因菜单已收/未唤出丢证据），
+    _open_menu_and_dump 多轮时序（DOWN→保活(截图+dump)→菜单容器 rid 命中即停，
+    ≤attempts 轮；菜单 3s 自动隐藏，保活键保证捕获期间恒可见），
     确认 _menu_visible 后才做形态判别；形态标记只从菜单项容器 rid 取值
     （applyMenuVisibilityForContent:7618 源码口径），禁止整页文案匹配——
     反例：菜单未唤出但标题/简介含「倍速」或「直播广场」会假命中形态。
@@ -2709,8 +2900,8 @@ def _vod_form_probe(rnd, tag):
 
 def _enter_player_menu(rnd, tag_prefix):
     """13/14 共用：冷启动 → CENTER 进播放器 → 轮询 fg 确认 PlayerActivity（≤10s）
-    → 等起播。菜单唤出移至 _open_menu_and_dump（H3：唤出后 <2s 内 dump，
-    菜单 3s 自动隐藏）。→ True=到达 PlayerActivity；False=未达（调用方记
+    → 等起播。菜单唤出移至 _open_menu_and_dump（H3：保活期捕获，菜单 3s
+    自动隐藏，保活键保证捕获期间恒可见）。→ True=到达 PlayerActivity；False=未达（调用方记
     UNVERIFIED 中止，dump/截图已留档）。"""
     rnd.cold_home()
     time.sleep(HOME_DATA_WAIT)
@@ -2734,7 +2925,8 @@ def step_13(rnd):
         rnd.ensure_home("13")
         rnd.end()
         return
-    # H3：唤出菜单后 <2s 内 dump（3s 自动隐藏）——「DOWN→dump→命中即停」循环
+    # H3：保活期捕获（菜单 3s 自动隐藏，DPAD_UP 保活恒可见）——
+    # 「DOWN→截图+dump→命中即停」循环
     ok, root, p, used = _open_menu_and_dump(rnd, "13-menu")
     _assert_activity(rnd, PKG + "/.PlayerActivity")
     if not ok or root is None:
@@ -3192,6 +3384,9 @@ class _FakeTime:
         self.t += float(s)
 
     def time(self):
+        return self.t
+
+    def monotonic(self):
         return self.t
 
 
@@ -3665,6 +3860,286 @@ def selftest():
            and parse_bounds(_anchor.get("bounds")) == (900, 600, 1000, 640))
     expect("H6(R5) _node_by_rid: 同名文案节点（标题「设置」无 rid）不作锚点 → None",
            _node_by_rid(ET.fromstring(polluted_menu_x), "btn_menu_settings") is None)
+
+    # ---- H3 菜单保活（round-001 根因修复：dump 实测 2–5s > 3s 自动隐藏 →
+    #      捕获期间 DPAD_UP 保活恒可见；源码口径 dispatchKeyEvent 收口重置计时）----
+    expect("H3(ka) 保活键 = DPAD_UP(19)，且非 BACK/OK/ENTER/MENU/LEFT/RIGHT"
+           "（源码口径：seekRelative 快进快退/播暂切换/收菜单均有副作用）",
+           MENU_KEEPALIVE_KEY == "DPAD_UP" and keycode_for(MENU_KEEPALIVE_KEY) == 19
+           and keycode_for(MENU_KEEPALIVE_KEY) not in {4, 21, 22, 23, 66, 82})
+    expect("H3(ka) 保活间隔默认 <菜单自动隐藏 3s（重置必先到期前送达）",
+           0 < MENU_KEEPALIVE_INTERVAL_S < 3.0, str(MENU_KEEPALIVE_INTERVAL_S))
+
+    # tick 单发：恰好一次 input keyevent 19（无其它键/命令混入）
+    class _KaRndStub:
+        """仅承载 .dev 的最小替身（_menu_keepalive_tick 只访问 rnd.dev）。"""
+
+        def __init__(self, dev):
+            self.dev = dev
+
+    ka_dev = FakeDev()
+    _menu_keepalive_tick(_KaRndStub(ka_dev))
+    expect("H3(ka) tick 单发 = 恰好一次 input keyevent 19",
+           [e for e in ka_dev.events if e[0] == "sh"] == [("sh", "input keyevent 19")],
+           str(ka_dev.events))
+
+    # 循环确定性计数：注入 tick 第 3 次发送后置 stop → 返回 3（不恒真：多发/死循环均 BAD）
+    _ka_stop = threading.Event()
+    _ka_cnt = {"n": 0}
+
+    def _ka_tick_stop3(_rnd):
+        _ka_cnt["n"] += 1
+        if _ka_cnt["n"] >= 3:
+            _ka_stop.set()
+
+    _ka_ret = _menu_keepalive_loop(None, _ka_stop, interval=0.005, tick=_ka_tick_stop3)
+    expect("H3(ka) 循环: 注入 tick 第 3 次后 stop → 返回 3（无多发/无死循环）",
+           _ka_ret == 3 and _ka_cnt["n"] == 3, str((_ka_ret, _ka_cnt["n"])))
+
+    # 循环异常防御：tick 抛错 → 停止并返回已发数（不向上炸主流程）
+    def _ka_tick_boom(_rnd):
+        raise RoundError("adb 通道模拟异常")
+
+    _ka_stop2 = threading.Event()
+
+    class _KaLogStub:
+        def log(self, msg):
+            pass
+
+    try:
+        _ka_ret2 = _menu_keepalive_loop(_KaLogStub(), _ka_stop2, interval=0.005,
+                                        tick=_ka_tick_boom)
+        expect("H3(ka) 循环: tick 抛错 → 吞错停止返回 0（保活失效交重试轮，不炸主流程）",
+               _ka_ret2 == 0, str(_ka_ret2))
+    except Exception as e:
+        expect("H3(ka) 循环: tick 抛错 → 吞错停止返回 0（不炸主流程）", False, repr(e))
+
+    # ---- H3(ka) _open_menu_and_dump 集成（FakeDev + 虚拟时钟 + 真实时延 uidump）----
+    # 场景 A（round-001 回归形态）：第 1 轮 dump 为菜单收起形态（无菜单 rid）、
+    # 第 2 轮命中 VOD 菜单 → used==2；捕获期间保活键真实发出（计数替身）；
+    # 全程键集合 ⊆ {DPAD_DOWN=20, DPAD_UP=19}（无 BACK/OK/LEFT/RIGHT/MENU 副作用键）。
+    real_time_mod = time
+
+    class _SlowUidumpDev(FakeDev):
+        """uidump 真实时延替身：单次 0.1s 真实睡眠（虚拟时钟下 instant sleep
+        不可靠）——覆盖保活间隔，保证 dump 窗口内保活线程至少一发（stop 只能在
+        dump 返回 ≥0.1s 真实时间后置位，首个 tick 必落在窗口内）。"""
+
+        def uidump(self, remote):
+            real_time_mod.sleep(0.1)
+            return super().uidump(remote)
+
+    menu_hidden_x = ("<hierarchy>"
+                     "<node resource-id='com.wintersold1er.bilitv:id/player_view' bounds='[0,0][1280,720]'>"
+                     "<node resource-id='com.wintersold1er.bilitv:id/top_bar' bounds='[0,0][1280,60]'/>"
+                     "</node>"
+                     "</hierarchy>")
+    with tempfile.TemporaryDirectory() as td:
+        dev = _SlowUidumpDev()
+        dev.fg = PKG + "/.PlayerActivity"
+        dev.uidump_responses = [menu_hidden_x.encode(), menu_vod_x.encode()]
+        dev.screencap_plan = [True, True]
+        rnd = Round(td, dev)
+        rnd.geometry = (1280, 720, 1.25)
+        rnd.begin(STEPS[13])
+        _orig_tick = _menu_keepalive_tick
+        _ka_hits = {"n": 0}
+
+        def _counting_tick(_rnd):
+            _ka_hits["n"] += 1
+            _orig_tick(_rnd)
+
+        globals()["_menu_keepalive_tick"] = _counting_tick
+        try:
+            ok_a, root_a, p_a, used_a = _open_menu_and_dump(rnd, "ka-t", attempts=2,
+                                                            ka_interval=0.02)
+        finally:
+            globals()["_menu_keepalive_tick"] = _orig_tick
+        keycodes = [int(e[1].rsplit(" ", 1)[-1]) for e in dev.events
+                    if e[0] == "sh" and e[1].startswith("input keyevent ")]
+        expect("H3(ka) 集成A: 第1轮收起形态未命中 → 第2轮命中（used==2, ok）",
+               ok_a and root_a is not None and used_a == 2, str((ok_a, used_a)))
+        expect("H3(ka) 集成A: 命中轮 dump 含菜单 rid（btn_menu_next 在档）",
+               p_a is not None and "btn_menu_next" in Path(p_a).read_text(encoding="utf-8"))
+        expect("H3(ka) 集成A: 捕获期间保活键真实发出（≥2 次 DPAD_UP）",
+               _ka_hits["n"] >= 2 and keycodes.count(19) >= 2,
+               str((_ka_hits["n"], keycodes)))
+        expect("H3(ka) 集成A: 全程键集合 ⊆ {DOWN=20, UP=19}（无副作用键混入）",
+               set(keycodes) <= {20, 19}, str(keycodes))
+        rnd.close()
+
+    # 场景 B：dump 通道全失败（uidump 恒 None）→ ok=False、用满 attempts 轮，
+    # 保活仍在每轮发出（失败路径不静默跳过保活）。
+    with tempfile.TemporaryDirectory() as td:
+        dev = _SlowUidumpDev()
+        dev.fg = PKG + "/.PlayerActivity"
+        dev.uidump_responses = []          # uidump 恒 None → Round.dump 两次重试均失败
+        dev.screencap_plan = [True] * 6
+        rnd = Round(td, dev)
+        rnd.geometry = (1280, 720, 1.25)
+        rnd.begin(STEPS[13])
+        _orig_tick = _menu_keepalive_tick
+        _ka_hits = {"n": 0}
+
+        def _counting_tick2(_rnd):
+            _ka_hits["n"] += 1
+            _orig_tick(_rnd)
+
+        globals()["_menu_keepalive_tick"] = _counting_tick2
+        try:
+            ok_b, root_b, _p_b, used_b = _open_menu_and_dump(rnd, "ka-f", attempts=2,
+                                                             ka_interval=0.02)
+        finally:
+            globals()["_menu_keepalive_tick"] = _orig_tick
+        expect("H3(ka) 集成B: dump 全失败 → ok=False/None、用满 2 轮（不伪造命中）",
+               not ok_b and root_b is None and used_b == 2, str((ok_b, root_b, used_b)))
+        expect("H3(ka) 集成B: 失败路径保活仍发出（≥2 次）", _ka_hits["n"] >= 2,
+               str(_ka_hits["n"]))
+        rnd.close()
+
+    # ---- reviewer-8 缺陷1：保活键走 shr 结构化通道——真实失败语义（rc≠0/超时）----
+    # 旧实现 Device.sh 只取 stdout、丢弃 rc/stderr、超时返回空串：未送达的键
+    # 被计为成功保活、循环不 WARN 不停止。以下用 FakeDev.shr_override 注入
+    # 真实 CmdResult 失败语义（非直接抛异常替身）。
+    ka_dev_rc1 = FakeDev()
+    ka_dev_rc1.shr_override = CmdResult(1, "", "input: 注入失败")
+    try:
+        _menu_keepalive_tick(_KaRndStub(ka_dev_rc1))
+        expect("R8-1 tick: shr rc=1 → RoundError（旧实现吞失败记成功）", False)
+    except RoundError as e:
+        expect("R8-1 tick: shr rc=1 → RoundError（消息含 rc 与 stderr）",
+               "rc=1" in str(e) and "注入失败" in str(e), str(e))
+
+    ka_dev_to = FakeDev()
+    ka_dev_to.shr_override = CmdResult(None, "", "timeout(2s)", timed_out=True)
+    try:
+        _menu_keepalive_tick(_KaRndStub(ka_dev_to))
+        expect("R8-1 tick: shr 超时(timed_out=True) → RoundError（旧实现空串正常返回）", False)
+    except RoundError as e:
+        expect("R8-1 tick: shr 超时 → RoundError（消息含超时语义与秒数）",
+               "超时" in str(e) and "2.0s" in str(e), str(e))
+
+    # 循环 + 真实失败 tick（经 shr rc=1 通道语义，非直接抛异常替身）：
+    # 停止并如实计数——success=0/attempts=1，WARN 含原因与计数
+    _r8_logs = []
+
+    class _KaLogCollect:
+        def log(self, m):
+            _r8_logs.append(m)
+
+    _r8_stats = {"attempts": 0, "success": 0}
+
+    def _real_fail_tick(_rnd):
+        _menu_keepalive_tick(_KaRndStub(ka_dev_rc1))
+
+    _ka_ret3 = _menu_keepalive_loop(_KaLogCollect(), threading.Event(), interval=0.005,
+                                    tick=_real_fail_tick, stats=_r8_stats)
+    expect("R8-1 循环: 真实失败 tick(shr rc=1) → success=0/attempts=1，WARN 含原因+计数",
+           _ka_ret3 == 0 and _r8_stats == {"attempts": 1, "success": 0}
+           and any("WARN" in m and "rc=1" in m and "第 1 次尝试" in m for m in _r8_logs),
+           str((_ka_ret3, _r8_stats, _r8_logs)))
+
+    # ---- reviewer-8 缺陷2：interval/attempts 参数校验 ----
+    # 旧行为：interval=0/负 → Event.wait 立即返回高频洪泛；≥3 → 保活必晚于
+    # 自动隐藏；attempts≤0 静默返回 (False,None,None,0)；非整数抛裸 TypeError。
+    for bad_iv in ("0", "-1.5", "3.0", "abc", "nan", "inf"):
+        try:
+            parse_keepalive_interval(bad_iv)
+            expect(f"R8-2 interval={bad_iv} → RoundError", False)
+        except RoundError:
+            expect(f"R8-2 interval={bad_iv} → RoundError", True)
+    expect("R8-2 interval=1.0/0.02 合法（0.02<软下限 0.1 为自测注入值，不拒绝）",
+           parse_keepalive_interval(1.0) == 1.0 and parse_keepalive_interval("0.02") == 0.02)
+    for bad_att in (0, -1, 11, 2.5, "3", True):
+        try:
+            validate_menu_attempts(bad_att)
+            expect(f"R8-2 attempts={bad_att!r} → RoundError", False)
+        except RoundError:
+            expect(f"R8-2 attempts={bad_att!r} → RoundError", True)
+    expect("R8-2 attempts=1/10 边界合法",
+           validate_menu_attempts(1) == 1 and validate_menu_attempts(10) == 10)
+    # _open_menu_and_dump 入口校验：拒绝必须发生在接触设备之前——tripwire 替身
+    # 任何属性访问即失败（比 rnd=None 更强：证明校验先于任何设备操作）。
+    class _KaTripwire:
+        def __getattr__(self, name):
+            raise AssertionError(f"校验前访问了 {name}（校验须先于设备接触）")
+
+    for kw in ({"attempts": 0}, {"attempts": 2.5}, {"attempts": True},
+               {"ka_interval": 0}, {"ka_interval": -0.5}, {"ka_interval": 3.0}):
+        try:
+            _open_menu_and_dump(_KaTripwire(), "r8-x", **kw)
+            expect(f"R8-2 入口 {kw} → RoundError（接触设备前）", False)
+        except RoundError:
+            expect(f"R8-2 入口 {kw} → RoundError（接触设备前）", True)
+        except AssertionError as e:
+            expect(f"R8-2 入口 {kw} → RoundError（接触设备前）", False, str(e))
+
+    # ---- reviewer-8 缺陷3：实时计数 / 短超时 / join 生命周期 ----
+    # 旧行为：tick 无短超时（默认 60s）；join(timeout=5) 不查 is_alive；
+    # state["n"] 只在循环返回后赋值——join 超时记 0 次而实际已发按键。
+    expect("R8-3 tick 单发超时 2s 明确 < join 宽限 5s（超时判失败不拖 join）",
+           0 < MENU_KEEPALIVE_TICK_TIMEOUT_S < MENU_KA_JOIN_TIMEOUT_S,
+           str((MENU_KEEPALIVE_TICK_TIMEOUT_S, MENU_KA_JOIN_TIMEOUT_S)))
+
+    # 实时计数：主线程在循环线程未返回期间读 stats（旧实现只能等线程返回）
+    _r8_live_stats = {"attempts": 0, "success": 0}
+    _r8_live_lock = threading.Lock()
+    _r8_live_stop = threading.Event()
+
+    def _slow_count_tick(_rnd):
+        real_time_mod.sleep(0.02)
+
+    def _live_loop():
+        _menu_keepalive_loop(None, _r8_live_stop, interval=0.01, tick=_slow_count_tick,
+                             stats=_r8_live_stats, stats_lock=_r8_live_lock)
+
+    _r8_live_th = threading.Thread(target=_live_loop, daemon=True)
+    _r8_live_th.start()
+    real_time_mod.sleep(0.2)   # 每轮 ~0.03s → 此刻应 ~6 发；下限断言 ≥2 防负载抖动
+    with _r8_live_lock:
+        _r8_mid_att, _r8_mid_suc = _r8_live_stats["attempts"], _r8_live_stats["success"]
+    _r8_live_stop.set()
+    _r8_live_th.join(timeout=2)
+    expect("R8-3 实时计数: 主线程中途读(线程未返回) success≥2 且 attempts-success≤1",
+           (not _r8_live_th.is_alive()) and _r8_mid_suc >= 2 and _r8_mid_att - _r8_mid_suc <= 1,
+           str((_r8_mid_att, _r8_mid_suc, _r8_live_th.is_alive())))
+
+    # 慢 tick + 短 join 注入（确定性）：join 超时 → WARN 与二次宽限；返回后除
+    # 至多一发在飞自然结束外不再发新键；保活计数行按读取时刻如实记录。
+    with tempfile.TemporaryDirectory() as td:
+        dev = _SlowUidumpDev()
+        dev.fg = PKG + "/.PlayerActivity"
+        dev.uidump_responses = [menu_hidden_x.encode()]   # 单轮收起形态 → attempts=1 返回
+        dev.screencap_plan = [True] * 4
+        rnd = Round(td, dev)
+        rnd.geometry = (1280, 720, 1.25)
+        rnd.begin(STEPS[13])
+        _r8_logs2 = []
+        _orig_rnd_log = rnd.log
+        rnd.log = lambda m: (_r8_logs2.append(m), _orig_rnd_log(m))[1]
+        _r8_slow_n = {"n": 0}
+
+        def _slow_ka_tick(_rnd):
+            _r8_slow_n["n"] += 1
+            real_time_mod.sleep(0.5)   # 在飞时长 > join 宽限(0.05×2)
+
+        _open_menu_and_dump(rnd, "ka-slow", attempts=1, ka_interval=0.01,
+                            ka_tick=_slow_ka_tick, ka_join_timeout=0.05)
+        _r8_at_return = _r8_slow_n["n"]
+        real_time_mod.sleep(0.7)       # 排空：在飞 tick 结束，stop 已置位 → 无新键
+        _r8_at_drain = _r8_slow_n["n"]
+        real_time_mod.sleep(0.15)
+        expect("R8-3 join超时: 保活线程宽限内未退出 → WARN(二次宽限)记录",
+               any("保活线程" in m and "WARN" in m for m in _r8_logs2), str(_r8_logs2))
+        expect("R8-3 join超时: 返回后不再发新保活键（至多一发在飞结束，计数稳定）",
+               _r8_at_return >= 1 and _r8_slow_n["n"] == _r8_at_return == _r8_at_drain,
+               str((_r8_at_return, _r8_at_drain, _r8_slow_n["n"])))
+        _ka_line = [m for m in _r8_logs2 if m.startswith("保活:")]
+        _m_att = re.search(r"尝试 (\d+)", _ka_line[0]) if _ka_line else None
+        expect("R8-3 join超时: 保活计数行如实记录（含尝试字段≥1 揭示在飞；旧实现无线程未返回即记 0）",
+               len(_ka_line) == 1 and _m_att is not None and int(_m_att.group(1)) >= 1,
+               str(_ka_line))
+        rnd.close()
 
     # ---- H7 logcat 切片命令（tag 白名单，无裸 BiliTV/-i）----
     cmd_sl = logcat_slice_cmd(("BiliTV.Player", "AndroidRuntime"), tail=300)

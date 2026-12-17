@@ -74,8 +74,8 @@ exit_code=0」的自相矛盾产物。
 | 10 | 直播广场页 | LiveSquareActivity | 气泡「直播」tap（bubble_server + 顶栏带过滤防误点内容卡）；「全部推荐」文案 | - |
 | 11 | 直播广场→直播间 | PlayerActivity(直播) | **直播广场到达校验先行**（fg=LiveSquareActivity，或 dump 命中**页面专属 resource-id** `live_square_title`/`live_square_body`——通用文案「直播广场/全部推荐」不作兜底：MainActivity 覆盖页 live_square_entry 也含该文案；气泡点击无效仍停首页 → UNVERIFIED 中止，绝不选卡——防误开 VOD 假 PASS）；**metrics 基线先于播放触发采集**（卡片 tap/盲键之前；进直播广场属导航）；dump 引导 tap 首个卡片——限定 `live_square_body` 子树内 clickable `card_root`（源码级锚点；card_root 在 15 个布局复用，不能单凭 rid 判别）；**卡片 tap 后 1s 间隔轮询 fg ≤8s 确认进入 PlayerActivity，未达 re-dump 重选卡再试一次**；仍未达 → 现场留证（dump/截图/tag 精确 logcat 切片/任务栈）记 UNVERIFIED，播放断言不执行；盲键 DOWN×3+CENTER 仅无卡可用时兜底；**单次 fg 查询门控**（activity 断言与播放断言共用同一次查询结果）：未达 PlayerActivity → 画面断言不执行且 playback_screens 显式 UNVERIFIED、playback_metrics 同样显式 UNVERIFIED（禁止静默省略——播放器秒退不得整步 PASS）；播放证据=metrics 新增记录分级判据（见下表）；播放中截图 FAIL 优先帧判+加载态先判（见断言判据表） | high |
 | 12 | VOD 播放（首页首卡） | PlayerActivity | 冷启动 → home dump 留首卡证据+弹窗守卫 → **播放触发（CENTER）前** metrics 基线 → **CENTER 后 1s 间隔轮询 fg ≤10s**，未达 → 现场留证 UNVERIFIED（播放断言不执行）→ **单次 fg 查询门控**（同 11：未达 → 画面/形态/metrics 全显式 UNVERIFIED）→ **菜单探针判别 VOD/直播形态**（content_type_vod_form：**rid 口径**——复用唤出多轮时序确认菜单可见后，btn_menu_next/btn_menu_speed 可见且无 btn_menu_live_square 等直播项 rid → PASS；整页文案匹配已废——标题/简介含「倍速」「直播广场」不构成形态证据；直播形态 → UNVERIFIED，不拿直播页当 VOD 测）；播放证据同 11；logcat 切片 tag 白名单留档 | high |
-| 13 | 播放器控制条唤出 | PlayerActivity | **唤出菜单后 <2s 内 dump**：「DOWN→截图→dump→菜单容器 rid 命中即停」循环 ≤3 轮（菜单 3s 自动隐藏，PlayerActivity.MENU_AUTO_HIDE_DELAY_MS=3000 源码口径——草稿轮 DOWN 后 ~5s 才 dump 菜单已收假 FAIL）；断言只认菜单容器节点（**rid 口径**）：**btn_menu_next/btn_menu_speed/btn_menu_settings rid 在场 + 清晰度 label 正则**（tv_menu_quality_label 锚点提取；实际标签=qualityLabelDesc「720P 高清/1080P 蓝光/4K」形态，「清晰度」字面永不出现）——整页文案匹配已废（标题借「倍速」假命中根除）；**menu_vod_form** 判别 VOD 形态（rid 口径）；菜单未唤出（无菜单 rid）→ 两断言 UNVERIFIED；直播形态命中 → 两断言 UNVERIFIED（形态差异属设计，不记假 FAIL）；**dump 盲态保护**保留：菜单可见但 0 可见文本 → UNVERIFIED，菜单可见且有可见文本而菜单项 rid 缺席才 FAIL | high |
-| 14 | 播放器设置面板 | PlayerActivity | 同 13 唤出路径（<2s dump）→ menu_vod_form 判别（rid 口径）→ **btn_menu_settings rid 锚点**引导 tap 设置项（整页文案「设置」可命中标题，已废）→ 面板行硬断言「播放方式/弹幕设置/自动播放」（PlayerSettingsPanel.rebuildRows 源码口径；面板行无 rid，文案为面板内容唯一口径）+ 面板截图；tap 后 dump 仍为菜单形态（菜单容器 rid 在场、面板行缺席）→ UNVERIFIED「tap 未生效」（区分面板开了但缺行=FAIL） | high |
+| 13 | 播放器控制条唤出 | PlayerActivity | **保活期捕获**（round-001 根因修复）：「DOWN→保活(截图+dump)→菜单容器 rid 命中即停」循环 ≤3 轮。菜单 3s 自动隐藏（PlayerActivity.MENU_AUTO_HIDE_DELAY_MS=3000 源码口径）而 uiautomator dump 单次实测 2–5s——快照常落在收起后（hideMenu→bottomBar GONE，uiautomator 排除 GONE 子树）致三轮全 miss 假 UNVERIFIED；修复=后台线程每 1s 发 DPAD_UP(19) 保活键覆盖截图+dump 全程（源码口径：dispatchKeyEvent 收口点 menuVisible 期间任意键 ACTION_DOWN 重置计时；DPAD_UP 分两态——reviewer-8 修正，不得笼统称「恒纯焦点移动」：menuVisible 期间=moveMenuFocusVertical 纯焦点移动（无点击/无 seek/不开面板/不收菜单），菜单隐藏态=onKeyDown DPAD_UP 分支调 showMenu() 重新唤出控制条（对保活属正向兜底：菜单被误收时下一发保活键重新唤出，非副作用；详见「已知局限」节）；LEFT/RIGHT/OK/BACK/MENU 均有副作用已排除），保活次数/覆盖时长记入步骤日志；断言只认菜单容器节点（**rid 口径**）：**btn_menu_next/btn_menu_speed/btn_menu_settings rid 在场 + 清晰度 label 正则**（tv_menu_quality_label 锚点提取；实际标签=qualityLabelDesc「720P 高清/1080P 蓝光/4K」形态，「清晰度」字面永不出现）——整页文案匹配已废（标题借「倍速」假命中根除）；**menu_vod_form** 判别 VOD 形态（rid 口径）；菜单未唤出（无菜单 rid）→ 两断言 UNVERIFIED；直播形态命中 → 两断言 UNVERIFIED（形态差异属设计，不记假 FAIL）；**dump 盲态保护**保留：菜单可见但 0 可见文本 → UNVERIFIED，菜单可见且有可见文本而菜单项 rid 缺席才 FAIL | high |
+| 14 | 播放器设置面板 | PlayerActivity | 同 13 唤出路径（保活期捕获）→ menu_vod_form 判别（rid 口径）→ **btn_menu_settings rid 锚点**引导 tap 设置项（整页文案「设置」可命中标题，已废）→ 面板行硬断言「播放方式/弹幕设置/自动播放」（PlayerSettingsPanel.rebuildRows 源码口径；面板行无 rid，文案为面板内容唯一口径）+ 面板截图；tap 后 dump 仍为菜单形态（菜单容器 rid 在场、面板行缺席）→ UNVERIFIED「tap 未生效」（区分面板开了但缺行=FAIL） | high |
 | 15 | 关于页 | AboutActivity | 「个人中心」→ 下滚 → 「关于我们」锚点 tap；文案「关于我们\|检查更新\|用户协议」+ 当前 versionName 在屏（versionName 为空 → 该断言显式 UNVERIFIED，不静默省略） | - |
 | 16 | 用户协议页 | LegalTextActivity | 同路径 → 「用户协议」锚点 tap；「用户协议」文案 | 禁 OK |
 | 17 | 首页 BACK 退出确认弹窗 | MainActivity(弹窗) | 冷启动 → BACK 唤起；diff(前,弹窗)≥2.0；dump 断言 `exit_cancel`+`exit_confirm` 双 id 或「取消\|确定」文案；**绝不点「确定」**，关闭用 BACK | - |
@@ -152,6 +152,10 @@ stdout 协议：每步 `RESULT\tround=...\tstep=...\tverdict=...`；正常轮末
 `E2E_LOCK_WAIT_S=0`（设备锁争用短等待，0=非阻塞） · `E2E_PLAYBACK_RETRY_WAIT=5` /
 `E2E_PLAYBACK_RETRY_ATTEMPTS=2`（播放黑帧加载态短重试） · `E2E_LIVE_PLAY_WAIT=12` /
 `E2E_PLAYER_MENU_WAIT=8`（直播起播/菜单步起播等待）
+`E2E_MENU_KEEPALIVE_INTERVAL=1.0`（13/14 菜单捕获保活键间隔，秒；硬约束 0 < 值 < 3.0：
+≤0 会使 Event.wait 立即返回、adb 往返速度高频发 DPAD_UP 洪泛干扰 dump，≥3.0（=菜单
+自动隐藏延时）首个保活键必晚于自动隐藏、保活失效——非法值 import 即 RoundError/
+ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 
 ## 安全红线（工具已内置；人工复跑同样遵守）
 
@@ -173,8 +177,24 @@ stdout 协议：每步 `RESULT\tround=...\tstep=...\tverdict=...`；正常轮末
 - 12–14「首页首卡」为推荐 feed 服务端数据（内容跨冷启动不确定，但推荐 tab 卡片
   均为 VOD 源）；进播放器后以菜单形态探针判别 VOD/直播语境，直播形态命中 →
   UNVERIFIED（不拿直播页当 VOD 测），不硬认「首卡必为某内容」。
-- 13/14 菜单 dump 依赖「唤出后 <2s」窗口（菜单 3s 自动隐藏）；「DOWN→dump→命中
-  即停」循环 ≤3 轮兜底，3 轮仍未命中菜单节点按盲态保护分流（UNVERIFIED/FAIL）。
+- 13/14 菜单捕获靠保活键维持菜单可见（菜单 3s 自动隐藏，dump 单次实测 2–5s 不可
+  控；round-001 教训：赌「<2s 窗口」三轮全 miss）。保活键 DPAD_UP 源码核实分两态
+  （reviewer-8 修正，不得笼统称「恒纯焦点移动」）：menuVisible 期间落
+  moveMenuFocusVertical 纯焦点移动（无点击/无 seek/不开面板/不收菜单）；菜单
+  隐藏态 onKeyDown DPAD_UP 分支（PlayerActivity.java:5369-5381）调用 showMenu()
+  重新唤出控制条——对保活属正向兜底（菜单被误收时下一发保活键重新唤出），
+  非副作用键。**保活期间菜单焦点位置会逐轮上移**（moveMenuFocusVertical 边界
+  不环绕，至多停在首行）——对 rid/text 断言与 btn_menu_settings 坐标 tap 无
+  影响；若未来断言改为依赖初始焦点位置需重估。「DOWN→保活(截图+dump)→命中
+  即停」循环 ≤attempts 轮兜底（默认 3，硬上限 10；≤0/非整数入口 RoundError），
+  attempts 轮仍未命中按盲态保护分流（UNVERIFIED/FAIL）。
+- 保活线程语义（reviewer-8）：保活键走 shr 结构化通道（Device.sh 只取 stdout
+  会吞 rc/超时失败）——单次 adb 往返超时 2s（明确小于 join 宽限 5s），超时/
+  rc≠0 判失败：循环 WARN（含尝试序号/成功数/原因）后停止，绝不把未送达计为
+  成功；attempts 与 success 分开统计、带锁实时累加（主线程 join 超时不丢计数，
+  计数行按读取时刻如实记录）；join 超时 → 二次宽限 + WARN（stop 已置位：至多
+  一发在飞 tick 自然结束，返回后不再发新保活键；闭包默认参数绑定杜绝跨轮
+  晚绑定泄漏）。interval/attempts 入口校验见「环境变量」节。
 - 12/11 metrics 判据 0 条 ≠ 不健康（结算周期）；播放「正在动」以解码会话出现为证据下限。
 - redroid/Android 13 实测 media.metrics buffer 以 audio.track/audio.focus 为主、无
   mediacodec 解码记录——此时播放证据下限为「播放会话类」（audio.* 且归因本 App），
@@ -191,7 +211,7 @@ stdout 协议：每步 `RESULT\tround=...\tstep=...\tverdict=...`；正常轮末
 ```bash
 python3 -m py_compile tools/emulator-e2e/run_round.py tools/emulator-e2e/pngstat.py
 python3 tools/emulator-e2e/pngstat.py --selftest    # 12/12（合成 PNG 断言栈）
-python3 tools/emulator-e2e/run_round.py --selftest  # 207/207（几何/锚点/聚合/守卫/洁净扫描严格判据/
+python3 tools/emulator-e2e/run_round.py --selftest  # 246/246（几何/锚点/聚合/守卫/洁净扫描严格判据/
                                                    #  metrics 双形态解析与证据分级（含时间戳指纹/
                                                    #  无损 kv 往返）/命令通道语义/exit_code 同源/
                                                    #  known-defects 非空分支/
@@ -206,5 +226,9 @@ python3 tools/emulator-e2e/run_round.py --selftest  # 207/207（几何/锚点/�
                                                    #  +页面含关键词不假 PASS——全部经旧缺陷回填验证
                                                    #  可判别（回填即 BAD）/
                                                    #  FakeDev 步骤级回归：dump 失败、底部截图失败、
-                                                   #  动态分区数据态、11 步基线时序）
+                                                   #  动态分区数据态、11 步基线时序/
+                                                   #  reviewer-8 三缺陷判别性用例：保活 shr 失败
+                                                   #  语义(rc≠0/超时)/interval·attempts 校验
+                                                   #  (0/负/≥3/非整数)/实时计数与 join 超时
+                                                   #  生命周期——经回填判别（回填即 BAD））
 ```
