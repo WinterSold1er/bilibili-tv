@@ -80,3 +80,11 @@ python3 tools/emulator-e2e/run_round.py \
 | 轮次 | 日期 | 结果 | 新增缺陷 | 报告 |
 |---|---|---|---|---|
 | round-001 | 2026-12-17 | FAIL（P15/F1/U2，断言 P86/F1/U3，exit 1） | EMU-08-pixel-diff-（搜索接口缺 buvid3 触发风控 412） | [REPORT.md](rounds/round-001/REPORT.md) |
+| round-002 | 2026-12-17 | UNVERIFIED（P17/F0/U1，断言 P89/F0/U1，exit 0；唯一 U=step03 数据态） | 0（EMU-08 修复验证通过：step08 MEANDIFF 0.874→23.422；step13 保活修复验证通过） | [REPORT.md](rounds/round-002/REPORT.md) |
+| round-003 | 2026-12-17 | UNVERIFIED（P16/F0/U2，断言 P88/F0/U2，exit 0；U=step03 数据态 + step12 网络缓冲加载态） | 0（最终工具链复核轮，selftest 246/246） | [REPORT.md](rounds/round-003/REPORT.md) |
+
+**最终判定（round-002/003 连续两轮 0 新增缺陷，收敛）**：**通过**——0 未解决缺陷。
+详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（最终验收报告）与
+[EVIDENCE_INDEX.md](EVIDENCE_INDEX.md)（证据总索引）；构建/部署佐证见
+[evidence/build-and-tests.md](evidence/build-and-tests.md) 与
+[evidence/tv-deploy-round2.md](evidence/tv-deploy-round2.md)。

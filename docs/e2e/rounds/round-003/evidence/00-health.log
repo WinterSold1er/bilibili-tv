@@ -1,0 +1,26 @@
+$ getprop ro.build.version.release
+13
+
+$ getprop ro.build.version.sdk
+33
+
+$ wm size
+Physical size: 1280x720
+
+$ wm density
+Physical density: 240
+
+$ dumpsys package com.wintersold1er.bilitv | grep -m1 versionName
+    versionName=0.10.0-beta
+
+$ dumpsys package com.wintersold1er.bilitv | grep -m1 versionCode
+    versionCode=10010 minSdk=21 targetSdk=34
+
+$ dumpsys package com.wintersold1er.bilitv | grep -E 'lastUpdateTime|firstInstallTime'
+    lastUpdateTime=2026-12-17 12:54:32
+      firstInstallTime=2026-12-17 10:43:27
+
+$ dumpsys window | grep -m1 mCurrentFocus
+  mCurrentFocus=Window{e6e6cfc u0 com.android.quicksearchbox/com.android.quicksearchbox.SearchActivity}
+
+$ pidof com.wintersold1er.bilitv

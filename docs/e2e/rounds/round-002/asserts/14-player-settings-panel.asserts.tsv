@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+menu_vod_form	PASS	VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见，无直播形态项（唤出轮次 1；docs/e2e/rounds/round-002/dumps/14-menu.xml）
+settings_panel	PASS	设置面板行全命中（菜单唤出轮次 1；面板行文案源码口径 PlayerSettingsPanel.rebuildRows: 播放方式/弹幕设置/线路/全屏长按/自动播放/更多；docs/e2e/rounds/round-002/dumps/14-panel.xml）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）

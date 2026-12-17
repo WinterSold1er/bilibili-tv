@@ -1,0 +1,8 @@
+rail_pre_state	PASS	histfav 初始态=历史模式（docs/e2e/rounds/round-003/dumps/06-histfav-pre.xml）
+fav_rail_focus	PASS	「我的收藏」已获焦（docs/e2e/rounds/round-003/dumps/06-focus.xml）
+rail_mode_selected	PASS	收藏模式已选中：我的收藏.sel=true 且 历史记录.sel=false（docs/e2e/rounds/round-003/dumps/06-fav-mode.xml）
+fav_content	PASS	收藏内容区已渲染：命中收藏夹结构标记/空态（docs/e2e/rounds/round-003/dumps/06-fav-mode.xml）
+fav_folder_count_visible	PASS	收藏夹「N 个内容」计数在屏内可见（in=9 out=0）
+screen_not_blank	PASS	VERDICT=PASS mean=2.967 stddev=20.820（06-fav-page.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity（期望 收藏模式（histfav 同 Activity rail 切换））
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）

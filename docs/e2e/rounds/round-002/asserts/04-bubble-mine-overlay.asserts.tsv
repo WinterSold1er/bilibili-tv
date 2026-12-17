@@ -1,0 +1,6 @@
+screen_not_blank	PASS	VERDICT=PASS mean=48.472 stddev=62.848（04-bubble-mine-overlay.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 覆盖页在 MainActivity 内）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+deep_text:覆盖页顶部VIP卡	PASS	全部命中: 直播广场
+deep_text:覆盖页底部常用功能	PASS	全部命中: 关于我们|用户协议|隐私政策
+pixel_diff:覆盖页滚动视觉变化	PASS	MEANDIFF=40.86 >= 2.0（{'meandiff': 40.86, 'maxdiff': 255, 'changedfrac': 0.4615}）

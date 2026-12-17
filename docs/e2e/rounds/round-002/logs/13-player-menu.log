@@ -1,0 +1,10 @@
+[20:32:53] cold start: Status: ok | TotalTime: 829
+[20:33:02] key DPAD_CENTER(23)
+[20:33:11] key DPAD_DOWN(20)
+[20:33:12] screenshot 13-menu-shot -> OK (docs/e2e/rounds/round-002/screenshots/13-menu-shot.png)
+[20:33:14] dump 13-menu OK (32457B -> docs/e2e/rounds/round-002/dumps/13-menu.xml)
+[20:33:14] 保活: 2×DPAD_UP(间隔 1.0s，覆盖截图+dump 3.0s)
+[20:33:14] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[20:33:15] key BACK(4)
+[20:33:15] key BACK(4)
+[20:33:18] dump 13-exitdlg OK (44476B -> docs/e2e/rounds/round-002/dumps/13-exitdlg.xml)

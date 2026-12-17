@@ -1,0 +1,22 @@
+[21:00:10] cold start: Status: ok | TotalTime: 869
+[21:00:19] key DPAD_CENTER(23)
+[21:00:28] key DPAD_DOWN(20)
+[21:00:29] screenshot 13-menu-shot -> OK (docs/e2e/rounds/round-003/screenshots/13-menu-shot.png)
+[21:00:40] dump 13-menu 第 1 次尝试失败
+[21:00:53] dump 13-menu 第 2 次尝试失败
+[21:00:53] 保活: 24×DPAD_UP(尝试 24，间隔 1.0s，覆盖截图+dump 24.9s)
+[21:00:53] 菜单 dump 第 1 轮未命中菜单节点——重新唤出重试
+[21:00:53] key DPAD_DOWN(20)
+[21:00:54] screenshot 13-menu-r2-shot -> OK (docs/e2e/rounds/round-003/screenshots/13-menu-r2-shot.png)
+[21:01:06] dump 13-menu-r2 第 1 次尝试失败
+[21:01:19] dump 13-menu-r2 第 2 次尝试失败
+[21:01:19] 保活: 24×DPAD_UP(尝试 24，间隔 1.0s，覆盖截图+dump 25.5s)
+[21:01:19] 菜单 dump 第 2 轮未命中菜单节点——重新唤出重试
+[21:01:19] key DPAD_DOWN(20)
+[21:01:20] screenshot 13-menu-r3-shot -> OK (docs/e2e/rounds/round-003/screenshots/13-menu-r3-shot.png)
+[21:01:26] dump 13-menu-r3 OK (31389B -> docs/e2e/rounds/round-003/dumps/13-menu-r3.xml)
+[21:01:26] 保活: 5×DPAD_UP(尝试 5，间隔 1.0s，覆盖截图+dump 5.8s)
+[21:01:26] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[21:01:26] key BACK(4)
+[21:01:27] key BACK(4)
+[21:01:29] dump 13-exitdlg OK (44642B -> docs/e2e/rounds/round-003/dumps/13-exitdlg.xml)

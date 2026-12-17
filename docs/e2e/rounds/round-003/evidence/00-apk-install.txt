@@ -1,0 +1,9 @@
+apk=app/build/outputs/apk/release/app-release.apk
+sha256=8b126cbf8608051a5317fe007d8d6a09b3688b4137c7160124140d2d8fcaeb94
+size=7682868
+install_rc=0
+output=Performing Streamed Install
+Success
+
+post_install_versionName=0.10.0-beta
+post_install_versionCode=10010

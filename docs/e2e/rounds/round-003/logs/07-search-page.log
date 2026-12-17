@@ -1,0 +1,8 @@
+[20:56:33] dump 07-exitdlg OK (43361B -> docs/e2e/rounds/round-003/dumps/07-exitdlg.xml)
+[20:56:37] dump 07-home OK (43361B -> docs/e2e/rounds/round-003/dumps/07-home.xml)
+[20:56:37] tap 105,44
+[20:56:42] screenshot 07-search-page -> OK (docs/e2e/rounds/round-003/screenshots/07-search-page.png)
+[20:56:42] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity
+[20:56:44] dump 07-search OK (31426B -> docs/e2e/rounds/round-003/dumps/07-search.xml)
+[20:56:44] 键盘区域(dump 键位包围盒)=(64, 276, 373, 588)
+[20:56:44] key BACK(4)

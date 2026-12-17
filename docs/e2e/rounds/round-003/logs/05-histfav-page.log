@@ -1,0 +1,9 @@
+[20:55:39] dump 05-exitdlg OK (48931B -> docs/e2e/rounds/round-003/dumps/05-exitdlg.xml)
+[20:55:45] dump 05-home OK (48931B -> docs/e2e/rounds/round-003/dumps/05-home.xml)
+[20:55:45] tap 190,101
+[20:55:51] dump 05-follow OK (43361B -> docs/e2e/rounds/round-003/dumps/05-follow.xml)
+[20:55:51] tap 278,264
+[20:55:56] screenshot 05-histfav-page -> OK (docs/e2e/rounds/round-003/screenshots/05-histfav-page.png)
+[20:55:56] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity
+[20:55:58] dump 05-histfav OK (16311B -> docs/e2e/rounds/round-003/dumps/05-histfav.xml)
+[20:55:58] key BACK(4)

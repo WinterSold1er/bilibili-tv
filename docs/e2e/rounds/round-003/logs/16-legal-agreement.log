@@ -1,0 +1,22 @@
+[21:02:27] dump 16-exitdlg OK (42527B -> docs/e2e/rounds/round-003/dumps/16-exitdlg.xml)
+[21:02:31] dump 16-home OK (42527B -> docs/e2e/rounds/round-003/dumps/16-home.xml)
+[21:02:31] tap 334,44
+[21:02:35] key DPAD_DOWN(20)
+[21:02:35] key DPAD_DOWN(20)
+[21:02:35] key DPAD_DOWN(20)
+[21:02:36] key DPAD_DOWN(20)
+[21:02:36] key DPAD_DOWN(20)
+[21:02:36] key DPAD_DOWN(20)
+[21:02:37] key DPAD_DOWN(20)
+[21:02:37] key DPAD_DOWN(20)
+[21:02:38] key DPAD_DOWN(20)
+[21:02:38] key DPAD_DOWN(20)
+[21:02:38] key DPAD_DOWN(20)
+[21:02:39] key DPAD_DOWN(20)
+[21:02:42] dump 16-overlay OK (49155B -> docs/e2e/rounds/round-003/dumps/16-overlay.xml)
+[21:02:42] tap 295,536
+[21:02:45] screenshot 16-legal-agreement -> OK (docs/e2e/rounds/round-003/screenshots/16-legal-agreement.png)
+[21:02:45] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LegalTextActivity
+[21:02:48] dump 16-legal OK (4165B -> docs/e2e/rounds/round-003/dumps/16-legal.xml)
+[21:02:48] key BACK(4)
+[21:02:51] dump 16-exitdlg OK (42527B -> docs/e2e/rounds/round-003/dumps/16-exitdlg.xml)

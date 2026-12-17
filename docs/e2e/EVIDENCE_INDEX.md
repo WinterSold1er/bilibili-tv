@@ -1,0 +1,121 @@
+# E2E 证据总索引（跨轮次定位）
+
+> 本索引汇总 `docs/e2e/` 全部入库证据的位置与定位方法。原则：每轮一个目录、产物不混轮；
+> 文本证据（json/tsv/md/log/txt/xml/jsonl）可直接在仓库内检索；二进制证据（png/apk）
+> 中 `*.apk` 因 `.gitignore` 规则不入库（sha256 均有文本留档）。
+> 构建/诊断类 `/tmp` 日志按仓库约定**不入库**，其结论已提炼入轮次 REPORT 与
+> `evidence/build-and-tests.md`。
+
+## 1. 顶层结构
+
+```
+docs/e2e/
+  README.md                     # 流程、目录约定、判据与红线、轮次记录表
+  FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（判定：通过，0 未解决缺陷）
+  EVIDENCE_INDEX.md             # 本文件
+  evidence/
+    build-and-tests.md          # 构建/单测/洁净扫描/APK 探针/部署去向汇总
+    tv-deploy-round2.md         # TCL 电视静默部署记录（脱敏，零测试声明）
+  rounds/
+    round-001/                  # 第 1 轮（FAIL：EMU-08-pixel-diff-）
+    round-002/                  # 第 2 轮（0 新增缺陷；EMU-08 修复验证）
+    round-003/                  # 第 3 轮（0 新增缺陷；最终工具链复核）
+```
+
+## 2. 每轮通用文件布局
+
+每个 `rounds/round-NNN/` 目录内：
+
+| 路径 | 内容 |
+|---|---|
+| `REPORT.md` | 该轮中文报告（轮次元信息 / 18 步结果表 / 关键对比证据 / 缺陷与根因 / 红线核查 / 证据清单） |
+| `summary.json` | 轮次汇总（步骤/断言明细、totals、overall、exit_code、defects）——**所有轮次数字的最终依据** |
+| `summary.tsv` | 同 summary 的表格式导出（逐步 verdict/P/F/U/耗时/截图） |
+| `defects.json` / `defects.md` | 缺陷登记（含 is_new 标记；机器可读 / 人类可读） |
+| `results.jsonl` | 逐步结果流（每步一行，与 summary 逐步一致） |
+| `run.log` | 全程运行日志（安装、按键序列、保活计数、判据、耗时、收尾前台） |
+| `screenshots/` | 逐页截图 PNG |
+| `dumps/` | uiautomator XML（各步导航与判据锚点） |
+| `asserts/` | 每步断言明细 TSV（`NN-<slug>.asserts.tsv`） |
+| `logs/` | 每步运行日志（`NN-<slug>.log`） |
+| `evidence/` | 轮级证据（APK 信息/安装回执/健康探针/播放 metrics 与 logcat 切片/app-base.apk） |
+
+### 2.1 命名模式
+
+- 截图：`NN-<slug>.png` 为步骤终态帧；过程/对照帧带后缀——
+  `NN-…-before.png`（操作前对照）、`NN-…-2.png`（第二帧）、`NN-…-retryN.png`
+  （加载态重试帧）、`NN-…-bottom.png`（滚动底部）、`13-menu-rN-shot.png`（菜单唤出
+  第 N 轮）、`12-menu-probe-shot.png`（形态探针）等。
+- dump：`NN-<场景>.xml`（如 `03-bubbles.xml`、`08-input.xml`、`13-menu-r3.xml`、
+  `14-panel.xml`、`17-dialog.xml`）。
+- 播放证据：`evidence/11|12-metrics-pre.txt`（播放触发前基线）、
+  `evidence/11|12-metrics.txt`（播放后快照）、`evidence/11|12-player-slice.log`
+  （tag 白名单 logcat 切片）。
+- APK 证据：`evidence/00-apk-info.txt`（设备侧 pm path/sha256/size/版本/洁净扫描）、
+  `evidence/00-apk-install.txt`（本地 APK sha256/安装回执/安装后版本）。
+
+### 2.2 app-base.apk 说明
+
+各轮 `evidence/app-base.apk` 为设备已装包留档，**因 `.gitignore` 第 10 行 `*.apk`
+规则不入库**；其 sha256/size/版本在 `evidence/00-apk-info.txt` 与
+`00-apk-install.txt` 文本留档（round-001：`87daec90…`，round-002/003：`8b126cbf…`）。
+
+## 3. 逐轮证据清单
+
+### round-001（2026-12-17，FAIL：EMU-08-pixel-diff-；约 19 MB）
+
+| 项 | 数量 | 关键文件 |
+|---|---|---|
+| 步骤判定 | P15/F1/U2（断言 P86/F1/U3，exit 1） | `summary.json`、`REPORT.md` |
+| screenshots/ | 26 | 缺陷对照帧 `08-search-before.png` + `08-search-query.png` |
+| dumps/ | 58 | 缺陷证据 `08-exitdlg.xml`、`08-home.xml`、`08-input.xml`；step13 假 U 证据 `13-menu-r3.xml` |
+| asserts/ | 18 | 缺陷断言 `08-search-query.asserts.tsv` |
+| logs/ | 18 | `13-player-menu.log`（step13 三轮 miss 过程） |
+| evidence/ | 13（入库 12，app-base.apk 除外） | `00-apk-info.txt`、`00-health.log`（签名）、播放切片 |
+| 缺陷 | 1 | `defects.json`（EMU-08-pixel-diff-，is_new=true）、`defects.md` |
+
+### round-002（2026-12-17，0 新增缺陷；约 20 MB）
+
+| 项 | 数量 | 关键文件 |
+|---|---|---|
+| 步骤判定 | P17/F0/U1（断言 P89/F0/U1，exit 0） | `summary.json`、`REPORT.md` |
+| screenshots/ | 24 | EMU-08 验证 `08-search-before.png`/`08-search-query.png`；step13 `13-menu-shot.png`；step12 加载态重试 `12-player-vod-retry1.png` |
+| dumps/ | 56 | step13 判据 `13-menu.xml`、step14 `14-panel.xml`、step03 `03-bubbles.xml`、step08 `08-input.xml` |
+| asserts/ | 18 | `08-search-query.asserts.tsv`（MEANDIFF=23.422）、`13-player-menu.asserts.tsv` |
+| logs/ | 18 | `13-player-menu.log`（保活 2×DPAD_UP 计数行） |
+| evidence/ | 13（入库 12，app-base.apk 除外） | `00-apk-info.txt`/`00-apk-install.txt`（8b126cbf 四重一致）、`12-metrics*.txt` |
+| 缺陷 | 0 | `defects.json`（`[]`）、`defects.md` |
+
+### round-003（2026-12-17，0 新增缺陷；最终工具链复核轮；约 21 MB）
+
+| 项 | 数量 | 关键文件 |
+|---|---|---|
+| 步骤判定 | P16/F0/U2（断言 P88/F0/U2，exit 0） | `summary.json`、`REPORT.md` |
+| screenshots/ | 27 | step12 黑帧对 `12-player-vod.png`/`12-player-vod-2.png`（+retry1/2）；step13 `13-menu-r3-shot.png`（唤出轮次 3）；`08-search-query.png`（MEANDIFF=21.626） |
+| dumps/ | 57 | step13 判据 `13-menu-r3.xml`、step12 `12-menu-probe.xml`、step03 `03-bubbles.xml` |
+| asserts/ | 18 | `12-player-vod.asserts.tsv`（加载态 U 判据链）、`13-player-menu.asserts.tsv` |
+| logs/ | 18 | `13-player-menu.log`（三段保活 24/24/5 次计数行） |
+| evidence/ | 13（入库 12，app-base.apk 除外） | **`12-player-slice.log`（BUFFERING 19 处缓冲证据）**、`12-metrics.txt`（新增 72 条） |
+| 缺陷 | 0 | `defects.json`（`[]`）、`defects.md` |
+
+## 4. 不入库的 /tmp 产物（结论已提炼入库）
+
+| 路径 | 内容 | 结论提炼处 |
+|---|---|---|
+| `/tmp/emulator-e2e-build3/`（test.log、assembleRelease.log、apk-scan/） | round-002/003 所测包的构建与单测日志、APK 解压扫描工作目录 | `evidence/build-and-tests.md` |
+| `/tmp/fix-search-test.log` | EMU-08 修复轮首跑单测日志 | 同上 |
+| `/tmp/search-diag/`（report.md、probe*.py、live-*.png） | EMU-08 根因对照实验（9/15 vs 0/11） | round-001 REPORT §6 与 FINAL §6.1 |
+| `/tmp/emulator-e2e-smoke-13-r8/` 等 smoke 目录 | 工具链修复后的设备冒烟轮 | round-002 REPORT §1 工具链行 |
+| `/tmp/round-00{1,2,3}-run.stdout` | 各轮 stdout 全量 | 各轮 run.log（同源） |
+| `/tmp/tv-deploy-round2/`（DEPLOY_EVIDENCE_retry.md、certcheck/） | 电视部署原始证据与 CERT.RSA | `evidence/tv-deploy-round2.md` |
+| `/tmp/emulator-e2e-emulator-5556.lock` | 设备锁文件（运行时产物） | 无需入库 |
+
+## 5. 检索建议
+
+- 复核某轮数字：先读该轮 `summary.json` 的 `totals`/`overall`/`exit_code`/`defects`，
+  再对 `summary.tsv` 逐步核 P/F/U 与耗时。
+- 复核缺陷：`defects.json`（结构化）↔ `defects.md`（人读）↔ 对应步
+  `asserts/NN-*.tsv` 与 `screenshots/`、`dumps/` 证据。
+- 复核 APK：`evidence/00-apk-info.txt`（设备侧）+ `00-apk-install.txt`（本地侧）。
+- 跨轮对比：三轮 `summary.json` 同步骤 `assertions[].detail` 逐字段对照
+  （如 step08 pixel_diff：0.874 → 23.422 → 21.626）。
