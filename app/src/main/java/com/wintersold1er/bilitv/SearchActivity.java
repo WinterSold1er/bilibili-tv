@@ -1141,6 +1141,10 @@ public class SearchActivity extends ScaledActivityBase {
 
                     @Override
                     public void onError(String reason) {
+                        // EMU-08-pixel-diff 可观测性：失败原因此前被静默丢弃，412/风控在
+                        // logcat 无痕迹。仅记录 reason（HTTP 码/接口 code/错误类别文案），
+                        // 不含 Cookie 或任何凭据值；错误 UI 行为不变。
+                        android.util.Log.w("SearchActivity", "search page failed: " + reason);
                         searching = false;
                         showLoading(false);
                         pendingSubmitFocus = false; // focus-nav-fix D8：失败清陈旧标志

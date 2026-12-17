@@ -166,7 +166,7 @@ public final class AuthSession {
 
     /**
      * 构造请求用 Cookie 头（登录后所有 API/播放请求自动携带）。
-     * 未登录返回 null。
+     * 未登录返回 null；缺 buvid3 时回退 {@link Prefs#buvid3()} 拼入（EMU-08-pixel-diff）。
      */
     public static String getCookieHeader() {
         if (!isLogin()) {
@@ -180,7 +180,15 @@ public final class AuthSession {
         appendCookie(sb, sp.getString("buvid3", null), "buvid3");
         appendCookie(sb, sp.getString("sid", null), "sid");
         String s = sb.toString();
-        return s.isEmpty() ? null : s;
+        if (s.isEmpty()) {
+            return null;
+        }
+        // EMU-08-pixel-diff 修复：auth prefs 的 buvid3 键仅在粘贴原始 cookie 含 buvid3 时
+        // 写入（登录态通常缺失），而 B 站 search/type 对缺 buvid3 的登录请求概率性风控
+        // （HTTP 412）。缺失时回退 bilitv_prefs.xml（Prefs.buvid3()，持久化复用，与未登录
+        // 搜索同源）；appendBuvid3Fallback 在头已含 buvid3= 时不重复追加、无可用值不伪造。
+        String buvid3 = sp.getString("buvid3", null);
+        return appendBuvid3Fallback(s, !isEmpty(buvid3) ? buvid3 : Prefs.buvid3());
     }
 
     private static void appendCookie(StringBuilder sb, String value, String key) {
@@ -191,6 +199,56 @@ public final class AuthSession {
             sb.append("; ");
         }
         sb.append(key).append('=').append(value);
+    }
+
+    /**
+     * 纯函数：Cookie 头缺 buvid3 时追加回退 buvid3（EMU-08-pixel-diff 修复核心）。
+     * 背景：B 站 search/type 对缺 buvid3 的登录请求概率性风控（HTTP 412 "request was
+     * banned"，实测无 buvid3 ≈60% 封禁、带 buvid3 0/11 全 200）。规则：
+     * <ul>
+     *   <li>头为空 / 无可用回退值（null、空、纯空白）/ 头已含 "buvid3=" 段 → 原样返回
+     *       （不伪造、不重复追加、不产出空值 "buvid3="）；</li>
+     *   <li>否则末尾追加 "; buvid3=&lt;值&gt;"（尾部多余分号先规整，避免 "; ;"）。
+     *       buvid3 为字母数字值，不做 URL 编码、不打印其值。</li>
+     * </ul>
+     */
+    @Nullable
+    static String appendBuvid3Fallback(@Nullable String cookieHeader, @Nullable String fallbackBuvid3) {
+        if (isEmpty(cookieHeader)) {
+            return cookieHeader; // 无头可合并（未登录/空）→ 保持原样
+        }
+        String fb = fallbackBuvid3 == null ? null : fallbackBuvid3.trim();
+        if (fb == null || fb.isEmpty()) {
+            return cookieHeader; // 无可用 buvid3 → 不伪造、不出空值
+        }
+        if (containsCookieKey(cookieHeader, "buvid3")) {
+            return cookieHeader; // 已有 buvid3 → 不重复追加、不覆盖
+        }
+        String base = cookieHeader.trim();
+        while (base.endsWith(";")) {
+            base = base.substring(0, base.length() - 1).trim();
+        }
+        if (base.isEmpty()) {
+            return cookieHeader; // 仅分号/空白，无真实内容 → 保持原样
+        }
+        return base + "; buvid3=" + fb;
+    }
+
+    /**
+     * 纯函数：Cookie 头是否已含 "key=" 段（'=' 锚定前缀匹配、大小写敏感，与
+     * {@link #cookieValueFromString} 同口径；防 buvid3_token 之类前缀串扰）。
+     */
+    static boolean containsCookieKey(@Nullable String cookieHeader, String key) {
+        if (isEmpty(cookieHeader) || isEmpty(key)) {
+            return false;
+        }
+        String prefix = key + "=";
+        for (String part : cookieHeader.split(";")) {
+            if (part.trim().startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
