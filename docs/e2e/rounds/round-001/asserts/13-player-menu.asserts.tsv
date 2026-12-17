@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+menu_items	UNVERIFIED	唤出 3 轮后仍无菜单容器/菜单项 rid（菜单未唤出或超时）——控制条断言未判定（dump 已留档；docs/e2e/rounds/round-001/dumps/13-menu-r3.xml）
+menu_vod_form	UNVERIFIED	菜单唤出未命中任何菜单 rid（可能未唤出/超时）——形态未判别（docs/e2e/rounds/round-001/dumps/13-menu-r3.xml）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）

@@ -1,0 +1,21 @@
+[20:04:19] cold start: Status: ok | TotalTime: 905
+[20:04:30] dump 12-home OK (44508B -> docs/e2e/rounds/round-001/dumps/12-home.xml)
+[20:04:30] key DPAD_CENTER(23)
+[20:04:51] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[20:04:51] screenshot 12-player-vod -> OK (docs/e2e/rounds/round-001/screenshots/12-player-vod.png)
+[20:04:54] screenshot 12-player-vod-2 -> OK (docs/e2e/rounds/round-001/screenshots/12-player-vod-2.png)
+[20:04:56] dump 12-loading OK (6898B -> docs/e2e/rounds/round-001/dumps/12-loading.xml)
+[20:04:56] 播放画面断言：黑帧+dump 加载态——5.0s 后重试 1/2 等起播
+[20:05:01] screenshot 12-player-vod-retry1 -> OK (docs/e2e/rounds/round-001/screenshots/12-player-vod-retry1.png)
+[20:05:03] dump 12-loading-r1 OK (5398B -> docs/e2e/rounds/round-001/dumps/12-loading-r1.xml)
+[20:05:03] key DPAD_DOWN(20)
+[20:05:04] screenshot 12-menu-probe-shot -> OK (docs/e2e/rounds/round-001/screenshots/12-menu-probe-shot.png)
+[20:05:06] dump 12-menu-probe OK (32452B -> docs/e2e/rounds/round-001/dumps/12-menu-probe.xml)
+[20:05:06] key BACK(4)
+[20:05:07] key BACK(4)
+[20:05:07] key BACK(4)
+[20:05:16] dump 12-exitdlg OK (3353B -> docs/e2e/rounds/round-001/dumps/12-exitdlg.xml)
+[20:05:16] tap 747,360
+[20:05:20] dump 12-exitdlg-r1 OK (3353B -> docs/e2e/rounds/round-001/dumps/12-exitdlg-r1.xml)
+[20:05:20] tap 747,360
+[20:05:23] dump 12-exitdlg-r2 OK (44508B -> docs/e2e/rounds/round-001/dumps/12-exitdlg-r2.xml)

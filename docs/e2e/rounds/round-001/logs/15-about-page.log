@@ -1,0 +1,21 @@
+[20:06:36] dump 15-exitdlg OK (44668B -> docs/e2e/rounds/round-001/dumps/15-exitdlg.xml)
+[20:06:40] dump 15-home OK (44668B -> docs/e2e/rounds/round-001/dumps/15-home.xml)
+[20:06:40] tap 334,44
+[20:06:43] key DPAD_DOWN(20)
+[20:06:43] key DPAD_DOWN(20)
+[20:06:44] key DPAD_DOWN(20)
+[20:06:44] key DPAD_DOWN(20)
+[20:06:44] key DPAD_DOWN(20)
+[20:06:45] key DPAD_DOWN(20)
+[20:06:45] key DPAD_DOWN(20)
+[20:06:45] key DPAD_DOWN(20)
+[20:06:46] key DPAD_DOWN(20)
+[20:06:46] key DPAD_DOWN(20)
+[20:06:47] key DPAD_DOWN(20)
+[20:06:47] key DPAD_DOWN(20)
+[20:06:50] dump 15-overlay OK (49150B -> docs/e2e/rounds/round-001/dumps/15-overlay.xml)
+[20:06:50] tap 123,536
+[20:06:54] screenshot 15-about-page -> OK (docs/e2e/rounds/round-001/screenshots/15-about-page.png)
+[20:06:54] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity
+[20:06:56] dump 15-about OK (6427B -> docs/e2e/rounds/round-001/dumps/15-about.xml)
+[20:06:56] key BACK(4)

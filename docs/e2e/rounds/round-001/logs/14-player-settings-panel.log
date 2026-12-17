@@ -1,0 +1,14 @@
+[20:06:04] cold start: Status: ok | TotalTime: 812
+[20:06:13] key DPAD_CENTER(23)
+[20:06:22] key DPAD_DOWN(20)
+[20:06:22] screenshot 14-menu-shot -> OK (docs/e2e/rounds/round-001/screenshots/14-menu-shot.png)
+[20:06:24] dump 14-menu OK (32499B -> docs/e2e/rounds/round-001/dumps/14-menu.xml)
+[20:06:24] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[20:06:24] 引导 tap 设置项（btn_menu_settings rid 锚点） (569,636)
+[20:06:24] tap 569,636
+[20:06:27] screenshot 14-player-settings-panel -> OK (docs/e2e/rounds/round-001/screenshots/14-player-settings-panel.png)
+[20:06:29] dump 14-panel OK (43554B -> docs/e2e/rounds/round-001/dumps/14-panel.xml)
+[20:06:29] key BACK(4)
+[20:06:30] key BACK(4)
+[20:06:31] key BACK(4)
+[20:06:33] dump 14-exitdlg OK (44668B -> docs/e2e/rounds/round-001/dumps/14-exitdlg.xml)

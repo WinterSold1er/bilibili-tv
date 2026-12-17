@@ -1,0 +1,358 @@
+[emu-e2e 19:59:53] 轮次目录: docs/e2e/rounds/round-001；serial=emulator-5556；计划步骤=['00', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17']；设备锁: /tmp/emulator-e2e-emulator-5556.lock（独占持有中）
+[emu-e2e 19:59:53] 安装 APK: app/build/outputs/apk/release/app-release.apk sha256=87daec90f5a79d80cc926aafaab559bb83ce59146397a2230debf817c9e6c624
+[emu-e2e 19:59:53] 安装后版本: versionName=0.10.0-beta versionCode=10010
+[emu-e2e 19:59:53] ▶ [00] 轮次准备：冷启动+体检+构建洁净+通道基线+崩溃基线
+[emu-e2e 19:59:54]   [00] device_online PASS — adb devices: emulator-5556 state=device
+[emu-e2e 19:59:54]   [00] geometry PASS — 1280x720 density=Physical density: 240 scale=1.2500（画布 1024x576）
+[emu-e2e 19:59:56] cold start: Status: ok | TotalTime: 881
+[emu-e2e 19:59:57]   [00] cold_launch PASS — force-stop + am start -W 稳定到前台 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 20:00:02]   [00] app_version PASS — versionName=0.10.0-beta
+[emu-e2e 20:00:02]   [00] build_clean PASS — CLEAN: 扫描 3 个 dex + 0 个 so + resources.arsc（成功读取 4 个目标），关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 无命中（sha256=87daec90f5a79d80…，留档 docs/e2e/rounds/ro
+[emu-e2e 20:00:04]   [00] logcat_probe PASS — 注入日志 EMU_E2E_PROBE_2832059 读回成功，写入→读取路径贯通
+[emu-e2e 20:00:04]   [00] crash_baseline PASS — dropbox 目标包条目基线 N=0（rc=0+有效头校验，本地计数；本轮只判增量）
+[emu-e2e 20:00:04]   [00] metrics_channel PASS — dumpsys media.metrics 可读（有效头命中；Dump of the media.metrics process:）
+[emu-e2e 20:00:04]   [00] screen_channel PASS — screencap 可拍（00-screen-probe.png 716067B）
+[emu-e2e 20:00:07] dump 00-probe OK (44494B -> docs/e2e/rounds/round-001/dumps/00-probe.xml)
+[emu-e2e 20:00:07]   [00] dump_channel PASS — uiautomator dump 可用（120 节点）
+[emu-e2e 20:00:08]   [00] network_reachability PASS — api.bilibili.com ping 0 丢包
+[emu-e2e 20:00:08] ◀ [00] PASS（14s，断言 P11/F0/U0）
+[emu-e2e 20:00:08] ▶ [01] 首页默认页（推荐）
+[emu-e2e 20:00:17] screenshot 01-home-default -> OK (docs/e2e/rounds/round-001/screenshots/01-home-default.png)
+[emu-e2e 20:00:17]   [01] screen_not_blank PASS — VERDICT=PASS mean=77.328 stddev=36.140（01-home-default.png）
+[emu-e2e 20:00:17] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 20:00:17]   [01] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 com.wintersold1er.bilitv/.MainActivity）
+[emu-e2e 20:00:17]   [01] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:00:19] dump 01-home OK (44494B -> docs/e2e/rounds/round-001/dumps/01-home.xml)
+[emu-e2e 20:00:19]   [01] deep_text:首页tab锚点 PASS — 全部命中: 推荐|在追
+[emu-e2e 20:00:19] ◀ [01] PASS（10s，断言 P4/F0/U0）
+[emu-e2e 20:00:19] ▶ [02] 首页 tab 遍历（推荐→影视→动画）
+[emu-e2e 20:00:21] cold start: Status: ok | TotalTime: 812
+[emu-e2e 20:00:27] key DPAD_UP(19)
+[emu-e2e 20:00:28] key DPAD_RIGHT(22)
+[emu-e2e 20:00:29] key DPAD_RIGHT(22)
+[emu-e2e 20:00:32] screenshot 02-home-tab-walk -> OK (docs/e2e/rounds/round-001/screenshots/02-home-tab-walk.png)
+[emu-e2e 20:00:32]   [02] screen_not_blank PASS — VERDICT=PASS mean=3.666 stddev=21.873（02-home-tab-walk.png）
+[emu-e2e 20:00:32] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 20:00:32]   [02] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 com.wintersold1er.bilitv/.MainActivity）
+[emu-e2e 20:00:32]   [02] pixel_diff:tab切页视觉变化 PASS — MEANDIFF=74.224 >= 2.0（{'meandiff': 74.224, 'maxdiff': 255, 'changedfrac': 0.9725}）
+[emu-e2e 20:00:32]   [02] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:00:32] ◀ [02] PASS（12s，断言 P4/F0/U0）
+[emu-e2e 20:00:32] ▶ [03] 气泡行「历史/收藏」入口
+[emu-e2e 20:00:34] dump 03-exitdlg OK (48119B -> docs/e2e/rounds/round-001/dumps/03-exitdlg.xml)
+[emu-e2e 20:00:38] dump 03-bubbles OK (48931B -> docs/e2e/rounds/round-001/dumps/03-bubbles.xml)
+[emu-e2e 20:00:38]   [03] bubble_histfav_entry UNVERIFIED — 当前气泡行（服务端数据驱动）无「历史/收藏」气泡——入口不存在≠入口坏，如实记录（dump 已留档）
+[emu-e2e 20:00:38]   [03] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:00:38] ◀ [03] UNVERIFIED（6s，断言 P1/F0/U1）
+[emu-e2e 20:00:38] ▶ [04] 气泡「个人中心」→我的覆盖页
+[emu-e2e 20:00:41] dump 04-exitdlg OK (48931B -> docs/e2e/rounds/round-001/dumps/04-exitdlg.xml)
+[emu-e2e 20:00:45] dump 04-home OK (48931B -> docs/e2e/rounds/round-001/dumps/04-home.xml)
+[emu-e2e 20:00:45] tap 334,44
+[emu-e2e 20:00:49] screenshot 04-bubble-mine-overlay -> OK (docs/e2e/rounds/round-001/screenshots/04-bubble-mine-overlay.png)
+[emu-e2e 20:00:49]   [04] screen_not_blank PASS — VERDICT=PASS mean=47.806 stddev=62.301（04-bubble-mine-overlay.png）
+[emu-e2e 20:00:49] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 20:00:49]   [04] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 覆盖页在 MainActivity 内）
+[emu-e2e 20:00:49]   [04] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:00:51] dump 04-overlay-top OK (40127B -> docs/e2e/rounds/round-001/dumps/04-overlay-top.xml)
+[emu-e2e 20:00:51]   [04] deep_text:覆盖页顶部VIP卡 PASS — 全部命中: 直播广场
+[emu-e2e 20:00:51] key DPAD_DOWN(20)
+[emu-e2e 20:00:52] key DPAD_DOWN(20)
+[emu-e2e 20:00:52] key DPAD_DOWN(20)
+[emu-e2e 20:00:52] key DPAD_DOWN(20)
+[emu-e2e 20:00:53] key DPAD_DOWN(20)
+[emu-e2e 20:00:53] key DPAD_DOWN(20)
+[emu-e2e 20:00:54] key DPAD_DOWN(20)
+[emu-e2e 20:00:54] key DPAD_DOWN(20)
+[emu-e2e 20:00:54] key DPAD_DOWN(20)
+[emu-e2e 20:00:55] key DPAD_DOWN(20)
+[emu-e2e 20:00:55] key DPAD_DOWN(20)
+[emu-e2e 20:00:56] key DPAD_DOWN(20)
+[emu-e2e 20:00:57] screenshot 04-bubble-mine-overlay-bottom -> OK (docs/e2e/rounds/round-001/screenshots/04-bubble-mine-overlay-bottom.png)
+[emu-e2e 20:00:59] dump 04-overlay-bottom OK (49150B -> docs/e2e/rounds/round-001/dumps/04-overlay-bottom.xml)
+[emu-e2e 20:00:59]   [04] deep_text:覆盖页底部常用功能 PASS — 全部命中: 关于我们|用户协议|隐私政策
+[emu-e2e 20:00:59]   [04] pixel_diff:覆盖页滚动视觉变化 PASS — MEANDIFF=40.285 >= 2.0（{'meandiff': 40.285, 'maxdiff': 255, 'changedfrac': 0.461}）
+[emu-e2e 20:00:59] key BACK(4)
+[emu-e2e 20:01:00] ◀ [04] PASS（21s，断言 P6/F0/U0）
+[emu-e2e 20:01:00] ▶ [05] 在追→我的常看→历史收藏页
+[emu-e2e 20:01:02] dump 05-exitdlg OK (48931B -> docs/e2e/rounds/round-001/dumps/05-exitdlg.xml)
+[emu-e2e 20:01:07] dump 05-home OK (48931B -> docs/e2e/rounds/round-001/dumps/05-home.xml)
+[emu-e2e 20:01:07] tap 190,101
+[emu-e2e 20:01:14] dump 05-follow OK (43361B -> docs/e2e/rounds/round-001/dumps/05-follow.xml)
+[emu-e2e 20:01:14] tap 278,264
+[emu-e2e 20:01:19] screenshot 05-histfav-page -> OK (docs/e2e/rounds/round-001/screenshots/05-histfav-page.png)
+[emu-e2e 20:01:19]   [05] screen_not_blank PASS — VERDICT=PASS mean=10.720 stddev=35.188（05-histfav-page.png）
+[emu-e2e 20:01:19] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity
+[emu-e2e 20:01:19]   [05] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity（期望 com.wintersold1er.bilitv/.HistoryActivity）
+[emu-e2e 20:01:19]   [05] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:01:21] dump 05-histfav OK (16350B -> docs/e2e/rounds/round-001/dumps/05-histfav.xml)
+[emu-e2e 20:01:21]   [05] deep_text:histfav_rail PASS — 全部命中: 历史记录|我的收藏
+[emu-e2e 20:01:21] key BACK(4)
+[emu-e2e 20:01:22] ◀ [05] PASS（21s，断言 P4/F0/U0）
+[emu-e2e 20:01:22] ▶ [06] 收藏页（收藏模式 rail 切换）
+[emu-e2e 20:01:24] dump 06-exitdlg OK (43361B -> docs/e2e/rounds/round-001/dumps/06-exitdlg.xml)
+[emu-e2e 20:01:29] dump 06-home OK (43361B -> docs/e2e/rounds/round-001/dumps/06-home.xml)
+[emu-e2e 20:01:29] tap 190,101
+[emu-e2e 20:01:35] dump 06-follow OK (43361B -> docs/e2e/rounds/round-001/dumps/06-follow.xml)
+[emu-e2e 20:01:35] tap 278,264
+[emu-e2e 20:01:42] dump 06-histfav-pre OK (16350B -> docs/e2e/rounds/round-001/dumps/06-histfav-pre.xml)
+[emu-e2e 20:01:42]   [06] rail_pre_state PASS — histfav 初始态=历史模式（docs/e2e/rounds/round-001/dumps/06-histfav-pre.xml）
+[emu-e2e 20:01:42] key DPAD_DOWN(20)
+[emu-e2e 20:01:47] dump 06-focus OK (16350B -> docs/e2e/rounds/round-001/dumps/06-focus.xml)
+[emu-e2e 20:01:47]   [06] fav_rail_focus PASS — 「我的收藏」已获焦（docs/e2e/rounds/round-001/dumps/06-focus.xml）
+[emu-e2e 20:01:47] key DPAD_CENTER(23)
+[emu-e2e 20:01:53] dump 06-fav-mode OK (20968B -> docs/e2e/rounds/round-001/dumps/06-fav-mode.xml)
+[emu-e2e 20:01:53]   [06] rail_mode_selected PASS — 收藏模式已选中：我的收藏.sel=true 且 历史记录.sel=false（docs/e2e/rounds/round-001/dumps/06-fav-mode.xml）
+[emu-e2e 20:01:53]   [06] fav_content PASS — 收藏内容区已渲染：命中收藏夹结构标记/空态（docs/e2e/rounds/round-001/dumps/06-fav-mode.xml）
+[emu-e2e 20:01:53]   [06] fav_folder_count_visible PASS — 收藏夹「N 个内容」计数在屏内可见（in=9 out=0）
+[emu-e2e 20:01:53] screenshot 06-fav-page -> OK (docs/e2e/rounds/round-001/screenshots/06-fav-page.png)
+[emu-e2e 20:01:53]   [06] screen_not_blank PASS — VERDICT=PASS mean=2.967 stddev=20.820（06-fav-page.png）
+[emu-e2e 20:01:53] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity
+[emu-e2e 20:01:53]   [06] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity（期望 收藏模式（histfav 同 Activity rail 切换））
+[emu-e2e 20:01:53]   [06] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:01:53] key BACK(4)
+[emu-e2e 20:01:54] ◀ [06] PASS（31s，断言 P8/F0/U0）
+[emu-e2e 20:01:54] ▶ [07] 搜索页初始态
+[emu-e2e 20:01:56] dump 07-exitdlg OK (43361B -> docs/e2e/rounds/round-001/dumps/07-exitdlg.xml)
+[emu-e2e 20:02:00] dump 07-home OK (43361B -> docs/e2e/rounds/round-001/dumps/07-home.xml)
+[emu-e2e 20:02:00] tap 105,44
+[emu-e2e 20:02:04] screenshot 07-search-page -> OK (docs/e2e/rounds/round-001/screenshots/07-search-page.png)
+[emu-e2e 20:02:04]   [07] screen_not_blank PASS — VERDICT=PASS mean=5.869 stddev=22.011（07-search-page.png）
+[emu-e2e 20:02:04] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity
+[emu-e2e 20:02:04]   [07] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity（期望 com.wintersold1er.bilitv/.SearchActivity）
+[emu-e2e 20:02:07] dump 07-search OK (31408B -> docs/e2e/rounds/round-001/dumps/07-search.xml)
+[emu-e2e 20:02:07] 键盘区域(dump 键位包围盒)=(64, 276, 373, 588)
+[emu-e2e 20:02:07]   [07] region:软键盘区域有内容 PASS — stddev=23.913 >= 1.5（{'width': 309, 'height': 312, 'mean': 17.245, 'stddev': 23.913, 'min': 0, 'max': 255, 'x0': 64, 'y0': 276, 'x1': 373, 'y1': 588, 'pixels': 
+[emu-e2e 20:02:07]   [07] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:02:07]   [07] deep_text:搜索页静态区 PASS — 全部命中: 综合|默认排序
+[emu-e2e 20:02:07]   [07] deep_text:搜索页动态区:猜你想搜 PASS — 全部命中: 猜你想搜
+[emu-e2e 20:02:07]   [07] deep_text:搜索页动态区:热门搜索 PASS — 全部命中: 热门搜索
+[emu-e2e 20:02:07] key BACK(4)
+[emu-e2e 20:02:07] ◀ [07] PASS（13s，断言 P7/F0/U0）
+[emu-e2e 20:02:07] ▶ [08] 搜索关键词结果
+[emu-e2e 20:02:10] dump 08-exitdlg OK (43361B -> docs/e2e/rounds/round-001/dumps/08-exitdlg.xml)
+[emu-e2e 20:02:14] dump 08-home OK (43361B -> docs/e2e/rounds/round-001/dumps/08-home.xml)
+[emu-e2e 20:02:14] tap 105,44
+[emu-e2e 20:02:19] screenshot 08-search-before -> OK (docs/e2e/rounds/round-001/screenshots/08-search-before.png)
+[emu-e2e 20:02:19] input text 'mv'
+[emu-e2e 20:02:23] dump 08-input OK (31327B -> docs/e2e/rounds/round-001/dumps/08-input.xml)
+[emu-e2e 20:02:23]   [08] search_input_onscreen PASS — keyword 'mv' 已上屏（08-input dump search_text/EditText 锚点；docs/e2e/rounds/round-001/dumps/08-input.xml）
+[emu-e2e 20:02:23] key ENTER(66)
+[emu-e2e 20:02:34] screenshot 08-search-query -> OK (docs/e2e/rounds/round-001/screenshots/08-search-query.png)
+[emu-e2e 20:02:34]   [08] screen_not_blank PASS — VERDICT=PASS mean=5.652 stddev=21.266（08-search-query.png）
+[emu-e2e 20:02:34] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity
+[emu-e2e 20:02:34]   [08] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity（期望 com.wintersold1er.bilitv/.SearchActivity）
+[emu-e2e 20:02:34]   [08] pixel_diff:搜索结果视觉变化 FAIL — MEANDIFF=0.874 < 1.5 未达（{'meandiff': 0.874, 'maxdiff': 217, 'changedfrac': 0.0099}）
+[emu-e2e 20:02:34]   [08] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:02:34] key BACK(4)
+[emu-e2e 20:02:35] ◀ [08] FAIL（27s，断言 P4/F1/U0）
+[emu-e2e 20:02:35] ▶ [09] 分区管理页（只读）
+[emu-e2e 20:02:37] dump 09-exitdlg OK (43361B -> docs/e2e/rounds/round-001/dumps/09-exitdlg.xml)
+[emu-e2e 20:02:39] key DPAD_UP(19)
+[emu-e2e 20:02:40] key DPAD_RIGHT(22)
+[emu-e2e 20:02:41] key DPAD_RIGHT(22)
+[emu-e2e 20:02:41] key DPAD_RIGHT(22)
+[emu-e2e 20:02:41] key DPAD_RIGHT(22)
+[emu-e2e 20:02:42] key DPAD_RIGHT(22)
+[emu-e2e 20:02:42] key DPAD_RIGHT(22)
+[emu-e2e 20:02:43] key DPAD_RIGHT(22)
+[emu-e2e 20:02:43] key DPAD_RIGHT(22)
+[emu-e2e 20:02:44] key DPAD_RIGHT(22)
+[emu-e2e 20:02:44] key DPAD_RIGHT(22)
+[emu-e2e 20:02:45] key DPAD_RIGHT(22)
+[emu-e2e 20:02:45] key DPAD_RIGHT(22)
+[emu-e2e 20:02:45] key DPAD_RIGHT(22)
+[emu-e2e 20:02:46] key DPAD_RIGHT(22)
+[emu-e2e 20:02:50] dump 09-tabrow OK (34217B -> docs/e2e/rounds/round-001/dumps/09-tabrow.xml)
+[emu-e2e 20:02:50] key DPAD_CENTER(23)
+[emu-e2e 20:02:55] screenshot 09-region-manage -> OK (docs/e2e/rounds/round-001/screenshots/09-region-manage.png)
+[emu-e2e 20:02:55]   [09] screen_not_blank PASS — VERDICT=PASS mean=5.582 stddev=25.698（09-region-manage.png）
+[emu-e2e 20:02:55] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.RegionManageActivity
+[emu-e2e 20:02:55]   [09] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.RegionManageActivity（期望 com.wintersold1er.bilitv/.RegionManageActivity）
+[emu-e2e 20:02:56]   [09] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:02:58] dump 09-region OK (14335B -> docs/e2e/rounds/round-001/dumps/09-region.xml)
+[emu-e2e 20:02:58]   [09] deep_text PASS — 全部命中: 分区管理
+[emu-e2e 20:02:58] key BACK(4)
+[emu-e2e 20:02:58] ◀ [09] PASS（23s，断言 P4/F0/U0）
+[emu-e2e 20:02:59] ▶ [10] 直播广场页
+[emu-e2e 20:03:01] dump 10-exitdlg OK (48478B -> docs/e2e/rounds/round-001/dumps/10-exitdlg.xml)
+[emu-e2e 20:03:05] dump 10-home OK (48478B -> docs/e2e/rounds/round-001/dumps/10-home.xml)
+[emu-e2e 20:03:05] tap 210,44
+[emu-e2e 20:03:12] screenshot 10-live-square -> OK (docs/e2e/rounds/round-001/screenshots/10-live-square.png)
+[emu-e2e 20:03:12]   [10] screen_not_blank PASS — VERDICT=PASS mean=24.058 stddev=54.141（10-live-square.png）
+[emu-e2e 20:03:12] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity
+[emu-e2e 20:03:12]   [10] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity（期望 com.wintersold1er.bilitv/.LiveSquareActivity）
+[emu-e2e 20:03:12]   [10] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:03:14] dump 10-livesquare OK (37955B -> docs/e2e/rounds/round-001/dumps/10-livesquare.xml)
+[emu-e2e 20:03:14]   [10] deep_text PASS — 全部命中: 全部推荐
+[emu-e2e 20:03:14] key BACK(4)
+[emu-e2e 20:03:15] ◀ [10] PASS（16s，断言 P4/F0/U0）
+[emu-e2e 20:03:15] ▶ [11] 直播广场→直播间播放
+[emu-e2e 20:03:18] dump 11-exitdlg OK (48707B -> docs/e2e/rounds/round-001/dumps/11-exitdlg.xml)
+[emu-e2e 20:03:22] dump 11-home OK (49251B -> docs/e2e/rounds/round-001/dumps/11-home.xml)
+[emu-e2e 20:03:22] tap 210,44
+[emu-e2e 20:03:34] dump 11-livesquare OK (37955B -> docs/e2e/rounds/round-001/dumps/11-livesquare.xml)
+[emu-e2e 20:03:34] 直播广场到达校验通过: fg=LiveSquareActivity
+[emu-e2e 20:03:34] 引导 tap 直播卡片 (545, 249)
+[emu-e2e 20:03:34] tap 545,249
+[emu-e2e 20:03:42] 首次卡片 tap 后仍未达 PlayerActivity——re-dump 重选卡再试一次
+[emu-e2e 20:03:44] dump 11-retry OK (37955B -> docs/e2e/rounds/round-001/dumps/11-retry.xml)
+[emu-e2e 20:03:44] 重试 tap 直播卡片 (545, 249)
+[emu-e2e 20:03:44] tap 545,249
+[emu-e2e 20:03:57] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[emu-e2e 20:03:57]   [11] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 直播间）
+[emu-e2e 20:03:58] screenshot 11-live-room -> OK (docs/e2e/rounds/round-001/screenshots/11-live-room.png)
+[emu-e2e 20:04:00] screenshot 11-live-room-2 -> OK (docs/e2e/rounds/round-001/screenshots/11-live-room-2.png)
+[emu-e2e 20:04:01]   [11] playback_screens PASS — 播放画面非黑（两帧任一）: 11-live-room.png PASS VERDICT=PASS mean=94.648 stddev=80.229; 11-live-room-2.png PASS VERDICT=PASS mean=1.274 stddev=15.653
+[emu-e2e 20:04:01]   [11] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:04:01] key BACK(4)
+[emu-e2e 20:04:02] key BACK(4)
+[emu-e2e 20:04:09]   [11] playback_metrics:直播解码会话 PASS — 新增播放证据记录 22 条（解码类 4 / 播放会话类 17 / 其它 1；类型: audio.focus,audio.service.focus,audio.track.152,audiotrack,codec；codecs: OMX.google.aac.decoderx16 OMX.google.h264.dec
+[emu-e2e 20:04:09] ensure_home: 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity → 冷启动回首页
+[emu-e2e 20:04:10] cold start: Status: ok | TotalTime: 865
+[emu-e2e 20:04:17] ◀ [11] PASS（61s，断言 P4/F0/U0）
+[emu-e2e 20:04:17] ▶ [12] VOD 播放（首页首卡）
+[emu-e2e 20:04:19] cold start: Status: ok | TotalTime: 905
+[emu-e2e 20:04:30] dump 12-home OK (44508B -> docs/e2e/rounds/round-001/dumps/12-home.xml)
+[emu-e2e 20:04:30] key DPAD_CENTER(23)
+[emu-e2e 20:04:51] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[emu-e2e 20:04:51]   [12] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 播放器）
+[emu-e2e 20:04:51] screenshot 12-player-vod -> OK (docs/e2e/rounds/round-001/screenshots/12-player-vod.png)
+[emu-e2e 20:04:54] screenshot 12-player-vod-2 -> OK (docs/e2e/rounds/round-001/screenshots/12-player-vod-2.png)
+[emu-e2e 20:04:56] dump 12-loading OK (6898B -> docs/e2e/rounds/round-001/dumps/12-loading.xml)
+[emu-e2e 20:04:56] 播放画面断言：黑帧+dump 加载态——5.0s 后重试 1/2 等起播
+[emu-e2e 20:05:01] screenshot 12-player-vod-retry1 -> OK (docs/e2e/rounds/round-001/screenshots/12-player-vod-retry1.png)
+[emu-e2e 20:05:03] dump 12-loading-r1 OK (5398B -> docs/e2e/rounds/round-001/dumps/12-loading-r1.xml)
+[emu-e2e 20:05:03]   [12] playback_screens PASS — 黑帧为加载态；第 1 轮重试后已起播画面非黑: base=12-player-vod.png FAIL VERDICT=FAIL mean=0.309 stddev=7.126 reason=near-pure-black; 12-player-vod-2.png FAIL VERDICT=FAIL mean=0.31
+[emu-e2e 20:05:03] key DPAD_DOWN(20)
+[emu-e2e 20:05:04] screenshot 12-menu-probe-shot -> OK (docs/e2e/rounds/round-001/screenshots/12-menu-probe-shot.png)
+[emu-e2e 20:05:06] dump 12-menu-probe OK (32452B -> docs/e2e/rounds/round-001/dumps/12-menu-probe.xml)
+[emu-e2e 20:05:06] key BACK(4)
+[emu-e2e 20:05:06]   [12] content_type_vod_form PASS — VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见且无直播形态项（唤出轮次 1；docs/e2e/rounds/round-001/dumps/12-menu-probe.xml）
+[emu-e2e 20:05:07]   [12] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:05:07] key BACK(4)
+[emu-e2e 20:05:07] key BACK(4)
+[emu-e2e 20:05:14]   [12] playback_metrics:VOD解码会话 PASS — 新增播放证据记录 46 条（解码类 4 / 播放会话类 39 / 其它 3；类型: audio.focus,audio.service.focus,audio.track.153,audio.track.154,audio.track.155,audiotrack；codecs: OMX.google.aac.deco
+[emu-e2e 20:05:16] dump 12-exitdlg OK (3353B -> docs/e2e/rounds/round-001/dumps/12-exitdlg.xml)
+[emu-e2e 20:05:16] [12] 检测到残留退出弹窗——tap「取消」关闭（红线：绝不 tap「确定」）
+[emu-e2e 20:05:16] tap 747,360
+[emu-e2e 20:05:20] dump 12-exitdlg-r1 OK (3353B -> docs/e2e/rounds/round-001/dumps/12-exitdlg-r1.xml)
+[emu-e2e 20:05:20] [12] 检测到残留退出弹窗——tap「取消」关闭（红线：绝不 tap「确定」）
+[emu-e2e 20:05:20] tap 747,360
+[emu-e2e 20:05:23] dump 12-exitdlg-r2 OK (44508B -> docs/e2e/rounds/round-001/dumps/12-exitdlg-r2.xml)
+[emu-e2e 20:05:23] [12] 取消后复验：弹窗已关闭（第 2 轮）
+[emu-e2e 20:05:23] ◀ [12] PASS（66s，断言 P5/F0/U0）
+[emu-e2e 20:05:23] ▶ [13] 播放器控制条唤出
+[emu-e2e 20:05:25] cold start: Status: ok | TotalTime: 861
+[emu-e2e 20:05:34] key DPAD_CENTER(23)
+[emu-e2e 20:05:43] key DPAD_DOWN(20)
+[emu-e2e 20:05:44] screenshot 13-menu-shot -> OK (docs/e2e/rounds/round-001/screenshots/13-menu-shot.png)
+[emu-e2e 20:05:48] dump 13-menu OK (8051B -> docs/e2e/rounds/round-001/dumps/13-menu.xml)
+[emu-e2e 20:05:48] 菜单 dump 第 1 轮未命中菜单节点——重新唤出重试
+[emu-e2e 20:05:48] key DPAD_DOWN(20)
+[emu-e2e 20:05:49] screenshot 13-menu-r2-shot -> OK (docs/e2e/rounds/round-001/screenshots/13-menu-r2-shot.png)
+[emu-e2e 20:05:53] dump 13-menu-r2 OK (8051B -> docs/e2e/rounds/round-001/dumps/13-menu-r2.xml)
+[emu-e2e 20:05:53] 菜单 dump 第 2 轮未命中菜单节点——重新唤出重试
+[emu-e2e 20:05:53] key DPAD_DOWN(20)
+[emu-e2e 20:05:54] screenshot 13-menu-r3-shot -> OK (docs/e2e/rounds/round-001/screenshots/13-menu-r3-shot.png)
+[emu-e2e 20:05:58] dump 13-menu-r3 OK (8051B -> docs/e2e/rounds/round-001/dumps/13-menu-r3.xml)
+[emu-e2e 20:05:58] 菜单 dump 第 3 轮未命中菜单节点——重新唤出重试
+[emu-e2e 20:05:58] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[emu-e2e 20:05:58]   [13] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+[emu-e2e 20:05:58]   [13] menu_items UNVERIFIED — 唤出 3 轮后仍无菜单容器/菜单项 rid（菜单未唤出或超时）——控制条断言未判定（dump 已留档；docs/e2e/rounds/round-001/dumps/13-menu-r3.xml）
+[emu-e2e 20:05:58]   [13] menu_vod_form UNVERIFIED — 菜单唤出未命中任何菜单 rid（可能未唤出/超时）——形态未判别（docs/e2e/rounds/round-001/dumps/13-menu-r3.xml）
+[emu-e2e 20:05:58]   [13] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:05:58] key BACK(4)
+[emu-e2e 20:05:59] key BACK(4)
+[emu-e2e 20:06:02] dump 13-exitdlg OK (44511B -> docs/e2e/rounds/round-001/dumps/13-exitdlg.xml)
+[emu-e2e 20:06:02] ◀ [13] UNVERIFIED（38s，断言 P2/F0/U2）
+[emu-e2e 20:06:02] ▶ [14] 播放器设置面板
+[emu-e2e 20:06:04] cold start: Status: ok | TotalTime: 812
+[emu-e2e 20:06:13] key DPAD_CENTER(23)
+[emu-e2e 20:06:22] key DPAD_DOWN(20)
+[emu-e2e 20:06:22] screenshot 14-menu-shot -> OK (docs/e2e/rounds/round-001/screenshots/14-menu-shot.png)
+[emu-e2e 20:06:24] dump 14-menu OK (32499B -> docs/e2e/rounds/round-001/dumps/14-menu.xml)
+[emu-e2e 20:06:24] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[emu-e2e 20:06:24]   [14] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+[emu-e2e 20:06:24]   [14] menu_vod_form PASS — VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见，无直播形态项（唤出轮次 1；docs/e2e/rounds/round-001/dumps/14-menu.xml）
+[emu-e2e 20:06:24] 引导 tap 设置项（btn_menu_settings rid 锚点） (569,636)
+[emu-e2e 20:06:24] tap 569,636
+[emu-e2e 20:06:27] screenshot 14-player-settings-panel -> OK (docs/e2e/rounds/round-001/screenshots/14-player-settings-panel.png)
+[emu-e2e 20:06:29] dump 14-panel OK (43554B -> docs/e2e/rounds/round-001/dumps/14-panel.xml)
+[emu-e2e 20:06:29]   [14] settings_panel PASS — 设置面板行全命中（菜单唤出轮次 1；面板行文案源码口径 PlayerSettingsPanel.rebuildRows: 播放方式/弹幕设置/线路/全屏长按/自动播放/更多；docs/e2e/rounds/round-001/dumps/14-panel.xml）
+[emu-e2e 20:06:29]   [14] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:06:29] key BACK(4)
+[emu-e2e 20:06:30] key BACK(4)
+[emu-e2e 20:06:31] key BACK(4)
+[emu-e2e 20:06:33] dump 14-exitdlg OK (44668B -> docs/e2e/rounds/round-001/dumps/14-exitdlg.xml)
+[emu-e2e 20:06:33] ◀ [14] PASS（31s，断言 P4/F0/U0）
+[emu-e2e 20:06:34] ▶ [15] 关于页
+[emu-e2e 20:06:36] dump 15-exitdlg OK (44668B -> docs/e2e/rounds/round-001/dumps/15-exitdlg.xml)
+[emu-e2e 20:06:40] dump 15-home OK (44668B -> docs/e2e/rounds/round-001/dumps/15-home.xml)
+[emu-e2e 20:06:40] tap 334,44
+[emu-e2e 20:06:43] key DPAD_DOWN(20)
+[emu-e2e 20:06:43] key DPAD_DOWN(20)
+[emu-e2e 20:06:44] key DPAD_DOWN(20)
+[emu-e2e 20:06:44] key DPAD_DOWN(20)
+[emu-e2e 20:06:44] key DPAD_DOWN(20)
+[emu-e2e 20:06:45] key DPAD_DOWN(20)
+[emu-e2e 20:06:45] key DPAD_DOWN(20)
+[emu-e2e 20:06:45] key DPAD_DOWN(20)
+[emu-e2e 20:06:46] key DPAD_DOWN(20)
+[emu-e2e 20:06:46] key DPAD_DOWN(20)
+[emu-e2e 20:06:47] key DPAD_DOWN(20)
+[emu-e2e 20:06:47] key DPAD_DOWN(20)
+[emu-e2e 20:06:50] dump 15-overlay OK (49150B -> docs/e2e/rounds/round-001/dumps/15-overlay.xml)
+[emu-e2e 20:06:50] tap 123,536
+[emu-e2e 20:06:54] screenshot 15-about-page -> OK (docs/e2e/rounds/round-001/screenshots/15-about-page.png)
+[emu-e2e 20:06:54]   [15] screen_not_blank PASS — VERDICT=PASS mean=4.799 stddev=23.869（15-about-page.png）
+[emu-e2e 20:06:54] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity
+[emu-e2e 20:06:54]   [15] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity（期望 com.wintersold1er.bilitv/.AboutActivity）
+[emu-e2e 20:06:54]   [15] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:06:56] dump 15-about OK (6427B -> docs/e2e/rounds/round-001/dumps/15-about.xml)
+[emu-e2e 20:06:56]   [15] deep_text PASS — 全部命中: 关于我们|检查更新|用户协议
+[emu-e2e 20:06:56]   [15] deep_text:版本号在屏 PASS — 全部命中: 0.10.0-beta
+[emu-e2e 20:06:56] key BACK(4)
+[emu-e2e 20:06:57] ◀ [15] PASS（23s，断言 P5/F0/U0）
+[emu-e2e 20:06:57] ▶ [16] 用户协议页
+[emu-e2e 20:06:59] dump 16-exitdlg OK (42522B -> docs/e2e/rounds/round-001/dumps/16-exitdlg.xml)
+[emu-e2e 20:07:03] dump 16-home OK (42522B -> docs/e2e/rounds/round-001/dumps/16-home.xml)
+[emu-e2e 20:07:03] tap 334,44
+[emu-e2e 20:07:06] key DPAD_DOWN(20)
+[emu-e2e 20:07:06] key DPAD_DOWN(20)
+[emu-e2e 20:07:07] key DPAD_DOWN(20)
+[emu-e2e 20:07:07] key DPAD_DOWN(20)
+[emu-e2e 20:07:08] key DPAD_DOWN(20)
+[emu-e2e 20:07:08] key DPAD_DOWN(20)
+[emu-e2e 20:07:08] key DPAD_DOWN(20)
+[emu-e2e 20:07:09] key DPAD_DOWN(20)
+[emu-e2e 20:07:09] key DPAD_DOWN(20)
+[emu-e2e 20:07:09] key DPAD_DOWN(20)
+[emu-e2e 20:07:10] key DPAD_DOWN(20)
+[emu-e2e 20:07:10] key DPAD_DOWN(20)
+[emu-e2e 20:07:14] dump 16-overlay OK (49150B -> docs/e2e/rounds/round-001/dumps/16-overlay.xml)
+[emu-e2e 20:07:14] tap 295,536
+[emu-e2e 20:07:17] screenshot 16-legal-agreement -> OK (docs/e2e/rounds/round-001/screenshots/16-legal-agreement.png)
+[emu-e2e 20:07:17]   [16] screen_not_blank PASS — VERDICT=PASS mean=4.627 stddev=25.197（16-legal-agreement.png）
+[emu-e2e 20:07:17] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LegalTextActivity
+[emu-e2e 20:07:17]   [16] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LegalTextActivity（期望 com.wintersold1er.bilitv/.LegalTextActivity）
+[emu-e2e 20:07:17]   [16] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:07:19] dump 16-legal OK (4165B -> docs/e2e/rounds/round-001/dumps/16-legal.xml)
+[emu-e2e 20:07:19]   [16] deep_text PASS — 全部命中: 用户协议
+[emu-e2e 20:07:19] key BACK(4)
+[emu-e2e 20:07:22] dump 16-exitdlg OK (42522B -> docs/e2e/rounds/round-001/dumps/16-exitdlg.xml)
+[emu-e2e 20:07:22] ◀ [16] PASS（25s，断言 P4/F0/U0）
+[emu-e2e 20:07:22] ▶ [17] 首页 BACK 退出确认弹窗
+[emu-e2e 20:07:24] cold start: Status: ok | TotalTime: 820
+[emu-e2e 20:07:32] screenshot 17-exit-dialog-before -> OK (docs/e2e/rounds/round-001/screenshots/17-exit-dialog-before.png)
+[emu-e2e 20:07:32] key BACK(4)
+[emu-e2e 20:07:35] screenshot 17-exit-dialog -> OK (docs/e2e/rounds/round-001/screenshots/17-exit-dialog.png)
+[emu-e2e 20:07:35]   [17] screen_not_blank PASS — VERDICT=PASS mean=27.158 stddev=26.152（17-exit-dialog.png）
+[emu-e2e 20:07:35] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 20:07:35]   [17] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 弹窗挂在 MainActivity）
+[emu-e2e 20:07:35]   [17] pixel_diff:退出弹窗出现 PASS — MEANDIFF=50.757 >= 2.0（{'meandiff': 50.757, 'maxdiff': 255, 'changedfrac': 0.9795}）
+[emu-e2e 20:07:35]   [17] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 20:07:37] dump 17-dialog OK (3353B -> docs/e2e/rounds/round-001/dumps/17-dialog.xml)
+[emu-e2e 20:07:37]   [17] exit_dialog PASS — 退出弹窗在场（双 id 判据=True，取消/确定文案=True；docs/e2e/rounds/round-001/dumps/17-dialog.xml）
+[emu-e2e 20:07:37] key BACK(4)
+[emu-e2e 20:07:38] ◀ [17] PASS（15s，断言 P5/F0/U0）
+[emu-e2e 20:07:40] 收尾前台: com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 20:07:40] 汇总: docs/e2e/rounds/round-001/summary.json / summary.tsv / defects.json / defects.md

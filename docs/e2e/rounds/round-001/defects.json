@@ -1,0 +1,27 @@
+{
+ "generated_at": "2026-12-17T20:07:40",
+ "serial": "emulator-5556",
+ "app_version": "0.10.0-beta",
+ "defects": [
+  {
+   "id": "EMU-08-pixel-diff-",
+   "step": "08",
+   "slug": "search-query",
+   "page": "SearchActivity",
+   "assert_id": "pixel_diff:搜索结果视觉变化",
+   "expected": ">=1.5",
+   "actual": "meandiff=0.874",
+   "severity": "medium",
+   "category": "app",
+   "evidence": [
+    "screenshots/08-search-before.png",
+    "screenshots/08-search-query.png",
+    "dumps/08-exitdlg.xml",
+    "dumps/08-home.xml",
+    "dumps/08-input.xml",
+    "asserts/08-search-query.asserts.tsv"
+   ],
+   "is_new": true
+  }
+ ]
+}

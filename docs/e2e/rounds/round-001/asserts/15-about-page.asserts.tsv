@@ -1,0 +1,5 @@
+screen_not_blank	PASS	VERDICT=PASS mean=4.799 stddev=23.869（15-about-page.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity（期望 com.wintersold1er.bilitv/.AboutActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+deep_text	PASS	全部命中: 关于我们|检查更新|用户协议
+deep_text:版本号在屏	PASS	全部命中: 0.10.0-beta

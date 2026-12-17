@@ -1,0 +1,210 @@
+# emulator-e2e — bilibili-tv redroid 模拟器全功能 E2E 巡检工具链
+
+自包含 Python 驱动（`run_round.py`）+ 像素断言模块（`pngstat.py`），仅依赖
+**python3 + Pillow + numpy + adb**。语义承自 `tools/tv-e2e/sweeps/`（TCL 真机 18 步
+巡检），按 redroid 模拟器实测形态改写；**运行时不依赖 tools/tv-e2e 任何文件**。
+设备基线与通道形态见 `BASELINE.md`。
+
+## 用法
+
+```bash
+# 全量 18 步（00 准备 + 01–17 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
+python3 tools/emulator-e2e/run_round.py
+
+# 指定步骤（逗号分隔；NN / NN-slug / slug 均可；--only 不含 00 时自动补跑 00 基线）
+python3 tools/emulator-e2e/run_round.py --only 00,01,07
+
+# 指定轮次目录（已存在且非空 → 拒绝，防混轮）
+python3 tools/emulator-e2e/run_round.py --out /tmp/emulator-e2e/round-manual-1
+
+# 先安装 APK（install -r，不轻数据）再开轮；sha256/versionName/versionCode 写入证据；
+# 安装失败 → 退出码 2 中止，绝不静默测旧包
+python3 tools/emulator-e2e/run_round.py --apk app/build/outputs/apk/release/app-release.apk
+
+# 新增缺陷对比（服务「循环至无新增缺陷」）：上一轮 summary.json 或既有 defects.json
+python3 tools/emulator-e2e/run_round.py --baseline /tmp/.../round-1/summary.json
+python3 tools/emulator-e2e/run_round.py --known-defects /tmp/.../round-1/defects.json
+
+# 不碰设备的模式
+python3 tools/emulator-e2e/run_round.py --list        # 步骤计划表
+python3 tools/emulator-e2e/run_round.py --dry-run     # 校验参数与计划（不建目录）
+python3 tools/emulator-e2e/run_round.py --selftest    # 合成夹具自测（解析/几何/聚合/守卫）
+python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
+```
+
+### 参数
+
+| 参数 | 说明 |
+|---|---|
+| `--serial` | 默认 `emulator-5556`。**唯一允许值**；传入其它值（含 `emulator-5554`）硬拒绝，退出码 2 |
+| `--out DIR` | 本轮所有产物写入该目录；已存在且非空 → 报错（防混轮） |
+| `--apk PATH` | 可选：先 `adb install -r`，APK sha256/versionName/versionCode 写入 `evidence/00-apk-install.txt`；失败硬中止 |
+| `--only LIST` | 逗号分隔步骤选择子（`07`、`07-search-page`、`search-page`） |
+| `--list` / `--dry-run` | 打印计划，不碰设备 |
+| `--selftest` | 本地合成夹具自测，不碰设备 |
+| `--baseline PREV` / `--known-defects F` | 已知缺陷 key（step::assert_id）集合；本轮 FAIL 中不在集合内的 → `NEW_DEFECTS` 输出 + defects.json `is_new=true` |
+
+### 退出码
+
+| rc | 语义 |
+|---|---|
+| 0 | 正常汇总，无 FAIL 且无污染（overall=PASS 或纯 UNVERIFIED） |
+| 1 | 本轮有 FAIL（含 00 步 DIRTY_BUILD/设备致命失败中止） |
+| 2 | 参数/工具错误（serial 拒绝、**设备锁争用：另一巡检正在使用同一 serial（H1）**、--only 无匹配、APK 安装失败、依赖缺失、轮次目录冲突、未预期异常） |
+| 3 | 前台污染中止（INVALID_CONTAMINATED；轮次结论无效——非 App FAIL；stdout 只有 ROUND_STATUS 行，无 SUMMARY 语义） |
+
+`summary.json` 的 `exit_code` 字段与进程退出码**同源**（`round_exit_code()` 单一判定，
+写入与返回同一变量）；有 FAIL / round_failed 的轮次必为 1，不再出现「overall=FAIL 但
+exit_code=0」的自相矛盾产物。
+
+## 步骤计划（18 步）
+
+| ID | 功能面 | 期望前台 | 导航/断言要点 | 风险 |
+|---|---|---|---|---|
+| 00 | 轮次准备 | - | 设备在线/几何勘察（wm size → scale）/冷启动（force-stop+`am start -W`）/版本/**构建洁净性扫描（DIRTY_BUILD 硬前提）**/logcat 阳性对照/dropbox 基线/media.metrics/screencap/uiautomator/网络可达性 | - |
+| 01 | 首页默认页（推荐） | MainActivity | 非黑屏/无新崩溃/dump tab 锚点「推荐\|在追」 | - |
+| 02 | 首页 tab 遍历 | MainActivity | 冷启动 → UP + RIGHT×2（推荐→影视→动画）；diff(01,02)≥2.0 | - |
+| 03 | 气泡「历史/收藏」入口 | HistoryActivity | dump 锚点存在才 tap；**当前服务端气泡行无此气泡 → 如实 UNVERIFIED**（入口不存在≠入口坏） | - |
+| 04 | 气泡「个人中心」→我的覆盖页 | MainActivity(覆盖页) | `bubble_server` 锚点 tap；顶部 dump 断言「直播广场」（VIP 卡区）→ DOWN×12 下滚 → 底部 dump 断言「关于我们\|用户协议\|隐私政策」（分步采集，uiautomator 排除屏外节点）；滚动前后视觉 diff | **high：全程禁 OK/CENTER**（btn_mine_logout 登出钮红线） |
+| 05 | 在追→我的常看→历史收藏页 | HistoryActivity | dump 锚点导航「在追」tab → 「我的常看」入口卡；rail 文案「历史记录\|我的收藏」；导航失败冷启动归位（BACK 会触发首页退出弹窗） | - |
+| 06 | 收藏页（收藏模式） | HistoryActivity | 05 路径 → pre 校验初始态（历史记录.sel=true）→ **DPAD_DOWN 落焦「我的收藏」**（回退 tap 聚焦）→ **DPAD_CENTER 激活** → 判别断言：rail selected 反转 + 收藏结构标记（folder_root/fav_content_host/tv_folder_title 或空态文案）+ 历史时间戳不残留 + 「N 个内容」计数屏内（按实际 1280x720 判越界）；清理**单 BACK** | - |
+| 07 | 搜索页初始态 | SearchActivity | 气泡「搜索」tap（回退 SEARCH 键 84）；软键盘区域断言：**dump 键位字符包围盒优先**（数据驱动），回退设计区×scale；静态区「综合\|默认排序」必在（缺失=FAIL）；动态区「猜你想搜」「热门搜索」**拆独立断言**（SearchActivity 两分区各自数据为空即整体隐藏）——任一分区缺席记该分区 UNVERIFIED，不连带误报 FAIL；dump 失败路径同样显式记 UNVERIFIED（不静默跳过） | - |
+| 08 | 搜索关键词结果 | SearchActivity | 入口同上 + `input text 'mv'` + **ENTER 前 dump 验证 keyword 上屏**（只认 search_text/EditText 输入节点——任意节点兜底已废：历史/热搜/联想等页面文案含关键词会对空输入框假 PASS；锚点缺失 → UNVERIFIED，不拿页面其它文本作证据——区分输入链路失败 vs 提交链路失败）+ ENTER；结果页 diff≥1.5；activity 不符时抓任务栈留证（区分 stray BACK vs App 自退） | - |
+| 09 | 分区管理页 | RegionManageActivity | UP → RIGHT×14 右滚到端 → dump「分区管理」锚点 → CENTER 激活；唯一 OK 用途=激活入口 | **high：进入后只读，绝不 OK 任何启停/排序项** |
+| 10 | 直播广场页 | LiveSquareActivity | 气泡「直播」tap（bubble_server + 顶栏带过滤防误点内容卡）；「全部推荐」文案 | - |
+| 11 | 直播广场→直播间 | PlayerActivity(直播) | **直播广场到达校验先行**（fg=LiveSquareActivity，或 dump 命中**页面专属 resource-id** `live_square_title`/`live_square_body`——通用文案「直播广场/全部推荐」不作兜底：MainActivity 覆盖页 live_square_entry 也含该文案；气泡点击无效仍停首页 → UNVERIFIED 中止，绝不选卡——防误开 VOD 假 PASS）；**metrics 基线先于播放触发采集**（卡片 tap/盲键之前；进直播广场属导航）；dump 引导 tap 首个卡片——限定 `live_square_body` 子树内 clickable `card_root`（源码级锚点；card_root 在 15 个布局复用，不能单凭 rid 判别）；**卡片 tap 后 1s 间隔轮询 fg ≤8s 确认进入 PlayerActivity，未达 re-dump 重选卡再试一次**；仍未达 → 现场留证（dump/截图/tag 精确 logcat 切片/任务栈）记 UNVERIFIED，播放断言不执行；盲键 DOWN×3+CENTER 仅无卡可用时兜底；**单次 fg 查询门控**（activity 断言与播放断言共用同一次查询结果）：未达 PlayerActivity → 画面断言不执行且 playback_screens 显式 UNVERIFIED、playback_metrics 同样显式 UNVERIFIED（禁止静默省略——播放器秒退不得整步 PASS）；播放证据=metrics 新增记录分级判据（见下表）；播放中截图 FAIL 优先帧判+加载态先判（见断言判据表） | high |
+| 12 | VOD 播放（首页首卡） | PlayerActivity | 冷启动 → home dump 留首卡证据+弹窗守卫 → **播放触发（CENTER）前** metrics 基线 → **CENTER 后 1s 间隔轮询 fg ≤10s**，未达 → 现场留证 UNVERIFIED（播放断言不执行）→ **单次 fg 查询门控**（同 11：未达 → 画面/形态/metrics 全显式 UNVERIFIED）→ **菜单探针判别 VOD/直播形态**（content_type_vod_form：**rid 口径**——复用唤出多轮时序确认菜单可见后，btn_menu_next/btn_menu_speed 可见且无 btn_menu_live_square 等直播项 rid → PASS；整页文案匹配已废——标题/简介含「倍速」「直播广场」不构成形态证据；直播形态 → UNVERIFIED，不拿直播页当 VOD 测）；播放证据同 11；logcat 切片 tag 白名单留档 | high |
+| 13 | 播放器控制条唤出 | PlayerActivity | **唤出菜单后 <2s 内 dump**：「DOWN→截图→dump→菜单容器 rid 命中即停」循环 ≤3 轮（菜单 3s 自动隐藏，PlayerActivity.MENU_AUTO_HIDE_DELAY_MS=3000 源码口径——草稿轮 DOWN 后 ~5s 才 dump 菜单已收假 FAIL）；断言只认菜单容器节点（**rid 口径**）：**btn_menu_next/btn_menu_speed/btn_menu_settings rid 在场 + 清晰度 label 正则**（tv_menu_quality_label 锚点提取；实际标签=qualityLabelDesc「720P 高清/1080P 蓝光/4K」形态，「清晰度」字面永不出现）——整页文案匹配已废（标题借「倍速」假命中根除）；**menu_vod_form** 判别 VOD 形态（rid 口径）；菜单未唤出（无菜单 rid）→ 两断言 UNVERIFIED；直播形态命中 → 两断言 UNVERIFIED（形态差异属设计，不记假 FAIL）；**dump 盲态保护**保留：菜单可见但 0 可见文本 → UNVERIFIED，菜单可见且有可见文本而菜单项 rid 缺席才 FAIL | high |
+| 14 | 播放器设置面板 | PlayerActivity | 同 13 唤出路径（<2s dump）→ menu_vod_form 判别（rid 口径）→ **btn_menu_settings rid 锚点**引导 tap 设置项（整页文案「设置」可命中标题，已废）→ 面板行硬断言「播放方式/弹幕设置/自动播放」（PlayerSettingsPanel.rebuildRows 源码口径；面板行无 rid，文案为面板内容唯一口径）+ 面板截图；tap 后 dump 仍为菜单形态（菜单容器 rid 在场、面板行缺席）→ UNVERIFIED「tap 未生效」（区分面板开了但缺行=FAIL） | high |
+| 15 | 关于页 | AboutActivity | 「个人中心」→ 下滚 → 「关于我们」锚点 tap；文案「关于我们\|检查更新\|用户协议」+ 当前 versionName 在屏（versionName 为空 → 该断言显式 UNVERIFIED，不静默省略） | - |
+| 16 | 用户协议页 | LegalTextActivity | 同路径 → 「用户协议」锚点 tap；「用户协议」文案 | 禁 OK |
+| 17 | 首页 BACK 退出确认弹窗 | MainActivity(弹窗) | 冷启动 → BACK 唤起；diff(前,弹窗)≥2.0；dump 断言 `exit_cancel`+`exit_confirm` 双 id 或「取消\|确定」文案；**绝不点「确定」**，关闭用 BACK | - |
+
+`--only` 不含 00 时自动补跑 00（基线/冷启动是后续步骤前提）。
+
+## 断言判据（诚实原则）
+
+步骤判定：**任一断言 FAIL → FAIL；无 FAIL 但有 UNVERIFIED → UNVERIFIED；全 PASS → PASS**。
+断言未执行/证据不可得 → UNVERIFIED，绝不写 PASS；不为迎合通过写恒真断言。
+
+| 断言 | 判据 |
+|---|---|
+| build_clean | APK 解压扫 dex/arsc/so 无 `INSTRUMENT\|instrLog\|instrument4003\|FAULT-INJECT`（env `E2E_DIRTY_KEYWORDS` 可覆盖）；命中 → FAIL(DIRTY_BUILD) 中止本轮。**严格判据**：统计成功读取的目标数；任一目标读取异常、zip 内无 dex（空扫描面）或缺 resources.arsc → rc=2/UNVERIFIED（洁净性不可证），空扫描绝不伪装 CLEAN。pull 通道失败/本地文件缺失/0 字节 → UNVERIFIED（任何路径必记 build_clean 断言，绝不静默缺失） |
+| activity | 前台组件 == 期望（归一比较：Manifest 相对简写 vs mCurrentFocus 全限定两种形态）；软着陆命中 → UNVERIFIED。**步骤 11/12 单次查询门控**：同一次 fg 查询结果既记 activity 断言又门控播放画面/形态/metrics——门控不过时三者显式 UNVERIFIED（禁止静默省略；播放器秒退/前台变空绝不得整步 PASS） |
+| screen_not_blank | 5<mean<250 且 stddev≥1（暗色主题稀疏内容页不误杀；判据同 tv-e2e fix-sweep-black-criterion） |
+| playback_screens | 播放中两帧截图 **FAIL 优先帧判** + **加载态先判（H4）**：任一帧黑 → 先 dump 判加载/缓冲态（loading_scrim/tv_player_loading id 或「加载中」文案）——加载态画面天然近纯黑（草稿轮 step12 BUFFERING 截帧假 FAIL 教训）：loading → 短重试（≤2 轮×5s）等起播，重试帧非黑 → PASS（正向证据优先）；重试帧黑且 dump 不可用（unknown）→ **UNVERIFIED（状态不可证，unknown 先于 FAIL 判——不判 App 黑屏）**；重试帧黑且仍 loading → 重试耗尽 UNVERIFIED（环境加载态）；重试帧黑且 playing（加载标记消失）→ FAIL（真黑屏候选）；首帧黑且 playing（dump 无加载标记）→ FAIL。无 FAIL 任一非黑 → PASS；两帧判据均异常/不完整 → UNVERIFIED——工具异常绝不伪装成 App 黑屏 FAIL。证据保留：截图（含重试帧）+ 加载态 dump + logcat 切片 |
+| no_new_crash | dropbox 目标包条目相对轮初基线无增量（限定 dropbox 通道，不外推绝对无崩溃）。**结构化校验**：`--print` 全文 rc=0 + 非空 + `Drop box contents` 有效头后**本地计数**（废弃远端 `grep -c` pipeline——dumpsys 失败时远端 grep 仍输出 0，会伪装成无崩溃）；校验失败/通道不可用 → UNVERIFIED |
+| playback_metrics | 播放触发前/后 media.metrics 快照差集（**基线先于播放触发采集**；快照显式校验 pidof 纯数字 + dumpsys rc=0 + metrics 有效头，失败落盘 `# baseline_ok=0 reason=...`；差集按**内容指纹多重集计数**（type+ts+**tstr 时间戳**+uid+pid+pkg+排序 kv，kv 经 JSON 尾**无损往返**——含空格/嵌套花括号的值如 audiotrack.attributes 不碎），绝不用行首 dump 序号/记录 id 作差集键——旧记录淘汰致序号前移不误判新增、新记录复用旧序号不漏报；锚定行解析防 uid=/pid= 数字子串误读；兼容方括号（TCL）与花括号（redroid/Android 13）两种记录形态，按 pid/uid/callingPackage 归因过滤）。**PASS 硬判据**：新增记录中至少 1 条解码类（`android.media.mediacodec*`/`android.media.codec*`/`android.media.player*` 字段或 media.codec/media:frame/video.decoder/codec.* 类型）或播放会话类（audio.* 且归因本 App）；仅「有新增」不再构成 PASS；0 条/仅非解码类 → UNVERIFIED（0≠不健康）；播放后 pidof 超时/rc 异常 → UNVERIFIED（App 存活性不可证）；**仅 rc=1 且 stdout/stderr 均空白才属「无匹配进程」形态，且先重试一次排除设备瞬时 offline——重试仍静默才判进程消失 FAIL；rc=1 带 stderr/非空输出（device offline 等）→ UNVERIFIED，绝不判消失** |
+| menu_items / menu_vod_form / settings_panel / deep_text | 菜单断言 **rid 口径**（uiautomator 排除 GONE 子树 → 菜单容器/菜单项 rid 在 dump ⇔ VISIBLE）：menu_items 只认菜单容器节点（btn_menu_next/btn_menu_speed/btn_menu_settings rid + tv_menu_quality_label 文本正则）——整页文案匹配已废（标题借「倍速」假命中根除）；menu_vod_form 判别 VOD 形态（btn_menu_next/btn_menu_speed）vs 直播形态（btn_menu_live_square/btn_menu_live_booking/btn_menu_watch_phone）；settings_panel 设置入口 tap 锚定 btn_menu_settings rid，区分「面板未打开（tap 未生效）=UNVERIFIED」与「面板开了但缺行=FAIL」（面板行程序化无 rid，文案为唯一口径）；菜单未唤出/dump 不可用/盲态 → UNVERIFIED |
+| pixel_diff:* | 相邻截图 MEANDIFF ≥ 阈值（页面 2.0 / 搜索 1.5；env 可覆盖） |
+| region:软键盘 | 键区 stddev ≥ 1.5（dump 键位包围盒优先，回退设计区×scale） |
+| logcat_probe | 注入唯一 tag → 读回成功（阳性对照；失败 → 日志类断言降级，不构成「无 FATAL」证据） |
+| search_input_onscreen | ENTER 前 dump 验证 keyword 上屏：**只认 search_text（R.id.search_text）/EditText 输入节点**含关键词——任意节点兜底已废（历史/热搜/联想等页面文案含 'mv' 会对空输入框假 PASS）；输入节点存在但无关键词 → FAIL（输入链路未生效）；dump 无输入节点锚点 → UNVERIFIED（不可证，不拿页面其它文本作证据）；dump 不可用 → UNVERIFIED |
+| content_type_vod_form / menu_vod_form | 播放器菜单形态判别（applyMenuVisibilityForContent 源码口径，**rid 判据**）：先经唤出多轮时序确认菜单可见（菜单容器 rid 在场），VOD 专属项 rid（btn_menu_next/btn_menu_speed）在场且无直播项 rid（btn_menu_live_square 等）→ PASS；直播形态 → UNVERIFIED（本步 VOD 语境不成立）；页面标题/简介文案不构成形态证据；菜单未唤出/标记冲突缺失/dump 不可用 → UNVERIFIED |
+| exit_dialog_residue | 步骤开头弹窗查杀：取消重试（≤2 轮）后弹窗仍在 → 该步显式 UNVERIFIED 中止（不发导航按键，避免把弹窗误判为页面异常） |
+
+## 前台污染守卫
+
+每步开始前（00 除外）与每步结束后校验前台包名 == `com.wintersold1er.bilitv`
+（mCurrentFocus 优先、topResumedActivity/mFocusedApp 兜底；首采不符 2s 后复采防转场误伤；
+dumpsys 无信号 → WARN 放行）。被外部 App 抢占 → 本轮 `INVALID_CONTAMINATED` 中止
+（退出码 3）：写 `ROUND_STATUS` + `evidence/contamination-guard.txt`，**不反抢、不重试、
+不再发按键**，已跑步骤部分结果仅供参考。
+
+## 设备独占锁（H1，防并发污染根因）
+
+整轮入口获取基于 serial 的 `flock` 独占锁（`/tmp/emulator-e2e-<serial>.lock`，
+默认非阻塞，`E2E_LOCK_WAIT_S` 可设短等待）：同一设备的第二个巡检实例在锁被持有
+期间启动 → **退出码 2 明确报错「设备被其它巡检占用」，绝不并发跑**。锁贯穿整轮，
+正常结束显式释放；进程崩溃/被 kill 时 OS 随 fd 回收自动释放，无死锁风险。
+背景：round-001-draft 与另一冒烟进程并发在 emulator-5556 互相污染（前台守卫只看
+包名，对同包并发全盲），是草稿轮 00–10 多数异常的第一根因。锁路径写入
+summary.json `device_lock` 字段（并发感知元数据）。
+
+## 证据结构（--out 轮次目录）
+
+```
+<out>/
+├── screenshots/NN-slug[-variant].png   每步/关键状态截图（播放步含 -2 第二帧）
+├── dumps/NN-*.xml                      uiautomator dump（含 *-exitdlg 弹窗守卫采样）
+├── logs/NN-slug.log                    每步设备操作转录
+├── asserts/NN-slug.asserts.tsv         每步断言明细（id \t verdict \t detail）
+├── evidence/                           00 体检/APK 留档与 sha256/logcat 探测/dropbox 基线/
+│                                       metrics 基线与快照/logcat 切片/污染现场
+├── run.log                             全程驱动日志
+├── results.jsonl                       每步一条 JSON（流式追加）
+├── summary.json / summary.tsv          汇总（summary.json 含 defects 数组）
+├── defects.json / defects.md           缺陷条目（App 缺陷与工具/环境问题分节；is_new 标记）
+└── ROUND_STATUS                        仅污染中止时存在（INVALID_CONTAMINATED + 位置）
+```
+
+stdout 协议：每步 `RESULT\tround=...\tstep=...\tverdict=...`；正常轮末
+`SUMMARY\tround=...\tPASS=..\tFAIL=..\tUNVERIFIED=..\toverall=...`；有新增缺陷时
+`NEW_DEFECTS n=..` + 逐条 `NEW_DEFECT\t...`；污染轮无 SUMMARY，只有
+`ROUND_STATUS\tround=...\tstatus=INVALID_CONTAMINATED\tstep=..`。
+
+## 环境变量（均有默认值）
+
+`E2E_HOME_WAIT=5` · `E2E_SEARCH_WAIT=5` · `E2E_PLAYER_WAIT=20` · `E2E_HOME_DATA_WAIT=8` ·
+`E2E_DIFF_PAGE=2.0` · `E2E_DIFF_SEARCH=1.5` · `E2E_REGION_STD_MIN=1.5` ·
+`E2E_METRICS_SETTLE_S=15` · `E2E_METRICS_ATTEMPTS=3` · `E2E_SEARCH_QUERY=mv` ·
+`E2E_DIRTY_KEYWORDS='INSTRUMENT|instrLog|instrument4003|FAULT-INJECT'` ·
+`E2E_LOCK_WAIT_S=0`（设备锁争用短等待，0=非阻塞） · `E2E_PLAYBACK_RETRY_WAIT=5` /
+`E2E_PLAYBACK_RETRY_ATTEMPTS=2`（播放黑帧加载态短重试） · `E2E_LIVE_PLAY_WAIT=12` /
+`E2E_PLAYER_MENU_WAIT=8`（直播起播/菜单步起播等待）
+
+## 安全红线（工具已内置；人工复跑同样遵守）
+
+- **只操作 `emulator-5556`**；所有 adb 命令强制 `-s`；serial 校验在构造层硬拒绝其它值。
+- **绝不发送 POWER(26)/任何待机键**（keycode 层黑名单硬拒绝）；不 `adb kill-server`。
+- **绝不卸载 App / pm clear / 清数据**——模拟器登录态（uname=lsCoco）不可恢复。
+- **绝不点「退出登录」**（btn_mine_logout）与退出弹窗**「确定」**（exit_confirm）；
+  04/15/16 覆盖页全程禁 OK/CENTER；09 分区管理只读。
+- 报告中不泄露 token/SESSDATA/cookie 明文（登录态只查键名与 uname）。
+
+## 已知局限（如实记录）
+
+- 03 气泡「历史/收藏」在当前服务端数据下不存在 → 恒 UNVERIFIED（数据态，非缺陷）；
+  若未来气泡行回到静态兜底分支才会真实进入。
+- 11 直播卡片选择限定 `live_square_body` 子树内 clickable `card_root`（源码级锚点，
+  非旧「右侧启发式」）；卡片 tap 后 1s 轮询 fg ≤8s + 一次 re-dump 重试，仍未达
+  PlayerActivity 判 UNVERIFIED 并留存 dump/截图/logcat 切片/任务栈，不以盲键成功
+  冒充导航证实。
+- 12–14「首页首卡」为推荐 feed 服务端数据（内容跨冷启动不确定，但推荐 tab 卡片
+  均为 VOD 源）；进播放器后以菜单形态探针判别 VOD/直播语境，直播形态命中 →
+  UNVERIFIED（不拿直播页当 VOD 测），不硬认「首卡必为某内容」。
+- 13/14 菜单 dump 依赖「唤出后 <2s」窗口（菜单 3s 自动隐藏）；「DOWN→dump→命中
+  即停」循环 ≤3 轮兜底，3 轮仍未命中菜单节点按盲态保护分流（UNVERIFIED/FAIL）。
+- 12/11 metrics 判据 0 条 ≠ 不健康（结算周期）；播放「正在动」以解码会话出现为证据下限。
+- redroid/Android 13 实测 media.metrics buffer 以 audio.track/audio.focus 为主、无
+  mediacodec 解码记录——此时播放证据下限为「播放会话类」（audio.* 且归因本 App），
+  解码类字段存在时才升格为解码证据；两者皆无 → UNVERIFIED（不装作出解码证据）。
+- 07 动态区（猜你想搜/热门搜索）依赖搜索接口数据且两分区独立隐藏，已拆独立断言：
+  任一分区缺席记该分区 UNVERIFIED，不误报 App FAIL。
+- uiautomator dump 偶发失败自动重试一次，仍失败 → 相关断言降级 UNVERIFIED。
+- 污染守卫依赖 dumpsys 前台信号；红绿部署下若信号消失（空输出）按 WARN 放行，
+  由步骤自身断言裁决——不产生假 PASS。
+- 插桩关键字清单须与当前验证插桩标记同步（`E2E_DIRTY_KEYWORDS`）。
+
+## host 自测命令
+
+```bash
+python3 -m py_compile tools/emulator-e2e/run_round.py tools/emulator-e2e/pngstat.py
+python3 tools/emulator-e2e/pngstat.py --selftest    # 12/12（合成 PNG 断言栈）
+python3 tools/emulator-e2e/run_round.py --selftest  # 207/207（几何/锚点/聚合/守卫/洁净扫描严格判据/
+                                                   #  metrics 双形态解析与证据分级（含时间戳指纹/
+                                                   #  无损 kv 往返）/命令通道语义/exit_code 同源/
+                                                   #  known-defects 非空分支/
+                                                   #  H1 设备锁争用与释放/H2 弹窗取消复验与 residue
+                                                   #  中止/H3 菜单文案与形态判别/H4 加载态黑帧分流/
+                                                   #  H5 卡片未达留证/H6 VOD 形态探针/H7 切片命令/
+                                                   #  H8 上屏校验/pidof 静默重试/
+                                                   #  reviewer-5(R5) 五缺陷判别性用例：H1 同一 fh
+                                                   #  重复释放/H4 重试轮 unknown→UNVERIFIED/H5·H12
+                                                   #  单次 fg 门控（秒退·fg 变空不 PASS）/H6 rid 口径
+                                                   #  形态与菜单锚点（标题污染不 PASS）/H8 空输入框
+                                                   #  +页面含关键词不假 PASS——全部经旧缺陷回填验证
+                                                   #  可判别（回填即 BAD）/
+                                                   #  FakeDev 步骤级回归：dump 失败、底部截图失败、
+                                                   #  动态分区数据态、11 步基线时序）
+```

@@ -1,0 +1,7 @@
+[20:03:01] dump 10-exitdlg OK (48478B -> docs/e2e/rounds/round-001/dumps/10-exitdlg.xml)
+[20:03:05] dump 10-home OK (48478B -> docs/e2e/rounds/round-001/dumps/10-home.xml)
+[20:03:05] tap 210,44
+[20:03:12] screenshot 10-live-square -> OK (docs/e2e/rounds/round-001/screenshots/10-live-square.png)
+[20:03:12] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity
+[20:03:14] dump 10-livesquare OK (37955B -> docs/e2e/rounds/round-001/dumps/10-livesquare.xml)
+[20:03:14] key BACK(4)
