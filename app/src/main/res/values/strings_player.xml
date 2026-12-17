@@ -167,4 +167,50 @@
          0x7f0c0191 的 liveChatTitle，11.38sp white_text）。官方标题文案运行时取自
          LiveChatList 所在 widget 的 chatTitle 数据；本复刻用固定「聊天」标题。 -->
     <string name="player_live_chat_title">聊天</string>
+
+    <!-- fix-4003 解码失败自动降级提示（深色胶囊，%1$s=降级动作描述，运行时实际
+         取值见 PlayerActivity 降级分支：「正在切换编码重试」/
+         「已切换 AVC 1080P 重试」（编码族标签+档位）/「已降档 1080P 重试」/
+         player_rejected_sw_decoding_hint（仅平台实证存在该族软解组件且该族未入
+         黑名单时才展示，禁止文案撒谎）） -->
+    <string name="player_decode_fallback_hint">播放解码异常：%1$s</string>
+
+    <!-- 降级链无更低档时的错误页收口文案（decoderFallbackDashCallback 全部
+         stepDownDecoderFallback false 派发处统一，经 closeDecoderFallbackDispatch
+         收口：showError 收起 loading 遮罩、重试按钮可见，不得悬挂） -->
+    <string name="player_decoder_fallback_exhausted">播放解码失败，且无可用降档</string>
+
+    <!-- worker-fix-msg：prepareDash rejected 分支文案诚实化。rejected=true 只
+         说明候选轨全被过滤，成因分别断言：旧实现对一切 rejected 显示
+         「设备不支持该编码硬解，已使用软解播放」，两处不成立——① 无该族软解
+         组件实证（MediaCodecList 扫描）也宣称软解；② fix-4003 黑名单过滤加入
+         后，rejected 还可能因「该族运行时实证不稳定」，此时 media3 仍选同族
+         解码器，「不支持/软解」均不成立。判定为纯函数
+         PlayerActivity.rejectedPickReason，单测 PlayerRejectedReasonTest。 -->
+    <!-- 无该族硬解、平台实证存在该族软解组件、且该族未入黑名单：media3 真实
+         回退软解，才说软解（入黑名单=该族运行时已失败过，重 prepare 同族是无效循环） -->
+    <string name="player_rejected_sw_decoding_hint">设备不支持该编码硬解，已切换软解播放</string>
+    <!-- 设备能力声明有该族硬解且该族运行时实证不稳定（黑名单）：说「硬解此前
+         播放异常」成立；不得说「不支持/软解」 -->
+    <string name="player_rejected_hw_unstable_hint">该编码硬解此前播放异常，正在尝试重新播放</string>
+    <!-- 该族运行时实证失败过（黑名单）但硬解归因不成立——设备能力声明无该族
+         硬解（此前失败在软解侧）或能力 UNKNOWN：只说「此前播放异常」，不得说
+         「硬解异常」，也不得说「已切换软解」（该族运行时已失败过） -->
+    <string name="player_rejected_runtime_failed_hint">该编码此前播放异常，正在尝试重新播放</string>
+    <!-- 原因不可断言（编码族无法识别 / 无软解实证等）：中性告知，不撒谎 -->
+    <string name="player_rejected_unknown_hint">该编码暂不可用，正在尝试播放</string>
+
+    <!-- worker-fix-msg2：prepareDash downgraded 分支文案诚实化。downgraded=true
+         只说明原最优轨（legacyBest）被 pickDashVideo 过滤降档，成因分别断言：
+         ① 运行时黑名单过滤（该族此前播放异常——入黑名单即该族运行时真实失败过
+         的实证，硬解或软解侧均成立，本条文案不断言硬/软解归因）；② 设备静态
+         能力无该族硬解；③ 原因不可断言。旧实现对三类成因一律显示「设备不支持
+         该编码硬解」，①③ 下不成立。判定为纯函数 PlayerActivity.downgradeReason
+         （与 rejectedPickReason 对称），单测 PlayerDowngradeReasonTest。 -->
+    <!-- 黑名单过滤导致降档：该族此前播放异常（不断言硬/软解），不得说「不支持」 -->
+    <string name="player_downgraded_hw_unstable_hint">该编码清晰度播放异常，已切换到其他清晰度播放</string>
+    <!-- 设备静态能力确无该族硬解：才允许说「不支持硬解」 -->
+    <string name="player_downgraded_no_hw_hint">设备不支持该编码硬解，已切换到其他清晰度播放</string>
+    <!-- 原因不可断言（编码族无法识别 / 能力 UNKNOWN 且无黑名单实证）：中性告知，不撒谎 -->
+    <string name="player_downgraded_unknown_hint">已切换到其他清晰度播放</string>
 </resources>

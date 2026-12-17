@@ -45,6 +45,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlaybackException;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.RenderersFactory;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
@@ -88,6 +89,22 @@ import okhttp3.Response;
  * - 清晰度路由：≤720P 走 durl（fnval=1，MP4 混流）；大会员 1080P/1080P+/4K
  *   走 DASH（fnval=4048，音视频分离，MergingMediaSource 合并）；
  *   DASH 失败自动回退 durl 720P 并提示；非大会员选高清晰度钳回 720P 并提示；
+ * - fix-4003 解码失败自动降级：视频渲染器解码族错误（4001-4005，典型如厂商硬解
+ *   4K HEVC 中途 error）与泄漏为 1004 的解码器运行时失败不再死在错误页——同档换
+ *   编码 → 降清晰度档 → durl/PGC 720。按渲染器类型分流（isVideoRendererError；
+ *   1004 丢失 rendererFormat，由 isLeakedDecoderRuntimeError 正向识别视频渲染器
+ *   栈帧）：音频解码错误降视频码率无益，落错误页而非降档阶梯；编码族未知时不入
+ *   黑名单、直接降档（防黑名单静默失效）。预算语义=「一次失败事件一次消耗」
+ *   （失败入口计数，级联修复链不重复计数），{@link #MAX_DECODER_FALLBACK_ACTIONS}
+ *   上界防循环；会话状态由 {@link DecoderFallbackSession} 承载，全部新播放意图
+ *   入口（startPlaybackFlow/restartPlayback/enterPlayback/switchToSeason）复位。
+ *   软解兜底仅在设备明确无该编码族硬解、且平台存在该族软解组件（scanSwVideoCaps
+ *   实证）、且该族未入黑名单（入黑名单=该族运行时已翻车，重prepare同族是无效
+ *   循环）时成立——硬解存在但运行时不稳定、该族运行时已失败、或该族无任何解码
+ *   组件时降档/错误页，不假装软解（禁止文案撒谎）。
+ *   media3 的 setEnableDecoderFallback 只覆盖解码器"初始化"失败，运行时解码失败
+ *   不触发（media3 1.3.1 MediaCodecRenderer.java:841-852 直接抛
+ *   ERROR_CODE_DECODING_FAILED），故降级决策在应用层基于失败反馈做；
  * - 会员专享（pgc ep_id）：/pgc/player/web/playurl；-403/-404 或 is_preview=1
  *   显示“该内容需要大会员”并可跳登录页；
  * - HttpDataSource 头注入双模式（cast.BiliHeaderHttpDataSourceFactory，fix-pgc-cdn）：
@@ -975,6 +992,35 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 懒加载缓存：设备视频硬解能力位集合（一次性构建，见 scanHwVideoCaps）。 */
     private int hwVideoCapsCache = HW_CAPS_UNKNOWN;
     /**
+     * 懒加载缓存：设备视频软解能力位集合（一次性构建，见 scanSwVideoCaps）。
+     * 与硬解扫描对称（API 29+ isHardwareAccelerated()==false；API 21–28 按
+     * OMX.google./c2.android. 组件名判定）。语义差异：扫描成功但 0 位=「设备
+     * 无视频软解组件」是有效结论（软解兜底不成立），不归一化为 UNKNOWN；
+     * 仅扫描异常才 UNKNOWN（调用方按无实证处理）。
+     */
+    private int swVideoCapsCache = HW_CAPS_UNKNOWN;
+    // ---- fix-4003 解码失败自动降级（见 handleDecoderFailureFallback）----
+    /**
+     * 单次播放会话自动降级预算（reviewer 门禁项：一次失败=一次消耗）：预算在
+     * 失败入口 handleDecoderFailureFallback 计数，同一失败的级联修复链（同档
+     * 换编码/降档/重拉失败续降）不重复计数；超限显示错误页（用户可手动重试/
+     * 切档）。级联长度由清晰度阶梯严格递减天然限界，防 flaky 设备无限降级循环。
+     * package-private 供 PlayerDecoderFallbackSessionTest 单测。
+     */
+    static final int MAX_DECODER_FALLBACK_ACTIONS = 4;
+    /**
+     * 降级会话状态（预算计数 + 运行时不稳定编码黑名单）：与 Activity 实例无关的
+     * 纯对象，可直接单测；复位语义见 {@link DecoderFallbackSession}。
+     */
+    private final DecoderFallbackSession decoderFallbackSession = new DecoderFallbackSession();
+    /** 最近一次 prepare 是否走 DASH 路径（决定降级动作能否走同档换编码分支）。 */
+    private boolean lastPrepareWasDash;
+    /**
+     * 本次 prepare 实际选中轨的能力位（prepareDash 回写）：失败 Format 的 codecs
+     * 为 null/未识别时 capBitOfCodec=0 黑名单不生效，以此兜底识别失败编码族。
+     */
+    private int lastPickedVideoCapBit;
+    /**
      * playurl 请求代际守卫：每次发起 playurl 请求（含 durl 回调创建，创建即发起）自增；
      * 回调执行时 gen != playUrlGen 直接丢弃——多次请求交错（快速切清晰度/切集/停滞重拉）时，
      * 旧请求的迟到回调不得覆盖新请求的状态，也不得误置 fetching。
@@ -1820,6 +1866,26 @@ public class PlayerActivity extends ScaledActivityBase {
                     fetchLiveHlsUrl();
                     return;
                 }
+                // fix-4003：视频渲染器解码族运行时失败自动降级（预算内派发降级动作
+                // 即 return，不进错误页）。按错误类型分流（reviewer 门禁项）：
+                // isVideoRendererError 仅对 video/* rendererFormat 返回 true——音频
+                // 渲染器解码失败不白降视频档（落错误页=报错而非降码率），无法识别
+                // 渲染器类型的错误同样不进降级阶梯（宁可漏降不可误降）；预算耗尽/
+                // 非解码族错误落回旧错误页行为。
+                // fix-1004：解码器运行时失败的另一分类路径——media3 仅把命中
+                // isMediaCodecException 的 ISE 包成 4003，解码管线帧的其它 ISE 原样
+                // 重抛（MediaCodecRenderer.java:840-853），由 ExoPlayerImplInternal
+                // 包成 1004（ExoPlayerImplInternal.java:690-698）且丢失
+                // rendererFormat。isLeakedDecoderRuntimeError 扫描 cause 栈帧中的
+                // 视频渲染器包帧正向识别该形态（音频管线泄漏恒不含视频帧，不误降），
+                // 进同一条降级阶梯。
+                if (!isLive
+                        && ((isDecoderErrorCode(error.errorCode)
+                                && isVideoRendererError(error))
+                                || isLeakedDecoderRuntimeError(error))
+                        && handleDecoderFailureFallback()) {
+                    return;
+                }
                 showError(detail);
             }
 
@@ -2498,6 +2564,8 @@ public class PlayerActivity extends ScaledActivityBase {
         // fix-stall-respect-pause：新内容起播=新的播放意图，复位用户暂停标志
         // （否则上一内容的暂停会错误压制新内容的自动起播）
         userPaused = false;
+        // fix-4003：新内容=新的播放会话，复位自动降级预算与不稳定编码黑名单。
+        resetDecoderFallbackState();
         // GM-043：新内容入口复位试看态并收起叠层（会员专享内容重新评估 is_preview）
         hideVipPreviewOverlay();
         if (fetching) {
@@ -3158,6 +3226,402 @@ public class PlayerActivity extends ScaledActivityBase {
         BiliClient.fetchPlayUrl(bvid, cid, Prefs.QN_720, durlCallback(cid, true));
     }
 
+    // ---------------------------------------------------------------- fix-4003 解码失败自动降级
+
+    /**
+     * 解码族错误码（4001-4005）：解码器初始化/查询/解码/格式能力族——自动降级的
+     * 触发面。IO/DRM/解析族错误不在此列（降级无益，落回旧错误页）。
+     * package-private 供 PlayerDecoderErrorRoutingTest 单测。
+     */
+    static boolean isDecoderErrorCode(int errorCode) {
+        return errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
+                || errorCode == PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED
+                || errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED
+                || errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES
+                || errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED;
+    }
+
+    /**
+     * 解码族错误的渲染器类型分流（reviewer 门禁项：音频解码错误不得进视频降级阶梯）：
+     * <ul>
+     *   <li>rendererFormat 为 video/* → true（视频解码器失败，进降级阶梯）；</li>
+     *   <li>audio/* → false（音频解码失败降视频码率无益；调用方落回错误页——
+     *       「报错」而非「降码率」）；</li>
+     *   <li>无法识别（非 ExoPlaybackException / rendererFormat 或 sampleMimeType
+     *       缺失）→ false：宁可漏降不可误降（旧行为=错误页）。</li>
+     * </ul>
+     * 正向识别的安全性依据：media3 1.3.1 MediaCodecRenderer 运行期解码失败经
+     * createRendererException(cause, inputFormat, ..., ERROR_CODE_DECODING_FAILED)
+     * 抛出（1.3.1 源码核实），视频/音频渲染器异常均携带对应轨 format，「无法识别」
+     * 分支仅为防御兜底，不影响真实 4003 链路。
+     * package-private 供 PlayerDecoderErrorRoutingTest 单测。
+     */
+    static boolean isVideoRendererError(PlaybackException error) {
+        if (!(error instanceof ExoPlaybackException)) {
+            return false;
+        }
+        Format rendererFormat = ((ExoPlaybackException) error).rendererFormat;
+        if (rendererFormat == null || rendererFormat.sampleMimeType == null) {
+            return false;
+        }
+        return rendererFormat.sampleMimeType.startsWith("video/");
+    }
+
+    /**
+     * 识别「media3 未能归类的解码器运行时失败」（fix-1004，media3 1.3.1 源码逐行
+     * 证实）：MediaCodecRenderer.render 仅当 isMediaCodecException 命中
+     * （instanceof MediaCodec.CodecException，或栈顶帧精确等于
+     * android.media.MediaCodec）时才把 ISE 包成 4003 携带 rendererFormat
+     * （MediaCodecRenderer.java:840-853, 2469-2476），其余 ISE 经 :853 原样重抛；
+     * 泄漏的 ISE 到达 ExoPlayerImplInternal 的 catch(RuntimeException) 被包成 1004
+     * （ERROR_CODE_FAILED_RUNTIME_CHECK，ExoPlayerImplInternal.java:690-698），此时
+     * rendererFormat=null（ExoPlaybackException.createForUnexpected，
+     * ExoPlaybackException.java:215-227），无法按 4003 族方式分流渲染器类型。
+     * 真机 TCL 上同一厂商 OMX 4K 运行时错误（errcode 0x90000001）有时分类为 4003
+     * （降级救回）、有时泄漏为 1004（卡死错误页）：分类取决于 ISE 抛出帧位置，
+     * 非确定性。
+     * <p>
+     * 判定机理（正向识别，与 {@link #isVideoRendererError} 同一门禁哲学——音频
+     * 错误不得进视频降级阶梯；不针对特定视频/format 特判）：1004 只可能由播放
+     * 线程泄漏的 ISE 包装而来（源码证实）；扫描 cause 的全部栈帧——构造时栈=
+     * 抛出点+调用链——仅当出现视频渲染器包帧才判定泄漏源自视频解码管线：
+     * <ul>
+     *   <li>视频解码管线泄漏必含 androidx.media3.exoplayer.video.* 帧：播放线程
+     *       对 Renderer.render 的接口派发必然落在 MediaCodecVideoRenderer.render
+     *       override（media3 1.3.1 字节码核实），其内部经 super.render 进入共享
+     *       解码管线——视频帧恒在调用链上，厂商/框架/适配器各层抛出点均覆盖；</li>
+     *   <li>音频解码管线泄漏恒不含视频包帧：音频调用链不引用
+     *       androidx.media3.exoplayer.video（MediaCodecAudioRenderer 字节码核实
+     *       0 处引用），音频渲染器不 override render（派发落点为
+     *       MediaCodecRenderer.render 基类帧）——音频 MediaCodec 路径泄漏的 1004
+     *       不会误入视频降级/污染视频黑名单，按门禁落错误页；</li>
+     *   <li>IAE（参数误用族）保守排除；网络/IO/DRM/解析族错误码空间
+     *       （1000-1003/2000+/3000+/6000+）与 1004 不相交，天然不会误入本分支。</li>
+     * </ul>
+     * 残余权衡（诚实声明）：视频渲染器实例的泄漏栈若不含视频包帧（如消息路径
+     * flush 类泄漏，handleMessage 为继承的基类帧），不进阶梯、落错误页——真机
+     * 已证实的厂商 OMX 运行时失败均发生在 render 输出处理路径（视频帧必然在
+     * 栈上），该残余不影响已证实的救回面；旧「歧义时仍进阶梯」权衡会使音频
+     * 泄漏误入视频阶梯（污染视频黑名单+无谓降档），与 isVideoRendererError 的
+     * 音频分流门禁自相矛盾，故废弃。
+     * package-private 供 PlayerDecoderErrorRoutingTest 纯函数单测。
+     */
+    static boolean isLeakedDecoderRuntimeError(PlaybackException error) {
+        if (error.errorCode != PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK) {
+            return false;
+        }
+        Throwable cause = error.getCause();
+        if (!(cause instanceof IllegalStateException)) {
+            return false;
+        }
+        for (StackTraceElement frame : cause.getStackTrace()) {
+            if (frame.getClassName().startsWith("androidx.media3.exoplayer.video.")) {
+                return true; // 栈含视频渲染器帧：泄漏位于视频解码管线
+            }
+        }
+        return false;
+    }
+
+    /** 复位自动降级预算与运行时不稳定编码黑名单（新内容/切集/切档/重试/切季入口调用）。 */
+    private void resetDecoderFallbackState() {
+        decoderFallbackSession.reset();
+    }
+
+    /**
+     * fix-4003 降级会话状态机（纯数据+纯判定，package-private 供
+     * PlayerDecoderFallbackSessionTest 单测）：
+     * <ul>
+     *   <li>actionsUsed：本播放会话已消耗的降级预算（失败入口计数，级联修复链
+     *       不重复计数）；</li>
+     *   <li>unstableCodecBits：运行时实证不可靠的编码能力位掩码——入黑名单只
+     *       证明该编码族运行时真实失败过（硬解或软解侧），不证明尝试过其硬解；
+     *       文案消费方必须结合设备静态能力声明判定归因（见 rejectedPickReason /
+     *       downgradeReason）。与 hwVideoCapsCache（静态能力声明）互补：一个说
+     *       "设备声称支持"，一个说"运行时实测翻车"。选流避开（pickDashVideo 的
+     *       best 循环）与软解兜底基准（legacyBest）互不影响——保留"切软解"最后
+     *       手段。</li>
+     * </ul>
+     * 复位语义：新播放意图=新播放会话（设备运行时状态可能已恢复，给用户新机会），
+     * 全部入口经 {@link #resetDecoderFallbackState()} 复位：startPlaybackFlow
+     * （新内容）/ restartPlayback（切档/切集/切线路）/ enterPlayback（错误态重试/
+     * 预览页起播）/ switchToSeason（切季）。
+     */
+    static final class DecoderFallbackSession {
+        /** 本会话已消耗的降级预算（失败入口计数）。 */
+        int actionsUsed;
+        /** 运行时实证不可靠的编码能力位掩码（失败入口按位或入）。 */
+        int unstableCodecBits;
+
+        /** 新播放意图复位：预算与黑名单清零。 */
+        void reset() {
+            actionsUsed = 0;
+            unstableCodecBits = 0;
+        }
+
+        /** 预算是否耗尽（失败入口检查：超限 → 放弃降级落错误页）。 */
+        boolean budgetExhausted() {
+            return actionsUsed >= MAX_DECODER_FALLBACK_ACTIONS;
+        }
+
+        /**
+         * 失败入口：消耗一次预算并登记实际失败的编码族。一次失败=一次消耗；
+         * capBit=0（未知族）消耗预算但不入黑名单——bit 0 过滤不掉任何轨，
+         * 登记无意义（codecFamilyKnown 分支语义）。
+         */
+        void consumeFailure(int failedCapBit) {
+            actionsUsed++;
+            if (failedCapBit != 0) {
+                unstableCodecBits |= failedCapBit;
+            }
+        }
+
+        /** 该编码族是否运行时实证不稳定（capBit=0 恒 false：未知族不入黑名单口径）。 */
+        boolean isUnstable(int capBit) {
+            return capBit != 0 && (unstableCodecBits & capBit) != 0;
+        }
+    }
+
+    /**
+     * 解码失败自动降级入口（onPlayerError 非直播分支）。返回 true = 已派发降级
+     * 动作（调用方不得再显示错误页）；false = 预算耗尽/无可降级依据，调用方落回
+     * 旧错误页。决策依据=运行时失败反馈（失败 Format 的编码族 + 清晰度档阶梯）
+     * 与设备能力声明，不针对特定视频/特定 format 字符串特判。
+     * 预算语义（reviewer 门禁项）：一次失败事件=一次预算消耗，仅在本入口计数；
+     * 后续级联（同档换编码/降档/重拉失败续降）属同一失败的修复链，不再计数——
+     * 级联长度由清晰度阶梯严格递减天然限界。
+     */
+    private boolean handleDecoderFailureFallback() {
+        if (epId <= 0 && currentCid <= 0) {
+            return false; // 直链/投屏等无 cid/ep 入口：无降级依据，落回错误页
+        }
+        if (decoderFallbackSession.budgetExhausted()) {
+            android.util.Log.w(TAG, "decoder fallback budget exhausted ("
+                    + MAX_DECODER_FALLBACK_ACTIONS + " failures remediated), surfacing error");
+            return false;
+        }
+        Format failedFormat = player != null ? player.getVideoFormat() : null;
+        int failedBit = failedFormat != null ? capBitOfCodec(failedFormat.codecs) : 0;
+        if (failedBit == 0 && lastPrepareWasDash) {
+            // codecs 为 null/未识别且本会话为 DASH 源：以本次 prepare 实际选中轨
+            // 的能力位兜底（prepareDash 回写），识别失败编码族。durl 会话不借用
+            // 历史 DASH prepare 的陈旧位（防归因串味）。
+            failedBit = lastPickedVideoCapBit;
+        }
+        // 一次失败=一次消耗：失败入口计一次并登记实际失败族；级联派发处不得再
+        // 计数（旧口径在派发点计数，「同档换编码被拒后续降档」会把同一次失败计
+        // 两次，名义 4 次预算实际不足）。capBit=0（未知族）消耗预算但不入黑名单
+        // （bit 0 过滤不掉任何轨，登记无意义）。
+        decoderFallbackSession.consumeFailure(failedBit);
+        // 编码族未知（codecs null/未识别且无兜底）时的安全分支（reviewer 门禁项，
+        // 不得静默失效）：不走「同档换编码」——黑名单滤不掉未知族，重拉必然选回
+        // 同一路白耗预算——直接按更保守策略降档。
+        boolean codecFamilyKnown = failedBit != 0;
+        android.util.Log.w(TAG, "decoder runtime failure, auto downgrade: codec="
+                + (failedFormat != null
+                        ? failedFormat.codecs + " " + failedFormat.width + "x" + failedFormat.height
+                        : "unknown")
+                + " failedBit=" + failedBit
+                + " codecFamilyKnown=" + codecFamilyKnown
+                + " unstableBits=" + hwCapsDesc(decoderFallbackSession.unstableCodecBits)
+                + " requestedQn=" + requestedQn + " epId=" + epId);
+        if (codecFamilyKnown && lastPrepareWasDash
+                && requestedQn >= Prefs.QN_VIP_MIN && epId <= 0) {
+            // UGC DASH 动作=同档换编码：原档重拉 DASH，选流避开运行时不稳定编码族
+            // （pickDashVideo 黑名单过滤）。该档无其它编码可选时回调继续降档。
+            fetching = true;
+            showLoading(getString(R.string.player_loading));
+            showCenterHintCritical(getString(R.string.player_decode_fallback_hint,
+                    "正在切换编码重试"));
+            BiliClient.fetchPlayUrlDash(bvid, currentCid, requestedQn,
+                    decoderFallbackDashCallback(currentCid));
+            return true;
+        }
+        return stepDownDecoderFallback(codecFamilyKnown
+                ? "解码失败" : "解码失败（编码族未知，直接降档）");
+    }
+
+    /**
+     * 降一档清晰度：DASH 档阶梯下移 / durl 档下移 / PGC 复用既有「720 durl 降档」
+     * 路径（pgc durl 仅 ≤720 档可用，钳到该档）。派发成功返回 true；已无更低档
+     * 返回 false（调用方落回错误页）。预算已在失败入口计过（handleDecoderFailure-
+     * Fallback），本方法属同一失败的修复链：不重复计数、不再查预算——级联长度
+     * 由 {@link #nextLowerQuality} 严格递减天然限界。
+     */
+    private boolean stepDownDecoderFallback(String why) {
+        int next = nextLowerQuality(requestedQn);
+        if (next <= 0) {
+            android.util.Log.w(TAG, "no lower quality tier below " + requestedQn
+                    + ", surfacing error");
+            return false;
+        }
+        fetching = true;
+        if (epId > 0) {
+            // PGC：durl 仅 ≤720 档可用（与既有空地址降档路径同口径），钳到该档。
+            int pgcTarget = Math.min(next, Prefs.QN_720);
+            requestedQn = pgcTarget;
+            android.util.Log.i(TAG, "pgc decoder fallback: durl " + pgcTarget + " (" + why + ")");
+            showLoading(getString(R.string.player_loading));
+            showCenterHintCritical(getString(R.string.player_decode_fallback_hint,
+                    "已降档 " + Prefs.qualityLabel(pgcTarget) + " 重试"));
+            BiliClient.fetchPgcPlayUrl(epId, pgcTarget, pgcDurlCallback());
+            return true;
+        }
+        requestedQn = next;
+        android.util.Log.i(TAG, "decoder fallback step-down: qn=" + next + " (" + why + ")");
+        showLoading(getString(R.string.player_loading));
+        showCenterHintCritical(getString(R.string.player_decode_fallback_hint,
+                "已降档 " + Prefs.qualityLabel(next) + " 重试"));
+        if (next >= Prefs.QN_VIP_MIN) {
+            BiliClient.fetchPlayUrlDash(bvid, currentCid, next,
+                    decoderFallbackDashCallback(currentCid));
+        } else {
+            BiliClient.fetchPlayUrl(bvid, currentCid, next, durlCallback(currentCid, true));
+        }
+        return true;
+    }
+
+    /**
+     * 解码失败降级专用 DASH 重拉回调（选流已带运行时不稳定编码黑名单）。
+     * 选中非不稳定族（含降档后低档）→ 直接播放并提示；只剩不稳定族（rejected）→
+     * 软解实证成立时软解兜底，否则继续降档；无可播轨 → 继续降档。所有 stepDown
+     * 派发处统一经 {@link #closeDecoderFallbackDispatch} 收口：false（无更低档）
+     * 必须落错误页，防 loading 遮罩无错误页悬挂。
+     */
+    private BiliClient.Callback<Models.PlayurlData> decoderFallbackDashCallback(final long cid) {
+        final long gen = ++playUrlGen;
+        return new BiliClient.Callback<Models.PlayurlData>() {
+            @Override
+            public void onSuccess(Models.PlayurlData playData) {
+                if (gen != playUrlGen) {
+                    android.util.Log.i(TAG, "decoder fallback dash callback discarded: stale gen");
+                    return;
+                }
+                fetching = false;
+                noteSourceAcceptQuality(playData);
+                if (playData == null || playData.dash == null) {
+                    closeDecoderFallbackDispatch(
+                            stepDownDecoderFallback("DASH 流不可用"),
+                            () -> showDecoderFallbackExhausted());
+                    return;
+                }
+                DashPickResult pick = pickDashVideo(playData.dash);
+                Models.DashAudio audio = pickDashAudio(playData.dash);
+                if (pick.video == null || audio == null) {
+                    closeDecoderFallbackDispatch(
+                            stepDownDecoderFallback("无可播 DASH 轨"),
+                            () -> showDecoderFallbackExhausted());
+                    return;
+                }
+                if (pick.rejected) {
+                    // rejected 语义必须区分（动作与文案一致，reviewer 门禁项：
+                    // 禁止文案撒谎）：动作由纯函数 rejectedPickReason 判定（可单测，
+                    // 与 prepareDash 常规路径同一口径）——
+                    // ① SW_DECODING（设备明确无该编码族硬解 且 平台存在该族软解组件
+                    //    [MediaCodecList 实证，见 scanSwVideoCaps] 且 该族未入黑名单）
+                    //    → media3 maybeInitCodecWithFallback 逐个尝试 selector 返回
+                    //    的解码器（1.3.1 源码核实），该族唯一可用解码器即软解组件 →
+                    //    prepareDash(legacyBest) 真实走软解，「已切换软解播放」文案成立；
+                    // ② 其余成因（HW_UNSTABLE/RUNTIME_FAILED/UNKNOWN）→ 继续降档：
+                    //    硬解存在但运行时不稳定时 prepareDash(legacyBest) 仍会由 media3
+                    //    选同族硬解（setEnableDecoderFallback 只覆盖初始化失败）；该族
+                    //    运行时已失败过（入黑名单）时重 prepare 同族是无效循环
+                    //    （同一条轨反复失败直到预算耗尽）——一律改走降档；无更低档时
+                    //    经 closeDecoderFallbackDispatch 诚实落错误页。
+                    int rejectedBit = capBitOfVideo(pick.video);
+                    int rejectedReason = rejectedPickReason(rejectedBit, hwVideoCaps(),
+                            swVideoCaps(), decoderFallbackSession.unstableCodecBits);
+                    if (rejectedReason == REJECTED_REASON_SW_DECODING) {
+                        prepareDash(playData, pick);
+                        showCenterHintCritical(getString(R.string.player_decode_fallback_hint,
+                                getString(R.string.player_rejected_sw_decoding_hint)));
+                        return;
+                    }
+                    closeDecoderFallbackDispatch(
+                            stepDownDecoderFallback("该档无替代编码"),
+                            () -> showDecoderFallbackExhausted());
+                    return;
+                }
+                int pickedBit = capBitOfVideo(pick.video);
+                if (decoderFallbackSession.isUnstable(pickedBit)) {
+                    // 防御：黑名单应已把不稳定族滤出 best，走到这里说明口径矛盾——继续降档。
+                    closeDecoderFallbackDispatch(
+                            stepDownDecoderFallback("黑名单外仍选中不稳定编码"),
+                            () -> showDecoderFallbackExhausted());
+                    return;
+                }
+                prepareDash(playData, pick);
+                showCenterHintCritical(getString(R.string.player_decode_fallback_hint,
+                        pickedBit == 0
+                                ? "已切换 " + Prefs.qualityLabel(pick.video.id) + " 重试"
+                                : "已切换 " + codecFamilyLabel(pickedBit) + " "
+                                        + Prefs.qualityLabel(pick.video.id) + " 重试"));
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (gen != playUrlGen) {
+                    android.util.Log.i(TAG, "decoder fallback dash error callback discarded: stale gen");
+                    return;
+                }
+                fetching = false;
+                android.util.Log.w(TAG, "decoder fallback dash fetch failed: " + reason);
+                closeDecoderFallbackDispatch(
+                        stepDownDecoderFallback("DASH 重拉失败：" + reason),
+                        () -> showDecoderFallbackExhausted());
+            }
+        };
+    }
+
+    /**
+     * 降档派发结果收口（契约执行点，package-private 供单测）：
+     * {@link #stepDownDecoderFallback} true=已派发新请求（调用方直接返回，等重拉
+     * 回调）；false=已无更低档，必须落错误页收口（showError 收起 loading 遮罩、
+     * 重试按钮可见）——全部降级重拉回调派发处统一经本收口，防止漏判 false 返回值
+     * 时 loading 遮罩无错误页悬挂（reviewer 门禁项）。
+     */
+    static void closeDecoderFallbackDispatch(boolean stepDownDispatched, Runnable errorPage) {
+        if (!stepDownDispatched) {
+            errorPage.run();
+        }
+    }
+
+    /** 降级链无更低档时的错误页收口（全部 stepDown false 派发处统一文案）。 */
+    private void showDecoderFallbackExhausted() {
+        showError(getString(R.string.player_decoder_fallback_exhausted));
+    }
+
+    /**
+     * 清晰度档阶梯（高→低）：返回严格低于当前档的最高档；已最低档返回 0（无可降）。
+     * package-private 供 {@link PlayerQualityLadderTest} 纯函数单测。
+     */
+    static int nextLowerQuality(int qn) {
+        if (qn <= 0) {
+            return 0;
+        }
+        int[] ladder = {Prefs.QN_4K, Prefs.QN_1080P, Prefs.QN_1080, Prefs.QN_720,
+                Prefs.QN_480, Prefs.QN_360};
+        for (int i = 0; i < ladder.length; i++) {
+            if (ladder[i] < qn) {
+                return ladder[i];
+            }
+        }
+        return 0;
+    }
+
+    /** 编码能力位 → 编码族标签（降级提示文案用）；未识别位返回「未知编码」。 */
+    private static String codecFamilyLabel(int capBit) {
+        if (capBit == HW_CAP_AVC) {
+            return "AVC";
+        }
+        if (capBit == HW_CAP_HEVC) {
+            return "HEVC";
+        }
+        if (capBit == HW_CAP_AV01) {
+            return "AV1";
+        }
+        return "未知编码";
+    }
+
     /**
      * 实际生效清晰度：非大会员把 1080P+ 钳回 720 并提示
      * （设置页选项已隐藏，此处防御持久化残留/旧值）。
@@ -3375,6 +3839,181 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
+     * 设备视频软解能力位集合（懒加载、缓存到 {@link #swVideoCapsCache}）。
+     * 用途：fix-4003 软解兜底提示的实证前提——只有平台确实存在该编码族软解
+     * 组件时，「已切换软解播放」文案才与实现相符（reviewer 门禁项：禁止文案
+     * 撒谎）。扫描失败返回 {@link #HW_CAPS_UNKNOWN}，调用方按无实证处理。
+     */
+    private int swVideoCaps() {
+        if (swVideoCapsCache != HW_CAPS_UNKNOWN) {
+            return swVideoCapsCache;
+        }
+        int caps = scanSwVideoCaps();
+        swVideoCapsCache = caps;
+        return caps;
+    }
+
+    /**
+     * 遍历 {@link MediaCodecList} 收集设备视频软解能力位，与
+     * {@link #scanHwVideoCaps} 对称：API 29+ 用 {@code !isHardwareAccelerated()}
+     * 判定；API 21–28 按组件名兜底（OMX.google./c2.android. 前缀为 Google 软解
+     * 实现）。扫描成功但 0 位是有效结论（无软解组件），不归一化为 UNKNOWN；
+     * 个别 ROM 的 MediaCodecList 可能抛 RuntimeException：不吞异常，Log.w 记录
+     * 后返回 UNKNOWN（调用方按无实证处理，软解提示不成立）。
+     */
+    private static int scanSwVideoCaps() {
+        int caps = 0;
+        try {
+            MediaCodecList list = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
+            boolean exactHw = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+            for (MediaCodecInfo info : list.getCodecInfos()) {
+                if (info.isEncoder()) {
+                    continue; // 只关心解码器
+                }
+                boolean sw;
+                if (exactHw) {
+                    sw = !info.isHardwareAccelerated(); // API 29+
+                } else {
+                    String name = info.getName();
+                    sw = name.startsWith("OMX.google.") || name.startsWith("c2.android.");
+                }
+                if (!sw) {
+                    continue;
+                }
+                for (String type : info.getSupportedTypes()) {
+                    if ("video/avc".equals(type)) {
+                        caps |= HW_CAP_AVC;
+                    } else if ("video/hevc".equals(type)) {
+                        caps |= HW_CAP_HEVC;
+                    } else if ("video/av01".equals(type)) {
+                        caps |= HW_CAP_AV01;
+                    }
+                }
+            }
+            android.util.Log.i(TAG, "sw caps scanned: " + hwCapsDesc(caps)
+                    + " (exactHw=" + exactHw + ")");
+        } catch (RuntimeException e) {
+            android.util.Log.w(TAG, "MediaCodecList scan failed, sw caps unknown", e);
+            return HW_CAPS_UNKNOWN;
+        }
+        return caps;
+    }
+
+    /** 该编码族是否有平台软解组件实证（能力位 0 / 扫描 UNKNOWN 均返回 false）。 */
+    private static boolean hasSoftwareDecoderBit(int capBit, int swCaps) {
+        return capBit != 0 && swCaps != HW_CAPS_UNKNOWN && (swCaps & capBit) != 0;
+    }
+
+    /**
+     * rejected 分支语义常量：prepareDash 的 rejected 胶囊文案与
+     * {@link #rejectedPickReason} 返回值一一对应。
+     */
+    /** 原因不可断言（编码族无法识别 / 能力 UNKNOWN 且无黑名单实证 / 无软解实证等）→ 中性文案。 */
+    static final int REJECTED_REASON_UNKNOWN = 0;
+    /**
+     * 设备无该族硬解、平台实证存在该族软解组件、且该族未入黑名单（未入=该族尚未
+     * 运行时失败过）→ 「已切换软解播放」文案成立。
+     */
+    static final int REJECTED_REASON_SW_DECODING = 1;
+    /** 设备能力声明有该族硬解且该族运行时实证不稳定（黑名单）→ 「硬解此前播放异常」成立。 */
+    static final int REJECTED_REASON_HW_UNSTABLE = 2;
+    /**
+     * 该族运行时实证失败过（黑名单）但无法断言硬解归因——设备能力声明无该族硬解
+     * （此前失败发生在软解侧）或能力 UNKNOWN（归因未知）：只能说「此前播放异常」，
+     * 不得说「硬解异常」，也不得说「已切换软解」（该族运行时已失败过，重 prepare
+     * 同族是无效循环）。
+     */
+    static final int REJECTED_REASON_RUNTIME_FAILED = 3;
+
+    /**
+     * rejected 分支语义判定（纯函数，供 PlayerRejectedReasonTest 单测）。
+     * rejected=true 只说明「候选轨全被过滤」，成因有三类，胶囊文案必须与
+     * 实际行为一致（reviewer 门禁项：禁止文案撒谎）。旧实现对一切 rejected
+     * 都宣称「设备不支持该编码硬解，已使用软解播放」，两处不成立：
+     * ① 无该族软解组件实证时也宣称软解；
+     * ② fix-4003 黑名单过滤（unstableCodecBits）加入后，rejected 还
+     *    可能因「硬解存在但该族运行时实证不稳定」——此时 media3 仍会选同族
+     *    硬解，「不支持/软解」均不成立。判定规则：
+     * <ul>
+     *   <li>运行时实证优先（与 {@link #downgradeReason} 同判定序，先于能力
+     *       UNKNOWN 守卫——hwFilter=false 时黑名单过滤依然生效且是唯一起因）：
+     *       该族已入黑名单只证明该族运行时真实失败过（硬解或软解侧），不证明
+     *       尝试过其硬解——HW_UNSTABLE 文案含「硬解」断言，仅当设备能力声明
+     *       有该族硬解时成立；否则（无硬解声明/能力 UNKNOWN）落
+     *       RUNTIME_FAILED（只说「此前播放异常」）；</li>
+     *   <li>未入黑名单且能力 UNKNOWN：静态能力不可断言、亦无运行时实证 →
+     *       UNKNOWN；</li>
+     *   <li>无该族硬解且平台实证存在该族软解组件（MediaCodecList 扫描，见
+     *       {@link #scanSwVideoCaps}）→ SW_DECODING（media3
+     *       maybeInitCodecWithFallback 逐个回退到软解组件，真实走软解）；</li>
+     *   <li>其余（编码族无法识别 / 无硬解且无软解实证）→ UNKNOWN。</li>
+     * </ul>
+     */
+    static int rejectedPickReason(int capBit, int hwCaps, int swCaps, int unstableBits) {
+        if (capBit == 0) {
+            return REJECTED_REASON_UNKNOWN;
+        }
+        if ((unstableBits & capBit) != 0) {
+            // 运行时实证优先于能力 UNKNOWN 守卫（与 downgradeReason 同判定序）：
+            // 入黑名单=该族运行时真实失败过，无论能力集是否可知都成立。HW_UNSTABLE
+            // 文案含「硬解」断言，仅当设备能力声明有该族硬解时成立；HW_CAPS_UNKNOWN
+            // (-1) 按位与全命中，isHwSupported 必须先过 UNKNOWN 守卫。
+            return hwCaps != HW_CAPS_UNKNOWN && isHwSupported(capBit, hwCaps)
+                    ? REJECTED_REASON_HW_UNSTABLE
+                    : REJECTED_REASON_RUNTIME_FAILED;
+        }
+        if (hwCaps == HW_CAPS_UNKNOWN) {
+            return REJECTED_REASON_UNKNOWN;
+        }
+        if (!isHwSupported(capBit, hwCaps) && hasSoftwareDecoderBit(capBit, swCaps)) {
+            return REJECTED_REASON_SW_DECODING;
+        }
+        return REJECTED_REASON_UNKNOWN;
+    }
+
+    /**
+     * downgraded 分支语义常量：prepareDash 的 downgraded 胶囊文案与
+     * {@link #downgradeReason} 返回值一一对应。
+     */
+    /** 原因不可断言（编码族无法识别 / 能力 UNKNOWN 且无黑名单实证）→ 中性文案。 */
+    static final int DOWNGRADE_REASON_UNKNOWN = 0;
+    /** 设备静态能力声明无该族硬解且无运行时黑名单实证 → 「不支持硬解」文案成立。 */
+    static final int DOWNGRADE_REASON_NO_HW = 1;
+    /** 该族运行时实证不稳定（黑名单）→ 说「播放异常」，不得说「不支持」。 */
+    static final int DOWNGRADE_REASON_HW_UNSTABLE = 2;
+
+    /**
+     * downgraded 分支语义判定（纯函数，供 PlayerDowngradeReasonTest 单测；与
+     * {@link #rejectedPickReason} 对称）。downgraded=true 只说明「原最优轨
+     * （pickDashVideo 的 legacyBest）被过滤、best.id 更低」，成因判定规则：
+     * <ul>
+     *   <li>运行时实证优先：该族已入黑名单说明该族运行时真实失败过（硬解或软解
+     *       侧——入黑名单不证明尝试过其硬解）→ HW_UNSTABLE。本分支文案「该编码
+     *       清晰度播放异常」不断言硬/软解归因，两种情形均成立；说「设备不支持
+     *       该编码硬解」才撒谎——硬解可能存在，只是此前运行时翻车。黑名单过滤
+     *       在 hwFilter=false（能力 UNKNOWN）时依然生效且是唯一起因，故先于
+     *       UNKNOWN 守卫（{@link #rejectedPickReason} 同判定序；其 HW_UNSTABLE
+     *       文案含「硬解」断言，能力 UNKNOWN/无硬解声明时落 RUNTIME_FAILED）；</li>
+     *   <li>能力集明确且无该族硬解位 → NO_HW（「不支持硬解」才成立）；</li>
+     *   <li>其余（编码族无法识别 capBit=0 / 能力 UNKNOWN 且无黑名单实证 /
+     *       硬解存在且稳定[理论不可达]）→ UNKNOWN。</li>
+     * </ul>
+     * 与 rejectedPickReason 不同：本分支文案不断言软解，无需 swCaps 入参。
+     */
+    static int downgradeReason(int capBit, int hwCaps, int unstableBits) {
+        if (capBit == 0) {
+            return DOWNGRADE_REASON_UNKNOWN;
+        }
+        if ((unstableBits & capBit) != 0) {
+            return DOWNGRADE_REASON_HW_UNSTABLE;
+        }
+        if (hwCaps != HW_CAPS_UNKNOWN && !isHwSupported(capBit, hwCaps)) {
+            return DOWNGRADE_REASON_NO_HW;
+        }
+        return DOWNGRADE_REASON_UNKNOWN;
+    }
+
+    /**
      * codec 字符串 → 硬解能力位；无法识别返回 0。
      * B 站 DASH 视频轨编码仅 avc1/hvc1/hev1/av01 四类，覆盖完整。
      */
@@ -3483,7 +4122,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (player == null || dataSourceFactory == null || data == null) {
             return;
         }
+        lastPrepareWasDash = true; // fix-4003：降级动作分支依据（DASH vs durl 源）
         Models.DashVideo v = pick != null ? pick.video : null;
+        lastPickedVideoCapBit = v != null ? capBitOfVideo(v) : 0; // fix-4003 失败编码族兜底
         Models.DashAudio a = pickDashAudio(data.dash);
         if (v == null || a == null) {
             // 理论上调用前已检查，双保险：回退 durl
@@ -3523,17 +4164,42 @@ public class PlayerActivity extends ScaledActivityBase {
                 + " hwCaps=" + hwCapsDesc(hwVideoCapsCache)
                 + " hwDowngrade=" + downgraded + " hwSoftwareFallback=" + rejected);
         if (rejected) {
-            // 候选 DASH 轨全都不可硬解：照常软解播放 legacyBest（不回退 durl——
-            // 设备本无硬解时降档毫无收益），胶囊提示原因。
-            // 注：strings_player.xml 不在本批写范围、不新增资源，复用既有
-            // player_fix_quality_dash_fallback（语义可接受：%s 为原因位；
-            // 文案尾缀「已回退 720P」对本场景不准确，属既有文案复用的已知局限）。
-            showCenterHint(getString(R.string.player_fix_quality_dash_fallback,
-                    "设备不支持该编码硬解，已使用软解播放"));
+            // 候选 DASH 轨全被过滤：照常播放 legacyBest（不回退 durl——设备本无
+            // 硬解时降档毫无收益）。胶囊文案必须与实际行为一致（reviewer 门禁
+            // 项：禁止文案撒谎）：rejected 成因分别断言——无该族硬解且平台实证
+            // 存在该族软解组件、且该族未入黑名单 → 才说软解；硬解存在但该族
+            // 运行时实证不稳定（黑名单）→ 说「硬解此前播放异常」；该族运行时
+            // 已失败但硬解归因不成立（无硬解声明/能力 UNKNOWN）→ 只说「此前
+            // 播放异常」；原因不可断言 → 中性告知。判定为纯函数
+            // （rejectedPickReason，可单测），文案走 strings_player.xml 资源。
+            int rejectedReason = rejectedPickReason(capBitOfVideo(v), hwVideoCaps(),
+                    swVideoCaps(), decoderFallbackSession.unstableCodecBits);
+            if (rejectedReason == REJECTED_REASON_SW_DECODING) {
+                showCenterHint(getString(R.string.player_rejected_sw_decoding_hint));
+            } else if (rejectedReason == REJECTED_REASON_HW_UNSTABLE) {
+                showCenterHint(getString(R.string.player_rejected_hw_unstable_hint));
+            } else if (rejectedReason == REJECTED_REASON_RUNTIME_FAILED) {
+                showCenterHint(getString(R.string.player_rejected_runtime_failed_hint));
+            } else {
+                showCenterHint(getString(R.string.player_rejected_unknown_hint));
+            }
         } else if (downgraded) {
-            // 因设备无硬解能力降档：复用既有回退胶囊提示（字符串含 %s 原因位）。
-            showCenterHint(getString(R.string.player_fix_quality_dash_fallback,
-                    "设备不支持该编码硬解"));
+            // 原最优轨被 pickDashVideo 过滤降档：选中轨 v 是「降档后」一侧，其
+            // 能力位不能代表成因；成因依据 = pick 结果携带的原最优轨能力位
+            // （downgradedFromCapBit）。胶囊文案必须与实际成因一致（reviewer
+            // 门禁项：禁止文案撒谎）：运行时黑名单过滤（该族此前播放异常——
+            // 硬解或软解侧）→ 说「播放异常」；设备确无该族硬解 → 才说「不支持硬解」；
+            // 原因不可断言 → 中性告知。判定为纯函数（downgradeReason，与
+            // rejectedPickReason 对称，可单测），文案走 strings_player.xml 资源。
+            int downgradeReasonCode = downgradeReason(pick.downgradedFromCapBit,
+                    hwVideoCaps(), decoderFallbackSession.unstableCodecBits);
+            if (downgradeReasonCode == DOWNGRADE_REASON_HW_UNSTABLE) {
+                showCenterHint(getString(R.string.player_downgraded_hw_unstable_hint));
+            } else if (downgradeReasonCode == DOWNGRADE_REASON_NO_HW) {
+                showCenterHint(getString(R.string.player_downgraded_no_hw_hint));
+            } else {
+                showCenterHint(getString(R.string.player_downgraded_unknown_hint));
+            }
         } else if (sourceCapped || actual < requestedQn) {
             // audit-quality-silent 方案 A：源封顶钳回——请求档超出片源最高档时服务端
             // 静默钳回（DASH 只给 ≤封顶档 轨、quality=封顶档），此前全程无提示、
@@ -3579,7 +4245,11 @@ public class PlayerActivity extends ScaledActivityBase {
         /** 选中视频轨（含软解回退轨）；null = 无任何候选轨，调用方回退 durl。 */
         @Nullable
         final Models.DashVideo video;
-        /** true = 旧选择不可硬解、被过滤降到更低档（供 prepareDash 胶囊提示）。 */
+        /**
+         * true = 原最优轨被过滤、降到更低档——成因可能是设备无该族硬解，
+         * 也可能是运行时黑名单过滤（该族此前播放异常，硬解/软解侧）；供 prepareDash
+         * 胶囊提示（成因判定所需能力位见 {@link #downgradedFromCapBit}）。
+         */
         final boolean downgraded;
         /** true = 候选轨全都不可硬解：video 为 legacyBest 软解轨，调用方照常播放并提示。 */
         final boolean rejected;
@@ -3591,12 +4261,22 @@ public class PlayerActivity extends ScaledActivityBase {
          */
         final boolean sourceCapped;
 
+        /**
+         * downgraded=true 时被过滤的原最优轨（pickDashVideo 的 legacyBest）
+         * 硬解能力位（capBitOfVideo 口径；0=非降档）。prepareDash 的
+         * downgradeReason 据此判定降档成因——选中轨 video 是降档后一侧，
+         * 其能力位不能代表成因。
+         */
+        final int downgradedFromCapBit;
+
         DashPickResult(@Nullable Models.DashVideo video, boolean downgraded,
-                       boolean rejected, boolean sourceCapped) {
+                       boolean rejected, boolean sourceCapped,
+                       int downgradedFromCapBit) {
             this.video = video;
             this.downgraded = downgraded;
             this.rejected = rejected;
             this.sourceCapped = sourceCapped;
+            this.downgradedFromCapBit = downgradedFromCapBit;
         }
     }
 
@@ -3613,7 +4293,7 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private DashPickResult pickDashVideo(@Nullable Models.Dash dash) {
         if (dash == null || dash.video == null || dash.video.isEmpty()) {
-            return new DashPickResult(null, false, false, false);
+            return new DashPickResult(null, false, false, false, 0);
         }
         int caps = hwVideoCaps();
         boolean hwFilter = caps != HW_CAPS_UNKNOWN; // caps=0 已归一化为 UNKNOWN → 不过滤
@@ -3635,6 +4315,12 @@ public class PlayerActivity extends ScaledActivityBase {
             if (hwFilter && !isHwSupported(capBitOfVideo(v), caps)) {
                 continue; // 设备无硬解能力：跳过（仅 caps != 0 时才会走到这里）
             }
+            // fix-4003：运行时实证不可靠的编码族（该族运行时翻车过，硬解/软解侧）
+            // 同样跳过——与静态能力过滤互补；legacyBest（软解兜底基准）不受此过滤，
+            // 保留最后手段。
+            if (decoderFallbackSession.isUnstable(capBitOfVideo(v))) {
+                continue;
+            }
             // hevc-first 仅在设备有硬解能力集（hwFilter=true）时启用；UNKNOWN 路径
             // （hwFilter=false）候选轨未经硬解过滤，保持 AVC-first 旧行为，不把无硬解
             // 保证的 HEVC/AV1 选进 best。hwFilter=true 时 best 循环内的轨已全部通过
@@ -3652,18 +4338,20 @@ public class PlayerActivity extends ScaledActivityBase {
                 android.util.Log.w(TAG, "DASH hw filter: no hardware-decodable video track,"
                         + " play via software decode; requestedQn=" + requestedQn
                         + " caps=" + hwCapsDesc(caps));
-                return new DashPickResult(legacyBest, false, true, false);
+                return new DashPickResult(legacyBest, false, true, false, 0);
             }
-            return new DashPickResult(null, false, false, false);
+            return new DashPickResult(null, false, false, false, 0);
         }
-        // 旧选择不可硬解、被过滤降到更低档（best ⊆ 候选，legacyBest 为候选最优，
-        // best.id 更小即真实降档；同档 codec 替换不提示）
+        // 原最优轨被过滤（设备无该族硬解 / 运行时黑名单实证不稳定）、降到更低档
+        // （best ⊆ 候选，legacyBest 为候选最优，best.id 更小即真实降档；同档
+        // codec 替换不提示）
         boolean downgraded = legacyBest != null && best.id < legacyBest.id;
         // 源封顶判定（audit-quality-silent 方案 A）：选中轨低于请求档且非硬解降档
         // ——legacyBest 同为封顶档（无请求档轨）即纯源封顶；rejected 分支不置位
         // （其成因提示更具体，源封顶信息由 actual 标签体现）。
         boolean sourceCapped = best.id < requestedQn && !downgraded;
-        return new DashPickResult(best, downgraded, false, sourceCapped);
+        return new DashPickResult(best, downgraded, false, sourceCapped,
+                downgraded ? capBitOfVideo(legacyBest) : 0);
     }
 
     /**
@@ -3805,6 +4493,7 @@ public class PlayerActivity extends ScaledActivityBase {
         if (player == null || dataSourceFactory == null) {
             return;
         }
+        lastPrepareWasDash = false; // fix-4003：durl/直播源——降级走降档分支
         // 作废待执行的 hw-check 格式日志：DASH 起播 2s 内切到 durl/直播时，
         // 旧回调若不作废会对新源打出一次过期的 hw-check 日志（误导硬解定性）。
         if (pendingFormatLog != null) {
@@ -9291,6 +9980,10 @@ public class PlayerActivity extends ScaledActivityBase {
         updateFollowLabel();
         currentEpisodeIndex = -1;
         currentCid = 0;
+        // fix-4003：切季=新内容=新播放会话——复位自动降级预算与黑名单。本路径成功
+        // 后直接调 startPgcFlow（绕过 restartPlayback 的复位入口），不复位会让新季
+        // 继承旧季耗尽的预算/失败编码黑名单。
+        resetDecoderFallbackState();
         final int gen = ++seasonSwitchGen; // 代际守卫：onNewIntent/再次切季自增作废本请求
         showLoading(getString(R.string.player_loading));
         fetching = true;
@@ -10003,6 +10696,12 @@ public class PlayerActivity extends ScaledActivityBase {
             startPlaybackFlow();
             return;
         }
+        // fix-4003：本方法是「新播放意图」入口——错误态「重试」（UGC view 成功后
+        // previewData 恒非空，走本分支而非 startPlaybackFlow）与预览页起播共用；
+        // 统一复位自动降级预算与黑名单：不复位则重试继承旧会话耗尽的预算（再次
+        // 失败直接错误页）与失败编码黑名单（设备运行时状态可能已恢复，给用户新
+        // 机会，与 restartPlayback 同口径）。预览页起播时状态本为新值，复位幂等。
+        resetDecoderFallbackState();
         previewShowing = false;
         if (previewOverlay != null) {
             previewOverlay.setVisibility(View.GONE);
@@ -10246,6 +10945,9 @@ public class PlayerActivity extends ScaledActivityBase {
         // 在重取期间被 tick 误评估
         stutterHintShown = false;
         resetStutterStats();
+        // fix-4003：切档/切集/切线路/错误态重试=新的播放意图——复位自动降级预算
+        // 与运行时不稳定编码黑名单（设备运行时状态可能已恢复，给用户新机会）。
+        resetDecoderFallbackState();
         if (isLive) {
             // fix-stall-respect-pause：直播重取（切清晰度/EOF 自愈重取等）保持既有
             // 语义——复位暂停意图后起播（直播零行为差异；关态不影响直播，

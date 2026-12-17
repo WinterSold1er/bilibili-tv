@@ -4,7 +4,8 @@
      画布 px=官方 1184 窗 px 1:1，右缘元素以画布右缘 1024 锚定，见 bc11c52 顶栏口径）：
      页标题 tv_page_title 官方 113x39 @61,43.73px，本复刻左对齐 marginLeft 40.67dp/mt 29.15dp、尺寸 wrap_content（H-6，0x7f0c01d5）；左 rail1 [0,0][196,720] 历史记录/我的收藏 76x29 @97,102/155；
      左 rail2 [196,0][392,720] 全部/连载/影视/视频/课堂 38x29 @331,102..314（步进 53）；
-     内容区 vp_right_page [392,81][1184,720]；未登录浮层三段右缘重锚 @531.33,246 / @541.33,276.67 / @580,304.67dp。 -->
+     内容区 vp_right_page 官方 [392,81][1184,720] 以画布右缘/底缘截断 → [392,81][1024,576]
+     （fix-histfav-canvas：632x495px → 421.33x330dp，推导见内容区块注释）；未登录浮层三段右缘重锚 @531.33,246 / @541.33,276.67 / @580,304.67dp。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/histfav_root"
     android:layout_width="match_parent"
@@ -184,15 +185,24 @@
             android:textSize="12.8sp" />
     </LinearLayout>
 
-    <!-- 内容区：官方 vp_right_page [392,81][1184,720] → @261.33,54dp 528x426dp -->
+    <!-- 内容区：官方 vp_right_page [392,81][1184,720]（792x639px）→ marginLeft 261.33dp(392px)/
+         marginTop 54dp(81px) 不变。官方 1184 窗右/下缘超出 1024x576 设计画布，而 histfav_root
+         clipChildren=true 裁掉画布外绘制（fix-histfav-canvas 真机实证：夹行「%d 个内容」计数
+         落在画布 x≈1103-1168 恒不可见、内容区底部 144px 丢失致文件夹>9 时底行不可见、
+         长标题按 792px 测宽在屏缘硬切无省略号）→ 以画布右缘/底缘截断：
+         宽 1024-392=632px → 632/1.5=421.33dp、高 576-81=495px → 495/1.5=330dp
+         （右缘=392+632=1024、底缘=81+495=576，与 login_overlay 画布右缘重锚同口径）。 -->
     <FrameLayout
         android:id="@id/vp_right_page"
-        android:layout_width="528dp"
-        android:layout_height="426dp"
+        android:layout_width="421.33dp"
+        android:layout_height="330dp"
         android:layout_marginLeft="261.33dp"
         android:layout_marginTop="54dp">
 
-        <!-- 历史卡横向列表（官方 rv_cards [392,81][1184,335] = 792x254px → 528x169.33dp，卡 pitch 229.5px） -->
+        <!-- 历史卡横向列表（官方 rv_cards [392,81][1184,335] = 792x254px；宽 match_parent 随
+             vp_right_page 画布截断为 632px，高 254px→169.33dp 不变，卡 pitch 229.5px 1:1。
+             横滑列表右缘露半卡=官方同款滚动提示（官方 792px：3 整卡+第 4 卡 37.5% 露出；
+             632px：2 整卡+第 3 卡 76% 露出），其余卡片滚动可达——卡宽/间距保持官方 1:1 不动） -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@id/rv_cards"
             android:layout_width="match_parent"

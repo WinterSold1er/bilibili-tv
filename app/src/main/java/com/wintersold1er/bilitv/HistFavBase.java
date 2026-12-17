@@ -274,7 +274,13 @@ public abstract class HistFavBase extends ScaledActivityBase {
         // fix-root-dead-focus：同 folderRv 口径——代码 new 容器去焦（子项持焦语义不变）。
         mediaRv.setFocusable(false);
         mediaRv.setFocusableInTouchMode(false);
-        mediaRv.setLayoutManager(new GridLayoutManager(this, 4));
+        // fix-histfav-canvas：vp_right_page 以画布右缘截断后夹内网格可用宽 632px（=1024-392）。
+        // 官方 4 列 × video_card_w 181px = 724px > 632px：GridLayoutManager 均分槽仅 158px，
+        // 固定宽 item（@dimen/video_card_w，与主页共享不可改）槽内左对齐会相邻重叠 23px；
+        // 缩卡保 4 列需程序化改 item 尺寸且破坏 16:9 封面（cover_h 固定 64dp），故列数 4→3、
+        // 卡保持 1:1（3×181=543≤632，槽 210.67px、卡间/尾隙均 29.67px；SearchActivity
+        // 「官方列宽以画布截断、放得下则保持」同口径）。分页阈值 count-4（>3 列）不受影响。
+        mediaRv.setLayoutManager(new GridLayoutManager(this, 3));
         mediaRv.setClipToPadding(false);
         mediaRv.setPadding(0, dp(8), 0, dp(8));
         mediaRv.setAdapter(mediaAdapter);
