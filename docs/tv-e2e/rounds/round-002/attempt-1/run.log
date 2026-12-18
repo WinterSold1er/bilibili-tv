@@ -1,0 +1,19 @@
+[tvlock] 已持有设备锁，执行: tools/tv-e2e/verify/repro4003.sh
+[21:50:34] == repro4003: 候选 BV=BV1rp4y1e745 标题锚=文字大战 搜索词=4K 120FPS HDR10 入口=search ==
+[21:50:40] OK: MainActivity 已在前台
+[21:50:48] tap 搜索入口 @ 158 66
+[21:50:57] 已 tap 「清空」清除输入框残留
+[21:51:09] OK: BV 直搜命中 '文字大战'（BV1rp4y1e745）
+[21:51:09] tap 结果行 '文字大战' @ 1312 522
+[21:51:14] OK: PlayerActivity 已在前台
+[21:51:17] 检测到 AudioTrack 已开始播放（自动起播）——不发送 DPAD_CENTER（避免误暂停）
+[21:51:19] WARN: 截图失败（播放中黑屏属预期）
+[21:51:19] 观察窗 120s：轮询 metrics 新增 errcode …
+[21:51:19] HIT: 观察 0s 出现新 errcode 条目：
+    >   120: [1:codec:1413:10076::0:30623:1:1797601875000000000:12:android.media.mediacodec.codec=OMX.MS.HEVC.Decoder:android.media.mediacodec.mode=video:android.media.mediacodec.secure=0:android.media.mediacodec.encoder=0:android.media.mediacodec.width=3840:android.media.mediacodec.height=1920:android.media.mediacodec.rotation-degrees=0:android.media.mediacodec.maxwidth=3840:android.media.mediacodec.maxheight=1920:android.media.mediacodec.mime=video/hevc:android.media.mediacodec.errcode=-1879048191:android.media.mediacodec.errstate=STARTED:]
+    >   123: [1:codec:1416:10076::0:30623:1:1797601875000000000:12:android.media.mediacodec.codec=OMX.MS.AVC.Decoder:android.media.mediacodec.mode=video:android.media.mediacodec.secure=0:android.media.mediacodec.encoder=0:android.media.mediacodec.width=3840:android.media.mediacodec.height=1920:android.media.mediacodec.rotation-degrees=0:android.media.mediacodec.maxwidth=3840:android.media.mediacodec.maxheight=1920:android.media.mediacodec.mime=video/avc:android.media.mediacodec.errcode=-1879048191:android.media.mediacodec.errstate=STARTED:]
+[21:51:43] 级联捕获完成: 5 帧（18s 窗；时间线 /tmp/tv-e2e-goal/clean-exit2-1/repro-20261218-215034/cascade-timeline.tsv）
+[21:51:45] PASS: 解码族错误（4001-4005 族，典型 4003）已复现
+[21:51:45]   候选: BV=BV1rp4y1e745  新 errcode 条目数: 2
+EVID_DIR=/tmp/tv-e2e-goal/clean-exit2-1/repro-20261218-215034
+[tvlock] 命令结束（rc=0），释放设备锁

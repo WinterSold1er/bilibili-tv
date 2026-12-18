@@ -1,0 +1,20 @@
+[tvlock] 已持有设备锁，执行: tools/tv-e2e/verify/repro4003.sh
+[21:51:52] == repro4003: 候选 BV=BV1rp4y1e745 标题锚=文字大战 搜索词=4K 120FPS HDR10 入口=search ==
+[21:51:59] OK: MainActivity 已在前台
+[21:52:03] tap 搜索入口 @ 158 66
+[21:52:12] 已 tap 「清空」清除输入框残留
+[21:52:24] OK: BV 直搜命中 '文字大战'（BV1rp4y1e745）
+[21:52:24] tap 结果行 '文字大战' @ 1312 522
+[21:52:29] OK: PlayerActivity 已在前台
+[21:52:31] 检测到 AudioTrack 已开始播放（自动起播）——不发送 DPAD_CENTER（避免误暂停）
+[21:52:35] WARN: 截图失败（播放中黑屏属预期）
+[21:52:35] 观察窗 120s：轮询 metrics 新增 errcode …
+[21:54:46] 诊断：观察窗内无新增 errcode。检查项：
+[21:54:46]   1) metrics 是否有新播放会话（可能视频没起播）: 79
+[21:54:46]   2) 实际播放分辨率是否 4K（非 4K 档不会命中 4K 轨）:
+       118: [1:codec:1411:10076::0:12323:1:1797598318000000000:12:android.media.mediacodec.codec=OMX.MS.AVC.Decoder:android.media.mediacodec.mode=video:android.media.mediacodec.secure=0:android.media.mediacodec.encoder=0:android.media.mediacodec.width=3840:android.media.mediacodec.height=1920:android.media.mediacodec.rotation-degrees=0:android.media.mediacodec.maxwidth=3840:android.media.mediacodec.maxheight=1920:android.media.mediacodec.mime=video/avc:android.media.mediacodec.errcode=-1879048191:android.media.mediacodec.errstate=STARTED:]
+       120: [1:codec:1413:10076::0:30623:1:1797601875000000000:12:android.media.mediacodec.codec=OMX.MS.HEVC.Decoder:android.media.mediacodec.mode=video:android.media.mediacodec.secure=0:android.media.mediacodec.encoder=0:android.media.mediacodec.width=3840:android.media.mediacodec.height=1920:android.media.mediacodec.rotation-degrees=0:android.media.mediacodec.maxwidth=3840:android.media.mediacodec.maxheight=1920:android.media.mediacodec.mime=video/hevc:android.media.mediacodec.errcode=-1879048191:android.media.mediacodec.errstate=STARTED:]
+       123: [1:codec:1416:10076::0:30623:1:1797601875000000000:12:android.media.mediacodec.codec=OMX.MS.AVC.Decoder:android.media.mediacodec.mode=video:android.media.mediacodec.secure=0:android.media.mediacodec.encoder=0:android.media.mediacodec.width=3840:android.media.mediacodec.height=1920:android.media.mediacodec.rotation-degrees=0:android.media.mediacodec.maxwidth=3840:android.media.mediacodec.maxheight=1920:android.media.mediacodec.mime=video/avc:android.media.mediacodec.errcode=-1879048191:android.media.mediacodec.errstate=STARTED:]
+FAIL: 未复现解码族错误（120s 观察窗）——素材可能未命中问题轨/设备状态异常，证据见 /tmp/tv-e2e-goal/clean-exit2-2/repro-20261218-215152
+证据目录: /tmp/tv-e2e-goal/clean-exit2-2/repro-20261218-215152
+[tvlock] 命令结束（rc=1），释放设备锁
