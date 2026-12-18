@@ -1,0 +1,6 @@
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvscreen.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/15-about-page.png
+OK: 截图 115805 字节 -> /tmp/tv-e2e-goal/acceptance-001/sweep-round/15-about-page.png（已剥离 45 字节 banner）
+画面检查: mean=4.63/255 stdev=23.28（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{eb1bb5f u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity}；mResumedActivity: com.wintersold1er.bilitv/.AboutActivity
+[tvlock] 命令结束（rc=0），释放设备锁
+fg_activity=com.wintersold1er.bilitv/.AboutActivity

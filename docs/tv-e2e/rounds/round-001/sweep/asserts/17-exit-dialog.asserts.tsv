@@ -1,0 +1,5 @@
+activity	PASS	前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)
+pixel_diff:退出弹窗出现	PASS	MEANDIFF=44.640 MAXDIFF=250 CHANGEDFRAC=0.9880 (阈值>=2.0)
+screen_not_blank	PASS	VERDICT=PASS mean=27.766 stddev=26.164
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+deep_text	PASS	全部命中: 取消|确定

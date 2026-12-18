@@ -1,0 +1,4 @@
+[tvlock] 已持有设备锁，执行: bash -c source '/home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvlib.sh'; probe_logcat; echo "PROBE_RC=$?"; echo "DETAIL=$LOGCAT_PROBE_DETAIL"
+PROBE_RC=1
+DETAIL=注入日志 TV_E2E_PROBE_931969 未能读回——写入→读取路径被固件阻断（persist.sys.logd.level='S'；tcl_m7642 实测即此形态），FATAL/ERROR 计数不具证据效力
+[tvlock] 命令结束（rc=0），释放设备锁

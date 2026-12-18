@@ -1,0 +1,15 @@
+{
+  "stage": 2,
+  "name": "login-state",
+  "verdict": "PASS",
+  "code": "",
+  "started_at": "2026-12-18T19:52:03+0800",
+  "ended_at": "2026-12-18T19:52:24+0800",
+  "duration_s": 21,
+  "log": "/tmp/tv-e2e-goal/acceptance-001/logs/stage-02-login-state.log",
+  "evidence": [
+    "/tmp/tv-e2e-goal/acceptance-001/evidence/login-home.xml",
+    "/tmp/tv-e2e-goal/acceptance-001/evidence/login-profile.xml"
+  ],
+  "notes": "个人中心确认 lsCoco 在线（dump 证据: /tmp/tv-e2e-goal/acceptance-001/evidence/login-profile.xml）"
+}

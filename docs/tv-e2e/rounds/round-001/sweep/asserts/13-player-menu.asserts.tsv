@@ -1,0 +1,3 @@
+activity	PASS	前台=com.wintersold1er.bilitv/.PlayerActivity (期望 com.wintersold1er.bilitv/.PlayerActivity)
+menu_items	UNVERIFIED	播放期间 dump 对本固件播放器 UI 结构性失明（0 文本节点；级联帧/三态实测交叉验证）——无法区分「菜单未唤出」与「通道失明」，不下 FAIL（dump: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/13-menu.xml）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）

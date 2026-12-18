@@ -1,0 +1,7 @@
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvlaunch.sh --cold
+OK: App 已启动并稳定，前台 Activity = com.wintersold1er.bilitv/.MainActivity
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvscreen.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/14-player-settings-panel.png
+FRAME_BLACK: 截图 10595 字节 -> /tmp/tv-e2e-goal/acceptance-001/sweep-round/14-player-settings-panel.png（已剥离 45 字节 banner），但画面近全黑 mean=0.00/255 (<2.0)。播放中 screencap 受 HWC 限制常全黑——此截图不构成界面证据；界面取证改用 tvdump.sh（View 层文案）/ tvmetrics.sh（解码指标）
+[tvlock] 命令结束（rc=2），释放设备锁
+fg_activity=com.wintersold1er.bilitv/.PlayerActivity

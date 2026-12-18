@@ -1,0 +1,19 @@
+{
+  "stage": 3,
+  "name": "repro-4003",
+  "verdict": "FAIL",
+  "code": "REPRO_NOT_FOUND",
+  "started_at": "2026-12-18T20:20:03+0800",
+  "ended_at": "2026-12-18T20:26:45+0800",
+  "duration_s": 402,
+  "log": "/tmp/tv-e2e-goal/acceptance-001/logs/stage-03-repro-4003.log",
+  "evidence": [
+    "/tmp/tv-e2e-goal/acceptance-001/e2e-verify/repro-20261218-202003",
+    "/tmp/tv-e2e-goal/acceptance-001/e2e-verify/repro-20261218-202003/metrics-after.txt",
+    "/tmp/tv-e2e-goal/acceptance-001/e2e-verify/repro-20261218-202132",
+    "/tmp/tv-e2e-goal/acceptance-001/e2e-verify/repro-20261218-202132/metrics-after.txt",
+    "/tmp/tv-e2e-goal/acceptance-001/e2e-verify/repro-20261218-202340",
+    "/tmp/tv-e2e-goal/acceptance-001/e2e-verify/repro-20261218-202340/metrics-after.txt"
+  ],
+  "notes": "4003 未达成连续 3 次复现（成功 2/3）。诚实记录，不重试到假阳性。\n逐次结果与证据目录见 /tmp/tv-e2e-goal/acceptance-001/logs/stage-03-repro-4003.log 及 /tmp/tv-e2e-goal/acceptance-001/logs/stage-03-repro-run*.log。\n处置：人工复核素材/设备状态（4K 档是否开启、/data 不可读时清晰度设置无法直读）后 --from 3 重跑。"
+}

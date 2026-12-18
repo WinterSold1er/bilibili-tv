@@ -1,0 +1,16 @@
+{
+  "stage": 1,
+  "name": "build-clean",
+  "verdict": "PASS",
+  "code": "",
+  "started_at": "2026-12-18T19:52:02+0800",
+  "ended_at": "2026-12-18T19:52:03+0800",
+  "duration_s": 1,
+  "log": "/tmp/tv-e2e-goal/acceptance-001/logs/stage-01-build-clean.log",
+  "evidence": [
+    "/tmp/tv-e2e-goal/acceptance-001/evidence/app-base.apk",
+    "/tmp/tv-e2e-goal/acceptance-001/evidence/build-clean.sha256",
+    "/tmp/tv-e2e-goal/acceptance-001/evidence/build-scan"
+  ],
+  "notes": "构建洁净：扫描 4 个 dex/so/arsc，关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 命中全 0。APK sha256: 8b126cbf8608051a5317fe007d8d6a09b3688b4137c7160124140d2d8fcaeb94  app-base.apk"
+}

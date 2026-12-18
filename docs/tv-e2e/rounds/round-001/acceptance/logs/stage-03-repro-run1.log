@@ -1,0 +1,23 @@
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/verify/repro4003.sh
+[20:20:03] == repro4003: 候选 BV=BV1rp4y1e745 标题锚=文字大战 搜索词=4K 120FPS HDR10 入口=search ==
+[20:20:10] OK: MainActivity 已在前台
+[20:20:14] tap 搜索入口 @ 158 66
+[20:20:23] 已 tap 「清空」清除输入框残留
+[20:20:34] OK: BV 直搜命中 '文字大战'（BV1rp4y1e745）
+[20:20:34] tap 结果行 '文字大战' @ 1312 522
+[20:20:39] OK: PlayerActivity 已在前台
+tail: 写入错误: 断开的管道
+[20:20:52] 未见硬解实例起播——可能 autoplay 关（封面预览态），发送 DPAD_CENTER 手动起播
+[20:21:06] WARN: 截图失败（播放中黑屏属预期）
+[20:21:06] 观察窗 120s：轮询 metrics 新增 errcode …
+[20:21:06] HIT: 观察 0s 出现新 errcode 条目：
+    >   103: [1:codec:1396:10076::0:1026:1:1797596440000000000:12:android.media.mediacodec.codec=OMX.MS.HEVC.Decoder:android.media.mediacodec.mode=video:android.media.mediacodec.secure=0:android.media.mediacodec.encoder=0:android.media.mediacodec.width=3840:android.media.mediacodec.height=1920:android.media.mediacodec.rotation-degrees=0:android.media.mediacodec.maxwidth=3840:android.media.mediacodec.maxheight=1920:android.media.mediacodec.mime=video/hevc:android.media.mediacodec.errcode=-1879048191:android.media.mediacodec.errstate=STARTED:]
+    >   105: [1:codec:1398:10076::0:1026:1:1797596452000000000:12:android.media.mediacodec.codec=OMX.MS.AVC.Decoder:android.media.mediacodec.mode=video:android.media.mediacodec.secure=0:android.media.mediacodec.encoder=0:android.media.mediacodec.width=3840:android.media.mediacodec.height=1920:android.media.mediacodec.rotation-degrees=0:android.media.mediacodec.maxwidth=3840:android.media.mediacodec.maxheight=1920:android.media.mediacodec.mime=video/avc:android.media.mediacodec.errcode=-1879048191:android.media.mediacodec.errstate=STARTED:]
+[20:21:28] 级联捕获完成: 7 帧（18s 窗；时间线 /tmp/tv-e2e-goal/acceptance-001/e2e-verify/repro-20261218-202003/cascade-timeline.tsv）
+[20:21:30]   ui-live-001.xml 含: 播放解码异常
+[20:21:30]   ui-live-001.xml 含: 已切换
+HINT_SEEN=播放解码异常|已切换
+[20:21:32] PASS: 解码族错误（4001-4005 族，典型 4003）已复现
+[20:21:32]   候选: BV=BV1rp4y1e745  新 errcode 条目数: 2
+EVID_DIR=/tmp/tv-e2e-goal/acceptance-001/e2e-verify/repro-20261218-202003
+[tvlock] 命令结束（rc=0），释放设备锁

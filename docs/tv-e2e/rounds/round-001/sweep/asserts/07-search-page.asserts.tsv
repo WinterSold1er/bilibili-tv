@@ -1,0 +1,5 @@
+activity	PASS	前台=com.wintersold1er.bilitv/.SearchActivity (期望 com.wintersold1er.bilitv/.SearchActivity)
+screen_not_blank	PASS	VERDICT=PASS mean=5.784 stddev=21.614
+region:软键盘区域有内容	PASS	stddev=23.427 >= 1.5 ({"width": 475, "height": 482, "mean": 16.072, "stddev": 23.427, "min": 0, "max": 255, "x0": 90, "y0": 408, "x1": 565, "y1": 890, "pixels": 228950})
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+deep_text	PASS	全部命中: 猜你想搜|热门搜索|默认排序|综合

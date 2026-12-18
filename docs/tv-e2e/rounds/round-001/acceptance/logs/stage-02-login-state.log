@@ -1,0 +1,6 @@
+[tvlock] 已持有设备锁，执行: bash /tmp/tv-e2e-goal/acceptance-001/logs/stage-02-body.sh
+== [stage2] 登录态检查开始 ==
+[stage2] 入口锚点 '个人中心' @ 501 66
+[stage2] FOUND: 个人中心出现 lsCoco
+LOGIN_CHECK=FOUND
+[tvlock] 命令结束（rc=0），释放设备锁

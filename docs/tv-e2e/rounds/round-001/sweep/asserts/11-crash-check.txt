@@ -1,0 +1,13 @@
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvcrash.sh
+== 崩溃痕迹取证: 目标包 com.wintersold1er.bilitv ==
+[dropbox] AVAILABLE: 1 条
+[dropbox] 目标包条目: 0 条
+[tombstones] UNAVAILABLE: Permission denied（无 root，预期内——如实报告，不粉饰）
+[crash-buffer] UNTRUSTWORTHY: 读出 8 行，但阳性对照失败（注入日志 TV_E2E_PROBE_950449 未能读回——写入→读取路径被固件阻断（persist.sys.logd.level='S'；tcl_m7642 实测即此形态），FATAL/ERROR 计数不具证据效力）
+               —— 0 行不构成「无崩溃」证据；tcl_m7642 固件即此形态
+== 崩溃证据采集完成 ==
+  通道状态: dropbox=可用 tombstones=不可用 crash-buffer=不可信
+== 结论: NO_CRASH_EVIDENCE (rc=0) —— 在可用通道（dropbox）内未发现目标包崩溃记录。
+   限定: crash 缓冲被固件阻断、tombstones 不可读，本结论仅覆盖 dropbox 通道，
+   不能外推为「绝对无崩溃」。需要更强证据时用 tvmetrics.sh / tvdump.sh 交叉验证。 ==
+[tvlock] 命令结束（rc=0），释放设备锁

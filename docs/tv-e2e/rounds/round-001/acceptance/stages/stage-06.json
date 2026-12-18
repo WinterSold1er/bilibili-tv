@@ -1,0 +1,14 @@
+{
+  "stage": 6,
+  "name": "summary",
+  "verdict": "PASS",
+  "code": "",
+  "started_at": "2026-12-18T20:11:50+08:00",
+  "ended_at": "2026-12-18T20:11:50+08:00",
+  "duration_s": 0,
+  "log": "/tmp/tv-e2e-goal/acceptance-001/logs/stage-06-summary.log",
+  "evidence": [
+    "/tmp/tv-e2e-goal/acceptance-001/ACCEPTANCE_RESULT.json"
+  ],
+  "notes": "ACCEPTANCE_RESULT.json 已生成；总判定仅由阶段 0–5 决定"
+}

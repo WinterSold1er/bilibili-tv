@@ -1,0 +1,2029 @@
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/01.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/01.xml（44796 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '36:39'
+  [386,240][696,321] id=tv_title focused=false '【绝佳收音|帧享】王皓复仇柳承敏！2008北京乒乓球男团'
+  [386,328][407,349] id=lv_play focused=false '视频封面'
+  [407,328][716,349] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '02:40'
+  [386,420][696,501] id=tv_title focused=false '他好像杀死了獠犬皮肤市场？ // 紫金獠犬「分钟说」'
+  [386,508][696,529] id=tv_source focused=false '行离编辑部 · 10.6万播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '04:26'
+  [386,600][696,681] id=tv_title focused=false '王皓:横打固然重要 但半路学的请不要在我面前使用'
+  [386,688][696,709] id=tv_source focused=false '佬六励志为人民服务 · 4.4万播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '02:34'
+  [386,780][696,861] id=tv_title focused=false '《复仇者联盟4：终局之战》删减戏份：托尼打完响指之后，见到了已经长大的女儿摩根，摩根告诉托尼，她顺利长大为他的牺牲感到骄傲，结尾托尼说出句经典台词爱你三千遍'
+  [386,868][696,889] id=tv_source focused=false 'DavyJones的柜子 · 1.1万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '10:19'
+  [386,960][696,1041] id=tv_title focused=false '三旬老将爆冷击败马龙 2014年乒超 马龙vs郝帅'
+  [386,1048][696,1069] id=tv_source focused=false '红云天尊 · 1220播放'
+  [1682,969][1794,1009] id=ambient_jump_text focused=false '查看详情'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '19:59'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/01.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/03-bubbles.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/03-bubbles.xml（44594 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '1:20:35'
+  [386,240][696,321] id=tv_title focused=false '【绝佳收音|帧享】樊振东VS林诗栋 2024澳门乒乓球男单1/8决赛'
+  [386,328][407,349] id=lv_play focused=false '视频封面'
+  [407,328][716,349] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '07:35'
+  [386,420][696,501] id=tv_title focused=false '神枪看Wo0t集锦被各种飘逸多杀操作惊呆：生错时代了呀 康神和牢帕还是太耀眼了！'
+  [386,508][696,529] id=tv_source focused=false '高能游戏眼 · 5072播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '07:51'
+  [386,600][696,681] id=tv_title focused=false '林高远登顶布达佩斯 零封王楚钦'
+  [386,688][696,709] id=tv_source focused=false '红云天尊 · 1.2万播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '02:36'
+  [386,780][696,861] id=tv_title focused=false '脚踢大东彦的瞄准是什么样的…'
+  [386,868][696,889] id=tv_source focused=false '天使刃111 · 10.4万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '01:12'
+  [386,960][696,1041] id=tv_title focused=false '抽象历史人物志——蒋介石'
+  [386,1048][696,1069] id=tv_source focused=false '抽象历史人物志 · 286万播放'
+  [1682,969][1794,1009] id=ambient_jump_text focused=false '查看详情'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:00'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/03-bubbles.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-home.xml（44540 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '01:57'
+  [386,261][696,300] id=tv_title focused=false '王皓：奥运三连冠'
+  [386,308][407,328] id=lv_play focused=false '视频封面'
+  [407,308][716,328] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '07:14'
+  [386,420][696,501] id=tv_title focused=false '马龙：你不是一到乒超手脚都利索了吗？'
+  [386,508][696,529] id=tv_source focused=false '红云天尊 · 1979播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '01:32'
+  [386,600][696,681] id=tv_title focused=false '复联5《康之王朝》口碑解禁！烂番茄95%，漫威终于回来了！'
+  [386,688][696,709] id=tv_source focused=false '不如看剧- · 34.0万播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '01:01'
+  [386,780][696,861] id=tv_title focused=false '亚服赋能局 ECO 满血 猎头 5枪5头（附受害者视角）'
+  [386,868][696,889] id=tv_source focused=false '笨鱼Ben1Ley · 5.9万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '00:22'
+  [386,981][696,1020] id=tv_title focused=false '这么多观战就知道水平了'
+  [386,1028][696,1048] id=tv_source focused=false '深圳业余乒乓无花果 · 6991播放'
+  [1682,969][1794,1009] id=ambient_jump_text focused=false '查看详情'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:00'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-overlay-top.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-overlay-top.xml（40171 字节）
+UI_DUMP_OK: 节点总数=109  可见文案=34 条
+焦点控件:
+  text='开通超级大会员' class=TextView bounds=[120,379][469,439]
+可见文案清单:
+  [251,266][338,306] id=vip_name focused=false 'lsCoco'
+  [176,315][413,343] id=vip_tip focused=false '年度大会员 至 2027-04-28'
+  [120,379][469,439] id=login focused=true '开通超级大会员'
+  [120,461][279,521] id=vip_header_coupon_bt focused=false '我的资产'
+  [308,461][467,521] id=vip_header_privilege_bt focused=false '权益中心'
+  [120,574][279,634] id=live_square_entry focused=false '直播广场'
+  [308,574][467,634] id=btn_mine_logout focused=false '退出登录'
+  [551,673][1369,713] id=title_big focused=false '复联5打团没有一个人叫我吗？'
+  [1440,407][1813,446] id=title1 focused=false '点击看我的回应。'
+  [1440,673][1813,713] id=title2 focused=false '《复联5》剧透点评！漫威的绝望！哈哈！'
+  [0,981][1920,1080] id=- focused=false '手机投屏：已开启'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:00'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-overlay-top.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-overlay-bottom.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-overlay-bottom.xml（49215 字节）
+UI_DUMP_OK: 节点总数=132  可见文案=47 条
+焦点控件:
+  text='手机投屏：已开启' class=TextView bounds=[0,981][1920,1080]
+可见文案清单:
+  [109,248][482,287] id=title3 focused=false '【毛不易✖️许飞】《滚滚红尘》｜「声生不息·天涯共此时」'
+  [553,248][926,287] id=title4 focused=false '以色列新总理何许人也'
+  [998,248][1371,287] id=title5 focused=false '传奇历史人物志——郑和'
+  [1442,248][1815,287] id=title6 focused=false '做了把会飞的锤子...'
+  [90,360][810,414] id=title focused=false '会员影视榜奉上~精彩一键直达'
+  [90,450][263,658] id=tv_rank_num focused=false '1'
+  [263,450][497,658] id=iv_rank_card_cover focused=false '视频封面'
+  [428,459][497,499] id=iv_rank_card_corner_rt focused=false '热'
+  [536,450][709,658] id=tv_rank_num focused=false '2'
+  [709,450][943,658] id=iv_rank_card_cover focused=false '视频封面'
+  [874,459][943,499] id=iv_rank_card_corner_rt focused=false '热'
+  [983,450][1155,658] id=tv_rank_num focused=false '3'
+  [1155,450][1389,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1320,459][1389,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1429,450][1601,658] id=tv_rank_num focused=false '4'
+  [1601,450][1836,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1766,459][1836,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1875,450][1920,658] id=tv_rank_num focused=false '5'
+  [90,699][233,750] id=- focused=false '常用功能'
+  [64,769][304,849] id=btn_setting_about focused=false '关于我们'
+  [323,769][563,849] id=btn_setting_agreement focused=false '用户协议'
+  [581,769][821,849] id=btn_setting_privacy focused=false '隐私政策'
+  [840,769][1080,849] id=btn_setting_minor focused=false '未成年人保护'
+  [0,981][1920,1080] id=- focused=true '手机投屏：已开启'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:01'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/04-overlay-bottom.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（41941 字节）
+UI_DUMP_OK: 节点总数=113  可见文案=43 条
+焦点控件:
+  text='个人中心' class=FrameLayout bounds=[405,36][598,96]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '01:57'
+  [386,261][696,300] id=tv_title focused=false '王皓：奥运三连冠'
+  [386,308][696,328] id=tv_source focused=false '两株-枣树 · 5.4万播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '07:14'
+  [386,420][696,501] id=tv_title focused=false '马龙：你不是一到乒超手脚都利索了吗？'
+  [386,508][696,529] id=tv_source focused=false '红云天尊 · 1979播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '01:32'
+  [386,600][696,681] id=tv_title focused=false '复联5《康之王朝》口碑解禁！烂番茄95%，漫威终于回来了！'
+  [386,688][696,709] id=tv_source focused=false '不如看剧- · 34.0万播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '01:01'
+  [386,780][696,861] id=tv_title focused=false '亚服赋能局 ECO 满血 猎头 5枪5头（附受害者视角）'
+  [386,868][696,889] id=tv_source focused=false '笨鱼Ben1Ley · 5.9万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '00:22'
+  [386,981][696,1020] id=tv_title focused=false '这么多观战就知道水平了'
+  [386,1028][696,1048] id=tv_source focused=false '深圳业余乒乓无花果 · 6991播放'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=true '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:01'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05-home.xml（41941 字节）
+UI_DUMP_OK: 节点总数=113  可见文案=43 条
+焦点控件:
+  text='个人中心' class=FrameLayout bounds=[405,36][598,96]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '01:57'
+  [386,261][696,300] id=tv_title focused=false '王皓：奥运三连冠'
+  [386,308][696,328] id=tv_source focused=false '两株-枣树 · 5.4万播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '07:14'
+  [386,420][696,501] id=tv_title focused=false '马龙：你不是一到乒超手脚都利索了吗？'
+  [386,508][696,529] id=tv_source focused=false '红云天尊 · 1979播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '01:32'
+  [386,600][696,681] id=tv_title focused=false '复联5《康之王朝》口碑解禁！烂番茄95%，漫威终于回来了！'
+  [386,688][696,709] id=tv_source focused=false '不如看剧- · 34.0万播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '01:01'
+  [386,780][696,861] id=tv_title focused=false '亚服赋能局 ECO 满血 猎头 5枪5头（附受害者视角）'
+  [386,868][696,889] id=tv_source focused=false '笨鱼Ben1Ley · 5.9万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '00:22'
+  [386,981][696,1020] id=tv_title focused=false '这么多观战就知道水平了'
+  [386,1028][696,1048] id=tv_source focused=false '深圳业余乒乓无花果 · 6991播放'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=true '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:01'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05-follow.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05-follow.xml（43458 字节）
+UI_DUMP_OK: 节点总数=117  可见文案=50 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [347,373][489,424] id=tv_title focused=false '我的常看'
+  [264,433][574,473] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [223,690][1838,741] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [223,761][555,954] id=iv_cover focused=false '视频封面'
+  [465,771][546,810] id=iv_marker focused=false '大会员'
+  [242,934][536,975] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [242,984][536,1018] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [242,1028][536,1059] id=tv_info focused=false '全8话'
+  [647,761][979,954] id=iv_cover focused=false '视频封面'
+  [909,771][969,810] id=iv_marker focused=false '独家'
+  [666,934][960,975] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [666,984][960,1018] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [666,1028][960,1059] id=tv_info focused=false '全13话'
+  [1071,761][1403,954] id=iv_cover focused=false '视频封面'
+  [1333,771][1393,810] id=iv_marker focused=false '独家'
+  [1089,934][1384,975] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1089,984][1384,1018] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1089,1028][1384,1059] id=tv_info focused=false '全11话'
+  [1494,761][1826,954] id=iv_cover focused=false '视频封面'
+  [1736,771][1817,810] id=iv_marker focused=false '大会员'
+  [1513,934][1808,975] id=tv_title focused=false '鬼灭之刃'
+  [1513,984][1808,1018] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1513,1028][1808,1059] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:01'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05-follow.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05.xml（16408 字节）
+UI_DUMP_OK: 节点总数=44  可见文案=18 条
+焦点控件:
+  text='历史记录' class=TextView bounds=[182,178][324,259]
+可见文案清单:
+  [182,178][324,259] id=tv_tab_name focused=true '历史记录'
+  [182,278][324,358] id=tv_tab_name focused=false '我的收藏'
+  [114,83][328,150] id=tv_page_title focused=false '历史/收藏'
+  [621,178][692,259] id=tv_tab_name focused=false '全部'
+  [621,278][692,358] id=tv_tab_name focused=false '连载'
+  [621,377][692,458] id=tv_tab_name focused=false '影视'
+  [621,476][692,557] id=tv_tab_name focused=false '视频'
+  [621,576][692,656] id=tv_tab_name focused=false '课堂'
+  [812,379][1133,459] id=tv_title focused=false '【顶级画质】B站首支4K 120FPS HDR10影片《文字大战》'
+  [812,469][1133,499] id=tv_subtitle focused=false '哔哩哔哩弹幕网'
+  [812,508][893,542] id=tv_info focused=false '5分钟前'
+  [1243,379][1564,459] id=tv_title focused=false '【乱斗40kills】多米尔的复仇狂徒'
+  [1243,469][1564,499] id=tv_subtitle focused=false '神射手小汤汤'
+  [1243,508][1337,542] id=tv_info focused=false '29分钟前'
+  [1674,379][1920,459] id=tv_title focused=false '出场风评一坨但风评逆转的皮肤！流脓狂徒、蛇年幻影、光荣狂徒有多好？'
+  [1674,469][1920,499] id=tv_subtitle focused=false '星瀞萧宇'
+  [1674,508][1755,542] id=tv_info focused=false '6小时前'
+  [1592,83][1806,165] id=btn_histfav_search focused=false '搜索'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/05.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（43458 字节）
+UI_DUMP_OK: 节点总数=117  可见文案=50 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [347,373][489,424] id=tv_title focused=false '我的常看'
+  [264,433][574,473] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [223,690][1838,741] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [223,761][555,954] id=iv_cover focused=false '视频封面'
+  [465,771][546,810] id=iv_marker focused=false '大会员'
+  [242,934][536,975] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [242,984][536,1018] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [242,1028][536,1059] id=tv_info focused=false '全8话'
+  [647,761][979,954] id=iv_cover focused=false '视频封面'
+  [909,771][969,810] id=iv_marker focused=false '独家'
+  [666,934][960,975] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [666,984][960,1018] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [666,1028][960,1059] id=tv_info focused=false '全13话'
+  [1071,761][1403,954] id=iv_cover focused=false '视频封面'
+  [1333,771][1393,810] id=iv_marker focused=false '独家'
+  [1089,934][1384,975] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1089,984][1384,1018] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1089,1028][1384,1059] id=tv_info focused=false '全11话'
+  [1494,761][1826,954] id=iv_cover focused=false '视频封面'
+  [1736,771][1817,810] id=iv_marker focused=false '大会员'
+  [1513,934][1808,975] id=tv_title focused=false '鬼灭之刃'
+  [1513,984][1808,1018] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1513,1028][1808,1059] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:01'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-home.xml（43458 字节）
+UI_DUMP_OK: 节点总数=117  可见文案=50 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [347,373][489,424] id=tv_title focused=false '我的常看'
+  [264,433][574,473] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [223,690][1838,741] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [223,761][555,954] id=iv_cover focused=false '视频封面'
+  [465,771][546,810] id=iv_marker focused=false '大会员'
+  [242,934][536,975] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [242,984][536,1018] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [242,1028][536,1059] id=tv_info focused=false '全8话'
+  [647,761][979,954] id=iv_cover focused=false '视频封面'
+  [909,771][969,810] id=iv_marker focused=false '独家'
+  [666,934][960,975] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [666,984][960,1018] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [666,1028][960,1059] id=tv_info focused=false '全13话'
+  [1071,761][1403,954] id=iv_cover focused=false '视频封面'
+  [1333,771][1393,810] id=iv_marker focused=false '独家'
+  [1089,934][1384,975] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1089,984][1384,1018] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1089,1028][1384,1059] id=tv_info focused=false '全11话'
+  [1494,761][1826,954] id=iv_cover focused=false '视频封面'
+  [1736,771][1817,810] id=iv_marker focused=false '大会员'
+  [1513,934][1808,975] id=tv_title focused=false '鬼灭之刃'
+  [1513,984][1808,1018] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1513,1028][1808,1059] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:01'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-follow.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-follow.xml（43458 字节）
+UI_DUMP_OK: 节点总数=117  可见文案=50 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [347,373][489,424] id=tv_title focused=false '我的常看'
+  [264,433][574,473] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [223,690][1838,741] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [223,761][555,954] id=iv_cover focused=false '视频封面'
+  [465,771][546,810] id=iv_marker focused=false '大会员'
+  [242,934][536,975] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [242,984][536,1018] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [242,1028][536,1059] id=tv_info focused=false '全8话'
+  [647,761][979,954] id=iv_cover focused=false '视频封面'
+  [909,771][969,810] id=iv_marker focused=false '独家'
+  [666,934][960,975] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [666,984][960,1018] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [666,1028][960,1059] id=tv_info focused=false '全13话'
+  [1071,761][1403,954] id=iv_cover focused=false '视频封面'
+  [1333,771][1393,810] id=iv_marker focused=false '独家'
+  [1089,934][1384,975] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1089,984][1384,1018] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1089,1028][1384,1059] id=tv_info focused=false '全11话'
+  [1494,761][1826,954] id=iv_cover focused=false '视频封面'
+  [1736,771][1817,810] id=iv_marker focused=false '大会员'
+  [1513,934][1808,975] id=tv_title focused=false '鬼灭之刃'
+  [1513,984][1808,1018] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1513,1028][1808,1059] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:02'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-follow.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-histfav-pre.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-histfav-pre.xml（16408 字节）
+UI_DUMP_OK: 节点总数=44  可见文案=18 条
+焦点控件:
+  text='历史记录' class=TextView bounds=[182,178][324,259]
+可见文案清单:
+  [182,178][324,259] id=tv_tab_name focused=true '历史记录'
+  [182,278][324,358] id=tv_tab_name focused=false '我的收藏'
+  [114,83][328,150] id=tv_page_title focused=false '历史/收藏'
+  [621,178][692,259] id=tv_tab_name focused=false '全部'
+  [621,278][692,358] id=tv_tab_name focused=false '连载'
+  [621,377][692,458] id=tv_tab_name focused=false '影视'
+  [621,476][692,557] id=tv_tab_name focused=false '视频'
+  [621,576][692,656] id=tv_tab_name focused=false '课堂'
+  [812,379][1133,459] id=tv_title focused=false '【顶级画质】B站首支4K 120FPS HDR10影片《文字大战》'
+  [812,469][1133,499] id=tv_subtitle focused=false '哔哩哔哩弹幕网'
+  [812,508][893,542] id=tv_info focused=false '5分钟前'
+  [1243,379][1564,459] id=tv_title focused=false '【乱斗40kills】多米尔的复仇狂徒'
+  [1243,469][1564,499] id=tv_subtitle focused=false '神射手小汤汤'
+  [1243,508][1337,542] id=tv_info focused=false '29分钟前'
+  [1674,379][1920,459] id=tv_title focused=false '出场风评一坨但风评逆转的皮肤！流脓狂徒、蛇年幻影、光荣狂徒有多好？'
+  [1674,469][1920,499] id=tv_subtitle focused=false '星瀞萧宇'
+  [1674,508][1755,542] id=tv_info focused=false '6小时前'
+  [1592,83][1806,165] id=btn_histfav_search focused=false '搜索'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-histfav-pre.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-focus.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-focus.xml（16408 字节）
+UI_DUMP_OK: 节点总数=44  可见文案=18 条
+焦点控件:
+  text='我的收藏' class=TextView bounds=[182,278][324,358]
+可见文案清单:
+  [182,178][324,259] id=tv_tab_name focused=false '历史记录'
+  [182,278][324,358] id=tv_tab_name focused=true '我的收藏'
+  [114,83][328,150] id=tv_page_title focused=false '历史/收藏'
+  [621,178][692,259] id=tv_tab_name focused=false '全部'
+  [621,278][692,358] id=tv_tab_name focused=false '连载'
+  [621,377][692,458] id=tv_tab_name focused=false '影视'
+  [621,476][692,557] id=tv_tab_name focused=false '视频'
+  [621,576][692,656] id=tv_tab_name focused=false '课堂'
+  [812,379][1133,459] id=tv_title focused=false '【顶级画质】B站首支4K 120FPS HDR10影片《文字大战》'
+  [812,469][1133,499] id=tv_subtitle focused=false '哔哩哔哩弹幕网'
+  [812,508][893,542] id=tv_info focused=false '5分钟前'
+  [1243,379][1564,459] id=tv_title focused=false '【乱斗40kills】多米尔的复仇狂徒'
+  [1243,469][1564,499] id=tv_subtitle focused=false '神射手小汤汤'
+  [1243,508][1337,542] id=tv_info focused=false '29分钟前'
+  [1674,379][1920,459] id=tv_title focused=false '出场风评一坨但风评逆转的皮肤！流脓狂徒、蛇年幻影、光荣狂徒有多好？'
+  [1674,469][1920,499] id=tv_subtitle focused=false '星瀞萧宇'
+  [1674,508][1755,542] id=tv_info focused=false '6小时前'
+  [1592,83][1806,165] id=btn_histfav_search focused=false '搜索'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-focus.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml（20986 字节）
+UI_DUMP_OK: 节点总数=57  可见文案=27 条
+焦点控件:
+  text='我的收藏' class=TextView bounds=[182,278][324,358]
+可见文案清单:
+  [182,178][324,259] id=tv_tab_name focused=false '历史记录'
+  [182,278][324,358] id=tv_tab_name focused=true '我的收藏'
+  [114,83][328,150] id=tv_page_title focused=false '历史/收藏'
+  [621,178][692,259] id=tv_tab_name focused=false '全部'
+  [621,278][692,358] id=tv_tab_name focused=false '连载'
+  [621,377][692,458] id=tv_tab_name focused=false '影视'
+  [621,476][692,557] id=tv_tab_name focused=false '视频'
+  [621,576][692,656] id=tv_tab_name focused=false '课堂'
+  [795,201][1746,244] id=tv_folder_title focused=false '默认收藏夹'
+  [1768,203][1890,242] id=tv_folder_count focused=false '72 个内容'
+  [795,298][1761,341] id=tv_folder_title focused=false '娄小ke'
+  [1783,300][1890,339] id=tv_folder_count focused=false '2 个内容'
+  [795,396][1761,439] id=tv_folder_title focused=false '烹饪'
+  [1783,398][1890,437] id=tv_folder_count focused=false '5 个内容'
+  [795,493][1761,536] id=tv_folder_title focused=false '流行音乐'
+  [1783,495][1890,534] id=tv_folder_count focused=false '1 个内容'
+  [795,591][1761,634] id=tv_folder_title focused=false 'Computer Science'
+  [1783,593][1890,632] id=tv_folder_count focused=false '1 个内容'
+  [795,688][1761,731] id=tv_folder_title focused=false '古典吉他'
+  [1783,690][1890,729] id=tv_folder_count focused=false '7 个内容'
+  [795,786][1761,829] id=tv_folder_title focused=false 'DOTA2'
+  [1783,788][1890,827] id=tv_folder_count focused=false '3 个内容'
+  [795,883][1761,926] id=tv_folder_title focused=false '番剧'
+  [1783,885][1890,924] id=tv_folder_count focused=false '1 个内容'
+  [795,981][1761,1024] id=tv_folder_title focused=false '学习'
+  [1783,983][1890,1022] id=tv_folder_count focused=false '3 个内容'
+  [1592,83][1806,165] id=btn_histfav_search focused=false '搜索'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（43458 字节）
+UI_DUMP_OK: 节点总数=117  可见文案=50 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [347,373][489,424] id=tv_title focused=false '我的常看'
+  [264,433][574,473] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [223,690][1838,741] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [223,761][555,954] id=iv_cover focused=false '视频封面'
+  [465,771][546,810] id=iv_marker focused=false '大会员'
+  [242,934][536,975] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [242,984][536,1018] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [242,1028][536,1059] id=tv_info focused=false '全8话'
+  [647,761][979,954] id=iv_cover focused=false '视频封面'
+  [909,771][969,810] id=iv_marker focused=false '独家'
+  [666,934][960,975] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [666,984][960,1018] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [666,1028][960,1059] id=tv_info focused=false '全13话'
+  [1071,761][1403,954] id=iv_cover focused=false '视频封面'
+  [1333,771][1393,810] id=iv_marker focused=false '独家'
+  [1089,934][1384,975] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1089,984][1384,1018] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1089,1028][1384,1059] id=tv_info focused=false '全11话'
+  [1494,761][1826,954] id=iv_cover focused=false '视频封面'
+  [1736,771][1817,810] id=iv_marker focused=false '大会员'
+  [1513,934][1808,975] id=tv_title focused=false '鬼灭之刃'
+  [1513,984][1808,1018] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1513,1028][1808,1059] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:02'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/07-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/07-home.xml（43458 字节）
+UI_DUMP_OK: 节点总数=117  可见文案=50 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [347,373][489,424] id=tv_title focused=false '我的常看'
+  [264,433][574,473] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [223,690][1838,741] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [223,761][555,954] id=iv_cover focused=false '视频封面'
+  [465,771][546,810] id=iv_marker focused=false '大会员'
+  [242,934][536,975] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [242,984][536,1018] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [242,1028][536,1059] id=tv_info focused=false '全8话'
+  [647,761][979,954] id=iv_cover focused=false '视频封面'
+  [909,771][969,810] id=iv_marker focused=false '独家'
+  [666,934][960,975] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [666,984][960,1018] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [666,1028][960,1059] id=tv_info focused=false '全13话'
+  [1071,761][1403,954] id=iv_cover focused=false '视频封面'
+  [1333,771][1393,810] id=iv_marker focused=false '独家'
+  [1089,934][1384,975] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1089,984][1384,1018] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1089,1028][1384,1059] id=tv_info focused=false '全11话'
+  [1494,761][1826,954] id=iv_cover focused=false '视频封面'
+  [1736,771][1817,810] id=iv_marker focused=false '大会员'
+  [1513,934][1808,975] id=tv_title focused=false '鬼灭之刃'
+  [1513,984][1808,1018] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1513,1028][1808,1059] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:02'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/07-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/07.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/07.xml（31496 字节）
+UI_DUMP_OK: 节点总数=85  可见文案=62 条
+焦点控件:
+  text='A' class=TextView bounds=[96,414][159,478]
+可见文案清单:
+  [96,414][159,478] id=text_view focused=true 'A'
+  [176,414][240,478] id=text_view focused=false 'B'
+  [255,414][319,478] id=text_view focused=false 'C'
+  [336,414][399,478] id=text_view focused=false 'D'
+  [416,414][480,478] id=text_view focused=false 'E'
+  [495,414][559,478] id=text_view focused=false 'F'
+  [96,495][159,559] id=text_view focused=false 'G'
+  [176,495][240,559] id=text_view focused=false 'H'
+  [255,495][319,559] id=text_view focused=false 'I'
+  [336,495][399,559] id=text_view focused=false 'J'
+  [416,495][480,559] id=text_view focused=false 'K'
+  [495,495][559,559] id=text_view focused=false 'L'
+  [96,576][159,639] id=text_view focused=false 'M'
+  [176,576][240,639] id=text_view focused=false 'N'
+  [255,576][319,639] id=text_view focused=false 'O'
+  [336,576][399,639] id=text_view focused=false 'P'
+  [416,576][480,639] id=text_view focused=false 'Q'
+  [495,576][559,639] id=text_view focused=false 'R'
+  [96,656][159,720] id=text_view focused=false 'S'
+  [176,656][240,720] id=text_view focused=false 'T'
+  [255,656][319,720] id=text_view focused=false 'U'
+  [336,656][399,720] id=text_view focused=false 'V'
+  [416,656][480,720] id=text_view focused=false 'W'
+  [495,656][559,720] id=text_view focused=false 'X'
+  [96,737][159,801] id=text_view focused=false 'Y'
+  [176,737][240,801] id=text_view focused=false 'Z'
+  [255,737][319,801] id=text_view focused=false '1'
+  [336,737][399,801] id=text_view focused=false '2'
+  [416,737][480,801] id=text_view focused=false '3'
+  [495,737][559,801] id=text_view focused=false '4'
+  [96,818][159,881] id=text_view focused=false '5'
+  [176,818][240,881] id=text_view focused=false '6'
+  [255,818][319,881] id=text_view focused=false '7'
+  [336,818][399,881] id=text_view focused=false '8'
+  [416,818][480,881] id=text_view focused=false '9'
+  [495,818][559,881] id=text_view focused=false '0'
+  [90,90][330,159] id=search_system_tab focused=false '系统搜索'
+  [330,90][570,159] id=search_phone_tab focused=false '手机搜索'
+  [163,204][570,253] id=search_text focused=false '输入关键字或关键字首字母'
+  [159,319][216,360] id=top_text focused=false '清空'
+  [480,319][536,360] id=top_text focused=false '退格'
+  [90,926][570,1007] id=search_syskb_btn focused=false '系统键盘'
+  [660,0][1110,51] id=suggest_header_text focused=false '猜你想搜'
+  [660,81][1110,159] id=suggest_text focused=false '瓦哩师徒杯选人大会'
+  [660,159][1110,238] id=suggest_text focused=false '2026年度报告结尾有彩蛋'
+  [660,238][1110,317] id=suggest_text focused=false '你和挚爱UP的专属数据'
+  [660,317][1110,396] id=suggest_text focused=false '查看全部'
+  [660,396][1110,446] id=suggest_header_text focused=false '热门搜索'
+  [660,476][1110,555] id=suggest_text focused=false '你的2026B站年度报告来啦'
+  [660,555][1110,634] id=suggest_text focused=false '国家明确大学生军训21天'
+  [660,634][1110,713] id=suggest_text focused=false '数学家联名信批AI证猜想难验证'
+  [660,713][1110,791] id=suggest_text focused=false '查看全部'
+  [660,791][1110,842] id=suggest_header_text focused=false '榜单'
+  [660,872][1110,951] id=suggest_text focused=false '总榜'
+  [660,951][1110,1029] id=suggest_text focused=false '番剧榜'
+  [660,1029][1110,1080] id=suggest_text focused=false '国创榜'
+  [1200,49][1279,109] id=search_tab_overall focused=false '综合'
+  [1339,49][1418,109] id=search_tab_video focused=false '视频'
+  [1200,152][1271,206] id=search_filter_label focused=false '视频'
+  [1290,159][1436,206] id=search_sort_default focused=false '默认排序'
+  [1436,159][1556,206] id=search_sort_new focused=false '新发布'
+  [1556,159][1676,206] id=search_sort_play focused=false '播放多'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/07.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（43458 字节）
+UI_DUMP_OK: 节点总数=117  可见文案=50 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [347,373][489,424] id=tv_title focused=false '我的常看'
+  [264,433][574,473] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [223,690][1838,741] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [223,761][555,954] id=iv_cover focused=false '视频封面'
+  [465,771][546,810] id=iv_marker focused=false '大会员'
+  [242,934][536,975] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [242,984][536,1018] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [242,1028][536,1059] id=tv_info focused=false '全8话'
+  [647,761][979,954] id=iv_cover focused=false '视频封面'
+  [909,771][969,810] id=iv_marker focused=false '独家'
+  [666,934][960,975] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [666,984][960,1018] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [666,1028][960,1059] id=tv_info focused=false '全13话'
+  [1071,761][1403,954] id=iv_cover focused=false '视频封面'
+  [1333,771][1393,810] id=iv_marker focused=false '独家'
+  [1089,934][1384,975] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1089,984][1384,1018] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1089,1028][1384,1059] id=tv_info focused=false '全11话'
+  [1494,761][1826,954] id=iv_cover focused=false '视频封面'
+  [1736,771][1817,810] id=iv_marker focused=false '大会员'
+  [1513,934][1808,975] id=tv_title focused=false '鬼灭之刃'
+  [1513,984][1808,1018] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1513,1028][1808,1059] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:03'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/08-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/08-home.xml（43458 字节）
+UI_DUMP_OK: 节点总数=117  可见文案=50 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [347,373][489,424] id=tv_title focused=false '我的常看'
+  [264,433][574,473] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [223,690][1838,741] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [223,761][555,954] id=iv_cover focused=false '视频封面'
+  [465,771][546,810] id=iv_marker focused=false '大会员'
+  [242,934][536,975] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [242,984][536,1018] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [242,1028][536,1059] id=tv_info focused=false '全8话'
+  [647,761][979,954] id=iv_cover focused=false '视频封面'
+  [909,771][969,810] id=iv_marker focused=false '独家'
+  [666,934][960,975] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [666,984][960,1018] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [666,1028][960,1059] id=tv_info focused=false '全13话'
+  [1071,761][1403,954] id=iv_cover focused=false '视频封面'
+  [1333,771][1393,810] id=iv_marker focused=false '独家'
+  [1089,934][1384,975] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1089,984][1384,1018] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1089,1028][1384,1059] id=tv_info focused=false '全11话'
+  [1494,761][1826,954] id=iv_cover focused=false '视频封面'
+  [1736,771][1817,810] id=iv_marker focused=false '大会员'
+  [1513,934][1808,975] id=tv_title focused=false '鬼灭之刃'
+  [1513,984][1808,1018] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1513,1028][1808,1059] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:03'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/08-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/09-tabrow.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/09-tabrow.xml（34304 字节）
+UI_DUMP_OK: 节点总数=93  可见文案=26 条
+焦点控件:
+  text='' class=LinearLayout bounds=[1633,122][1920,182]
+可见文案清单:
+  [908,688][1011,728] id=state_text focused=false '加载中…'
+  [90,227][154,270] id=tab_title focused=false '推荐'
+  [214,227][278,270] id=tab_title focused=false '热播'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [56,126][195,180] id=tab_title focused=false '推荐'
+  [195,126][334,180] id=tab_title focused=false '影视'
+  [334,126][473,180] id=tab_title focused=false '动画'
+  [473,126][660,180] id=tab_title focused=false 'TV专享'
+  [660,126][900,180] id=tab_title focused=false '蓝色星球3'
+  [900,126][1039,180] id=tab_title focused=false '频道'
+  [1039,126][1178,180] id=tab_title focused=false '番剧'
+  [1178,126][1316,180] id=tab_title focused=false '国创'
+  [1316,126][1455,180] id=tab_title focused=false '电影'
+  [1455,126][1633,180] id=tab_title focused=false '纪录片'
+  [1719,137][1749,167] id=iv_region_icon focused=false '分区管理'
+  [1759,131][1871,171] id=tv_region_title focused=false '分区管理'
+  [1562,36][1622,69] id=tv_time focused=false '20:04'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/09-tabrow.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/09.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/09.xml（13981 字节）
+UI_DUMP_OK: 节点总数=37  可见文案=21 条
+焦点控件:
+  text='' class=LinearLayout bounds=[83,233][1838,345]
+可见文案清单:
+  [114,83][326,156] id=tv_page_title focused=false '分区管理'
+  [114,178][769,218] id=tv_region_mode focused=false '点击【OK键】进入调整状态，按返回保存并退出状态'
+  [111,266][178,309] id=tv_region_order focused=false '1'
+  [201,261][1714,315] id=tv_region_name focused=false '在追'
+  [1714,266][1809,309] id=tv_region_state focused=false '已启用'
+  [111,390][178,433] id=tv_region_order focused=false '2'
+  [201,384][1714,439] id=tv_region_name focused=false '精选'
+  [1714,390][1809,433] id=tv_region_state focused=false '已启用'
+  [111,514][178,557] id=tv_region_order focused=false '3'
+  [201,508][1714,563] id=tv_region_name focused=false '推荐'
+  [1714,514][1809,557] id=tv_region_state focused=false '已启用'
+  [111,638][178,681] id=tv_region_order focused=false '4'
+  [201,632][1714,686] id=tv_region_name focused=false '影视'
+  [1714,638][1809,681] id=tv_region_state focused=false '已启用'
+  [111,761][178,804] id=tv_region_order focused=false '5'
+  [201,756][1714,810] id=tv_region_name focused=false '动画'
+  [1714,761][1809,804] id=tv_region_state focused=false '已启用'
+  [111,885][178,928] id=tv_region_order focused=false '6'
+  [201,879][1714,928] id=tv_region_name focused=false 'TV专享'
+  [1714,885][1809,928] id=tv_region_state focused=false '已启用'
+  [1539,945][1806,1035] id=btn_region_restore focused=false '恢复默认配置'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/09.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（48990 字节）
+UI_DUMP_OK: 节点总数=132  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[1633,122][1920,182]
+可见文案清单:
+  [90,227][154,270] id=tab_title focused=false '推荐'
+  [214,227][278,270] id=tab_title focused=false '热播'
+  [30,424][60,705] id=m_index_page_name focused=false '查看全部纪录片'
+  [90,315][362,467] id=iv_cover focused=false '视频封面'
+  [386,341][696,381] id=tv_title focused=false '守护解放西3'
+  [386,416][696,439] id=tv_subtitle focused=false '星城守卫者'
+  [90,491][362,643] id=iv_cover focused=false '视频封面'
+  [386,518][696,557] id=tv_title focused=false '守护解放西4'
+  [386,593][696,615] id=tv_subtitle focused=false '全新的守护者联盟'
+  [90,668][362,819] id=iv_cover focused=false '视频封面'
+  [386,694][696,733] id=tv_title focused=false '闪闪的儿科医生2'
+  [386,769][696,791] id=tv_subtitle focused=false '爆款医疗节目回归！'
+  [90,844][362,996] id=iv_cover focused=false '视频封面'
+  [386,870][696,909] id=tv_title focused=false '人生一串 第三季'
+  [386,945][696,968] id=tv_subtitle focused=false '七荤八素的口腹之欲'
+  [90,1020][362,1080] id=iv_cover focused=false '视频封面'
+  [386,1046][696,1080] id=tv_title focused=false '守护解放西5'
+  [754,221][1920,879] id=pgc_detail_cover focused=false '视频封面'
+  [795,973][872,1013] id=tv_score focused=false '9.8分'
+  [889,973][1213,1013] id=tv_pgc_type focused=false '社会/罪案 已完结 | 全10集'
+  [1238,973][1305,1013] id=- focused=false '出品'
+  [803,1037][1058,1076] id=tv_desc_content focused=false '热门纪录片榜第18名'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [56,126][195,180] id=tab_title focused=false '推荐'
+  [195,126][334,180] id=tab_title focused=false '影视'
+  [334,126][473,180] id=tab_title focused=false '动画'
+  [473,126][660,180] id=tab_title focused=false 'TV专享'
+  [660,126][900,180] id=tab_title focused=false '蓝色星球3'
+  [900,126][1039,180] id=tab_title focused=false '频道'
+  [1039,126][1178,180] id=tab_title focused=false '番剧'
+  [1178,126][1316,180] id=tab_title focused=false '国创'
+  [1316,126][1455,180] id=tab_title focused=false '电影'
+  [1455,126][1633,180] id=tab_title focused=false '纪录片'
+  [1719,137][1749,167] id=iv_region_icon focused=false '分区管理'
+  [1759,131][1871,171] id=tv_region_title focused=false '分区管理'
+  [1562,36][1622,69] id=tv_time focused=false '20:04'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/10-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/10-home.xml（48990 字节）
+UI_DUMP_OK: 节点总数=132  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[1633,122][1920,182]
+可见文案清单:
+  [90,227][154,270] id=tab_title focused=false '推荐'
+  [214,227][278,270] id=tab_title focused=false '热播'
+  [30,424][60,705] id=m_index_page_name focused=false '查看全部纪录片'
+  [90,315][362,467] id=iv_cover focused=false '视频封面'
+  [386,341][696,381] id=tv_title focused=false '守护解放西3'
+  [386,416][696,439] id=tv_subtitle focused=false '星城守卫者'
+  [90,491][362,643] id=iv_cover focused=false '视频封面'
+  [386,518][696,557] id=tv_title focused=false '守护解放西4'
+  [386,593][696,615] id=tv_subtitle focused=false '全新的守护者联盟'
+  [90,668][362,819] id=iv_cover focused=false '视频封面'
+  [386,694][696,733] id=tv_title focused=false '闪闪的儿科医生2'
+  [386,769][696,791] id=tv_subtitle focused=false '爆款医疗节目回归！'
+  [90,844][362,996] id=iv_cover focused=false '视频封面'
+  [386,870][696,909] id=tv_title focused=false '人生一串 第三季'
+  [386,945][696,968] id=tv_subtitle focused=false '七荤八素的口腹之欲'
+  [90,1020][362,1080] id=iv_cover focused=false '视频封面'
+  [386,1046][696,1080] id=tv_title focused=false '守护解放西5'
+  [754,221][1920,879] id=pgc_detail_cover focused=false '视频封面'
+  [795,973][872,1013] id=tv_score focused=false '9.8分'
+  [889,973][1213,1013] id=tv_pgc_type focused=false '社会/罪案 已完结 | 全10集'
+  [1238,973][1305,1013] id=- focused=false '出品'
+  [803,1037][1058,1076] id=tv_desc_content focused=false '热门纪录片榜第18名'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [56,126][195,180] id=tab_title focused=false '推荐'
+  [195,126][334,180] id=tab_title focused=false '影视'
+  [334,126][473,180] id=tab_title focused=false '动画'
+  [473,126][660,180] id=tab_title focused=false 'TV专享'
+  [660,126][900,180] id=tab_title focused=false '蓝色星球3'
+  [900,126][1039,180] id=tab_title focused=false '频道'
+  [1039,126][1178,180] id=tab_title focused=false '番剧'
+  [1178,126][1316,180] id=tab_title focused=false '国创'
+  [1316,126][1455,180] id=tab_title focused=false '电影'
+  [1455,126][1633,180] id=tab_title focused=false '纪录片'
+  [1719,137][1749,167] id=iv_region_icon focused=false '分区管理'
+  [1759,131][1871,171] id=tv_region_title focused=false '分区管理'
+  [1562,36][1622,69] id=tv_time focused=false '20:04'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/10-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/10.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/10.xml（38047 字节）
+UI_DUMP_OK: 节点总数=104  可见文案=45 条
+焦点控件:
+  text='' class=FrameLayout bounds=[495,113][1142,283]
+可见文案清单:
+  [45,23][240,90] id=live_square_title focused=false '直播广场'
+  [30,129][366,210] id=tv_group_name focused=false '全部推荐'
+  [30,229][366,309] id=tv_group_name focused=false '网游'
+  [30,328][366,409] id=tv_group_name focused=false '手游'
+  [30,428][366,508] id=tv_group_name focused=false '单机游戏'
+  [30,527][366,608] id=tv_group_name focused=false '虚拟主播'
+  [30,626][366,707] id=tv_group_name focused=false '娱乐'
+  [30,726][366,806] id=tv_group_name focused=false '电台'
+  [30,825][366,906] id=tv_group_name focused=false '赛事'
+  [30,924][366,1005] id=tv_group_name focused=false '聊天室'
+  [30,1024][366,1080] id=tv_group_name focused=false '生活'
+  [504,122][783,274] id=iv_cover focused=false '视频封面'
+  [507,128][563,159] id=tv_live_badge focused=false 'LIVE'
+  [718,128][773,159] id=tv_area_badge focused=false '赛事'
+  [507,234][592,270] id=tv_online focused=false '309.9万'
+  [797,135][1112,221] id=tv_title focused=false 'ATE vs IRON 无畏契约解说主持杯 总决赛'
+  [797,229][1112,261] id=tv_uname focused=false '无畏契约赛事'
+  [504,298][776,450] id=iv_cover focused=false '视频封面'
+  [514,308][566,338] id=tv_live_badge focused=false 'LIVE'
+  [677,308][767,338] id=tv_area_badge focused=false '单机游戏'
+  [514,409][594,443] id=tv_online focused=false '120.3万'
+  [797,311][1112,398] id=tv_title focused=false '永不停歇对未知疆土的检视肃清'
+  [797,405][1112,437] id=tv_uname focused=false 'EdmundDZhang'
+  [504,474][776,626] id=iv_cover focused=false '视频封面'
+  [514,484][566,514] id=tv_live_badge focused=false 'LIVE'
+  [714,484][767,514] id=tv_area_badge focused=false '网游'
+  [514,585][594,619] id=tv_online focused=false '112.7万'
+  [797,510][1112,549] id=tv_title focused=false 'TYLOO vs exAE ECL决赛'
+  [797,557][1112,589] id=tv_uname focused=false 'CS-advent'
+  [504,651][776,803] id=iv_cover focused=false '视频封面'
+  [514,660][566,690] id=tv_live_badge focused=false 'LIVE'
+  [714,660][767,690] id=tv_area_badge focused=false '知识'
+  [514,761][594,795] id=tv_online focused=false '117.9万'
+  [797,686][1112,726] id=tv_title focused=false '考研政治临门一脚'
+  [797,733][1112,765] id=tv_uname focused=false '澄潇宇'
+  [504,827][776,979] id=iv_cover focused=false '视频封面'
+  [514,836][566,866] id=tv_live_badge focused=false 'LIVE'
+  [714,836][767,866] id=tv_area_badge focused=false '网游'
+  [514,938][583,971] id=tv_online focused=false '89.9万'
+  [797,863][1112,902] id=tv_title focused=false '师徒杯选人大会'
+  [797,909][1112,941] id=tv_uname focused=false '大东彦'
+  [504,1003][776,1080] id=iv_cover focused=false '视频封面'
+  [514,1013][566,1043] id=tv_live_badge focused=false 'LIVE'
+  [714,1013][767,1043] id=tv_area_badge focused=false '娱乐'
+  [797,1039][1112,1078] id=tv_title focused=false '马嘉祺TBCake'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/10.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（49367 字节）
+UI_DUMP_OK: 节点总数=133  可见文案=46 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,306][729,476]
+可见文案清单:
+  [90,227][154,270] id=tab_title focused=false '推荐'
+  [214,227][278,270] id=tab_title focused=false '热播'
+  [30,424][60,705] id=m_index_page_name focused=false '查看全部纪录片'
+  [90,315][362,467] id=iv_cover focused=false '视频封面'
+  [386,341][696,381] id=tv_title focused=false '守护解放西3'
+  [386,403][407,424] id=lv_play focused=false '视频封面'
+  [407,416][716,439] id=tv_subtitle focused=false '星城守卫者'
+  [90,491][362,643] id=iv_cover focused=false '视频封面'
+  [386,518][696,557] id=tv_title focused=false '守护解放西4'
+  [386,593][696,615] id=tv_subtitle focused=false '全新的守护者联盟'
+  [90,668][362,819] id=iv_cover focused=false '视频封面'
+  [386,694][696,733] id=tv_title focused=false '闪闪的儿科医生2'
+  [386,769][696,791] id=tv_subtitle focused=false '爆款医疗节目回归！'
+  [90,844][362,996] id=iv_cover focused=false '视频封面'
+  [386,870][696,909] id=tv_title focused=false '人生一串 第三季'
+  [386,945][696,968] id=tv_subtitle focused=false '七荤八素的口腹之欲'
+  [90,1020][362,1080] id=iv_cover focused=false '视频封面'
+  [386,1046][696,1080] id=tv_title focused=false '守护解放西5'
+  [754,221][1920,879] id=pgc_detail_cover focused=false '视频封面'
+  [795,973][872,1013] id=tv_score focused=false '9.8分'
+  [889,973][1213,1013] id=tv_pgc_type focused=false '社会/罪案 已完结 | 全10集'
+  [1238,973][1305,1013] id=- focused=false '出品'
+  [803,1037][1058,1076] id=tv_desc_content focused=false '热门纪录片榜第18名'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [56,126][195,180] id=tab_title focused=false '推荐'
+  [195,126][334,180] id=tab_title focused=false '影视'
+  [334,126][473,180] id=tab_title focused=false '动画'
+  [473,126][660,180] id=tab_title focused=false 'TV专享'
+  [660,126][900,180] id=tab_title focused=false '蓝色星球3'
+  [900,126][1039,180] id=tab_title focused=false '频道'
+  [1039,126][1178,180] id=tab_title focused=false '番剧'
+  [1178,126][1316,180] id=tab_title focused=false '国创'
+  [1316,126][1455,180] id=tab_title focused=false '电影'
+  [1455,126][1633,180] id=tab_title focused=false '纪录片'
+  [1719,137][1749,167] id=iv_region_icon focused=false '分区管理'
+  [1759,131][1871,171] id=tv_region_title focused=false '分区管理'
+  [1562,36][1622,69] id=tv_time focused=false '20:05'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/11-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/11-home.xml（49367 字节）
+UI_DUMP_OK: 节点总数=133  可见文案=46 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,306][729,476]
+可见文案清单:
+  [90,227][154,270] id=tab_title focused=false '推荐'
+  [214,227][278,270] id=tab_title focused=false '热播'
+  [30,424][60,705] id=m_index_page_name focused=false '查看全部纪录片'
+  [90,315][362,467] id=iv_cover focused=false '视频封面'
+  [386,341][696,381] id=tv_title focused=false '守护解放西3'
+  [386,403][407,424] id=lv_play focused=false '视频封面'
+  [407,416][716,439] id=tv_subtitle focused=false '星城守卫者'
+  [90,491][362,643] id=iv_cover focused=false '视频封面'
+  [386,518][696,557] id=tv_title focused=false '守护解放西4'
+  [386,593][696,615] id=tv_subtitle focused=false '全新的守护者联盟'
+  [90,668][362,819] id=iv_cover focused=false '视频封面'
+  [386,694][696,733] id=tv_title focused=false '闪闪的儿科医生2'
+  [386,769][696,791] id=tv_subtitle focused=false '爆款医疗节目回归！'
+  [90,844][362,996] id=iv_cover focused=false '视频封面'
+  [386,870][696,909] id=tv_title focused=false '人生一串 第三季'
+  [386,945][696,968] id=tv_subtitle focused=false '七荤八素的口腹之欲'
+  [90,1020][362,1080] id=iv_cover focused=false '视频封面'
+  [386,1046][696,1080] id=tv_title focused=false '守护解放西5'
+  [754,221][1920,879] id=pgc_detail_cover focused=false '视频封面'
+  [795,973][872,1013] id=tv_score focused=false '9.8分'
+  [889,973][1213,1013] id=tv_pgc_type focused=false '社会/罪案 已完结 | 全10集'
+  [1238,973][1305,1013] id=- focused=false '出品'
+  [803,1037][1058,1076] id=tv_desc_content focused=false '热门纪录片榜第18名'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [56,126][195,180] id=tab_title focused=false '推荐'
+  [195,126][334,180] id=tab_title focused=false '影视'
+  [334,126][473,180] id=tab_title focused=false '动画'
+  [473,126][660,180] id=tab_title focused=false 'TV专享'
+  [660,126][900,180] id=tab_title focused=false '蓝色星球3'
+  [900,126][1039,180] id=tab_title focused=false '频道'
+  [1039,126][1178,180] id=tab_title focused=false '番剧'
+  [1178,126][1316,180] id=tab_title focused=false '国创'
+  [1316,126][1455,180] id=tab_title focused=false '电影'
+  [1455,126][1633,180] id=tab_title focused=false '纪录片'
+  [1719,137][1749,167] id=iv_region_icon focused=false '分区管理'
+  [1759,131][1871,171] id=tv_region_title focused=false '分区管理'
+  [1562,36][1622,69] id=tv_time focused=false '20:05'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/11-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/11-livesquare.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/11-livesquare.xml（38047 字节）
+UI_DUMP_OK: 节点总数=104  可见文案=45 条
+焦点控件:
+  text='' class=FrameLayout bounds=[495,113][1142,283]
+可见文案清单:
+  [45,23][240,90] id=live_square_title focused=false '直播广场'
+  [30,129][366,210] id=tv_group_name focused=false '全部推荐'
+  [30,229][366,309] id=tv_group_name focused=false '网游'
+  [30,328][366,409] id=tv_group_name focused=false '手游'
+  [30,428][366,508] id=tv_group_name focused=false '单机游戏'
+  [30,527][366,608] id=tv_group_name focused=false '虚拟主播'
+  [30,626][366,707] id=tv_group_name focused=false '娱乐'
+  [30,726][366,806] id=tv_group_name focused=false '电台'
+  [30,825][366,906] id=tv_group_name focused=false '赛事'
+  [30,924][366,1005] id=tv_group_name focused=false '聊天室'
+  [30,1024][366,1080] id=tv_group_name focused=false '生活'
+  [504,122][783,274] id=iv_cover focused=false '视频封面'
+  [507,128][563,159] id=tv_live_badge focused=false 'LIVE'
+  [718,128][773,159] id=tv_area_badge focused=false '赛事'
+  [507,234][592,270] id=tv_online focused=false '309.9万'
+  [797,135][1112,221] id=tv_title focused=false 'ATE vs IRON 无畏契约解说主持杯 总决赛'
+  [797,229][1112,261] id=tv_uname focused=false '无畏契约赛事'
+  [504,298][776,450] id=iv_cover focused=false '视频封面'
+  [514,308][566,338] id=tv_live_badge focused=false 'LIVE'
+  [677,308][767,338] id=tv_area_badge focused=false '单机游戏'
+  [514,409][594,443] id=tv_online focused=false '120.3万'
+  [797,311][1112,398] id=tv_title focused=false '永不停歇对未知疆土的检视肃清'
+  [797,405][1112,437] id=tv_uname focused=false 'EdmundDZhang'
+  [504,474][776,626] id=iv_cover focused=false '视频封面'
+  [514,484][566,514] id=tv_live_badge focused=false 'LIVE'
+  [714,484][767,514] id=tv_area_badge focused=false '网游'
+  [514,585][594,619] id=tv_online focused=false '112.7万'
+  [797,510][1112,549] id=tv_title focused=false 'TYLOO vs exAE ECL决赛'
+  [797,557][1112,589] id=tv_uname focused=false 'CS-advent'
+  [504,651][776,803] id=iv_cover focused=false '视频封面'
+  [514,660][566,690] id=tv_live_badge focused=false 'LIVE'
+  [714,660][767,690] id=tv_area_badge focused=false '知识'
+  [514,761][594,795] id=tv_online focused=false '117.9万'
+  [797,686][1112,726] id=tv_title focused=false '考研政治临门一脚'
+  [797,733][1112,765] id=tv_uname focused=false '澄潇宇'
+  [504,827][776,979] id=iv_cover focused=false '视频封面'
+  [514,836][566,866] id=tv_live_badge focused=false 'LIVE'
+  [714,836][767,866] id=tv_area_badge focused=false '网游'
+  [514,938][583,971] id=tv_online focused=false '89.9万'
+  [797,863][1112,902] id=tv_title focused=false '师徒杯选人大会'
+  [797,909][1112,941] id=tv_uname focused=false '大东彦'
+  [504,1003][776,1080] id=iv_cover focused=false '视频封面'
+  [514,1013][566,1043] id=tv_live_badge focused=false 'LIVE'
+  [714,1013][767,1043] id=tv_area_badge focused=false '娱乐'
+  [797,1039][1112,1078] id=tv_title focused=false '马嘉祺TBCake'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/11-livesquare.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（44689 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '02:58'
+  [386,240][696,321] id=tv_title focused=false '这小孩太难打了！周启豪全锦赛首秀，让二追三于海洋'
+  [386,328][407,349] id=lv_play focused=false '视频封面'
+  [407,328][716,349] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '03:52'
+  [386,420][696,501] id=tv_title focused=false '【乱斗40kills】胧夜月华幻影'
+  [386,508][696,529] id=tv_source focused=false '神射手小汤汤 · 1572播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '10:50'
+  [386,600][696,681] id=tv_title focused=false '怒救三个赛点，朱世赫金蝉脱壳死里逃生'
+  [386,688][696,709] id=tv_source focused=false '赭沫阁 · 5806播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '02:05'
+  [386,780][696,861] id=tv_title focused=false '【12月12日】19岁美国青少年直播袭击清真寺，结果不到30秒被反杀，据称筹划数月，现场发现纳粹标志'
+  [386,868][696,889] id=tv_source focused=false '军情D7处 · 202万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '01:24'
+  [386,960][696,1041] id=tv_title focused=false '逆命蝴蝶刀2.0,黑梦CG细节大曝光，疑似逆命幻影+蝴蝶刀出现，细节逆命准镜【无畏契约】'
+  [386,1048][696,1069] id=tv_source focused=false '椰子无畏契约 · 7.2万播放'
+  [1682,969][1794,1009] id=ambient_jump_text focused=false '查看详情'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1564,36][1622,69] id=tv_time focused=false '20:07'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/13-menu.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/13-menu.xml（5374 字节）
+UI_DUMP_OK: 节点总数=15  可见文案=0 条
+焦点控件: <无 focused=true 节点>
+注意: dump 成功但 0 条可见文案——播放画面可能无文本节点（Surface 渲染）；
+      这不等于界面异常，也不等于界面正常，仅表示 View 层无文案证据。
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/13-menu.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（44586 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '02:07'
+  [386,240][696,321] id=tv_title focused=false '张继科想不到这场输现在要被人提 张继科vs刘丁硕 2017最强12人直通赛'
+  [386,328][407,349] id=lv_play focused=false '视频封面'
+  [407,328][716,349] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '01:49'
+  [386,420][696,501] id=tv_title focused=false '现在知道为什么没人用这俩皮肤了'
+  [386,508][696,529] id=tv_source focused=false '我鼠标坏了- · 5872播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '12:27'
+  [386,600][696,681] id=tv_title focused=false '两个日直玩儿上命了 2006年乒超 蒋澎龙vs李廷佑'
+  [386,688][696,709] id=tv_source focused=false '红云天尊 · 1754播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '05:24'
+  [386,780][696,861] id=tv_title focused=false '单节狂飙37分！重温2015年克莱单节13中13(三分9中9) 4K画质！'
+  [386,868][696,889] id=tv_source focused=false 'Y_阿杰_Y · 4405播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '02:52'
+  [386,960][696,1041] id=tv_title focused=false '传奇历史人物志——特斯拉'
+  [386,1048][696,1069] id=tv_source focused=false '抽象历史人物志 · 211万播放'
+  [1682,969][1794,1009] id=ambient_jump_text focused=false '查看详情'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:08'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/14-menu.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/14-menu.xml（5374 字节）
+UI_DUMP_OK: 节点总数=15  可见文案=0 条
+焦点控件: <无 focused=true 节点>
+注意: dump 成功但 0 条可见文案——播放画面可能无文本节点（Surface 渲染）；
+      这不等于界面异常，也不等于界面正常，仅表示 View 层无文案证据。
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/14-menu.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（3361 字节）
+UI_DUMP_OK: 节点总数=9  可见文案=3 条
+焦点控件:
+  text='确定' class=TextView bounds=[619,552][939,642]
+可见文案清单:
+  [754,437][1166,492] id=exit_title focused=false '确定退出云视听小电视?'
+  [619,552][939,642] id=exit_confirm focused=true '确定'
+  [979,552][1299,642] id=exit_cancel focused=false '取消'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（3361 字节）
+UI_DUMP_OK: 节点总数=9  可见文案=3 条
+焦点控件:
+  text='取消' class=TextView bounds=[979,552][1299,642]
+可见文案清单:
+  [754,437][1166,492] id=exit_title focused=false '确定退出云视听小电视?'
+  [619,552][939,642] id=exit_confirm focused=false '确定'
+  [979,552][1299,642] id=exit_cancel focused=true '取消'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15-home.xml（44703 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '02:58'
+  [386,240][696,321] id=tv_title focused=false '国家健将李浏雨侬VS国家队魏世皓，太难打了！东台条子泥杯'
+  [386,328][407,349] id=lv_play focused=false '视频封面'
+  [407,328][716,349] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '01:24'
+  [386,420][696,501] id=tv_title focused=false '太吓人了！jieni顶赋局用思路一打五 打的老外直呼nb！杰尼：这就是路人和职业之间的差距！'
+  [386,508][696,529] id=tv_source focused=false '无畏瓦瓦 · 4.2万播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '06:42'
+  [386,600][696,681] id=tv_title focused=false '【吃瓜】凉凉！荣梓杉真的被刑拘，公司已解约！满嘴脏话素质低还打人…回顾去年恋爱劈腿事件！'
+  [386,688][696,709] id=tv_source focused=false '天气微凉淡淡月光 · 21.0万播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '11:21'
+  [386,780][696,861] id=tv_title focused=false '削球手永不屈服，朱世赫神勇砍翻波尔！'
+  [386,868][696,889] id=tv_source focused=false '赭沫阁 · 6328播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '08:30'
+  [386,960][696,1041] id=tv_title focused=false 'Donk/hang单挑全网最细解析！'
+  [386,1048][696,1069] id=tv_source focused=false '辛巴三三 · 12.1万播放'
+  [1682,969][1794,1009] id=ambient_jump_text focused=false '查看详情'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '20:09'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15-overlay.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15-overlay.xml（49215 字节）
+UI_DUMP_OK: 节点总数=132  可见文案=47 条
+焦点控件:
+  text='手机投屏：已开启' class=TextView bounds=[0,981][1920,1080]
+可见文案清单:
+  [109,248][482,287] id=title3 focused=false '【毛不易✖️许飞】《滚滚红尘》｜「声生不息·天涯共此时」'
+  [553,248][926,287] id=title4 focused=false '以色列新总理何许人也'
+  [998,248][1371,287] id=title5 focused=false '传奇历史人物志——郑和'
+  [1442,248][1815,287] id=title6 focused=false '做了把会飞的锤子...'
+  [90,360][810,414] id=title focused=false '会员影视榜奉上~精彩一键直达'
+  [90,450][263,658] id=tv_rank_num focused=false '1'
+  [263,450][497,658] id=iv_rank_card_cover focused=false '视频封面'
+  [428,459][497,499] id=iv_rank_card_corner_rt focused=false '热'
+  [536,450][709,658] id=tv_rank_num focused=false '2'
+  [709,450][943,658] id=iv_rank_card_cover focused=false '视频封面'
+  [874,459][943,499] id=iv_rank_card_corner_rt focused=false '热'
+  [983,450][1155,658] id=tv_rank_num focused=false '3'
+  [1155,450][1389,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1320,459][1389,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1429,450][1601,658] id=tv_rank_num focused=false '4'
+  [1601,450][1836,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1766,459][1836,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1875,450][1920,658] id=tv_rank_num focused=false '5'
+  [90,699][233,750] id=- focused=false '常用功能'
+  [64,769][304,849] id=btn_setting_about focused=false '关于我们'
+  [323,769][563,849] id=btn_setting_agreement focused=false '用户协议'
+  [581,769][821,849] id=btn_setting_privacy focused=false '隐私政策'
+  [840,769][1080,849] id=btn_setting_minor focused=false '未成年人保护'
+  [0,981][1920,1080] id=- focused=true '手机投屏：已开启'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:10'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15-overlay.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15.xml（6441 字节）
+UI_DUMP_OK: 节点总数=17  可见文案=8 条
+焦点控件:
+  text='用户协议' class=TextView bounds=[435,735][675,816]
+可见文案清单:
+  [863,83][1058,150] id=about_title focused=false '关于我们'
+  [879,206][1039,287] id=about_logo focused=false 'BiliTV'
+  [300,343][1620,433] id=about_body focused=false '本应用为非官方第三方客户端，与哔哩哔哩官方无关。仅面向电视端提供本地浏览与播放辅助，不内置任何官方付费权益；账号信息由用户自愿登录产生，仅保存在本机。'
+  [435,735][675,816] id=btn_about_agreement focused=true '用户协议'
+  [705,735][945,816] id=btn_about_privacy focused=false '隐私政策'
+  [975,735][1215,816] id=btn_about_minor focused=false '未成年人保护'
+  [1245,735][1485,816] id=btn_about_update focused=false '检查更新'
+  [859,853][1059,893] id=about_version focused=false '版本 0.10.0-beta'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/15.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（49215 字节）
+UI_DUMP_OK: 节点总数=132  可见文案=47 条
+焦点控件:
+  text='' class=FrameLayout bounds=[90,441][506,658]
+可见文案清单:
+  [109,248][482,287] id=title3 focused=false '【毛不易✖️许飞】《滚滚红尘》｜「声生不息·天涯共此时」'
+  [553,248][926,287] id=title4 focused=false '以色列新总理何许人也'
+  [998,248][1371,287] id=title5 focused=false '传奇历史人物志——郑和'
+  [1442,248][1815,287] id=title6 focused=false '做了把会飞的锤子...'
+  [90,360][810,414] id=title focused=false '会员影视榜奉上~精彩一键直达'
+  [90,450][263,658] id=tv_rank_num focused=false '1'
+  [257,445][503,658] id=iv_rank_card_cover focused=false '视频封面'
+  [430,455][503,496] id=iv_rank_card_corner_rt focused=false '热'
+  [536,450][709,658] id=tv_rank_num focused=false '2'
+  [709,450][943,658] id=iv_rank_card_cover focused=false '视频封面'
+  [874,459][943,499] id=iv_rank_card_corner_rt focused=false '热'
+  [983,450][1155,658] id=tv_rank_num focused=false '3'
+  [1155,450][1389,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1320,459][1389,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1429,450][1601,658] id=tv_rank_num focused=false '4'
+  [1601,450][1836,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1766,459][1836,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1875,450][1920,658] id=tv_rank_num focused=false '5'
+  [90,699][233,750] id=- focused=false '常用功能'
+  [64,769][304,849] id=btn_setting_about focused=false '关于我们'
+  [323,769][563,849] id=btn_setting_agreement focused=false '用户协议'
+  [581,769][821,849] id=btn_setting_privacy focused=false '隐私政策'
+  [840,769][1080,849] id=btn_setting_minor focused=false '未成年人保护'
+  [0,981][1920,1080] id=- focused=false '手机投屏：已开启'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:10'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16-home.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16-home.xml（49215 字节）
+UI_DUMP_OK: 节点总数=132  可见文案=47 条
+焦点控件:
+  text='' class=FrameLayout bounds=[90,441][506,658]
+可见文案清单:
+  [109,248][482,287] id=title3 focused=false '【毛不易✖️许飞】《滚滚红尘》｜「声生不息·天涯共此时」'
+  [553,248][926,287] id=title4 focused=false '以色列新总理何许人也'
+  [998,248][1371,287] id=title5 focused=false '传奇历史人物志——郑和'
+  [1442,248][1815,287] id=title6 focused=false '做了把会飞的锤子...'
+  [90,360][810,414] id=title focused=false '会员影视榜奉上~精彩一键直达'
+  [90,450][263,658] id=tv_rank_num focused=false '1'
+  [257,445][503,658] id=iv_rank_card_cover focused=false '视频封面'
+  [430,455][503,496] id=iv_rank_card_corner_rt focused=false '热'
+  [536,450][709,658] id=tv_rank_num focused=false '2'
+  [709,450][943,658] id=iv_rank_card_cover focused=false '视频封面'
+  [874,459][943,499] id=iv_rank_card_corner_rt focused=false '热'
+  [983,450][1155,658] id=tv_rank_num focused=false '3'
+  [1155,450][1389,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1320,459][1389,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1429,450][1601,658] id=tv_rank_num focused=false '4'
+  [1601,450][1836,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1766,459][1836,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1875,450][1920,658] id=tv_rank_num focused=false '5'
+  [90,699][233,750] id=- focused=false '常用功能'
+  [64,769][304,849] id=btn_setting_about focused=false '关于我们'
+  [323,769][563,849] id=btn_setting_agreement focused=false '用户协议'
+  [581,769][821,849] id=btn_setting_privacy focused=false '隐私政策'
+  [840,769][1080,849] id=btn_setting_minor focused=false '未成年人保护'
+  [0,981][1920,1080] id=- focused=false '手机投屏：已开启'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:10'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16-home.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16-overlay.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16-overlay.xml（49215 字节）
+UI_DUMP_OK: 节点总数=132  可见文案=47 条
+焦点控件:
+  text='手机投屏：已开启' class=TextView bounds=[0,981][1920,1080]
+可见文案清单:
+  [109,248][482,287] id=title3 focused=false '【毛不易✖️许飞】《滚滚红尘》｜「声生不息·天涯共此时」'
+  [553,248][926,287] id=title4 focused=false '以色列新总理何许人也'
+  [998,248][1371,287] id=title5 focused=false '传奇历史人物志——郑和'
+  [1442,248][1815,287] id=title6 focused=false '做了把会飞的锤子...'
+  [90,360][810,414] id=title focused=false '会员影视榜奉上~精彩一键直达'
+  [90,450][263,658] id=tv_rank_num focused=false '1'
+  [263,450][497,658] id=iv_rank_card_cover focused=false '视频封面'
+  [428,459][497,499] id=iv_rank_card_corner_rt focused=false '热'
+  [536,450][709,658] id=tv_rank_num focused=false '2'
+  [709,450][943,658] id=iv_rank_card_cover focused=false '视频封面'
+  [874,459][943,499] id=iv_rank_card_corner_rt focused=false '热'
+  [983,450][1155,658] id=tv_rank_num focused=false '3'
+  [1155,450][1389,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1320,459][1389,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1429,450][1601,658] id=tv_rank_num focused=false '4'
+  [1601,450][1836,658] id=iv_rank_card_cover focused=false '视频封面'
+  [1766,459][1836,499] id=iv_rank_card_corner_rt focused=false '热'
+  [1875,450][1920,658] id=tv_rank_num focused=false '5'
+  [90,699][233,750] id=- focused=false '常用功能'
+  [64,769][304,849] id=btn_setting_about focused=false '关于我们'
+  [323,769][563,849] id=btn_setting_agreement focused=false '用户协议'
+  [581,769][821,849] id=btn_setting_privacy focused=false '隐私政策'
+  [840,769][1080,849] id=btn_setting_minor focused=false '未成年人保护'
+  [0,981][1920,1080] id=- focused=true '手机投屏：已开启'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '20:10'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16-overlay.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16.xml（4174 字节）
+UI_DUMP_OK: 节点总数=10  可见文案=2 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [863,75][1058,143] id=legal_title focused=false '用户协议'
+  [300,180][1620,572] id=legal_body focused=false '一、使用范围：本客户端为非官方第三方软件，仅供个人学习与测试使用，请遵守所在地的法律法规。
+二、账号与内容：账号登录由用户自愿进行；内容数据由服务端下发，播放结果以服务端返回为准。
+三、免责声明：本客户端不对内容的准确性、可用性及因使用产生的任何直接或间接损失承担责任；会员权益以官方平台为准。
+四、条款变更：本摘要可能随版本更新调整，继续使用即视为接受本声明。'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/16.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（42552 字节）
+UI_DUMP_OK: 节点总数=115  可见文案=36 条
+焦点控件:
+  text='开通超级大会员' class=TextView bounds=[120,210][469,270]
+可见文案清单:
+  [120,210][469,270] id=login focused=true '开通超级大会员'
+  [120,293][279,353] id=vip_header_coupon_bt focused=false '我的资产'
+  [308,293][467,353] id=vip_header_privilege_bt focused=false '权益中心'
+  [120,405][279,465] id=live_square_entry focused=false '直播广场'
+  [308,405][467,465] id=btn_mine_logout focused=false '退出登录'
+  [551,504][1369,544] id=title_big focused=false '复联5打团没有一个人叫我吗？'
+  [1440,238][1813,278] id=title1 focused=false '点击看我的回应。'
+  [1440,504][1813,544] id=title2 focused=false '《复联5》剧透点评！漫威的绝望！哈哈！'
+  [109,771][482,810] id=title3 focused=false '【毛不易✖️许飞】《滚滚红尘》｜「声生不息·天涯共此时」'
+  [553,771][926,810] id=title4 focused=false '以色列新总理何许人也'
+  [998,771][1371,810] id=title5 focused=false '传奇历史人物志——郑和'
+  [1442,771][1815,810] id=title6 focused=false '做了把会飞的锤子...'
+  [0,981][1920,1080] id=- focused=false '手机投屏：已开启'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1569,36][1622,69] id=tv_time focused=false '20:11'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/17.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/17.xml（3361 字节）
+UI_DUMP_OK: 节点总数=9  可见文案=3 条
+焦点控件:
+  text='确定' class=TextView bounds=[619,552][939,642]
+可见文案清单:
+  [754,437][1166,492] id=exit_title focused=false '确定退出云视听小电视?'
+  [619,552][939,642] id=exit_confirm focused=true '确定'
+  [979,552][1299,642] id=exit_cancel focused=false '取消'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/17.xml
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvdump.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml（44592 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '03:38'
+  [386,240][696,321] id=tv_title focused=false '23年学青会，暴打浆糊哥夺冠'
+  [386,328][407,349] id=lv_play focused=false '视频封面'
+  [407,328][716,349] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '02:07'
+  [386,420][696,501] id=tv_title focused=false '五名赋能打超凡局！平推一局能有多快？'
+  [386,508][696,529] id=tv_source focused=false '星河-无畏契约代陪 · 4.7万播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '10:49'
+  [386,600][696,681] id=tv_title focused=false '普京一票否决中国高铁入俄，放弃了中俄双赢的机会'
+  [386,688][696,709] id=tv_source focused=false '世界大局观 · 20.0万播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '02:12'
+  [386,801][696,840] id=tv_title focused=false '方博这段是认真的吗'
+  [386,848][696,868] id=tv_source focused=false '深圳业余乒乓无花果 · 7.1万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '00:52'
+  [386,960][696,1041] id=tv_title focused=false '这两拳诡异得像Ai，结果却是正片！罗素兄弟确定不是挂名吗？'
+  [386,1048][696,1069] id=tv_source focused=false '不积口德的真心话晴哥 · 41.0万播放'
+  [1682,969][1794,1009] id=ambient_jump_text focused=false '查看详情'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1569,36][1622,69] id=tv_time focused=false '20:11'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml
+[tvlock] 命令结束（rc=0），释放设备锁

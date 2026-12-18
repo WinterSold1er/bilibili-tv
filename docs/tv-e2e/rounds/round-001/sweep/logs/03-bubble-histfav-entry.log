@@ -1,0 +1,3 @@
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvlaunch.sh --cold
+OK: App 已启动并稳定，前台 Activity = com.wintersold1er.bilitv/.MainActivity
+[tvlock] 命令结束（rc=0），释放设备锁

@@ -1,0 +1,14 @@
+{
+  "stage": 0,
+  "name": "channel",
+  "verdict": "PASS",
+  "code": "",
+  "started_at": "2026-12-18T20:20:03+0800",
+  "ended_at": "2026-12-18T20:20:03+0800",
+  "duration_s": 0,
+  "log": "/tmp/tv-e2e-goal/acceptance-001/logs/stage-00-channel.log",
+  "evidence": [
+    "/tmp/tv-e2e-goal/acceptance-001/logs/stage-00-channel.log"
+  ],
+  "notes": "通道已恢复（serial=127.0.0.1:15555）。诊断全文: /tmp/tv-e2e-goal/acceptance-001/logs/stage-00-channel.log"
+}

@@ -1,0 +1,441 @@
+[sweep 19:58:31] 轮次目录: /tmp/tv-e2e-goal/acceptance-001/sweep-round
+[sweep 19:58:31] 计划步骤: 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17  deep=1  serial=127.0.0.1:15555
+[sweep 19:58:31] ▶ [00] 轮次准备：冷启动+体检+崩溃基线
+  [device_online] PASS — adb devices: 127.0.0.1:15555 state=device
+  [cold_launch] PASS — tvlaunch --cold 稳定到前台 MainActivity
+  [app_version] PASS — versionName=0.10.0-beta
+  [build_clean] PASS — CLEAN: 扫描 3 个 dex + resources.arsc + .so，关键字 [INSTRUMENT|instrLog|instrument4003] 无命中（APK 留档: /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/app-base.apk）
+[sweep 19:58:52] logcat 通道: 不可用（固件阻断）—— 日志类断言自动降级，不构成'无 FATAL'证据
+  [crash_baseline] PASS — dropbox 目标包条目基线 N=0（tvcrash 语义，见 evidence/00-crash-baseline.txt）
+RESULT	round=sweep-round	step=00	slug=setup	verdict=PASS	pass=5	fail=0	unver=0	dur=24s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/00-setup.png
+[sweep 19:58:55] ◀ [00] PASS（24s，断言 P5/F0/U0）
+[sweep 19:58:55] ▶ [01] 首页默认页（推荐）
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=57.406 stddev=40.380
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text] PASS — 全部命中: 推荐|在追
+RESULT	round=sweep-round	step=01	slug=home-default	verdict=PASS	pass=4	fail=0	unver=0	dur=73s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/01-home-default.png
+[sweep 19:59:44] ◀ [01] PASS（73s，断言 P4/F0/U0）
+[sweep 19:59:44] ▶ [02] 首页 tab 遍历（推荐→影视→动画）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_UP
+OK: 已发送 DPAD_UP(keycode=19)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=51.269 stddev=69.601
+  [pixel_diff:tab切页视觉变化] PASS — MEANDIFF=54.307 MAXDIFF=255 CHANGEDFRAC=0.9301 (阈值>=2.0)
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+RESULT	round=sweep-round	step=02	slug=home-tab-walk	verdict=PASS	pass=4	fail=0	unver=0	dur=101s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/02-home-tab-walk.png
+[sweep 20:00:12] ◀ [02] PASS（101s，断言 P4/F0/U0）
+[sweep 20:00:12] ▶ [03] 气泡行「历史/收藏」入口
+  [bubble_histfav_entry] UNVERIFIED — 当前气泡行为服务端数据驱动，无「历史/收藏」气泡（仅静态兜底路径，dump: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/03-bubbles.xml）
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+RESULT	round=sweep-round	step=03	slug=bubble-histfav-entry	verdict=UNVERIFIED	pass=1	fail=0	unver=1	dur=120s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/03-bubble-histfav-entry.png
+[sweep 20:00:31] ◀ [03] UNVERIFIED（120s，断言 P1/F0/U1）
+[sweep 20:00:32] ▶ [04] 气泡行「账号」入口→我的覆盖页
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 501 66
+OK: 已 tap (501,66)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=56.392 stddev=68.937
+  [pixel_diff:覆盖页视觉变化] PASS — MEANDIFF=55.267 MAXDIFF=255 CHANGEDFRAC=0.9242 (阈值>=2.0)
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text:覆盖页顶部VIP卡] PASS — 全部命中: 直播广场
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [deep_text:覆盖页底部常用功能] PASS — 全部命中: 关于我们|用户协议|隐私政策
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=04	slug=bubble-mine-overlay	verdict=PASS	pass=6	fail=0	unver=0	dur=174s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/04-bubble-mine-overlay.png
+[sweep 20:01:25] ◀ [04] PASS（174s，断言 P6/F0/U0）
+[sweep 20:01:26] ▶ [05] 历史页
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 285 153
+OK: 已 tap (285,153)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 418 398
+OK: 已 tap (418,398)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.HistoryActivity (期望 com.wintersold1er.bilitv/.HistoryActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=10.984 stddev=36.540
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text] PASS — 全部命中: 历史记录|我的收藏|全部
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=05	slug=histfav-page	verdict=PASS	pass=4	fail=0	unver=0	dur=207s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/05-histfav-page.png
+[sweep 20:01:58] ◀ [05] PASS（207s，断言 P4/F0/U0）
+[sweep 20:01:58] ▶ [06] 收藏页(收藏模式)
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 285 153
+OK: 已 tap (285,153)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 418 398
+OK: 已 tap (418,398)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [rail_pre_state] PASS — histfav 初始态=历史模式（state=true|true|false|false|0|1|0|0|0，dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-histfav-pre.xml）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [fav_rail_focus] PASS — 「我的收藏」已获焦（state=true|false|false|true|0|1|0|0|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-focus.xml）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_CENTER
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [rail_mode_selected] PASS — 收藏模式已选中：我的收藏.selected=true 且 历史记录.selected=false（state=false|false|true|true|1|0|0|9|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）
+  [fav_content] PASS — 收藏内容区已渲染：命中收藏夹结构标记（folder_root/fav_content_host/tv_folder_title 或「暂无收藏内容」空态；state=false|false|true|true|1|0|0|9|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）
+  [fav_folder_count_visible] PASS — 收藏夹「N 个内容」计数在屏内可见（fav_cnt_in=9, fav_cnt_out=0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.HistoryActivity (期望 收藏模式(histfav 同 Activity rail 切换))
+  [screen_not_blank] PASS — VERDICT=PASS mean=2.781 stddev=19.936
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=06	slug=fav-page	verdict=PASS	pass=8	fail=0	unver=0	dur=252s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/06-fav-page.png
+[sweep 20:02:43] ◀ [06] PASS（252s，断言 P8/F0/U0）
+[sweep 20:02:43] ▶ [07] 搜索页初始态
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 158 66
+OK: 已 tap (158,66)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.SearchActivity (期望 com.wintersold1er.bilitv/.SearchActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=5.784 stddev=21.614
+  [region:软键盘区域有内容] PASS — stddev=23.427 >= 1.5 ({"width": 475, "height": 482, "mean": 16.072, "stddev": 23.427, "min": 0, "max": 255, "x0": 90, "y0": 408, "x1": 565, "y1": 890, "pixels": 228950})
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text] PASS — 全部命中: 猜你想搜|热门搜索|默认排序|综合
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=07	slug=search-page	verdict=PASS	pass=5	fail=0	unver=0	dur=273s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/07-search-page.png
+[sweep 20:03:04] ◀ [07] PASS（273s，断言 P5/F0/U0）
+[sweep 20:03:05] ▶ [08] 搜索页关键词搜索
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 158 66
+OK: 已 tap (158,66)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh ENTER
+OK: 已发送 ENTER(keycode=66)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.SearchActivity (期望 com.wintersold1er.bilitv/.SearchActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=22.577 stddev=46.028
+  [pixel_diff:搜索结果视觉变化] PASS — MEANDIFF=19.342 MAXDIFF=255 CHANGEDFRAC=0.2240 (阈值>=1.5)
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+RESULT	round=sweep-round	step=08	slug=search-query	verdict=PASS	pass=4	fail=0	unver=0	dur=305s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/08-search-query.png
+[sweep 20:03:36] ◀ [08] PASS（305s，断言 P4/F0/U0）
+[sweep 20:03:37] ▶ [09] 分区管理页
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_UP
+OK: 已发送 DPAD_UP(keycode=19)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_RIGHT
+OK: 已发送 DPAD_RIGHT(keycode=22)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_CENTER
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.RegionManageActivity (期望 com.wintersold1er.bilitv/.RegionManageActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=6.215 stddev=25.821
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text] PASS — 全部命中: 分区管理
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=09	slug=region-manage	verdict=PASS	pass=4	fail=0	unver=0	dur=364s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/09-region-manage.png
+[sweep 20:04:35] ◀ [09] PASS（364s，断言 P4/F0/U0）
+[sweep 20:04:36] ▶ [10] 直播广场页
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 316 66
+OK: 已 tap (316,66)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.LiveSquareActivity (期望 com.wintersold1er.bilitv/.LiveSquareActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=24.227 stddev=53.680
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text] PASS — 全部命中: 全部推荐
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=10	slug=live-square	verdict=PASS	pass=4	fail=0	unver=0	dur=390s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/10-live-square.png
+[sweep 20:05:01] ◀ [10] PASS（390s，断言 P4/F0/U0）
+[sweep 20:05:01] ▶ [11] 直播广场→直播间进入
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 316 66
+OK: 已 tap (316,66)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[sweep 20:05:21] dump 中未找到可点击卡片，回退盲键路径
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_CENTER
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.PlayerActivity (期望 直播间)
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [playback_metrics:直播解码会话] PASS — 新增解码 metrics 记录 4 条（结算轮询第 1 读到；codecs: OMX.MS.AVC.Decoderx12 OMX.MS.AVC.Encoderx3 OMX.MS.HEVC.Decoderx17 OMX.google.aac.decoderx22；证据 /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/11-metrics.txt）
+RESULT	round=sweep-round	step=11	slug=live-room	verdict=PASS	pass=3	fail=0	unver=0	dur=461s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/11-live-room.png
+[sweep 20:06:12] ◀ [11] PASS（461s，断言 P3/F0/U0）
+[sweep 20:06:12] ▶ [12] VOD 播放（首页首卡）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_CENTER
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.PlayerActivity (期望 播放器)
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [playback_metrics:VOD解码会话] PASS — 新增解码 metrics 记录 4 条（结算轮询第 1 读到；codecs: OMX.MS.AVC.Decoderx12 OMX.MS.AVC.Encoderx3 OMX.MS.HEVC.Decoderx18 OMX.google.aac.decoderx23；证据 /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/12-metrics.txt）
+RESULT	round=sweep-round	step=12	slug=player-vod	verdict=PASS	pass=3	fail=0	unver=0	dur=528s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/12-player-vod.png
+[sweep 20:07:19] ◀ [12] PASS（528s，断言 P3/F0/U0）
+[sweep 20:07:19] ▶ [13] 播放器控制条唤出
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_CENTER
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.PlayerActivity (期望 com.wintersold1er.bilitv/.PlayerActivity)
+  [menu_items] UNVERIFIED — 播放期间 dump 对本固件播放器 UI 结构性失明（0 文本节点；级联帧/三态实测交叉验证）——无法区分「菜单未唤出」与「通道失明」，不下 FAIL（dump: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/13-menu.xml）
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=13	slug=player-menu	verdict=UNVERIFIED	pass=2	fail=0	unver=1	dur=592s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/13-player-menu.png
+[sweep 20:08:23] ◀ [13] UNVERIFIED（592s，断言 P2/F0/U1）
+[sweep 20:08:23] ▶ [14] 播放器设置面板
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_CENTER
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.PlayerActivity (期望 com.wintersold1er.bilitv/.PlayerActivity)
+  [settings_panel] UNVERIFIED — dump 中未找到「设置」菜单项（bounds 缺失），引导 tap 未执行——与 step 13 同根因：播放期间 dump 对本固件播放器 UI 结构性失明（0 文本节点），引导 tap 通道不可用
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[sweep 20:09:28] [ensure_home] 弹窗守卫: 检测到残留退出弹窗（/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml）—— tap「取消」关闭（红线：绝不 tap「确定」）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 1139 597
+OK: 已 tap (1139,597)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=14	slug=player-settings-panel	verdict=UNVERIFIED	pass=2	fail=0	unver=1	dur=660s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/14-player-settings-panel.png
+[sweep 20:09:31] ◀ [14] UNVERIFIED（660s，断言 P2/F0/U1）
+[sweep 20:09:31] ▶ [15] 关于页
+[sweep 20:09:34] [ensure_home] 弹窗守卫: 检测到残留退出弹窗（/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/ensure_home-exitdlg.xml）—— tap「取消」关闭（红线：绝不 tap「确定」）
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 1139 597
+OK: 已 tap (1139,597)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 501 66
+OK: 已 tap (501,66)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 184 809
+OK: 已 tap (184,809)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.AboutActivity (期望 com.wintersold1er.bilitv/.AboutActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=4.627 stddev=23.279
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text] PASS — 全部命中: 关于我们|检查更新|用户协议
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=15	slug=about-page	verdict=PASS	pass=4	fail=0	unver=0	dur=709s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/15-about-page.png
+[sweep 20:10:20] ◀ [15] PASS（709s，断言 P4/F0/U0）
+[sweep 20:10:20] ▶ [16] 用户协议页
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 501 66
+OK: 已 tap (501,66)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh DPAD_DOWN
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvtap.sh 443 809
+OK: 已 tap (443,809)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.LegalTextActivity (期望 com.wintersold1er.bilitv/.LegalTextActivity)
+  [screen_not_blank] PASS — VERDICT=PASS mean=4.266 stddev=23.964
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text] PASS — 全部命中: 用户协议
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=16	slug=legal-agreement	verdict=PASS	pass=4	fail=0	unver=0	dur=758s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/16-legal-agreement.png
+[sweep 20:11:09] ◀ [16] PASS（758s，断言 P4/F0/U0）
+[sweep 20:11:09] ▶ [17] 首页 BACK 退出确认弹窗
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+  [activity] PASS — 前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)
+  [pixel_diff:退出弹窗出现] PASS — MEANDIFF=44.640 MAXDIFF=250 CHANGEDFRAC=0.9880 (阈值>=2.0)
+  [screen_not_blank] PASS — VERDICT=PASS mean=27.766 stddev=26.164
+  [no_new_crash] PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+  [deep_text] PASS — 全部命中: 取消|确定
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvkey.sh BACK
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+[tvlock] 命令结束（rc=0），释放设备锁
+RESULT	round=sweep-round	step=17	slug=exit-dialog	verdict=PASS	pass=5	fail=0	unver=0	dur=796s	shot=/tmp/tv-e2e-goal/acceptance-001/sweep-round/17-exit-dialog.png
+[sweep 20:11:47] ◀ [17] PASS（796s，断言 P5/F0/U0）
+OK: /tmp/tv-e2e-goal/acceptance-001/sweep-round/summary.json（18 步，PASS=15 FAIL=0 UNVERIFIED=3）+ /tmp/tv-e2e-goal/acceptance-001/sweep-round/summary.tsv
+[sweep 20:11:49] 汇总: /tmp/tv-e2e-goal/acceptance-001/sweep-round/summary.tsv / summary.json
+SUMMARY	round=sweep-round	steps=18	PASS=15	FAIL=0	UNVERIFIED=3

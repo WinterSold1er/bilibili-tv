@@ -1,0 +1,8 @@
+[tvconnect] 检查跳板机 weather (HostName=100.124.117.30) ssh 可达性...
+[tvconnect] 跳板机可达。
+[tvconnect] 隧道端口 15555 已有监听（ssh pid: 914782 ）——复用。
+[tvconnect] adb connect 127.0.0.1:15555 ...
+[adb] already connected to 127.0.0.1:15555
+[tvconnect] ✅ 通道已恢复。
+       127.0.0.1:15555	device
+[tvconnect] 验证设备: tools/tv-e2e/tvlock.sh adb -s 127.0.0.1:15555 shell echo ok

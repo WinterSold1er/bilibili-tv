@@ -1,0 +1,63 @@
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.7 MB/s (44437 bytes in 0.059s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.5 MB/s (31496 bytes in 0.061s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.3 MB/s (31397 bytes in 0.104s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.3 MB/s (33336 bytes in 0.126s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.084s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.056s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.0 MB/s (6117 bytes in 0.141s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.055s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.2 MB/s (9539 bytes in 0.054s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.057s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.0 MB/s (6117 bytes in 0.140s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.5 MB/s (6117 bytes in 0.012s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.055s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.055s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.058s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.056s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+UI hierchary dumped to: /sdcard/e2e_ui.xml
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.5 MB/s (6117 bytes in 0.012s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.057s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.089s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.0 MB/s (6117 bytes in 0.134s)
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.
+/sdcard/e2e_ui.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6117 bytes in 0.057s)

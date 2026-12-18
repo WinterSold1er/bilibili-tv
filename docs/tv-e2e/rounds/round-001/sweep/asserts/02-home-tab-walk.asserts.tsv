@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)
+screen_not_blank	PASS	VERDICT=PASS mean=51.269 stddev=69.601
+pixel_diff:tab切页视觉变化	PASS	MEANDIFF=54.307 MAXDIFF=255 CHANGEDFRAC=0.9301 (阈值>=2.0)
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）

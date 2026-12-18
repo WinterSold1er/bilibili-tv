@@ -1,0 +1,11 @@
+[tvlock] 已持有设备锁，执行: bash -c adb -s '127.0.0.1:15555' shell pm path 'com.wintersold1er.bilitv' 2>/dev/null
+package:/data/app/com.wintersold1er.bilitv-oOeJQkaycWaKkRN0r-EomA==/base.apk
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: adb -s 127.0.0.1:15555 pull /data/app/com.wintersold1er.bilitv-oOeJQkaycWaKkRN0r-EomA==/base.apk /tmp/tv-e2e-goal/acceptance-001/evidence/app-base.apk
+/data/app/com.wintersold1er.bilitv-oOeJQkaycWaKkRN0r-EomA==/base.apk: 1 file pulled, 0 skipped. 9.8 MB/s (7682868 bytes in 0.748s)
+[tvlock] 命令结束（rc=0），释放设备锁
+EXTRACTED=4
+  关键字 'INSTRUMENT' 命中行数: 0
+  关键字 'instrLog' 命中行数: 0
+  关键字 'instrument4003' 命中行数: 0
+  关键字 'FAULT-INJECT' 命中行数: 0

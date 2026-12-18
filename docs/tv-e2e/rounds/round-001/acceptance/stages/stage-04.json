@@ -1,0 +1,12 @@
+{
+  "stage": 4,
+  "name": "fallback",
+  "verdict": "SKIPPED",
+  "code": "DEP_REPRO_FAILED",
+  "started_at": "2026-12-18T19:58:31+0800",
+  "ended_at": "2026-12-18T19:58:31+0800",
+  "duration_s": 0,
+  "log": "/tmp/tv-e2e-goal/acceptance-001/logs/stage-04-fallback.log",
+  "evidence": [],
+  "notes": "阶段 3 未 PASS（复现未达 3/3）——降级验证无意义，跳过。先 --from 3 修复复现。"
+}

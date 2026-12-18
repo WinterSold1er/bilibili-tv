@@ -1,0 +1,679 @@
+{
+  "round": "sweep-round",
+  "device_serial": "127.0.0.1:15555",
+  "app_version": "0.10.0-beta",
+  "deep": "1",
+  "started_epoch": "1797595111",
+  "finished_epoch": "1797595909",
+  "totals": {
+    "steps": 18,
+    "PASS": 15,
+    "FAIL": 0,
+    "UNVERIFIED": 3
+  },
+  "steps": [
+    {
+      "step": "00",
+      "slug": "setup",
+      "name": "轮次准备：冷启动+体检+崩溃基线",
+      "page": "设备/App 状态",
+      "expect_activity": "-",
+      "verdict": "PASS",
+      "asserts_pass": 5,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 24,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/00-setup.png",
+      "notes": "导航: tvlaunch --cold + tvhealth + crash 基线; 风险: -",
+      "assertions": [
+        {
+          "id": "device_online",
+          "verdict": "PASS",
+          "detail": "adb devices: 127.0.0.1:15555 state=device"
+        },
+        {
+          "id": "cold_launch",
+          "verdict": "PASS",
+          "detail": "tvlaunch --cold 稳定到前台 MainActivity"
+        },
+        {
+          "id": "app_version",
+          "verdict": "PASS",
+          "detail": "versionName=0.10.0-beta"
+        },
+        {
+          "id": "build_clean",
+          "verdict": "PASS",
+          "detail": "CLEAN: 扫描 3 个 dex + resources.arsc + .so，关键字 [INSTRUMENT|instrLog|instrument4003] 无命中（APK 留档: /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/app-base.apk）"
+        },
+        {
+          "id": "crash_baseline",
+          "verdict": "PASS",
+          "detail": "dropbox 目标包条目基线 N=0（tvcrash 语义，见 evidence/00-crash-baseline.txt）"
+        }
+      ]
+    },
+    {
+      "step": "01",
+      "slug": "home-default",
+      "name": "首页默认页（推荐）",
+      "page": "首页 tab=推荐",
+      "expect_activity": "MainActivity",
+      "verdict": "PASS",
+      "asserts_pass": 4,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 73,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/01-home-default.png",
+      "notes": "导航: 冷启动默认页，等待数据（≥2s 风控闸门+网络）; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=57.406 stddev=40.380"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text",
+          "verdict": "PASS",
+          "detail": "全部命中: 推荐|在追"
+        }
+      ]
+    },
+    {
+      "step": "02",
+      "slug": "home-tab-walk",
+      "name": "首页 tab 遍历（推荐→影视→动画）",
+      "page": "首页 tab 行",
+      "expect_activity": "MainActivity",
+      "verdict": "PASS",
+      "asserts_pass": 4,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 101,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/02-home-tab-walk.png",
+      "notes": "导航: UP(内容→tab 行)+RIGHT×2（焦点选中即切页；图片 tab 不可聚焦自动跳过）; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=51.269 stddev=69.601"
+        },
+        {
+          "id": "pixel_diff:tab切页视觉变化",
+          "verdict": "PASS",
+          "detail": "MEANDIFF=54.307 MAXDIFF=255 CHANGEDFRAC=0.9301 (阈值>=2.0)"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        }
+      ]
+    },
+    {
+      "step": "03",
+      "slug": "bubble-histfav-entry",
+      "name": "气泡行「历史/收藏」入口",
+      "page": "HistoryActivity",
+      "expect_activity": "HistoryActivity",
+      "verdict": "UNVERIFIED",
+      "asserts_pass": 1,
+      "asserts_fail": 0,
+      "asserts_unverified": 1,
+      "duration_s": 120,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/03-bubble-histfav-entry.png",
+      "notes": "导航: dump 锚点「历史/收藏」tap（存在才 tap；缺失→UNVERIFIED，入口不存在≠入口坏）; 风险: -",
+      "assertions": [
+        {
+          "id": "bubble_histfav_entry",
+          "verdict": "UNVERIFIED",
+          "detail": "当前气泡行为服务端数据驱动，无「历史/收藏」气泡（仅静态兜底路径，dump: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/03-bubbles.xml）"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        }
+      ]
+    },
+    {
+      "step": "04",
+      "slug": "bubble-mine-overlay",
+      "name": "气泡行「账号」入口→我的覆盖页",
+      "page": "MainActivity(覆盖页)",
+      "expect_activity": "MainActivity",
+      "verdict": "PASS",
+      "asserts_pass": 6,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 174,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/04-bubble-mine-overlay.png",
+      "notes": "导航: dump 锚点「个人中心」(顶栏) tap 进入；锚点缺失→UNVERIFIED；⚠️进入后禁止任何 OK（登出钮风险）; 风险: high",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=56.392 stddev=68.937"
+        },
+        {
+          "id": "pixel_diff:覆盖页视觉变化",
+          "verdict": "PASS",
+          "detail": "MEANDIFF=55.267 MAXDIFF=255 CHANGEDFRAC=0.9242 (阈值>=2.0)"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text:覆盖页顶部VIP卡",
+          "verdict": "PASS",
+          "detail": "全部命中: 直播广场"
+        },
+        {
+          "id": "deep_text:覆盖页底部常用功能",
+          "verdict": "PASS",
+          "detail": "全部命中: 关于我们|用户协议|隐私政策"
+        }
+      ]
+    },
+    {
+      "step": "05",
+      "slug": "histfav-page",
+      "name": "历史页",
+      "page": "HistoryActivity",
+      "expect_activity": "HistoryActivity",
+      "verdict": "PASS",
+      "asserts_pass": 4,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 207,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/05-histfav-page.png",
+      "notes": "导航: dump 锚点导航：首页「在追」tab→「我的常看」入口卡→HistoryActivity（子页 exported=false，am start 必拒）; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.HistoryActivity (期望 com.wintersold1er.bilitv/.HistoryActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=10.984 stddev=36.540"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text",
+          "verdict": "PASS",
+          "detail": "全部命中: 历史记录|我的收藏|全部"
+        }
+      ]
+    },
+    {
+      "step": "06",
+      "slug": "fav-page",
+      "name": "收藏页(收藏模式)",
+      "page": "历史收藏页(histfav)",
+      "expect_activity": "HistoryActivity",
+      "verdict": "PASS",
+      "asserts_pass": 8,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 252,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/06-fav-page.png",
+      "notes": "导航: 05 路径进 histfav 页→pre 校验初始选中态→DPAD_DOWN 落焦「我的收藏」（未落焦回退 tap 聚焦）→DPAD_CENTER 触发 rail 切换→断言 rail selected 反转+收藏夹结构标记+历史时间戳不残留+计数文本在屏内（fix-sweep-step06-dpad：tap rail 只移焦点不触发 click；FavActivity 无调用点=代码事实，UI 永不可达）; 风险: -",
+      "assertions": [
+        {
+          "id": "rail_pre_state",
+          "verdict": "PASS",
+          "detail": "histfav 初始态=历史模式（state=true|true|false|false|0|1|0|0|0，dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-histfav-pre.xml）"
+        },
+        {
+          "id": "fav_rail_focus",
+          "verdict": "PASS",
+          "detail": "「我的收藏」已获焦（state=true|false|false|true|0|1|0|0|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-focus.xml）"
+        },
+        {
+          "id": "rail_mode_selected",
+          "verdict": "PASS",
+          "detail": "收藏模式已选中：我的收藏.selected=true 且 历史记录.selected=false（state=false|false|true|true|1|0|0|9|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）"
+        },
+        {
+          "id": "fav_content",
+          "verdict": "PASS",
+          "detail": "收藏内容区已渲染：命中收藏夹结构标记（folder_root/fav_content_host/tv_folder_title 或「暂无收藏内容」空态；state=false|false|true|true|1|0|0|9|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）"
+        },
+        {
+          "id": "fav_folder_count_visible",
+          "verdict": "PASS",
+          "detail": "收藏夹「N 个内容」计数在屏内可见（fav_cnt_in=9, fav_cnt_out=0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）"
+        },
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.HistoryActivity (期望 收藏模式(histfav 同 Activity rail 切换))"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=2.781 stddev=19.936"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        }
+      ]
+    },
+    {
+      "step": "07",
+      "slug": "search-page",
+      "name": "搜索页初始态",
+      "page": "SearchActivity",
+      "expect_activity": "SearchActivity",
+      "verdict": "PASS",
+      "asserts_pass": 5,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 273,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/07-search-page.png",
+      "notes": "导航: 顶栏「搜索」锚点 tap（缺失回退 SEARCH 键 84）；含软键盘区域像素启发式断言; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.SearchActivity (期望 com.wintersold1er.bilitv/.SearchActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=5.784 stddev=21.614"
+        },
+        {
+          "id": "region:软键盘区域有内容",
+          "verdict": "PASS",
+          "detail": "stddev=23.427 >= 1.5 ({\"width\": 475, \"height\": 482, \"mean\": 16.072, \"stddev\": 23.427, \"min\": 0, \"max\": 255, \"x0\": 90, \"y0\": 408, \"x1\": 565, \"y1\": 890, \"pixels\": 228950})"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text",
+          "verdict": "PASS",
+          "detail": "全部命中: 猜你想搜|热门搜索|默认排序|综合"
+        }
+      ]
+    },
+    {
+      "step": "08",
+      "slug": "search-query",
+      "name": "搜索页关键词搜索",
+      "page": "SearchActivity",
+      "expect_activity": "SearchActivity",
+      "verdict": "PASS",
+      "asserts_pass": 4,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 305,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/08-search-query.png",
+      "notes": "导航: 顶栏「搜索」锚点 tap（回退 SEARCH 键）+ input text 'mv' + ENTER（硬件键盘字符路径）; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.SearchActivity (期望 com.wintersold1er.bilitv/.SearchActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=22.577 stddev=46.028"
+        },
+        {
+          "id": "pixel_diff:搜索结果视觉变化",
+          "verdict": "PASS",
+          "detail": "MEANDIFF=19.342 MAXDIFF=255 CHANGEDFRAC=0.2240 (阈值>=1.5)"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        }
+      ]
+    },
+    {
+      "step": "09",
+      "slug": "region-manage",
+      "name": "分区管理页",
+      "page": "RegionManageActivity",
+      "expect_activity": "RegionManageActivity",
+      "verdict": "PASS",
+      "asserts_pass": 4,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 364,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/09-region-manage.png",
+      "notes": "导航: tab 行移焦右滚到端→「分区管理」锚点 CENTER；⚠️只读禁 OK（启停 tab 会破坏幂等）; 风险: high",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.RegionManageActivity (期望 com.wintersold1er.bilitv/.RegionManageActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=6.215 stddev=25.821"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text",
+          "verdict": "PASS",
+          "detail": "全部命中: 分区管理"
+        }
+      ]
+    },
+    {
+      "step": "10",
+      "slug": "live-square",
+      "name": "直播广场页",
+      "page": "LiveSquareActivity",
+      "expect_activity": "LiveSquareActivity",
+      "verdict": "PASS",
+      "asserts_pass": 4,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 390,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/10-live-square.png",
+      "notes": "导航: 顶栏「直播」锚点 tap（y≤110 防误点含「直播」文案的内容卡）; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.LiveSquareActivity (期望 com.wintersold1er.bilitv/.LiveSquareActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=24.227 stddev=53.680"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text",
+          "verdict": "PASS",
+          "detail": "全部命中: 全部推荐"
+        }
+      ]
+    },
+    {
+      "step": "11",
+      "slug": "live-room",
+      "name": "直播广场→直播间进入",
+      "page": "PlayerActivity(直播分支)",
+      "expect_activity": "PlayerActivity",
+      "verdict": "PASS",
+      "asserts_pass": 3,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 461,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/11-live-room.png",
+      "notes": "导航: 顶栏「直播」锚点→dump 引导 tap 首个直播卡片（不可用回退盲键 DOWN×3+CENTER）；播放证据=metrics 新增解码记录；未达 PlayerActivity 判 UNVERIFIED; 风险: high",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.PlayerActivity (期望 直播间)"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "playback_metrics:直播解码会话",
+          "verdict": "PASS",
+          "detail": "新增解码 metrics 记录 4 条（结算轮询第 1 读到；codecs: OMX.MS.AVC.Decoderx12 OMX.MS.AVC.Encoderx3 OMX.MS.HEVC.Decoderx17 OMX.google.aac.decoderx22；证据 /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/11-metrics.txt）"
+        }
+      ]
+    },
+    {
+      "step": "12",
+      "slug": "player-vod",
+      "name": "VOD 播放（首页首卡）",
+      "page": "PlayerActivity",
+      "expect_activity": "PlayerActivity",
+      "verdict": "PASS",
+      "asserts_pass": 3,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 528,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/12-player-vod.png",
+      "notes": "导航: 冷启动首页→CENTER（初始焦点=内容区首卡）→playVideo；播放证据=media.metrics 新增记录（播放中截图恒黑不作断言）；首页空态/风控致首卡缺失时如实 FAIL; 风险: high",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.PlayerActivity (期望 播放器)"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "playback_metrics:VOD解码会话",
+          "verdict": "PASS",
+          "detail": "新增解码 metrics 记录 4 条（结算轮询第 1 读到；codecs: OMX.MS.AVC.Decoderx12 OMX.MS.AVC.Encoderx3 OMX.MS.HEVC.Decoderx18 OMX.google.aac.decoderx23；证据 /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/12-metrics.txt）"
+        }
+      ]
+    },
+    {
+      "step": "13",
+      "slug": "player-menu",
+      "name": "播放器控制条唤出",
+      "page": "PlayerActivity",
+      "expect_activity": "PlayerActivity",
+      "verdict": "UNVERIFIED",
+      "asserts_pass": 2,
+      "asserts_fail": 0,
+      "asserts_unverified": 1,
+      "duration_s": 592,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/13-player-menu.png",
+      "notes": "导航: 进播放器→DOWN 唤出底栏；硬断言=dump 文案含 清晰度/倍速/设置（View 层）；dump 0 可见文本=通道失明→UNVERIFIED 不判 FAIL，仅 dump 有可见文本而菜单缺席才 FAIL（fix-sweep-player-dump-blind）; 风险: high",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.PlayerActivity (期望 com.wintersold1er.bilitv/.PlayerActivity)"
+        },
+        {
+          "id": "menu_items",
+          "verdict": "UNVERIFIED",
+          "detail": "播放期间 dump 对本固件播放器 UI 结构性失明（0 文本节点；级联帧/三态实测交叉验证）——无法区分「菜单未唤出」与「通道失明」，不下 FAIL（dump: /tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/13-menu.xml）"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        }
+      ]
+    },
+    {
+      "step": "14",
+      "slug": "player-settings-panel",
+      "name": "播放器设置面板",
+      "page": "PlayerActivity",
+      "expect_activity": "PlayerActivity",
+      "verdict": "UNVERIFIED",
+      "asserts_pass": 2,
+      "asserts_fail": 0,
+      "asserts_unverified": 1,
+      "duration_s": 660,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/14-player-settings-panel.png",
+      "notes": "导航: dump 引导 tap「设置」项→断言面板行（播放方式/弹幕设置/自动播放）；dump 通道不可用判 UNVERIFIED; 风险: high",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.PlayerActivity (期望 com.wintersold1er.bilitv/.PlayerActivity)"
+        },
+        {
+          "id": "settings_panel",
+          "verdict": "UNVERIFIED",
+          "detail": "dump 中未找到「设置」菜单项（bounds 缺失），引导 tap 未执行——与 step 13 同根因：播放期间 dump 对本固件播放器 UI 结构性失明（0 文本节点），引导 tap 通道不可用"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        }
+      ]
+    },
+    {
+      "step": "15",
+      "slug": "about-page",
+      "name": "关于页",
+      "page": "AboutActivity",
+      "expect_activity": "AboutActivity",
+      "verdict": "PASS",
+      "asserts_pass": 4,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 709,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/15-about-page.png",
+      "notes": "导航: 顶栏「个人中心」锚点→覆盖页下滚→「关于我们」锚点 tap；含版本号文案断言; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.AboutActivity (期望 com.wintersold1er.bilitv/.AboutActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=4.627 stddev=23.279"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text",
+          "verdict": "PASS",
+          "detail": "全部命中: 关于我们|检查更新|用户协议"
+        }
+      ]
+    },
+    {
+      "step": "16",
+      "slug": "legal-agreement",
+      "name": "用户协议页",
+      "page": "LegalTextActivity",
+      "expect_activity": "LegalTextActivity",
+      "verdict": "PASS",
+      "asserts_pass": 4,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 758,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/16-legal-agreement.png",
+      "notes": "导航: 顶栏「个人中心」锚点→覆盖页下滚→「用户协议」锚点 tap（⚠️禁 OK）; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.LegalTextActivity (期望 com.wintersold1er.bilitv/.LegalTextActivity)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=4.266 stddev=23.964"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text",
+          "verdict": "PASS",
+          "detail": "全部命中: 用户协议"
+        }
+      ]
+    },
+    {
+      "step": "17",
+      "slug": "exit-dialog",
+      "name": "首页 BACK 退出确认弹窗",
+      "page": "MainActivity(弹窗)",
+      "expect_activity": "MainActivity",
+      "verdict": "PASS",
+      "asserts_pass": 5,
+      "asserts_fail": 0,
+      "asserts_unverified": 0,
+      "duration_s": 796,
+      "screenshot": "/tmp/tv-e2e-goal/acceptance-001/sweep-round/17-exit-dialog.png",
+      "notes": "导航: 冷启动首页→BACK→ExitConfirmDialog；⚠️禁 OK（确定=退出 App）；BACK 取消关闭; 风险: -",
+      "assertions": [
+        {
+          "id": "activity",
+          "verdict": "PASS",
+          "detail": "前台=com.wintersold1er.bilitv/.MainActivity (期望 com.wintersold1er.bilitv/.MainActivity)"
+        },
+        {
+          "id": "pixel_diff:退出弹窗出现",
+          "verdict": "PASS",
+          "detail": "MEANDIFF=44.640 MAXDIFF=250 CHANGEDFRAC=0.9880 (阈值>=2.0)"
+        },
+        {
+          "id": "screen_not_blank",
+          "verdict": "PASS",
+          "detail": "VERDICT=PASS mean=27.766 stddev=26.164"
+        },
+        {
+          "id": "no_new_crash",
+          "verdict": "PASS",
+          "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）"
+        },
+        {
+          "id": "deep_text",
+          "verdict": "PASS",
+          "detail": "全部命中: 取消|确定"
+        }
+      ]
+    }
+  ]
+}

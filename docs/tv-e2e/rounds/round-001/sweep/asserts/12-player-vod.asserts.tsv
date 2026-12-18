@@ -1,0 +1,3 @@
+activity	PASS	前台=com.wintersold1er.bilitv/.PlayerActivity (期望 播放器)
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+playback_metrics:VOD解码会话	PASS	新增解码 metrics 记录 4 条（结算轮询第 1 读到；codecs: OMX.MS.AVC.Decoderx12 OMX.MS.AVC.Encoderx3 OMX.MS.HEVC.Decoderx18 OMX.google.aac.decoderx23；证据 /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/12-metrics.txt）

@@ -1,0 +1,16 @@
+{
+  "stage": 5,
+  "name": "sweep",
+  "verdict": "UNVERIFIED",
+  "code": "SWEEP_PARTIAL",
+  "started_at": "2026-12-18T19:58:31+0800",
+  "ended_at": "2026-12-18T20:11:49+0800",
+  "duration_s": 798,
+  "log": "/tmp/tv-e2e-goal/acceptance-001/logs/stage-05-sweep.log",
+  "evidence": [
+    "/tmp/tv-e2e-goal/acceptance-001/sweep-round/summary.json",
+    "/tmp/tv-e2e-goal/acceptance-001/sweep-round/summary.tsv",
+    "/tmp/tv-e2e-goal/acceptance-001/sweep-round"
+  ],
+  "notes": "巡检无 FAIL 但存在 UNVERIFIED 步骤（PASS=15 UNVERIFIED=3）——未验证项不得视为通过。明细: /tmp/tv-e2e-goal/acceptance-001/sweep-round/summary.tsv"
+}

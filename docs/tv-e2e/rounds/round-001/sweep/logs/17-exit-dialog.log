@@ -1,0 +1,14 @@
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvlaunch.sh --cold
+OK: App 已启动并稳定，前台 Activity = com.wintersold1er.bilitv/.MainActivity
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvscreen.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/17-dialog-a.png
+OK: 截图 1705851 字节 -> /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/17-dialog-a.png（已剥离 45 字节 banner）
+画面检查: mean=68.78/255 stdev=45.48（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{7afec91 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity
+[tvlock] 命令结束（rc=0），释放设备锁
+[tvlock] 已持有设备锁，执行: bash -c /home/csy/Code/Github/bilibili-tv/tools/tv-e2e/tvscreen.sh /tmp/tv-e2e-goal/acceptance-001/sweep-round/17-exit-dialog.png
+OK: 截图 972766 字节 -> /tmp/tv-e2e-goal/acceptance-001/sweep-round/17-exit-dialog.png（已剥离 45 字节 banner）
+画面检查: mean=27.77/255 stdev=26.16（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{eb27e2c u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity
+[tvlock] 命令结束（rc=0），释放设备锁
+fg_activity=com.wintersold1er.bilitv/.MainActivity

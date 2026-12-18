@@ -1,0 +1,5 @@
+device_online	PASS	adb devices: 127.0.0.1:15555 state=device
+cold_launch	PASS	tvlaunch --cold 稳定到前台 MainActivity
+app_version	PASS	versionName=0.10.0-beta
+build_clean	PASS	CLEAN: 扫描 3 个 dex + resources.arsc + .so，关键字 [INSTRUMENT|instrLog|instrument4003] 无命中（APK 留档: /tmp/tv-e2e-goal/acceptance-001/sweep-round/evidence/app-base.apk）
+crash_baseline	PASS	dropbox 目标包条目基线 N=0（tvcrash 语义，见 evidence/00-crash-baseline.txt）

@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/.LegalTextActivity (期望 com.wintersold1er.bilitv/.LegalTextActivity)
+screen_not_blank	PASS	VERDICT=PASS mean=4.266 stddev=23.964
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）
+deep_text	PASS	全部命中: 用户协议

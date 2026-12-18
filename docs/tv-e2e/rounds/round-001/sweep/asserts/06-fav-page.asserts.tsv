@@ -1,0 +1,8 @@
+rail_pre_state	PASS	histfav 初始态=历史模式（state=true|true|false|false|0|1|0|0|0，dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-histfav-pre.xml）
+fav_rail_focus	PASS	「我的收藏」已获焦（state=true|false|false|true|0|1|0|0|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06-focus.xml）
+rail_mode_selected	PASS	收藏模式已选中：我的收藏.selected=true 且 历史记录.selected=false（state=false|false|true|true|1|0|0|9|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）
+fav_content	PASS	收藏内容区已渲染：命中收藏夹结构标记（folder_root/fav_content_host/tv_folder_title 或「暂无收藏内容」空态；state=false|false|true|true|1|0|0|9|0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）
+fav_folder_count_visible	PASS	收藏夹「N 个内容」计数在屏内可见（fav_cnt_in=9, fav_cnt_out=0, dump=/tmp/tv-e2e-goal/acceptance-001/sweep-round/deep/06.xml）
+activity	PASS	前台=com.wintersold1er.bilitv/.HistoryActivity (期望 收藏模式(histfav 同 Activity rail 切换))
+screen_not_blank	PASS	VERDICT=PASS mean=2.781 stddev=19.936
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，不外推绝对无崩溃）

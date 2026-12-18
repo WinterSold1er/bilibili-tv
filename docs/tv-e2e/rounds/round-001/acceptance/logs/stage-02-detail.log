@@ -1,0 +1,98 @@
+OK: App 已启动并稳定，前台 Activity = com.wintersold1er.bilitv/.MainActivity
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/evidence/login-home.xml（44562 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=45 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '04:58'
+  [386,240][696,321] id=tv_title focused=false '国家队于何一VS国家队魏世皓，硬碰硬！青岛崇亮文化杯'
+  [386,328][407,349] id=lv_play focused=false '视频封面'
+  [407,328][716,349] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '05:01'
+  [386,420][696,501] id=tv_title focused=false '观众视角 现场看雨果暴力对轰！！'
+  [386,508][696,529] id=tv_source focused=false '阿伟糊涂虫 · 2396播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '01:57'
+  [386,600][696,681] id=tv_title focused=false '看看龙胖蟒是怎么打雨果的'
+  [386,688][696,709] id=tv_source focused=false '闹脾气也要陪你哦 · 3.4万播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '04:43'
+  [386,801][696,840] id=tv_title focused=false '谁给黑粉说我死了的'
+  [386,848][696,868] id=tv_source focused=false '逗比的雀巢 · 103万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '01:03'
+  [386,960][696,1041] id=tv_title focused=false 'smoggy看卢克肖大胆前压，表示不理解，这哥们的打法怎么这么看不懂啊？'
+  [386,1048][696,1069] id=tv_source focused=false 'OoyuanNn · 27.4万播放'
+  [1682,969][1794,1009] id=ambient_jump_text focused=false '查看详情'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '19:52'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/evidence/login-home.xml
+OK: 已 tap (501,66)，settle=0.8s
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: /tmp/tv-e2e-goal/acceptance-001/evidence/login-profile.xml（40171 字节）
+UI_DUMP_OK: 节点总数=109  可见文案=34 条
+焦点控件:
+  text='开通超级大会员' class=TextView bounds=[120,379][469,439]
+可见文案清单:
+  [251,266][338,306] id=vip_name focused=false 'lsCoco'
+  [176,315][413,343] id=vip_tip focused=false '年度大会员 至 2027-04-28'
+  [120,379][469,439] id=login focused=true '开通超级大会员'
+  [120,461][279,521] id=vip_header_coupon_bt focused=false '我的资产'
+  [308,461][467,521] id=vip_header_privilege_bt focused=false '权益中心'
+  [120,574][279,634] id=live_square_entry focused=false '直播广场'
+  [308,574][467,634] id=btn_mine_logout focused=false '退出登录'
+  [551,673][1369,713] id=title_big focused=false '复联5打团没有一个人叫我吗？'
+  [1440,407][1813,446] id=title1 focused=false '点击看我的回应。'
+  [1440,673][1813,713] id=title2 focused=false '《复联5》剧透点评！漫威的绝望！哈哈！'
+  [0,981][1920,1080] id=- focused=false '手机投屏：已开启'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][384,96] id=bubble_server focused=false '直播'
+  [308,45][364,84] id=bubble_text focused=false '直播'
+  [405,36][598,96] id=bubble_server focused=false '个人中心'
+  [465,45][578,84] id=bubble_text focused=false '个人中心'
+  [619,36][812,96] id=bubble_server focused=false '购买超大'
+  [679,45][791,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '19:52'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: /tmp/tv-e2e-goal/acceptance-001/evidence/login-profile.xml
+OK: 已发送 BACK(keycode=4)，settle=0.8s

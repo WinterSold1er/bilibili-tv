@@ -1,0 +1,88 @@
+--- /tmp/tv-e2e-goal/repro-fix/repro4003.sh.bak	2026-12-18 21:01:39.176538065 +0800
++++ tools/tv-e2e/verify/repro4003.sh	2026-12-18 21:29:42.415841233 +0800
+@@ -259,6 +259,22 @@
+   return 1
+ }
+ 
++# 播放起播的音频侧证据（2026-12-18 fix-repro-audio-start）：
++# 进入 PlayerActivity 后 autoplay 约 1s 内建 AudioTrack 并置 state:started
++# （dumpsys audio 历史实证）。旧「起播观察」只看 dumpsys media.metrics 是否已有
++# OMX.MS.(HEVC|AVC) 记录——4003 未发生前 metrics 恒无记录，脚本 12s 后误判
++# 「未见硬解实例起播」并向可能已自动起播的播放器发 DPAD_CENTER；dumpsys audio
++# 日志显示成功/失败 run 的 AudioTrack 恰在 OK 时刻由 state:started 变
++# state:paused（如 19:54:31→19:54:42、19:55:59→19:56:14），会把起播中的播放
++# 暂停。dumpsys audio 是独立可用通道（本固件仅 logcat 被阻断）；这里只做
++# 正向起播证据判定，不改变 4003 errcode 的 PASS 判据。
++app_audio_started() {
++  local uid
++  uid="$(adbsh "dumpsys package $PKG 2>/dev/null" | grep -m1 'userId=' | sed 's/.*userId=//' | tr -dc '0-9')"
++  [[ -n "$uid" ]] || return 1
++  adbsh 'dumpsys audio 2>/dev/null' | grep -E "u/pid:${uid}/[0-9]+ .*state:started" | grep -q .
++}
++
+ # ---------- 0. 预检 ----------
+ log "== repro4003: 候选 BV=$BV 标题锚=$TITLE 搜索词=$KW 入口=$VIA =="
+ KW_RE='^[A-Za-z0-9._ -]+$'
+@@ -437,8 +453,21 @@
+   fi
+ else
+   # 搜索入口
+-  ui_dump ui_home.xml || fail "主页 ui dump 失败"
+-  if xy="$(find_text_center "$EVID/ui_home.xml" "搜索")"; then
++  # fix-repro-home-ready (2026-12-18): force-stop+冷启动后首页顶栏/气泡数据异步
++  # 渲染（风控闸门 ≥2s），旧实现单次 dump 过早会「未见搜索入口→兜底 tap」并
++  # 未进 SearchActivity 假 FAIL（diag-repro2 实证）。最多等待 12s 直到锚点出现。
++  xy=""
++  htry=0
++  while (( htry < 8 )); do
++    ui_dump ui_home.xml || fail "主页 ui dump 失败"
++    if xy="$(find_text_center "$EVID/ui_home.xml" "搜索")"; then
++      break
++    fi
++    xy=""
++    htry=$((htry + 1))
++    sleep 1.5
++  done
++  if [[ -n "$xy" ]]; then
+     log "tap 搜索入口 @ $xy"
+     # shellcheck disable=SC2086
+     timeout 15 "$TOOLS/tvtap.sh" $xy >/dev/null 2>&1 || true
+@@ -447,7 +476,11 @@
+     log "WARN: dump 未见搜索入口，用兜底坐标 (158,66)"
+   fi
+   sleep 1.5
+-  wait_activity "SearchActivity" 15 || fail "未进入 SearchActivity"
++  if ! wait_activity "SearchActivity" 15; then
++    log "WARN: 未进入 SearchActivity——复点搜索入口并重试一次"
++    timeout 15 "$TOOLS/tvtap.sh" 158 66 >/dev/null 2>&1 || true
++    wait_activity "SearchActivity" 15 || fail "未进入 SearchActivity"
++  fi
+   ui_dump ui_search.xml || fail "搜索页 ui dump 失败"
+   # 聚焦输入框（旧路径保留；锚点缺失无害——dispatchKeyEvent 在 Activity 级
+   # 接管，与输入框焦点无关）
+@@ -599,10 +632,21 @@
+ trap 'touch "$EVID/.stop-live" 2>/dev/null; wait "$LIVE_PID" 2>/dev/null || true' EXIT
+ 
+ metrics_snapshot mid0
+-# 起播观察：autoplay 关时停在封面预览页，需手动 OK
+-sleep "$T_PLAY"
+-if ! timeout 20 adb -s "$SERIAL" shell dumpsys media.metrics 2>/dev/null | tail -40 | grep -qE 'OMX\.MS\.(HEVC|AVC)\.Decoder'; then
+-  log "未见硬解实例起播——可能 autoplay 关（封面预览态），发送 DPAD_CENTER 手动起播"
++# 起播观察（fix-repro-audio-start, 2026-12-18）：按 audio 侧证据判定是否已自动起播；
++# 已起播绝不发送 DPAD_CENTER（旧逻辑只看 metrics 无 OMX.MS 记录就发 OK，实证会把
++# state:started 的 AudioTrack 打回 paused，导致后续 120s 永无 errcode）。
++audio_started=0
++for ((ai = 0; ai < T_PLAY; ai++)); do
++  if app_audio_started; then
++    audio_started=1
++    break
++  fi
++  sleep 1
++done
++if (( audio_started == 1 )); then
++  log "检测到 AudioTrack 已开始播放（自动起播）——不发送 DPAD_CENTER（避免误暂停）"
++else
++  log "T_PLAY=${T_PLAY}s 内未见 AudioTrack 活动——可能 autoplay 关（封面预览态），发送 DPAD_CENTER 手动起播"
+   adbsh input keyevent 23 >/dev/null 2>&1
+   sleep "$T_PLAY"
+ fi
