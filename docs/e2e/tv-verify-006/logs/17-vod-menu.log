@@ -1,0 +1,12 @@
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/17-vod-menu.xml（8419 字节）
+UI_DUMP_OK: 节点总数=23  可见文案=5 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [71,43][941,98] id=tv_player_title focused=false '【现场音|帧享】马龙VS唐鹏 2015苏州WTTC男单八强'
+  [71,98][199,137] id=tv_player_online focused=false '1人正在看'
+  [219,98][339,137] id=tv_player_up focused=false 'B閃01電T'
+  [1594,71][1830,146] id=iv_top_logo focused=false 'bilibili TV'
+  [893,473][1028,608] id=iv_pause_center focused=false '已暂停'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/17-vod-menu.xml

@@ -1,0 +1,19 @@
+step	slug	name	page	expect	verdict	pass	fail	unver	duration_s	screenshot
+00	setup	轮次准备：冷启动+体检+构建洁净+通道基线+崩溃基线	设备/App 状态	-	PASS	11	0	0	12	-
+01	home-default	首页默认页（推荐）	首页 tab=推荐	com.wintersold1er.bilitv/.MainActivity	PASS	4	0	0	10	screenshots/01-home-default.png
+02	home-tab-walk	首页 tab 遍历（推荐→影视→动画）	首页 tab 行	com.wintersold1er.bilitv/.MainActivity	PASS	4	0	0	12	screenshots/02-home-tab-walk.png
+03	bubble-histfav-entry	气泡行「历史/收藏」入口	HistoryActivity	com.wintersold1er.bilitv/.HistoryActivity	UNVERIFIED	1	0	1	6	-
+04	bubble-mine-overlay	气泡「个人中心」→我的覆盖页	MainActivity(覆盖页)	com.wintersold1er.bilitv/.MainActivity	PASS	6	0	0	22	screenshots/04-bubble-mine-overlay.png
+05	histfav-page	在追→我的常看→历史收藏页	HistoryActivity	com.wintersold1er.bilitv/.HistoryActivity	PASS	4	0	0	21	screenshots/05-histfav-page.png
+06	fav-page	收藏页（收藏模式 rail 切换）	HistoryActivity	com.wintersold1er.bilitv/.HistoryActivity	PASS	8	0	0	32	screenshots/06-fav-page.png
+07	search-page	搜索页初始态	SearchActivity	com.wintersold1er.bilitv/.SearchActivity	PASS	7	0	0	13	screenshots/07-search-page.png
+08	search-query	搜索关键词结果	SearchActivity	com.wintersold1er.bilitv/.SearchActivity	PASS	5	0	0	27	screenshots/08-search-query.png
+09	region-manage	分区管理页（只读）	RegionManageActivity	com.wintersold1er.bilitv/.RegionManageActivity	PASS	4	0	0	23	screenshots/09-region-manage.png
+10	live-square	直播广场页	LiveSquareActivity	com.wintersold1er.bilitv/.LiveSquareActivity	PASS	4	0	0	22	screenshots/10-live-square.png
+11	live-room	直播广场→直播间播放	PlayerActivity(直播)	com.wintersold1er.bilitv/.PlayerActivity	PASS	4	0	0	66	screenshots/11-live-room.png
+12	player-vod	VOD 播放（首页首卡）	PlayerActivity	com.wintersold1er.bilitv/.PlayerActivity	UNVERIFIED	4	0	1	80	screenshots/12-player-vod.png
+13	player-menu	播放器控制条唤出	PlayerActivity	com.wintersold1er.bilitv/.PlayerActivity	PASS	4	0	0	34	screenshots/13-menu-shot.png
+14	player-settings-panel	播放器设置面板	PlayerActivity	com.wintersold1er.bilitv/.PlayerActivity	PASS	4	0	0	40	screenshots/14-player-settings-panel.png
+15	about-page	关于页	AboutActivity	com.wintersold1er.bilitv/.AboutActivity	UNVERIFIED	1	0	1	0	-
+16	legal-agreement	用户协议页	LegalTextActivity	com.wintersold1er.bilitv/.LegalTextActivity	UNVERIFIED	1	0	1	0	-
+17	exit-dialog	首页 BACK 退出确认弹窗	MainActivity(弹窗)	com.wintersold1er.bilitv/.MainActivity	PASS	5	0	0	15	screenshots/17-exit-dialog.png

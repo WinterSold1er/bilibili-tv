@@ -11,8 +11,8 @@
      交互（PlayerActivity.onKeyDown tvLoginDialogOpen 分支等价实现官方 Dialog 语义）：
      ←→↑↓ 显式在「去登录」/「稍后」间切焦（focusTvLoginDialogButton，不依赖几何焦点
      搜索）、OK 由焦点按钮消费（「去登录」跳 LoginActivity 并自动定位 TV 扫码模式；
-     「稍后」关闭）；BACK/MENU 关闭——关闭后焦点回「追番」菜单项（既有焦点回退约定：
-     来源项优先、追番项兜底）；其余键模态吞掉（不暂停播放、不 seek，同分享/OGV 浮层语义）。 -->
+      「稍后」关闭）；BACK/MENU 关闭——关闭后焦点回「追番」菜单项（既有焦点回退约定：
+      来源项优先、追番项兜底）；其余键模态吞掉（不暂停播放、不 seek，同分享面板语义）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tv_login_dialog_root"
     android:layout_width="match_parent"
@@ -57,7 +57,7 @@
             android:textColor="#B3FFFFFF"
             android:textSize="11.38sp" />
 
-        <!-- 关闭提示（TV 无鼠标，明示 BACK 关闭；与分享面板/OGV 浮层关闭提示同语汇） -->
+        <!-- 关闭提示（TV 无鼠标，明示 BACK 关闭） -->
         <TextView
             android:id="@+id/tv_login_dialog_close_hint"
             android:layout_width="wrap_content"

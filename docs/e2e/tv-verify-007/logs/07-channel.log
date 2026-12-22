@@ -1,0 +1,61 @@
+=== 2026-12-20 03:43:33 tap 频道 tab ===
+OK: 已 tap (1586,153)，settle=0.8s
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-007/dumps/10-channel.xml（47011 字节）
+UI_DUMP_OK: 节点总数=126  可见文案=48 条
+焦点控件:
+  text='' class=LinearLayout bounds=[1517,118][1656,188]
+可见文案清单:
+  [0,234][336,324] id=tv_chip_name focused=false '搞笑'
+  [0,345][336,435] id=tv_chip_name focused=false '游戏'
+  [0,456][336,546] id=tv_chip_name focused=false '影视集锦'
+  [0,566][336,656] id=tv_chip_name focused=false '科技数码'
+  [0,677][336,767] id=tv_chip_name focused=false '音乐'
+  [0,788][336,878] id=tv_chip_name focused=false '明星娱乐'
+  [0,898][336,988] id=tv_chip_name focused=false '三农'
+  [0,1009][336,1080] id=tv_chip_name focused=false '播客'
+  [566,246][838,399] id=iv_cover focused=false '视频封面'
+  [737,255][838,294] id=iv_marker focused=false '10:24'
+  [863,268][1172,349] id=tv_title focused=false '街头采访，上海年轻人还想结婚生娃吗？'
+  [863,356][1172,377] id=tv_source focused=false '好叫好伐 · 20.1万播放'
+  [566,428][838,581] id=iv_cover focused=false '视频封面'
+  [737,437][838,476] id=iv_marker focused=false '07:08'
+  [863,450][1172,531] id=tv_title focused=false '王皓生涯最后一战，彻底放飞自我，侧切、高抛发球练起来'
+  [863,538][1172,559] id=tv_source focused=false '咯week · 5.5万播放'
+  [566,609][838,763] id=iv_cover focused=false '视频封面'
+  [737,619][838,658] id=iv_marker focused=false '04:58'
+  [863,632][1172,713] id=tv_title focused=false '千万博主谈b站真相（完整版）'
+  [863,720][1172,741] id=tv_source focused=false '逗比的雀巢 · 1098万播放'
+  [566,791][838,945] id=iv_cover focused=false '视频封面'
+  [737,801][838,840] id=iv_marker focused=false '40:21'
+  [863,814][1172,894] id=tv_title focused=false '我好像低估318的难度了。。'
+  [863,902][1172,923] id=tv_source focused=false '王师傅の日记 · 106万播放'
+  [566,973][838,1080] id=iv_cover focused=false '视频封面'
+  [737,983][838,1022] id=iv_marker focused=false '34:35'
+  [863,996][1172,1076] id=tv_title focused=false '【开箱大乱斗】😮不是这个箱子那么烂你也买？🤔2027美国抽象二手物价又来了~'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '03:43'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-007/dumps/10-channel.xml
+OK: 截图 561929 字节 -> docs/e2e/tv-verify-007/shots/03-channel.png（已剥离 45 字节 banner）
+画面检查: mean=15.96/255 stdev=44.60（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{4d86dff u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity

@@ -1,0 +1,5 @@
+screen_not_blank	PASS	VERDICT=PASS mean=63.728 stddev=36.390（17-exit-dialog.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 弹窗挂在 MainActivity）
+pixel_diff:退出弹窗出现	FAIL	MEANDIFF=1.097 < 2.0 未达（{'meandiff': 1.097, 'maxdiff': 226, 'changedfrac': 0.0085}）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+exit_dialog	FAIL	BACK 后 dump 未见退出弹窗（exit_cancel/exit_confirm id 与 取消/确定 文案均缺失）

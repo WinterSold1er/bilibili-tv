@@ -1,0 +1,4 @@
+
+    mFocusedApp=Token{c152356 ActivityRecord{5648971 u0 com.wintersold1er.bilitv/.PlayerActivity t4376}}
+  mCurrentFocus=Window{a7aa83a u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+  mFocusedApp=AppWindowToken{486fd7 token=Token{c152356 ActivityRecord{5648971 u0 com.wintersold1er.bilitv/.PlayerActivity t4376}}}

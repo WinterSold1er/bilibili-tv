@@ -1,0 +1,54 @@
+=== 2026-12-20 01:39:08 after region back: home state ===
+    mResumedActivity: ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/12-home-before-vod.xml（47481 字节）
+UI_DUMP_OK: 节点总数=128  可见文案=43 条
+焦点控件:
+  text='' class=LinearLayout bounds=[1633,122][1920,182]
+可见文案清单:
+  [90,227][154,270] id=tab_title focused=false '推荐'
+  [214,227][278,270] id=tab_title focused=false '热播'
+  [30,424][60,705] id=m_index_page_name focused=false '查看全部纪录片'
+  [90,315][362,467] id=iv_cover focused=false '视频封面'
+  [386,341][696,381] id=tv_title focused=false '守护解放西3'
+  [386,416][696,439] id=tv_subtitle focused=false '星城守卫者'
+  [90,491][362,643] id=iv_cover focused=false '视频封面'
+  [386,518][696,557] id=tv_title focused=false '守护解放西4'
+  [386,593][696,615] id=tv_subtitle focused=false '全新的守护者联盟'
+  [90,668][362,819] id=iv_cover focused=false '视频封面'
+  [386,694][696,733] id=tv_title focused=false '闪闪的儿科医生2'
+  [386,769][696,791] id=tv_subtitle focused=false '爆款医疗节目回归！'
+  [90,844][362,996] id=iv_cover focused=false '视频封面'
+  [386,870][696,909] id=tv_title focused=false '人生一串 第三季'
+  [386,945][696,968] id=tv_subtitle focused=false '七荤八素的口腹之欲'
+  [90,1020][362,1080] id=iv_cover focused=false '视频封面'
+  [386,1046][696,1080] id=tv_title focused=false '守护解放西5'
+  [754,221][1920,879] id=pgc_detail_cover focused=false '视频封面'
+  [795,973][872,1013] id=tv_score focused=false '9.8分'
+  [889,973][1213,1013] id=tv_pgc_type focused=false '社会/罪案 已完结 | 全10集'
+  [1238,973][1305,1013] id=- focused=false '出品'
+  [803,1037][1058,1076] id=tv_desc_content focused=false '热门纪录片榜第16名'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [56,126][195,180] id=tab_title focused=false '推荐'
+  [195,126][334,180] id=tab_title focused=false '影视'
+  [334,126][473,180] id=tab_title focused=false '动画'
+  [473,126][660,180] id=tab_title focused=false 'TV专享'
+  [660,126][900,180] id=tab_title focused=false '蓝色星球3'
+  [900,126][1039,180] id=tab_title focused=false '频道'
+  [1039,126][1178,180] id=tab_title focused=false '番剧'
+  [1178,126][1316,180] id=tab_title focused=false '国创'
+  [1316,126][1455,180] id=tab_title focused=false '电影'
+  [1455,126][1633,180] id=tab_title focused=false '纪录片'
+  [1719,137][1749,167] id=iv_region_icon focused=false '分区管理'
+  [1759,131][1871,171] id=tv_region_title focused=false '分区管理'
+  [1566,36][1622,69] id=tv_time focused=false '01:38'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/12-home-before-vod.xml

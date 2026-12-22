@@ -24,4 +24,7 @@ public class LiveRoom {
     public String link;
     /** 1=直播中；该字段可能不返回（实测部分响应缺失）。 */
     public Integer live_status;
+    // ⚠️ 无 live_ext：官方 AutoPlayCard.live_ext（chat_title / popularity_text）
+    // 仅属搜索结果卡片 JSON（SearchActivity.mapTvCard 解析并经 Intent extras
+    // 透传），area/getRoomList 实测响应无此键——不得挂到本 DTO 上。
 }

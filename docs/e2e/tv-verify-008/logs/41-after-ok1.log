@@ -1,0 +1,13 @@
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-008/dumps/41-after-ok1.xml（9055 字节）
+UI_DUMP_OK: 节点总数=25  可见文案=5 条
+焦点控件:
+  text='播放' class=TextView bounds=[90,908][311,968]
+可见文案清单:
+  [0,0][1920,1080] id=preview_cover focused=false '播放'
+  [90,656][960,769] id=tv_preview_title focused=false '【全锦—男团决赛】意气风发啊小于 于继宁3-0周启豪'
+  [90,784][960,823] id=tv_preview_desc focused=false '-'
+  [90,838][225,878] id=tv_preview_up focused=false 'UP: 多多潜'
+  [90,908][311,968] id=btn_preview_play focused=true '播放'
+[dump] 完成: docs/e2e/tv-verify-008/dumps/41-after-ok1.xml

@@ -6,7 +6,12 @@ import android.os.Looper;
 import android.util.Log;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
+import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
 
 import java.io.IOException;
@@ -16,8 +21,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import okhttp3.Call;
 import okhttp3.FormBody;
@@ -113,7 +123,8 @@ public final class BiliClient {
             builder.header("Cookie", effective);
         }
         Request request = builder.get().build();
-        Log.d(TAG, "GET " + url);
+        // get() 通道 URL 亦可带 access_key 查询参数（如 TV 搜索/反馈列表），日志一律脱敏。
+        Log.d(TAG, "GET " + redactAccessKey(url));
         // FAIL#8 三连改造：响应处理抽为 JsonCallback（逻辑逐行不变），GET/POST 共用。
         HTTP.newCall(request).enqueue(new JsonCallback<T>(url, envelopeType, cb));
     }
@@ -127,11 +138,13 @@ public final class BiliClient {
      * <ul>
      *   <li>false（默认，GET 读端点经 get() 恒用此值）：code==0 且 data 非空才成功——
      *       播放地址/季详情/收藏夹列表等无 data 无法继续，data 为空报「接口数据为空」；</li>
-     *   <li>true（互动类单项写端点经 postForm 传入）：code==0 即成功——like/
+     *   <li>true（互动类单项写端点经 postForm/postTvForm 传入）：code==0 即成功——like/
      *       like_cancel/coin/add/收藏 deal 服务端成功时常无 data 字段（2026-12-09
      *       实测 like_cancel code=0 无 data），回调收 null 数据，由调用方按
      *       「成功无数据」处理，不得再误报失败（否则菜单标签与服务器状态 desync）。</li>
      * </ul>
+     * <p>本类日志中的 url 一律经 {@link #redactAccessKey} 脱敏：get() 通道 URL
+     * 可带 access_key 查询参数，postTvForm 的 url 虽无查询串亦同口径处理。
      */
     private static class JsonCallback<T> implements okhttp3.Callback {
         private final String url;
@@ -153,11 +166,11 @@ public final class BiliClient {
         @Override
         public void onFailure(Call call, IOException e) {
             try {
-                Log.w(TAG, "request failed: " + url, e);
+                Log.w(TAG, "request failed: " + redactAccessKey(url), e);
                 String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 postError(cb, "网络请求失败：" + detail);
             } catch (RuntimeException re) {
-                Log.e(TAG, "onFailure handling crashed: " + url, re);
+                Log.e(TAG, "onFailure handling crashed: " + redactAccessKey(url), re);
                 postError(cb, "网络请求处理异常：" + safeMsg(re));
             }
         }
@@ -171,56 +184,40 @@ public final class BiliClient {
                     postError(cb, "HTTP " + response.code());
                     return;
                 }
-                // gaps4-p1：PgcEnvelope（result 键）与 Envelope（data 键）非继承关系，
-                // 直接强转 Envelope 会对 fetchPgcSeasonDetail 等必 CCE；统一归一为 Envelope。
-                Object parsed = GSON.fromJson(text, envelopeType);
-                Models.Envelope<T> env;
-                if (parsed instanceof Models.PgcEnvelope) {
-                    Models.PgcEnvelope<T> pe = (Models.PgcEnvelope<T>) parsed;
-                    env = new Models.Envelope<>();
-                    env.code = pe.code;
-                    env.message = pe.message;
-                    env.data = pe.result;
-                } else {
-                    env = (Models.Envelope<T>) parsed;
+                // 信封解析与 code/data 校验抽为生产共用函数（与 getTv 同源，见
+                // parseEnvelopeResponse(text, type, allowNullData)）；allowNullData
+                // 语义见本类 javadoc：仅写端点 code==0 即成功，data 可为 null。
+                EnvelopeParseResult<T> result =
+                        parseEnvelopeResponse(text, envelopeType, allowNullData);
+                if (!result.isSuccess()) {
+                    Log.w(TAG, "response rejected: " + redactAccessKey(url)
+                            + " -> " + result.error);
+                    postError(cb, result.error);
+                    return;
                 }
-                if (env == null) {
-                    postError(cb, "响应解析为空");
-                } else if (env.code != 0) {
-                    postError(cb, "接口返回 code=" + env.code
-                            + (env.message == null || env.message.isEmpty() ? "" : " " + env.message));
-                } else if (env.data == null && !allowNullData) {
-                    // fix-round21-D1：仅「必须有 data 才能继续」的端点在此报错（GET 读端点
-                    // 经 get() 恒 allowNullData=false：播放地址/季详情/收藏夹列表等）。
-                    // 互动类单项写端点（allowNullData=true）code==0 即成功，走下方成功分支。
-                    postError(cb, "接口数据为空");
-                } else {
-                    // data 可能为 null：allowNullData=true 的写端点（like/like_cancel/
-                    // coin/add/收藏 deal）成功时常无 data 字段——code==0 即成功，回调收
-                    // null 数据，调用方按「成功无数据」处理（回调内自行判空，不得误报失败）。
-                    final T data = env.data;
-                    MAIN.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                cb.onSuccess(data);
-                            } catch (RuntimeException re) {
-                                // 业务回调自身异常也兜底，避免击穿主线程
-                                Log.e(TAG, "onSuccess callback crashed", re);
-                                postError(cb, "数据处理异常：" + safeMsg(re));
-                            }
+                // data 可能为 null：allowNullData=true 的写端点（like/like_cancel/
+                // coin/add/收藏 deal/postTvForm 反馈提交）成功时常无 data 字段——
+                // code==0 即成功，回调收 null 数据，调用方按「成功无数据」处理
+                // （回调内自行判空，不得误报失败）。
+                final T data = result.data;
+                MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            cb.onSuccess(data);
+                        } catch (RuntimeException re) {
+                            // 业务回调自身异常也兜底，避免击穿主线程
+                            Log.e(TAG, "onSuccess callback crashed", re);
+                            postError(cb, "数据处理异常：" + safeMsg(re));
                         }
-                    });
-                }
-            } catch (JsonSyntaxException e) {
-                Log.w(TAG, "json parse failed: " + url, e);
-                postError(cb, "响应解析失败");
+                    }
+                });
             } catch (IOException e) {
-                Log.w(TAG, "read body failed: " + url, e);
+                Log.w(TAG, "read body failed: " + redactAccessKey(url), e);
                 postError(cb, "响应读取失败：" + e.getMessage());
             } catch (RuntimeException re) {
                 // 兜底：解析/处理链路中未捕获的 RuntimeException 不得击穿 OkHttp 线程
-                Log.e(TAG, "response handling crashed: " + url, re);
+                Log.e(TAG, "response handling crashed: " + redactAccessKey(url), re);
                 postError(cb, "响应处理异常：" + safeMsg(re));
             } finally {
                 response.close();
@@ -277,6 +274,80 @@ public final class BiliClient {
     private static String safeMsg(Throwable t) {
         String m = t.getMessage();
         return m == null || m.isEmpty() ? t.getClass().getSimpleName() : m;
+    }
+
+    /**
+     * 响应信封解析结果：{@link #error} 非空表示失败（中文原因），否则 {@link #data}
+     * 为已校验的业务数据。供所有响应解析（含 getTv 生产路径）与 JVM 单测共用。
+     */
+    static final class EnvelopeParseResult<T> {
+        final T data;
+        final String error;
+
+        private EnvelopeParseResult(T data, String error) {
+            this.data = data;
+            this.error = error;
+        }
+
+        boolean isSuccess() {
+            return error == null;
+        }
+    }
+
+    /**
+     * 生产共用响应信封解析（getTv 实际调用路径）：Gson 反序列化 Envelope/PgcEnvelope，
+     * 校验 code==0 且 data!=null；非法 JSON / code!=0 / data 缺失均返回中文错误原因，
+     * 不吞异常也不返回假数据。
+     */
+    @SuppressWarnings("unchecked")
+    static <T> EnvelopeParseResult<T> parseEnvelopeResponse(String text, Type envelopeType) {
+        return parseEnvelopeResponse(text, envelopeType, false);
+    }
+
+    /**
+     * 同上，带 data 语义开关（JsonCallback 实际调用路径）：allowNullData=true 时
+     * code==0 即成功、data 可为 null（写端点经 postForm/postTvForm 传入）；false
+     * 时 data 缺失仍报「接口数据为空」（getTv/get() 读端点口径）。
+     */
+    @SuppressWarnings("unchecked")
+    static <T> EnvelopeParseResult<T> parseEnvelopeResponse(String text, Type envelopeType,
+                                                            boolean allowNullData) {
+        if (text == null) {
+            return new EnvelopeParseResult<T>(null, "响应解析为空");
+        }
+        Object parsed;
+        try {
+            parsed = GSON.fromJson(text, envelopeType);
+        } catch (JsonSyntaxException e) {
+            Log.w(TAG, "json parse failed", e);
+            return new EnvelopeParseResult<T>(null, "响应解析失败");
+        } catch (RuntimeException re) {
+            Log.e(TAG, "response parse crashed", re);
+            return new EnvelopeParseResult<T>(null, "响应处理异常：" + safeMsg(re));
+        }
+        // gaps4-p1：PgcEnvelope（result 键）与 Envelope（data 键）非继承关系，
+        // 直接强转 Envelope 会对 fetchPgcSeasonDetail 等必 CCE；统一归一为 Envelope。
+        Models.Envelope<T> env;
+        if (parsed instanceof Models.PgcEnvelope) {
+            Models.PgcEnvelope<T> pe = (Models.PgcEnvelope<T>) parsed;
+            env = new Models.Envelope<>();
+            env.code = pe.code;
+            env.message = pe.message;
+            env.data = pe.result;
+        } else {
+            env = (Models.Envelope<T>) parsed;
+        }
+        if (env == null) {
+            return new EnvelopeParseResult<T>(null, "响应解析为空");
+        }
+        if (env.code != 0) {
+            return new EnvelopeParseResult<T>(null, "接口返回 code=" + env.code
+                    + (env.message == null || env.message.isEmpty() ? "" : " " + env.message));
+        }
+        if (env.data == null && !allowNullData) {
+            return new EnvelopeParseResult<T>(null, "接口数据为空");
+        }
+        return new EnvelopeParseResult<T>(env.data, null);
     }
 
     /** 热门列表：data.list[]，分页 pn 从 1 起。 */
@@ -343,6 +414,321 @@ public final class BiliClient {
      * data.trending.list[]，兼容 data.list[]；字段名防御性提取 show_name/keyword/word/title/name）。
      * 该接口受风控影响可能不可用（412/解析失败）→ cb.onError，由调用方按空态处理。
      */
+    /**
+     * 官方 TV 搜索 URL（SearchApiService$SearchParamsMapV2 1:1）：
+     * GET /x/tv/search/v2。
+     * <ul>
+     *   <li>固定 category=0、order=totalrank；排序走 ugc_order（default/pubtime/view）；</li>
+     *   <li>search_trace 为官方 BiliTvSearchResult.trace / SearchTraceHelper.getTrace()
+     *       的 String 值（首次为空串），非数值；</li>
+     *   <li>sug_index 原样透传（官方默认 -1，不钳到 0）；</li>
+     *   <li>item_type / pagesize / item_id 仅在非空时下发（官方 SearchParamsMapV2
+     *       TextUtils.isEmpty 分支；item_type/item_id 来自 SearchCache 的 suggest
+     *       响应缓存，pagesize 官方默认不传）；</li>
+     *   <li>keyword_from == "suggest" 时补 sug_from（官方 sugFromMap[keyword]）。</li>
+     * </ul>
+     * 注意 access_key 不入日志（redactAccessKey）。
+     */
+    static String tvSearchUrl(String keyword, int page, String searchType, String order,
+                              String keywordFrom, String term, int sugIndex,
+                              String searchTrace, String itemType, String itemId,
+                              String pagesize, String sugFrom, String accessKey) {
+        String type = isEmptyStr(searchType) ? "all_tv" : searchType;
+        String ugcOrder = isEmptyStr(order) ? "default" : order;
+        String from = isEmptyStr(keywordFrom) ? "default" : keywordFrom;
+        StringBuilder sb = new StringBuilder(BASE).append("/x/tv/search/v2");
+        sb.append("?keyword=").append(enc(keyword == null ? "" : keyword));
+        sb.append("&page=").append(Math.max(1, page));
+        sb.append("&category=0");
+        sb.append("&search_type=").append(enc(type));
+        sb.append("&order=totalrank");
+        sb.append("&search_trace=").append(enc(searchTrace == null ? "" : searchTrace));
+        sb.append("&access_key=").append(enc(accessKey == null ? "" : accessKey));
+        sb.append("&sug_index=").append(sugIndex);
+        sb.append("&term=").append(enc(term == null ? "" : term));
+        sb.append("&keyword_from=").append(enc(from));
+        if (!isEmptyStr(itemType)) {
+            sb.append("&item_type=").append(enc(itemType));
+        }
+        if (!isEmptyStr(pagesize)) {
+            sb.append("&pagesize=").append(enc(pagesize));
+        }
+        if (!isEmptyStr(itemId)) {
+            sb.append("&item_id=").append(enc(itemId));
+        }
+        sb.append("&ugc_order=").append(enc(ugcOrder));
+        if ("suggest".equals(from)) {
+            sb.append("&sug_from=").append(enc(sugFrom == null ? "" : sugFrom));
+        }
+        return sb.toString();
+    }
+
+    /** 官方 TV 搜索默认页推荐词接口（SearchApiService.getRecommendData 1:1）：
+     *  GET /x/tv/search/rec_words。返回 historys/hot_guess/hotwords/hot_uppers/rank + order；
+     *  search_trace 官方为 String（SearchTraceHelper.getTrace() 首值 ""）。 */
+    static String tvRecommendUrl(String historyItems, String accessKey, String searchTrace,
+                                 String query, String searchQuery, int queryType,
+                                 String hintQuery) {
+        return BASE + "/x/tv/search/rec_words"
+                + "?history_items=" + enc(historyItems == null ? "" : historyItems)
+                + "&access_key=" + enc(accessKey == null ? "" : accessKey)
+                + "&search_trace=" + enc(searchTrace == null ? "" : searchTrace)
+                + "&query=" + enc(query == null ? "" : query)
+                + "&search_query=" + enc(searchQuery == null ? "" : searchQuery)
+                + "&query_type=" + queryType
+                + "&hint_query=" + enc(hintQuery == null ? "" : hintQuery);
+    }
+
+    /** 官方 TV 联想接口（SearchApiService.suggest 1:1）：
+     *  GET /x/tv/suggest?term&search_trace&access_key&history_items；
+     *  search_trace 为 String（SearchTraceHelper.getTrace() 首值 ""）。 */
+    static String tvSuggestUrl(String term, String searchTrace, String historyItems,
+                               String accessKey) {
+        return BASE + "/x/tv/suggest"
+                + "?term=" + enc(term == null ? "" : term)
+                + "&search_trace=" + enc(searchTrace == null ? "" : searchTrace)
+                + "&access_key=" + enc(accessKey == null ? "" : accessKey)
+                + "&history_items=" + enc(historyItems == null ? "" : historyItems);
+    }
+
+    /** 官方 TV 助手扫码二维码（TvAssistantApiService.createQrCode 1:1）：
+     *  POST /x/tv/assistant/qrcode（form: source=2）+ access_key 查询参数。 */
+    static String tvAssistantQrUrl(String accessKey) {
+        return BASE + "/x/tv/assistant/qrcode?access_key="
+                + enc(accessKey == null ? "" : accessKey);
+    }
+
+    static String enc(String s) {
+        try {
+            return URLEncoder.encode(s, "UTF-8");
+        } catch (java.io.UnsupportedEncodingException e) {
+            return s;
+        }
+    }
+
+    private static boolean isEmptyStr(String s) {
+        return s == null || s.isEmpty();
+    }
+
+    /** 日志脱敏：access_key 等同账号凭据，绝不写入 logcat。 */
+    static String redactAccessKey(String url) {
+        if (url == null) {
+            return "";
+        }
+        return url.replaceAll("([?&]access_key=)[^&]*", "$1***");
+    }
+
+    /** 官方 TV 搜索：GET /x/tv/search/v2，回原始响应文本（SearchActivity 解析
+     *  tab_info/result_v2/pageinfo/search_trace；非 web search/type）。 */
+    public static void fetchTvSearch(String keyword, int page, String searchType, String order,
+                                     String keywordFrom, String term, int sugIndex,
+                                     String searchTrace, String itemType, String itemId,
+                                     String pagesize, String sugFrom, String accessKey,
+                                     final Callback<String> cb) {
+        getRaw(tvSearchUrl(keyword, page, searchType, order, keywordFrom, term, sugIndex,
+                searchTrace, itemType, itemId, pagesize, sugFrom, accessKey), cb);
+    }
+
+    /** 官方 TV 默认页推荐词（rec_words）：回原始响应文本。 */
+    public static void fetchTvRecommendWords(String historyItems, String accessKey,
+                                             String searchTrace, String query,
+                                             String searchQuery, int queryType,
+                                             String hintQuery, final Callback<String> cb) {
+        getRaw(tvRecommendUrl(historyItems, accessKey, searchTrace, query,
+                searchQuery, queryType, hintQuery), cb);
+    }
+
+    /** 官方 /x/tv/suggest 单条联想（SuggestParser: result.tag[]）。 */
+    public static final class TvSuggestItem {
+        public String name = "";
+        public String value = "";
+        public String itemType = "";
+        public String itemId = "";
+        public String sugFrom = "";
+        public String type = "";
+        public String typeString = "";
+        public String spid = "";
+        public String ref = "";
+
+        /** 展示/检索词：优先官方 name（SuggestParser 解析字段；缓存键亦为 name），
+         *  缺失时回退 value。 */
+        public String word() {
+            String w = !isEmptyStr(name) ? name : value;
+            return w == null ? "" : w.trim();
+        }
+    }
+
+    /** 官方 /x/tv/suggest 响应（SuggestParser + result.historys + search_trace）。 */
+    public static final class TvSuggestResult {
+        public final List<TvSuggestItem> items = new ArrayList<>();
+        public String historyTitle = "";
+        public int historyShowSize = -1;
+        public final List<String> historyList = new ArrayList<>();
+        public String searchTrace = "";
+    }
+
+    /**
+     * 解析官方 /x/tv/suggest 响应（纯函数，可单测）：
+     * result.tag[]（spid/ref/name/value/item_type/item_id/sug_from/type/upper）、
+     * result.historys（title/show_size/list）、顶层 search_trace。
+     * code!=0 / 非法 JSON 抛 RuntimeException（调用方转 onError，不得包装成空成功）。
+     */
+    static TvSuggestResult parseTvSuggest(String text) {
+        if (isEmptyStr(text)) {
+            throw new RuntimeException("suggest 响应为空");
+        }
+        JsonObject root = JsonParser.parseString(text).getAsJsonObject();
+        JsonElement codeEl = root.get("code");
+        if (codeEl == null || !codeEl.isJsonPrimitive()) {
+            throw new RuntimeException("suggest 响应缺少 code");
+        }
+        int code = codeEl.getAsInt();
+        if (code != 0) {
+            throw new RuntimeException("suggest 接口 code=" + code);
+        }
+        TvSuggestResult out = new TvSuggestResult();
+        JsonElement resultEl = root.get("result");
+        if (resultEl != null && resultEl.isJsonObject()) {
+            JsonObject result = resultEl.getAsJsonObject();
+            JsonElement tagEl = result.get("tag");
+            if (tagEl != null && tagEl.isJsonArray()) {
+                for (JsonElement it : tagEl.getAsJsonArray()) {
+                    if (it == null || !it.isJsonObject()) {
+                        continue;
+                    }
+                    JsonObject o = it.getAsJsonObject();
+                    TvSuggestItem item = new TvSuggestItem();
+                    item.name = optStr(o, "name");
+                    item.value = optStr(o, "value");
+                    item.itemType = optStr(o, "item_type");
+                    item.itemId = optStr(o, "item_id");
+                    item.sugFrom = optStr(o, "sug_from");
+                    item.type = optStr(o, "type");
+                    item.typeString = "upper".equals(item.type) ? "UP主" : "";
+                    item.spid = optStr(o, "spid");
+                    item.ref = optStr(o, "ref");
+                    if (!item.word().isEmpty()) {
+                        out.items.add(item);
+                    }
+                }
+            }
+            JsonElement histEl = result.get("historys");
+            if (histEl != null && histEl.isJsonObject()) {
+                JsonObject hist = histEl.getAsJsonObject();
+                out.historyTitle = optStr(hist, "title");
+                out.historyShowSize = (int) optLong(hist, "show_size", -1L);
+                JsonElement listEl = hist.get("list");
+                if (listEl != null && listEl.isJsonArray()) {
+                    for (JsonElement el : listEl.getAsJsonArray()) {
+                        String w = extractSuggestHistoryWord(el);
+                        if (!w.isEmpty()) {
+                            out.historyList.add(w);
+                        }
+                    }
+                }
+            }
+        }
+        JsonElement traceEl = root.get("search_trace");
+        if (traceEl != null && traceEl.isJsonPrimitive()) {
+            String t = traceEl.getAsString();
+            out.searchTrace = t == null ? "" : t;
+        }
+        return out;
+    }
+
+    /**
+     * 响应处理入口（解析失败/业务失败均走 onError，禁止再包装成 onSuccess 空列表）；
+     * 抽为包内静态方法便于 JVM 单测验证失败语义。
+     */
+    static void handleTvSuggestResponse(String text, final Callback<TvSuggestResult> cb) {
+        TvSuggestResult result;
+        try {
+            result = parseTvSuggest(text);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "tv suggest parse failed", e);
+            cb.onError("联想响应解析失败");
+            return;
+        }
+        cb.onSuccess(result);
+    }
+
+    private static String optStr(JsonObject o, String key) {
+        if (o == null) {
+            return "";
+        }
+        JsonElement e = o.get(key);
+        if (e == null || !e.isJsonPrimitive()) {
+            return "";
+        }
+        String s = e.getAsString();
+        return s == null ? "" : s.trim();
+    }
+
+    private static long optLong(JsonObject o, String key, long def) {
+        if (o == null) {
+            return def;
+        }
+        JsonElement e = o.get(key);
+        if (e == null || !e.isJsonPrimitive()) {
+            return def;
+        }
+        try {
+            return e.getAsLong();
+        } catch (RuntimeException ex) {
+            return def;
+        }
+    }
+
+    private static String extractSuggestHistoryWord(JsonElement el) {
+        if (el == null) {
+            return "";
+        }
+        if (el.isJsonPrimitive()) {
+            String s = el.getAsString();
+            return s == null ? "" : s.trim();
+        }
+        if (!el.isJsonObject()) {
+            return "";
+        }
+        JsonObject o = el.getAsJsonObject();
+        for (String k : new String[]{"name", "value", "keyword", "word", "title"}) {
+            String s = optStr(o, k);
+            if (!s.isEmpty()) {
+                return s;
+            }
+        }
+        return "";
+    }
+
+    /** 官方 TV 输入联想：解析 result.tag[] 元数据（item_type/item_id/sug_from）、
+     *  historys 与 search_trace；解析失败走 onError。 */
+    public static void fetchTvSuggest(String term, String searchTrace, String historyItems,
+                                      String accessKey,
+                                      final Callback<TvSuggestResult> cb) {
+        getRaw(tvSuggestUrl(term, searchTrace, historyItems, accessKey),
+                new Callback<String>() {
+                    @Override
+                    public void onSuccess(String text) {
+                        handleTvSuggestResponse(text, cb);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        cb.onError(reason);
+                    }
+                });
+    }
+
+    /** 官方 TV 助手二维码：POST /x/tv/assistant/qrcode（source=2）。
+     *  返回原始响应文本（即使业务 code=-400，data.qr_panel 仍带状态文案/引导）。 */
+    public static void fetchTvAssistantQr(final String accessKey,
+                                          final Callback<String> cb) {
+        String url = tvAssistantQrUrl(accessKey);
+        Map<String, String> fields = new HashMap<>();
+        fields.put("source", "2");
+        postRaw(url, fields, cb);
+    }
+
     public static void fetchSearchTrending(final Callback<java.util.List<String>> cb) {
         get(BASE + "/x/web-interface/search/square?limit=10",
                 new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
@@ -400,60 +786,30 @@ public final class BiliClient {
      * 风控/不可用 → cb.onError，由调用方保持现状或按空态处理。
      */
     public static void fetchSearchSuggest(final String term, final Callback<java.util.List<String>> cb) {
-        String encoded;
-        try {
-            encoded = URLEncoder.encode(term, "UTF-8");
-        } catch (java.io.UnsupportedEncodingException e) {
-            cb.onError("关键词编码失败");
-            return;
-        }
-        getRaw(SUGGEST_BASE + "/main/suggest?term=" + encoded + "&main_ver=v1&highlight=",
-                new Callback<String>() {
-                    @Override
-                    public void onSuccess(String text) {
-                        java.util.List<String> words = new java.util.ArrayList<>();
-                        try {
-                            com.google.gson.JsonObject root =
-                                    com.google.gson.JsonParser.parseString(text).getAsJsonObject();
-                            com.google.gson.JsonElement code = root.get("code");
-                            if (code == null || code.getAsInt() != 0) {
-                                postError(cb, "suggest 接口 code="
-                                        + (code == null ? "null" : String.valueOf(code.getAsInt())));
-                                return;
-                            }
-                            com.google.gson.JsonElement result = root.get("result");
-                            com.google.gson.JsonElement tag = result == null || !result.isJsonObject()
-                                    ? null : result.getAsJsonObject().get("tag");
-                            if (tag != null && tag.isJsonArray()) {
-                                java.util.Set<String> seen = new java.util.HashSet<>();
-                                for (com.google.gson.JsonElement it : tag.getAsJsonArray()) {
-                                    if (!it.isJsonObject() || words.size() >= 8) {
-                                        continue;
-                                    }
-                                    com.google.gson.JsonObject o = it.getAsJsonObject();
-                                    for (String k : new String[]{"value", "term"}) {
-                                        com.google.gson.JsonElement v = o.get(k);
-                                        if (v != null && v.isJsonPrimitive()) {
-                                            String w = v.getAsString().trim();
-                                            if (!w.isEmpty() && seen.add(w)) {
-                                                words.add(w);
-                                            }
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (RuntimeException e) {
-                            Log.w(TAG, "suggest parse failed", e);
+        fetchTvSuggest(term, "", "", "", new Callback<TvSuggestResult>() {
+            @Override
+            public void onSuccess(TvSuggestResult data) {
+                List<String> words = new ArrayList<>();
+                if (data != null) {
+                    Set<String> seen = new HashSet<>();
+                    for (TvSuggestItem item : data.items) {
+                        if (item == null) {
+                            continue;
                         }
-                        cb.onSuccess(words);
+                        String w = item.word();
+                        if (!w.isEmpty() && seen.add(w) && words.size() < 8) {
+                            words.add(w);
+                        }
                     }
+                }
+                cb.onSuccess(words);
+            }
 
-                    @Override
-                    public void onError(String reason) {
-                        cb.onError(reason);
-                    }
-                });
+            @Override
+            public void onError(String reason) {
+                cb.onError(reason);
+            }
+        });
     }
 
     /**
@@ -462,7 +818,53 @@ public final class BiliClient {
      */
     private static void getRaw(String url, final Callback<String> cb) {
         Request request = base(url).get().build();
-        Log.d(TAG, "GET " + url);
+        Log.d(TAG, "GET " + redactAccessKey(url));
+        HTTP.newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                postError(cb, "网络请求失败：" + detail);
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try {
+                    ResponseBody body = response.body();
+                    String text = body == null ? "" : body.string();
+                    if (!response.isSuccessful()) {
+                        postError(cb, "HTTP " + response.code());
+                        return;
+                    }
+                    final String t = text;
+                    MAIN.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                cb.onSuccess(t);
+                            } catch (RuntimeException re) {
+                                Log.e(TAG, "onSuccess callback crashed", re);
+                                postError(cb, "数据处理异常：" + safeMsg(re));
+                            }
+                        }
+                    });
+                } catch (IOException e) {
+                    postError(cb, "响应读取失败：" + safeMsg(e));
+                }
+            }
+        });
+    }
+
+    /** 原始文本表单 POST（业务 code!=0 仍需读取 data 的场景，如 TV 助手二维码）。 */
+    private static void postRaw(String url, Map<String, String> fields,
+                                final Callback<String> cb) {
+        FormBody.Builder fb = new FormBody.Builder();
+        if (fields != null) {
+            for (Map.Entry<String, String> e : fields.entrySet()) {
+                fb.add(e.getKey(), e.getValue() == null ? "" : e.getValue());
+            }
+        }
+        Request request = base(url).post(fb.build()).build();
+        Log.d(TAG, "POST " + redactAccessKey(url));
         HTTP.newCall(request).enqueue(new okhttp3.Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
@@ -727,7 +1129,8 @@ public final class BiliClient {
 
             @Override
             public void onError(String reason) {
-                Log.w(TAG, "request failed, retry once: " + url + " (" + reason + ")");
+                Log.w(TAG, "request failed, retry once: " + redactAccessKey(url)
+                        + " (" + reason + ")");
                 get(url, envelopeType, cookie, referer, new Callback<T>() {
                     @Override
                     public void onSuccess(T data) {
@@ -1159,6 +1562,9 @@ public final class BiliClient {
      * 直播房间列表：area/getRoomList（完全匿名；data 直接是数组，每页 20 条）。
      * parentAreaId：一级分区（0=全部，其余见 room/v1/area/getList）；按在线人气排序。
      * ⚠️ 旧端点 xlive/web-interface/v1/second/getList 已风控（-352），勿用。
+     * 卡片元素经 {@link LiveRoom} Gson 映射；实测响应无 live_ext
+     * （chat_title / popularity_text 仅属搜索 AutoPlayCard.live_ext，
+     * 见 {@link Models.LiveExt}）。
      */
     public static void fetchLiveRooms(int parentAreaId, int page, Callback<List<LiveRoom>> cb) {
         if (cb == null) {
@@ -1171,7 +1577,13 @@ public final class BiliClient {
         }.getType(), null, LIVE_REFERER, cb);
     }
 
-    /** 直播房间信息：Room/get_info（roomId 也接受短号 short_id；完全匿名）。 */
+    /**
+     * 直播房间信息：Room/get_info（roomId 也接受短号 short_id；完全匿名）。
+     * data 经 Gson 直接映射 {@link LiveRoomInfo}（仅既有房间字段：online 等）。
+     * ⚠️ chat_title / popularity_text 不在此接口（官方仅 AutoPlayCard.live_ext
+     * 内 LiveExt，见 {@link Models.LiveExt}）；仅 SearchActivity 搜索直播卡
+     * 经 Intent extras 透传，缺省由 PlayerActivity 走本地保底。
+     */
     public static void fetchLiveRoomInfo(long roomId, Callback<LiveRoomInfo> cb) {
         if (cb == null) {
             return;
@@ -2590,16 +3002,18 @@ public final class BiliClient {
             builder.header("Cookie", effective);
         }
         Request request = builder.get().build();
-        Log.d(TAG, "GET(tv) " + url);
+        // access_key 等同凭据：getTv 日志一律脱敏（反馈列表等带 access_key 的
+        // TV 端点走此通道；既有 access_key= 空参调用不受影响）。
+        Log.d(TAG, "GET(tv) " + redactAccessKey(url));
         HTTP.newCall(request).enqueue(new okhttp3.Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
                 try {
-                    Log.w(TAG, "tv request failed: " + url, e);
+                    Log.w(TAG, "tv request failed: " + redactAccessKey(url), e);
                     String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                     postError(cb, "网络请求失败：" + detail);
                 } catch (RuntimeException re) {
-                    Log.e(TAG, "onFailure handling crashed: " + url, re);
+                    Log.e(TAG, "onFailure handling crashed: " + redactAccessKey(url), re);
                     postError(cb, "网络请求处理异常：" + safeMsg(re));
                 }
             }
@@ -2613,37 +3027,21 @@ public final class BiliClient {
                         postError(cb, "HTTP " + response.code());
                         return;
                     }
-                    // gaps4-p1：PgcEnvelope（result 键）与 Envelope（data 键）非继承关系，
-                    // 直接强转 Envelope 会对 fetchPgcSeasonDetail 等必 CCE；统一归一为 Envelope。
-                    Object parsed = GSON.fromJson(text, envelopeType);
-                    Models.Envelope<T> env;
-                    if (parsed instanceof Models.PgcEnvelope) {
-                        Models.PgcEnvelope<T> pe = (Models.PgcEnvelope<T>) parsed;
-                        env = new Models.Envelope<>();
-                        env.code = pe.code;
-                        env.message = pe.message;
-                        env.data = pe.result;
+                    // 与 get()/JsonCallback 同口径的响应信封校验；抽出为生产共用解析函数，
+                    // JVM 单测直接覆盖实际生产路径（含错误码/坏 JSON/data=null）。
+                    EnvelopeParseResult<T> result = parseEnvelopeResponse(text, envelopeType);
+                    if (!result.isSuccess()) {
+                        Log.w(TAG, "tv response rejected: " + redactAccessKey(url)
+                                + " -> " + result.error);
+                        postError(cb, result.error);
                     } else {
-                        env = (Models.Envelope<T>) parsed;
+                        postSuccess(cb, result.data);
                     }
-                    if (env == null) {
-                        postError(cb, "响应解析为空");
-                    } else if (env.code != 0) {
-                        postError(cb, "接口返回 code=" + env.code
-                                + (env.message == null || env.message.isEmpty() ? "" : " " + env.message));
-                    } else if (env.data == null) {
-                        postError(cb, "接口数据为空");
-                    } else {
-                        postSuccess(cb, env.data);
-                    }
-                } catch (JsonSyntaxException e) {
-                    Log.w(TAG, "json parse failed: " + url, e);
-                    postError(cb, "响应解析失败");
                 } catch (IOException e) {
-                    Log.w(TAG, "read body failed: " + url, e);
+                    Log.w(TAG, "read body failed: " + redactAccessKey(url), e);
                     postError(cb, "响应读取失败：" + e.getMessage());
                 } catch (RuntimeException re) {
-                    Log.e(TAG, "response handling crashed: " + url, re);
+                    Log.e(TAG, "response handling crashed: " + redactAccessKey(url), re);
                     postError(cb, "响应处理异常：" + safeMsg(re));
                 } finally {
                     response.close();
@@ -2678,5 +3076,744 @@ public final class BiliClient {
         String url = BASE + "/x/tv/topbar/combine?access_key=";
         getTv(url, new TypeToken<Models.Envelope<TvTabModels.TopBarData>>() {
         }.getType(), "buvid3=" + Prefs.buvid3(), cb);
+    }
+
+    // ---------------------------------------------------------------- 频道页（官方 UGCSquareApiService）
+    // 官方依据（ibili-spec decoded smali）：
+    // - smali_classes5/com/xiaodianshi/tv/yst/ui/main/content/ugc/api/UGCSquareApiService.smali
+    //   getUGCSquareGroups → GET /x/tv/channel/v2/list（access_key/page_id/ab_value/pn/
+    //     channel_id/ps/pos/channel_name/second_channel_id/region_arg/from_spmid；ps 默认 40）
+    //   getUGCSquareCardList → GET /x/tv/channel/v2/content（access_key/channel_id/aid/pn/
+    //     ps/pos/first_channel_name/first_channel_id/from_spmid；ps 默认 10）
+    // - UGCChannelFragment（smali/com/.../ugc/UGCChannelFragment.smali）：
+    //   loadData → reqGroupList(realId, abValue, pn=1, channelId=null, regionArg)；
+    //   onGroupItemFocused(id, group) → reqCardList(channelId=group.id, displayId=1,
+    //     aid=null, tabPos=position+1, tabName=group.title, ...) 并重置卡片列表；
+    //   renderCardList 按 UGCSquareCardListRsp.items（AutoPlayCard[]）渲染。
+    // 2026-12-20 匿名实测（TV UA + Referer，access_key=）：
+    // - list 返回 channel_list 20 项（前 11 项与官方 dump 一致：搞笑 242/游戏 241/
+    //   影视集锦 239/科技数码 238/音乐 232/明星娱乐 236/三农 244/播客 446/
+    //   体育运动 237/知识 248/美妆穿搭 235；总数 total=21）；
+    // - content 返回 items[]（card_type=1，card_id=aid，auto_play.cid_list[].video_id=cid，
+    //   ugc_ext.meta_common_ugc_info.short_link_v2 含 BV 号），has_more/offset 翻页。
+    // 字段来源：AutoPlayCard / ugc_ext.meta_common_ugc_info / auto_play（实测响应结构）。
+
+    /** /x/tv/channel/v2/list 的 channel_list 项（GroupItem）。 */
+    public static class ChannelGroup {
+        /** 频道 id（服务端数值，Gson 转字符串；content 接口 channel_id 即此值）。 */
+        public String id;
+        public String title;
+        public String cover;
+        @SerializedName("color_img")
+        public String colorImg;
+        public long aid;
+        public int type;
+    }
+
+    /** /x/tv/channel/v2/list 的 data（UGCSquareGroupRsp）。 */
+    public static class ChannelGroupData {
+        @SerializedName("channel_list")
+        public List<ChannelGroup> channelList;
+        public int pn;
+        public int ps;
+        public long total;
+    }
+
+    /** /x/tv/channel/v2/content 的单个卡片（AutoPlayCard，仅取频道行卡所需字段）。 */
+    public static class ChannelCard {
+        @SerializedName("card_type")
+        public int cardType;
+        @SerializedName("card_id")
+        public long cardId;
+        public String title;
+        /** 部分卡片可能直带 bvid（当前实测无此键，保留直读）。 */
+        public String bvid;
+        @SerializedName("horizontal_url")
+        public String horizontalUrl;
+        @SerializedName("ugc_ext")
+        public ChannelUgcExt ugcExt;
+        @SerializedName("auto_play")
+        public ChannelAutoPlay autoPlay;
+        public ChannelUploader uploader;
+    }
+
+    public static class ChannelUgcExt {
+        public long duration;
+        @SerializedName("archive_view_int")
+        public long archiveViewInt;
+        @SerializedName("meta_common_ugc_info")
+        public ChannelMetaInfo metaCommonUgcInfo;
+    }
+
+    public static class ChannelMetaInfo {
+        /** 部分卡片可能直带 bvid（当前实测无此键，保留直读）。 */
+        public String bvid;
+        public String pic;
+        public String title;
+        public long cid;
+        public long duration;
+        @SerializedName("short_link_v2")
+        public String shortLinkV2;
+        public Models.Owner owner;
+        public Models.Stat stat;
+    }
+
+    public static class ChannelAutoPlay {
+        @SerializedName("cid_list")
+        public List<ChannelCid> cidList;
+    }
+
+    public static class ChannelCid {
+        @SerializedName("video_id")
+        public long videoId;
+        public long duration;
+    }
+
+    public static class ChannelUploader {
+        @SerializedName("up_name")
+        public String upName;
+        @SerializedName("up_mid")
+        public long upMid;
+    }
+
+    /** /x/tv/channel/v2/content 的 data（UGCSquareCardListRsp + has_more/offset）。 */
+    public static class ChannelContentData {
+        public List<ChannelCard> items;
+        @SerializedName("has_more")
+        public boolean hasMore;
+        public int offset;
+    }
+
+    /**
+     * 频道行卡模型（Models.VideoCard 不可改时的频道专用子类）：保留服务端 card_id
+     * （aid），与 bvid 一起作为分页去重唯一键（{@link #channelCardKeys}）。
+     */
+    public static class ChannelVideoCard extends Models.VideoCard {
+        public long cardId;
+    }
+
+    /** 频道页一次内容请求的结果：已映射的 VideoCard 列表 + 服务端 has_more。 */
+    public static class ChannelFeedPage {
+        public final List<Models.VideoCard> items;
+        public final boolean hasMore;
+
+        public ChannelFeedPage(List<Models.VideoCard> items, boolean hasMore) {
+            this.items = items == null ? new ArrayList<Models.VideoCard>() : items;
+            this.hasMore = hasMore;
+        }
+    }
+
+    private static final Pattern BV_PATTERN = Pattern.compile("BV[0-9A-Za-z]{10}");
+
+    /**
+     * 频道分组接口 URL（官方 getUGCSquareGroups 默认口径）：
+     * access_key= 匿名可用；page_id/ab_value=0；pn=1；ps=40；pos=0；region_arg 空；
+     * channel_id/channel_name/second_channel_id 为 null（Retrofit 省略，不发）。
+     */
+    static String buildChannelGroupsUrl() {
+        return BASE + "/x/tv/channel/v2/list?access_key=&page_id=0&ab_value=0"
+                + "&pn=1&ps=40&pos=0&region_arg=&from_spmid=";
+    }
+
+    /**
+     * 频道内容接口 URL（官方 getUGCSquareCardList 默认口径）：
+     * channel_id=频道 id；pn=页码（从 1 起）；ps=10（官方默认）；pos=分组位置+1；
+     * aid/first_channel_name 为空（Retrofit null 查询参数省略，实测空串可）；
+     * first_channel_id=0（UGCChannelFragment 初始/翻页均传默认 0）。
+     */
+    static String buildChannelContentUrl(String channelId, int pos, int page) {
+        String encodedId;
+        try {
+            encodedId = URLEncoder.encode(channelId == null ? "" : channelId.trim(), "UTF-8");
+        } catch (java.io.UnsupportedEncodingException e) {
+            encodedId = channelId == null ? "" : channelId.trim();
+        }
+        return BASE + "/x/tv/channel/v2/content?access_key="
+                + "&channel_id=" + encodedId
+                + "&pn=" + Math.max(1, page)
+                + "&ps=10"
+                + "&pos=" + Math.max(1, pos)
+                + "&first_channel_name=&first_channel_id=0&from_spmid=";
+    }
+
+    /** ChannelGroupData → 有效分组列表（id/title 缺失项丢弃；null 数据返回空列表）。 */
+    static List<ChannelGroup> mapChannelGroups(ChannelGroupData data) {
+        List<ChannelGroup> out = new ArrayList<ChannelGroup>();
+        if (data == null || data.channelList == null) {
+            return out;
+        }
+        for (ChannelGroup g : data.channelList) {
+            if (g == null) {
+                continue;
+            }
+            String id = g.id == null ? "" : g.id.trim();
+            String title = g.title == null ? "" : g.title.trim();
+            if (id.isEmpty() || title.isEmpty()) {
+                continue;
+            }
+            g.id = id;
+            g.title = title;
+            out.add(g);
+        }
+        return out;
+    }
+
+    /**
+     * ChannelContentData → 频道行卡 VideoCard 列表（只保留映射后非空的卡片，单页内
+     * 按 cardId/bvid 去重）+ has_more。
+     */
+    static ChannelFeedPage mapChannelContent(ChannelContentData data) {
+        List<Models.VideoCard> items = new ArrayList<Models.VideoCard>();
+        if (data != null && data.items != null) {
+            Set<String> seen = new HashSet<String>();
+            for (ChannelCard card : data.items) {
+                Models.VideoCard v = toChannelVideoCard(card);
+                if (v == null) {
+                    continue;
+                }
+                Set<String> keys = channelCardKeys(v);
+                boolean duplicate = false;
+                for (String key : keys) {
+                    if (seen.contains(key)) {
+                        duplicate = true;
+                        break;
+                    }
+                }
+                if (duplicate) {
+                    continue;
+                }
+                seen.addAll(keys);
+                items.add(v);
+            }
+        }
+        return new ChannelFeedPage(items, data != null && data.hasMore);
+    }
+
+    /**
+     * 卡片去重唯一键集合：同时保留 cardId 与 bvid（任一命中已见键即视为重复）；
+     * 两者皆缺时退化 cid / title+pic，空卡返回空集合（由调用方按不可识别处理）。
+     */
+    static Set<String> channelCardKeys(Models.VideoCard card) {
+        Set<String> keys = new HashSet<String>();
+        if (card == null) {
+            return keys;
+        }
+        if (card instanceof ChannelVideoCard) {
+            long cardId = ((ChannelVideoCard) card).cardId;
+            if (cardId > 0) {
+                keys.add("card:" + cardId);
+            }
+        }
+        if (card.bvid != null && !card.bvid.trim().isEmpty()) {
+            keys.add("bvid:" + card.bvid.trim());
+        }
+        if (keys.isEmpty() && card.cid > 0) {
+            keys.add("cid:" + card.cid);
+        }
+        if (keys.isEmpty()) {
+            String title = card.title == null ? "" : card.title.trim();
+            String pic = card.pic == null ? "" : card.pic.trim();
+            if (!title.isEmpty() || !pic.isEmpty()) {
+                keys.add("tp:" + title + "\u0000" + pic);
+            }
+        }
+        return keys;
+    }
+
+    /**
+     * 按唯一键（cardId/bvid，退化 cid / title+pic）过滤列表：保留首次出现的卡片并
+     * 把新键写入 {@code seenKeys}；跨页追加用同一集合即可过滤分页重叠重复卡片。
+     */
+    static List<Models.VideoCard> filterUniqueChannelCards(List<Models.VideoCard> items,
+                                                          Set<String> seenKeys) {
+        List<Models.VideoCard> out = new ArrayList<Models.VideoCard>();
+        if (items == null) {
+            return out;
+        }
+        Set<String> seen = seenKeys == null ? new HashSet<String>() : seenKeys;
+        for (Models.VideoCard card : items) {
+            if (card == null) {
+                continue;
+            }
+            Set<String> keys = channelCardKeys(card);
+            boolean duplicate = false;
+            for (String key : keys) {
+                if (seen.contains(key)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (duplicate) {
+                continue;
+            }
+            seen.addAll(keys);
+            out.add(card);
+        }
+        return out;
+    }
+
+    /**
+     * AutoPlayCard → Models.VideoCard（首页行卡同构模型，HomeRowAdapter 直接复用）。
+     * 字段优先级（实测响应）：title=card.title；pic=horizontal_url / meta.pic；
+     * duration=ugc_ext.duration / cid_list[0].duration / meta.duration；
+     * owner=uploader.up_name+up_mid / meta.owner；stat.view=ugc_ext.archive_view_int /
+     * meta.stat.view；cid=auto_play.cid_list[0].video_id / meta.cid；
+     * bvid 从 card.bvid / meta.bvid / meta.short_link_v2（形如 https://b23.tv/BV…) 提取。
+     * 标题/封面/bvid 全缺失的脏项返回 null（调用方跳过，不渲染空白卡）。
+     */
+    static Models.VideoCard toChannelVideoCard(ChannelCard card) {
+        if (card == null) {
+            return null;
+        }
+        ChannelMetaInfo meta = card.ugcExt == null ? null : card.ugcExt.metaCommonUgcInfo;
+        String title = firstNonEmpty(card.title, meta == null ? null : meta.title);
+        String bvid = extractChannelBvid(card, meta);
+        String pic = firstNonEmpty(card.horizontalUrl, meta == null ? null : meta.pic);
+        if (title.isEmpty() && pic.isEmpty() && bvid == null) {
+            return null;
+        }
+        ChannelVideoCard v = new ChannelVideoCard();
+        v.cardId = card.cardId;
+        v.bvid = bvid;
+        v.title = title;
+        v.pic = pic;
+
+        ChannelCid firstCid = null;
+        if (card.autoPlay != null && card.autoPlay.cidList != null) {
+            for (ChannelCid c : card.autoPlay.cidList) {
+                if (c != null) {
+                    firstCid = c;
+                    break;
+                }
+            }
+        }
+        long cid = firstCid != null && firstCid.videoId > 0
+                ? firstCid.videoId : (meta == null ? 0 : meta.cid);
+        v.cid = cid;
+
+        long duration = card.ugcExt != null && card.ugcExt.duration > 0
+                ? card.ugcExt.duration
+                : (firstCid != null && firstCid.duration > 0
+                ? firstCid.duration : (meta == null ? 0 : meta.duration));
+        v.duration = Math.max(0, duration);
+
+        String ownerName = firstNonEmpty(
+                card.uploader == null ? null : card.uploader.upName,
+                meta == null || meta.owner == null ? null : meta.owner.name);
+        long ownerMid = card.uploader != null && card.uploader.upMid > 0
+                ? card.uploader.upMid
+                : (meta == null || meta.owner == null ? 0 : meta.owner.mid);
+        if (!ownerName.isEmpty() || ownerMid > 0) {
+            Models.Owner owner = new Models.Owner();
+            owner.name = ownerName;
+            owner.mid = ownerMid;
+            v.owner = owner;
+        }
+
+        long view = card.ugcExt != null && card.ugcExt.archiveViewInt > 0
+                ? card.ugcExt.archiveViewInt
+                : (meta == null || meta.stat == null ? 0 : meta.stat.view);
+        if (view > 0) {
+            Models.Stat stat = new Models.Stat();
+            stat.view = view;
+            v.stat = stat;
+        }
+        return v;
+    }
+
+    /**
+     * 提取频道卡片 bvid：优先直读 bvid 字段，再取 short_link_v2 中的 BV 号
+     * （官方 AutoPlayCard 实测短链 https://b23.tv/BV…；格式 BV+10 位 Base58 字符）。
+     */
+    static String extractChannelBvid(ChannelCard card, ChannelMetaInfo meta) {
+        String[] candidates = {
+                card == null ? null : card.bvid,
+                meta == null ? null : meta.bvid,
+                meta == null ? null : meta.shortLinkV2
+        };
+        for (String s : candidates) {
+            if (s == null || s.isEmpty()) {
+                continue;
+            }
+            Matcher m = BV_PATTERN.matcher(s);
+            if (m.find()) {
+                return m.group();
+            }
+        }
+        return null;
+    }
+
+    private static String firstNonEmpty(String a, String b) {
+        if (a != null && !a.trim().isEmpty()) {
+            return a.trim();
+        }
+        if (b != null && !b.trim().isEmpty()) {
+            return b.trim();
+        }
+        return "";
+    }
+
+    /**
+     * 频道分组列表（左 chips 官方数据源）：GET /x/tv/channel/v2/list。
+     * 匿名可用（access_key=），TV UA + Referer；经 HomeFetchGate 调度由调用方负责。
+     */
+    public static void fetchChannelGroups(final Callback<List<ChannelGroup>> cb) {
+        if (cb == null) {
+            return;
+        }
+        getTv(buildChannelGroupsUrl(),
+                new TypeToken<Models.Envelope<ChannelGroupData>>() {
+                }.getType(), "buvid3=" + Prefs.buvid3(),
+                new Callback<ChannelGroupData>() {
+                    @Override
+                    public void onSuccess(ChannelGroupData data) {
+                        deliverSuccess(cb, mapChannelGroups(data));
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        deliverError(cb, reason);
+                    }
+                });
+    }
+
+    /**
+     * 频道内容列表（右侧单列行卡官方数据源）：GET /x/tv/channel/v2/content。
+     * 匿名可用；pos 传 0 起分组位置（内部 +1 对齐官方 tabPos）；pn 从 1 起；ps=10。
+     * 成功回调映射后的 VideoCard 列表 + has_more；失败走 onError（中文原因）。
+     */
+    public static void fetchChannelContent(String channelId, int position, int page,
+                                           final Callback<ChannelFeedPage> cb) {
+        if (cb == null) {
+            return;
+        }
+        String id = channelId == null ? "" : channelId.trim();
+        if (id.isEmpty()) {
+            postError(cb, "缺少频道编号");
+            return;
+        }
+        String url = buildChannelContentUrl(id, position + 1, page);
+        getTv(url, new TypeToken<Models.Envelope<ChannelContentData>>() {
+        }.getType(), "buvid3=" + Prefs.buvid3(),
+                new Callback<ChannelContentData>() {
+                    @Override
+                    public void onSuccess(ChannelContentData data) {
+                        deliverSuccess(cb, mapChannelContent(data));
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        deliverError(cb, reason);
+                    }
+                });
+    }
+
+    // ---------------------------------------------------------------- 官方反馈
+    // TRI-07 不感兴趣（34）/ TRI-06 直播举报（47）数据层（纯数据层，不含 UI）。
+    // 官方取证（ibili-spec/decoded smali，2026-12-21 逐行核）：
+    // - BiliApiApiService.feedbackList：GET /x/tv/feed/feedback/list，
+    //   Query（均 @Nullable，Retrofit null 省略）：access_key/aid/sid/epid/business
+    //   → GeneralResponse<FeedBackRes>。
+    // - BiliApiApiService.feedback：POST /x/tv/feed/feedback/add（FormUrlEncoded），
+    //   Field 顺序：aid/cid/sid/epid/ep_type/upid/access_key/type_id/content/
+    //   scene/from_spmid/spmid/is_ad → GeneralResponse<JSONObject>。
+    // - BiliApiApiService.liveFeedbackList：GET /x/tv/live/feedback/list，
+    //   Query：access_key/room_id(J)/up_mid(String) → GeneralResponse<LiveFeedBackRes>。
+    // - BiliApiApiService.liveFeedback：POST /x/tv/live/feedback/add（FormUrlEncoded），
+    //   Field 顺序：access_key/room_id(J)/up_mid(String)/reason → GeneralResponse<JSONObject>。
+    // 调用方口径（NegativeFeedbackService.b0 / LiveFeedbackService.F、W）：
+    // - 提交时 type_id = 选中分组 FeedBack.id；content = String.valueOf(选中 Content.id)；
+    //   live reason = 选中 contents[] 元素原文（item tag 的 String）。
+    // - feed 派生：ep_type = f0（raw epType 9→1、7→3、其余含 1/null→2）；
+    //   scene = g0（spmid=="ott-platform.ott-recommend.0.0"→1；以
+    //   "ott-platform.ott-recommend" 开头→2；=="ott-platform.ott-update-recommand"→4；
+    //   其余→3）；is_ad = m0（params.isAd() ? 1 : 0）；upid = j0（AutoPlayCard
+    //   uploader.upMid，缺省 0）；sid 由 seasonId String 转 long，失败/缺省 0；
+    //   from_spmid/spmid 缺省 ""。live up_mid = PlayableParams.getUpId()（String）。
+    // 未证实（不臆造）：官方拦截器对反馈端点的公共参数/加签口径（tvFollow 探针
+    // 结论仅针对 /x/tv/follow/*，未对 feedback/* 实测）——本层只发官方 Field，
+    // 请求头走 baseTv 统一口径（TV UA + Referer + Accept，不显式加 Cookie），
+    // 官方 addHeader 对 feedback/* 的取证尚未做；若实测 -101 再按 tvFollow
+    // 补参/加签路径单独核；feedbackList 的 business 取值来源
+    // （KidBlacklistContent.getBusiness()）与 PGC 路径 ep_type 原始值未证实，
+    // 调用方须显式传入，不得猜。青少年/儿童黑名单分支数据仅保留，不消费。
+    // access_key 取自 TvAuthStore（TV 扫码登录凭据，与 tvFollow 同源）；无有效
+    // 凭据时不发请求并 onError 提示先 TV 扫码登录。提交成功判据：code==0
+    // （allowNullData=true，成功响应可无 data），回调收 JsonElement（可能 null）。
+
+    /**
+     * TV 反馈端点表单 POST：请求头由 baseTv 统一给出（TV UA + Referer + Accept，
+     * 不显式加 Cookie——不带 AuthSession 登录 Cookie，access_key 走表单字段）；
+     * 仅打端点路径日志（经 redactAccessKey，当前 url 无查询串），body 含
+     * access_key 绝不打。
+     */
+    private static <T> void postTvForm(String url, Map<String, String> fields,
+                                       Type envelopeType, final Callback<T> cb) {
+        FormBody.Builder fb = new FormBody.Builder();
+        if (fields != null) {
+            for (Map.Entry<String, String> e : fields.entrySet()) {
+                fb.add(e.getKey(), e.getValue() == null ? "" : e.getValue());
+            }
+        }
+        Request request = baseTv(url).post(fb.build()).build();
+        Log.d(TAG, "POST(tv) " + redactAccessKey(url));
+        HTTP.newCall(request).enqueue(new JsonCallback<T>(url, envelopeType, cb, true));
+    }
+
+    /** 有效 TV access_key；无/过期凭据返回 null（调用方据此不发请求）。 */
+    private static String feedbackAccessKey() {
+        try {
+            if (!TvAuthStore.isValid()) {
+                return null;
+            }
+            String key = TvAuthStore.accessKey();
+            return key == null || key.trim().isEmpty() ? null : key;
+        } catch (RuntimeException re) {
+            Log.w(TAG, "TvAuthStore accessKey unavailable", re);
+            return null;
+        }
+    }
+
+    /**
+     * {@code GET /x/tv/feed/feedback/list} URL（官方 feedbackList 顺序）：
+     * aid/sid/epid/business/access_key 任一为 null 时省略该参数（Retrofit
+     * {@code @Nullable} 查询参数口径）；数值参数以 long 原样下发。
+     */
+    static String buildTvFeedFeedbackListUrl(String accessKey, Long aid, Long sid,
+                                             Long epid, String business) {
+        StringBuilder sb = new StringBuilder(BASE).append("/x/tv/feed/feedback/list?");
+        boolean first = true;
+        if (accessKey != null) {
+            sb.append("access_key=").append(enc(accessKey));
+            first = false;
+        }
+        if (aid != null) {
+            sb.append(first ? "" : "&").append("aid=").append(aid.longValue());
+            first = false;
+        }
+        if (sid != null) {
+            sb.append(first ? "" : "&").append("sid=").append(sid.longValue());
+            first = false;
+        }
+        if (epid != null) {
+            sb.append(first ? "" : "&").append("epid=").append(epid.longValue());
+            first = false;
+        }
+        if (business != null) {
+            sb.append(first ? "" : "&").append("business=").append(enc(business));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * {@code POST /x/tv/feed/feedback/add} 表单字段（官方 feedback Field 顺序）：
+     * aid/cid/sid/epid 为 long 原样；content 为已字符串化的选中 Content.id
+     * （官方 {@code String.valueOf(Content.getId())}）；from_spmid/spmid/
+     * access_key/content 为 null 时下发空串（官方 b0 缺省 "" 口径）。
+     */
+    static Map<String, String> buildTvFeedFeedbackForm(long aid, long cid, long sid,
+                                                       long epid, int epType, long upid,
+                                                       String accessKey, int typeId,
+                                                       String content, int scene,
+                                                       String fromSpmid, String spmid,
+                                                       int isAd) {
+        Map<String, String> fields = new LinkedHashMap<String, String>();
+        fields.put("aid", String.valueOf(aid));
+        fields.put("cid", String.valueOf(cid));
+        fields.put("sid", String.valueOf(sid));
+        fields.put("epid", String.valueOf(epid));
+        fields.put("ep_type", String.valueOf(epType));
+        fields.put("upid", String.valueOf(upid));
+        fields.put("access_key", accessKey == null ? "" : accessKey);
+        fields.put("type_id", String.valueOf(typeId));
+        fields.put("content", content == null ? "" : content);
+        fields.put("scene", String.valueOf(scene));
+        fields.put("from_spmid", fromSpmid == null ? "" : fromSpmid);
+        fields.put("spmid", spmid == null ? "" : spmid);
+        fields.put("is_ad", String.valueOf(isAd));
+        return fields;
+    }
+
+    /** 官方 f0：原始 epType 9→1、7→3、其余（含 1/null）→2。 */
+    static int deriveFeedEpType(Integer rawEpType) {
+        if (rawEpType != null) {
+            if (rawEpType.intValue() == 9) {
+                return 1;
+            }
+            if (rawEpType.intValue() == 7) {
+                return 3;
+            }
+        }
+        return 2;
+    }
+
+    /** 官方 g0：按 spmid 派生 scene（判别顺序与 smali 一致，先精确后前缀）。 */
+    static int deriveFeedScene(String spmid) {
+        if ("ott-platform.ott-recommend.0.0".equals(spmid)) {
+            return 1;
+        }
+        if (spmid != null && spmid.startsWith("ott-platform.ott-recommend")) {
+            return 2;
+        }
+        if ("ott-platform.ott-update-recommand".equals(spmid)) {
+            return 4;
+        }
+        return 3;
+    }
+
+    /** 官方 m0：is_ad = isAd ? 1 : 0。 */
+    static int deriveFeedIsAd(boolean isAd) {
+        return isAd ? 1 : 0;
+    }
+
+    /**
+     * {@code GET /x/tv/live/feedback/list} URL（官方 liveFeedbackList 顺序）：
+     * upMid 为 null 时下发空串（官方 W() 缺省 "" 口径）。
+     */
+    static String buildTvLiveFeedbackListUrl(String accessKey, long roomId, String upMid) {
+        return BASE + "/x/tv/live/feedback/list?access_key="
+                + enc(accessKey == null ? "" : accessKey)
+                + "&room_id=" + roomId
+                + "&up_mid=" + enc(upMid == null ? "" : upMid);
+    }
+
+    /**
+     * {@code POST /x/tv/live/feedback/add} 表单字段（官方 liveFeedback Field 顺序）：
+     * reason 为选中 contents[] 元素原文；access_key/up_mid/reason 为 null 时下发空串。
+     */
+    static Map<String, String> buildTvLiveFeedbackForm(String accessKey, long roomId,
+                                                       String upMid, String reason) {
+        Map<String, String> fields = new LinkedHashMap<String, String>();
+        fields.put("access_key", accessKey == null ? "" : accessKey);
+        fields.put("room_id", String.valueOf(roomId));
+        fields.put("up_mid", upMid == null ? "" : upMid);
+        fields.put("reason", reason == null ? "" : reason);
+        return fields;
+    }
+
+    /**
+     * 不感兴趣反馈原因列表：GET /x/tv/feed/feedback/list。
+     * aid/sid/epid 任一可空（UGC 传 aid、PGC 传 sid/epid）；business 调用方
+     * 显式传入（取值未证实，不得猜）。成功回调主线程收
+     * {@link FeedbackModels.FeedFeedbackData}（list 缺失时字段为 null，UI 按空态
+     * 处理）；无 TV 凭据不发请求并 onError。
+     */
+    public static void fetchTvFeedFeedbackList(Long aid, Long sid, Long epid,
+                                               String business,
+                                               final Callback<FeedbackModels.FeedFeedbackData> cb) {
+        if (cb == null) {
+            return;
+        }
+        String accessKey = feedbackAccessKey();
+        if (accessKey == null) {
+            postError(cb, "需要先在登录页完成 TV 扫码登录");
+            return;
+        }
+        getTv(buildTvFeedFeedbackListUrl(accessKey, aid, sid, epid, business),
+                new TypeToken<Models.Envelope<FeedbackModels.FeedFeedbackData>>() {
+                }.getType(), "buvid3=" + Prefs.buvid3(), cb);
+    }
+
+    /**
+     * 提交不感兴趣反馈参数校验（纯函数，与 {@link #submitTvLiveFeedback} 的
+     * roomId/reason 守卫对称）：typeId 须为选中分组 id（&gt;0）、content 须为
+     * 选中选项 id 的非空字符串；非法返回中文 onError 原因，合法返回 null。
+     */
+    static String validateTvFeedFeedbackArgs(int typeId, String content) {
+        if (typeId <= 0) {
+            return "缺少反馈类型";
+        }
+        if (content == null || content.trim().isEmpty()) {
+            return "缺少反馈内容";
+        }
+        return null;
+    }
+
+    /**
+     * 提交不感兴趣反馈：POST /x/tv/feed/feedback/add（表单字段见
+     * {@link #buildTvFeedFeedbackForm}）。epType/scene/isAd 须为已派生值
+     * （UI 侧用 {@link #deriveFeedEpType}/{@link #deriveFeedScene}/
+     * {@link #deriveFeedIsAd} 从播放参数派生）；typeId=选中分组 id，
+     * content=String.valueOf(选中选项 id)。typeId&lt;=0 或 content 空时不发
+     * 请求并 onError（与 live 口径对称）；code==0 即成功（回调收 JsonElement，
+     * 可能为 null）；失败 onError 携带中文原因。
+     */
+    public static void submitTvFeedFeedback(final long aid, final long cid, final long sid,
+                                            final long epid, final int epType,
+                                            final long upid, final int typeId,
+                                            final String content, final int scene,
+                                            final String fromSpmid, final String spmid,
+                                            final int isAd, final Callback<JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        String invalid = validateTvFeedFeedbackArgs(typeId, content);
+        if (invalid != null) {
+            postError(cb, invalid);
+            return;
+        }
+        String accessKey = feedbackAccessKey();
+        if (accessKey == null) {
+            postError(cb, "需要先在登录页完成 TV 扫码登录");
+            return;
+        }
+        postTvForm(BASE + "/x/tv/feed/feedback/add",
+                buildTvFeedFeedbackForm(aid, cid, sid, epid, epType, upid, accessKey,
+                        typeId, content, scene, fromSpmid, spmid, isAd),
+                new TypeToken<Models.Envelope<JsonElement>>() {
+                }.getType(), cb);
+    }
+
+    /**
+     * 直播举报原因列表：GET /x/tv/live/feedback/list（仅直播，roomId 必填）。
+     * upMid 为主播 mid 的 String（官方 getUpId()）；成功回调主线程收
+     * {@link FeedbackModels.LiveFeedbackData}；roomId&lt;=0 或无 TV 凭据不发请求。
+     */
+    public static void fetchTvLiveFeedbackList(long roomId, String upMid,
+                                               final Callback<FeedbackModels.LiveFeedbackData> cb) {
+        if (cb == null) {
+            return;
+        }
+        if (roomId <= 0) {
+            postError(cb, "缺少直播间编号");
+            return;
+        }
+        String accessKey = feedbackAccessKey();
+        if (accessKey == null) {
+            postError(cb, "需要先在登录页完成 TV 扫码登录");
+            return;
+        }
+        getTv(buildTvLiveFeedbackListUrl(accessKey, roomId, upMid),
+                new TypeToken<Models.Envelope<FeedbackModels.LiveFeedbackData>>() {
+                }.getType(), "buvid3=" + Prefs.buvid3(), cb);
+    }
+
+    /**
+     * 提交直播举报：POST /x/tv/live/feedback/add。reason 为列表 contents[]
+     * 中选中项的原文（不传 id）；code==0 即成功（回调收 JsonElement，可能为
+     * null）；roomId&lt;=0、reason 空或无 TV 凭据时不发请求并 onError。
+     */
+    public static void submitTvLiveFeedback(final long roomId, final String upMid,
+                                            final String reason, final Callback<JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        if (roomId <= 0) {
+            postError(cb, "缺少直播间编号");
+            return;
+        }
+        if (reason == null || reason.trim().isEmpty()) {
+            postError(cb, "缺少举报原因");
+            return;
+        }
+        String accessKey = feedbackAccessKey();
+        if (accessKey == null) {
+            postError(cb, "需要先在登录页完成 TV 扫码登录");
+            return;
+        }
+        postTvForm(BASE + "/x/tv/live/feedback/add",
+                buildTvLiveFeedbackForm(accessKey, roomId, upMid, reason),
+                new TypeToken<Models.Envelope<JsonElement>>() {
+                }.getType(), cb);
     }
 }

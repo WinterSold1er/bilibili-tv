@@ -1,0 +1,1811 @@
+{
+ "activity": "SearchActivity",
+ "activity_component": "com.wintersold1er.bilitv/.SearchActivity",
+ "channel": "ui+hier",
+ "counts": {
+  "focusable_nodes": 46,
+  "hier_nodes": 95,
+  "texts": 48,
+  "ui_nodes": 72
+ },
+ "dialog": "none",
+ "focus": {
+  "bounds": [
+   96,
+   495,
+   159,
+   559
+  ],
+  "clickable": true,
+  "cls": "TextView",
+  "desc": "",
+  "focusable": true,
+  "label": "G",
+  "multi_focused_count": 1,
+  "rid": "text_view",
+  "selected": false,
+  "source": "ui",
+  "text": "G"
+ },
+ "focusable_nodes": [
+  {
+   "bounds": [
+    96,
+    414,
+    159,
+    478
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "A",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    176,
+    414,
+    240,
+    478
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "B",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    255,
+    414,
+    319,
+    478
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "C",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    336,
+    414,
+    399,
+    478
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "D",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    416,
+    414,
+    480,
+    478
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "E",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    495,
+    414,
+    559,
+    478
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "F",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    96,
+    495,
+    159,
+    559
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "G",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    176,
+    495,
+    240,
+    559
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "H",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    255,
+    495,
+    319,
+    559
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "I",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    336,
+    495,
+    399,
+    559
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "J",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    416,
+    495,
+    480,
+    559
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "K",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    495,
+    495,
+    559,
+    559
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "L",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    96,
+    576,
+    159,
+    639
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "M",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    176,
+    576,
+    240,
+    639
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "N",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    255,
+    576,
+    319,
+    639
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "O",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    336,
+    576,
+    399,
+    639
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "P",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    416,
+    576,
+    480,
+    639
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "Q",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    495,
+    576,
+    559,
+    639
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "R",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    96,
+    656,
+    159,
+    720
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "S",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    176,
+    656,
+    240,
+    720
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "T",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    255,
+    656,
+    319,
+    720
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "U",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    336,
+    656,
+    399,
+    720
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "V",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    416,
+    656,
+    480,
+    720
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "W",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    495,
+    656,
+    559,
+    720
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "X",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    96,
+    737,
+    159,
+    801
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "Y",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    176,
+    737,
+    240,
+    801
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "Z",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    255,
+    737,
+    319,
+    801
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "1",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    336,
+    737,
+    399,
+    801
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "2",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    416,
+    737,
+    480,
+    801
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "3",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    495,
+    737,
+    559,
+    801
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "4",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    96,
+    818,
+    159,
+    881
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "5",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    176,
+    818,
+    240,
+    881
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "6",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    255,
+    818,
+    319,
+    881
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "7",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    336,
+    818,
+    399,
+    881
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "8",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    416,
+    818,
+    480,
+    881
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "9",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    495,
+    818,
+    559,
+    881
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "0",
+   "rid": "text_view",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    90,
+    309,
+    249,
+    369
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "清空",
+   "rid": "search_top_btn",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    411,
+    309,
+    570,
+    369
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "退格",
+   "rid": "search_top_btn",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    90,
+    926,
+    570,
+    1007
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "系统键盘",
+   "rid": "search_syskb_btn",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    90,
+    90,
+    330,
+    159
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "系统搜索",
+   "rid": "search_system_tab",
+   "selected": true,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    330,
+    90,
+    570,
+    159
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "手机搜索",
+   "rid": "search_phone_tab",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1200,
+    49,
+    1279,
+    109
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "综合",
+   "rid": "",
+   "selected": true,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1339,
+    49,
+    1418,
+    109
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "视频",
+   "rid": "",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1290,
+    159,
+    1436,
+    206
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "默认排序",
+   "rid": "search_sort_default",
+   "selected": true,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1436,
+    159,
+    1556,
+    206
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "新发布",
+   "rid": "search_sort_new",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1556,
+    159,
+    1676,
+    206
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "播放多",
+   "rid": "search_sort_play",
+   "selected": false,
+   "source": "ui"
+  }
+ ],
+ "focused_app_component": "com.wintersold1er.bilitv/.SearchActivity",
+ "hierarchy_activity": "SearchActivity",
+ "hierarchy_package": "com.wintersold1er.bilitv",
+ "hierarchy_sha": "304b3ae0afc7",
+ "hits": 1,
+ "interactives": [
+  {
+   "bounds": [
+    96,
+    414,
+    159,
+    478
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "A",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    176,
+    414,
+    240,
+    478
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "B",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    255,
+    414,
+    319,
+    478
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "C",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    336,
+    414,
+    399,
+    478
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "D",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    416,
+    414,
+    480,
+    478
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "E",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    495,
+    414,
+    559,
+    478
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "F",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    96,
+    495,
+    159,
+    559
+   ],
+   "cls": "TextView",
+   "flags": "FCO",
+   "label": "G",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    176,
+    495,
+    240,
+    559
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "H",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    255,
+    495,
+    319,
+    559
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "I",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    336,
+    495,
+    399,
+    559
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "J",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    416,
+    495,
+    480,
+    559
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "K",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    495,
+    495,
+    559,
+    559
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "L",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    96,
+    576,
+    159,
+    639
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "M",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    176,
+    576,
+    240,
+    639
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "N",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    255,
+    576,
+    319,
+    639
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "O",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    336,
+    576,
+    399,
+    639
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "P",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    416,
+    576,
+    480,
+    639
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "Q",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    495,
+    576,
+    559,
+    639
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "R",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    96,
+    656,
+    159,
+    720
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "S",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    176,
+    656,
+    240,
+    720
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "T",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    255,
+    656,
+    319,
+    720
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "U",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    336,
+    656,
+    399,
+    720
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "V",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    416,
+    656,
+    480,
+    720
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "W",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    495,
+    656,
+    559,
+    720
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "X",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    96,
+    737,
+    159,
+    801
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "Y",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    176,
+    737,
+    240,
+    801
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "Z",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    255,
+    737,
+    319,
+    801
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "1",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    336,
+    737,
+    399,
+    801
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "2",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    416,
+    737,
+    480,
+    801
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "3",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    495,
+    737,
+    559,
+    801
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "4",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    96,
+    818,
+    159,
+    881
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "5",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    176,
+    818,
+    240,
+    881
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "6",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    255,
+    818,
+    319,
+    881
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "7",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    336,
+    818,
+    399,
+    881
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "8",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    416,
+    818,
+    480,
+    881
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "9",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    495,
+    818,
+    559,
+    881
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "0",
+   "rid": "text_view"
+  },
+  {
+   "bounds": [
+    163,
+    204,
+    570,
+    253
+   ],
+   "cls": "EditText",
+   "flags": "C",
+   "label": "输入关键字或关键字首字母",
+   "rid": "search_text"
+  },
+  {
+   "bounds": [
+    90,
+    309,
+    249,
+    369
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "清空",
+   "rid": "search_top_btn"
+  },
+  {
+   "bounds": [
+    411,
+    309,
+    570,
+    369
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "退格",
+   "rid": "search_top_btn"
+  },
+  {
+   "bounds": [
+    90,
+    926,
+    570,
+    1007
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "系统键盘",
+   "rid": "search_syskb_btn"
+  },
+  {
+   "bounds": [
+    90,
+    90,
+    330,
+    159
+   ],
+   "cls": "TextView",
+   "flags": "FCE",
+   "label": "系统搜索",
+   "rid": "search_system_tab"
+  },
+  {
+   "bounds": [
+    330,
+    90,
+    570,
+    159
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "手机搜索",
+   "rid": "search_phone_tab"
+  },
+  {
+   "bounds": [
+    1200,
+    49,
+    1279,
+    109
+   ],
+   "cls": "TextView",
+   "flags": "FCE",
+   "label": "综合",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    1339,
+    49,
+    1418,
+    109
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "视频",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    1290,
+    159,
+    1436,
+    206
+   ],
+   "cls": "TextView",
+   "flags": "FCE",
+   "label": "默认排序",
+   "rid": "search_sort_default"
+  },
+  {
+   "bounds": [
+    1436,
+    159,
+    1556,
+    206
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "新发布",
+   "rid": "search_sort_new"
+  },
+  {
+   "bounds": [
+    1556,
+    159,
+    1676,
+    206
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "播放多",
+   "rid": "search_sort_play"
+  }
+ ],
+ "label": "search_traverse_1_DOWN",
+ "package": "com.wintersold1er.bilitv",
+ "resumed_component": "com.wintersold1er.bilitv/.SearchActivity",
+ "scenario": "search_page",
+ "scrollables": [],
+ "sid": "s0043",
+ "sig": "bb5e95b9f848c697",
+ "texts": [
+  {
+   "bounds": [
+    96,
+    414,
+    159,
+    478
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "A"
+  },
+  {
+   "bounds": [
+    176,
+    414,
+    240,
+    478
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "B"
+  },
+  {
+   "bounds": [
+    255,
+    414,
+    319,
+    478
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "C"
+  },
+  {
+   "bounds": [
+    336,
+    414,
+    399,
+    478
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "D"
+  },
+  {
+   "bounds": [
+    416,
+    414,
+    480,
+    478
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "E"
+  },
+  {
+   "bounds": [
+    495,
+    414,
+    559,
+    478
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "F"
+  },
+  {
+   "bounds": [
+    96,
+    495,
+    159,
+    559
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "G"
+  },
+  {
+   "bounds": [
+    176,
+    495,
+    240,
+    559
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "H"
+  },
+  {
+   "bounds": [
+    255,
+    495,
+    319,
+    559
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "I"
+  },
+  {
+   "bounds": [
+    336,
+    495,
+    399,
+    559
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "J"
+  },
+  {
+   "bounds": [
+    416,
+    495,
+    480,
+    559
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "K"
+  },
+  {
+   "bounds": [
+    495,
+    495,
+    559,
+    559
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "L"
+  },
+  {
+   "bounds": [
+    96,
+    576,
+    159,
+    639
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "M"
+  },
+  {
+   "bounds": [
+    176,
+    576,
+    240,
+    639
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "N"
+  },
+  {
+   "bounds": [
+    255,
+    576,
+    319,
+    639
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "O"
+  },
+  {
+   "bounds": [
+    336,
+    576,
+    399,
+    639
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "P"
+  },
+  {
+   "bounds": [
+    416,
+    576,
+    480,
+    639
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "Q"
+  },
+  {
+   "bounds": [
+    495,
+    576,
+    559,
+    639
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "R"
+  },
+  {
+   "bounds": [
+    96,
+    656,
+    159,
+    720
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "S"
+  },
+  {
+   "bounds": [
+    176,
+    656,
+    240,
+    720
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "T"
+  },
+  {
+   "bounds": [
+    255,
+    656,
+    319,
+    720
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "U"
+  },
+  {
+   "bounds": [
+    336,
+    656,
+    399,
+    720
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "V"
+  },
+  {
+   "bounds": [
+    416,
+    656,
+    480,
+    720
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "W"
+  },
+  {
+   "bounds": [
+    495,
+    656,
+    559,
+    720
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "X"
+  },
+  {
+   "bounds": [
+    96,
+    737,
+    159,
+    801
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "Y"
+  },
+  {
+   "bounds": [
+    176,
+    737,
+    240,
+    801
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "Z"
+  },
+  {
+   "bounds": [
+    255,
+    737,
+    319,
+    801
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "1"
+  },
+  {
+   "bounds": [
+    336,
+    737,
+    399,
+    801
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "2"
+  },
+  {
+   "bounds": [
+    416,
+    737,
+    480,
+    801
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "3"
+  },
+  {
+   "bounds": [
+    495,
+    737,
+    559,
+    801
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "4"
+  },
+  {
+   "bounds": [
+    96,
+    818,
+    159,
+    881
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "5"
+  },
+  {
+   "bounds": [
+    176,
+    818,
+    240,
+    881
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "6"
+  },
+  {
+   "bounds": [
+    255,
+    818,
+    319,
+    881
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "7"
+  },
+  {
+   "bounds": [
+    336,
+    818,
+    399,
+    881
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "8"
+  },
+  {
+   "bounds": [
+    416,
+    818,
+    480,
+    881
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "9"
+  },
+  {
+   "bounds": [
+    495,
+    818,
+    559,
+    881
+   ],
+   "rid": "text_view",
+   "selected": false,
+   "text": "0"
+  },
+  {
+   "bounds": [
+    163,
+    204,
+    570,
+    253
+   ],
+   "rid": "search_text",
+   "selected": false,
+   "text": "输入关键字或关键字首字母"
+  },
+  {
+   "bounds": [
+    159,
+    319,
+    216,
+    360
+   ],
+   "rid": "top_text",
+   "selected": false,
+   "text": "清空"
+  },
+  {
+   "bounds": [
+    480,
+    319,
+    536,
+    360
+   ],
+   "rid": "top_text",
+   "selected": false,
+   "text": "退格"
+  },
+  {
+   "bounds": [
+    90,
+    926,
+    570,
+    1007
+   ],
+   "rid": "search_syskb_btn",
+   "selected": false,
+   "text": "系统键盘"
+  },
+  {
+   "bounds": [
+    90,
+    90,
+    330,
+    159
+   ],
+   "rid": "search_system_tab",
+   "selected": true,
+   "text": "系统搜索"
+  },
+  {
+   "bounds": [
+    330,
+    90,
+    570,
+    159
+   ],
+   "rid": "search_phone_tab",
+   "selected": false,
+   "text": "手机搜索"
+  },
+  {
+   "bounds": [
+    1200,
+    49,
+    1279,
+    109
+   ],
+   "rid": "",
+   "selected": true,
+   "text": "综合"
+  },
+  {
+   "bounds": [
+    1339,
+    49,
+    1418,
+    109
+   ],
+   "rid": "",
+   "selected": false,
+   "text": "视频"
+  },
+  {
+   "bounds": [
+    1200,
+    152,
+    1271,
+    206
+   ],
+   "rid": "search_filter_label",
+   "selected": false,
+   "text": "综合"
+  },
+  {
+   "bounds": [
+    1290,
+    159,
+    1436,
+    206
+   ],
+   "rid": "search_sort_default",
+   "selected": true,
+   "text": "默认排序"
+  },
+  {
+   "bounds": [
+    1436,
+    159,
+    1556,
+    206
+   ],
+   "rid": "search_sort_new",
+   "selected": false,
+   "text": "新发布"
+  },
+  {
+   "bounds": [
+    1556,
+    159,
+    1676,
+    206
+   ],
+   "rid": "search_sort_play",
+   "selected": false,
+   "text": "播放多"
+  }
+ ],
+ "ts": "2026-12-20T19:07:58.989+08:00",
+ "ui_ok": true,
+ "visible_ids": [
+  "action_bar_root",
+  "android:content",
+  "hot_words_view",
+  "keyboard_view",
+  "search_filter_label",
+  "search_filter_row",
+  "search_input_panel",
+  "search_phone_tab",
+  "search_results",
+  "search_sort_default",
+  "search_sort_indicator",
+  "search_sort_new",
+  "search_sort_play",
+  "search_syskb_btn",
+  "search_system_tab",
+  "search_system_tab_indicator",
+  "search_tab_layout",
+  "search_text",
+  "search_top_btn",
+  "text_view",
+  "top_ic",
+  "top_text"
+ ],
+ "window_component": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity"
+}

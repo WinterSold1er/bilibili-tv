@@ -1,0 +1,28 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell input keyevent 23 >/dev/null; sleep 1.0
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/43-paused-menu.xml > docs/e2e/tv-verify-008/logs/43-paused-menu.log 2>&1; grep -E "UI_DUMP_OK" -A6 docs/e2e/tv-verify-008/logs/43-paused-menu.log | head -12
+adb -s $S shell "dumpsys activity top > /sdcard/top3.txt 2>&1"; adb -s $S exec-out cat /sdcard/top3.txt > docs/e2e/tv-verify-008/dumps/43-paused-menu-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/top3.txt
+python3 - <<PY
+import re
+txt=open("docs/e2e/tv-verify-008/dumps/43-paused-menu-top.txt",errors="replace").read()
+# find PlayerActivity View Hierarchy segment ids
+for m in re.finditer(r"app:id/([A-Za-z0-9_]+)", txt):
+    pass
+ids=[]
+for line in txt.splitlines():
+    m=re.search(r"app:id/([A-Za-z0-9_]+)", line)
+    if m and (" V " in line or " G " in line or " I " in line): ids.append((m.group(1), line.strip()[:130]))
+for x in ids[:60]: print(x)
+print("total_id_lines", len(ids))
+PY
+
+UI_DUMP_OK: 节点总数=23  可见文案=5 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [71,43][941,98] id=tv_player_title focused=false '【全锦—男团决赛】意气风发啊小于 于继宁3-0周启豪'
+  [71,98][199,137] id=tv_player_online focused=false '8人正在看'
+  [219,98][304,137] id=tv_player_up focused=false '多多潜'
+  [1594,71][1830,146] id=iv_top_logo focused=false 'bilibili TV'
+total_id_lines 0
+[tvlock] 命令结束（rc=0），释放设备锁

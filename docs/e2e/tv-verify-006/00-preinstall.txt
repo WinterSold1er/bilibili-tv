@@ -1,0 +1,20 @@
+=== 2026-12-20 01:32:26 pre-install ===
+List of devices attached
+127.0.0.1:15555	device
+emulator-5556	device
+
+--- wm size/density
+Physical size: 1920x1080
+Physical density: 240
+--- package
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-17 20:40:33
+--- resumed
+    mResumedActivity: ActivityRecord{80466a3 u0 com.wintersold1er.bilitv/.PlayerActivity t4360}
+Failed to write while dumping service activity: Broken pipe
+--- focus
+  mCurrentFocus=Window{2ce071b u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+--- pid
+14213

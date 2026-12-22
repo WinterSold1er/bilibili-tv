@@ -1,0 +1,3 @@
+step	slug	name	page	expect_activity	verdict	asserts_pass	asserts_fail	asserts_unverified	duration_s	screenshot	notes
+00	setup	轮次准备：冷启动+体检+崩溃基线	设备/App 状态	-	PASS	5	0	0	23	/tmp/tv-e2e-goal/tv-sweep-13test/round-1/00-setup.png	导航: tvlaunch --cold + tvhealth + crash 基线; 风险: -
+13	player-menu	播放器控制条唤出	PlayerActivity	PlayerActivity	PASS	3	0	0	137	/tmp/tv-e2e-goal/tv-sweep-13test/round-1/13-player-menu.png	导航: 进播放器→DOWN 唤出底栏；硬断言=dump 文案含 清晰度/倍速/设置（View 层）；dump 0 可见文本=通道失明→UNVERIFIED 不判 FAIL，仅 dump 有可见文本而菜单缺席才 FAIL（fix-sweep-player-dump-blind）; 风险: high

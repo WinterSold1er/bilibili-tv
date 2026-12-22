@@ -1,0 +1,3 @@
+OK: 截图 1975512 字节 -> docs/e2e/tv-verify-007/shots/01-home.png（已剥离 45 字节 banner）
+画面检查: mean=52.96/255 stdev=37.72（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{4d86dff u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity

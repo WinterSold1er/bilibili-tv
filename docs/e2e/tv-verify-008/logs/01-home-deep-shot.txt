@@ -1,0 +1,5 @@
+[tvlock] 已持有设备锁，执行: tools/tv-e2e/tvscreen.sh docs/e2e/tv-verify-008/shots/01-home-deep.png
+OK: 截图 1621883 字节 -> docs/e2e/tv-verify-008/shots/01-home-deep.png（已剥离 44 字节 banner）
+画面检查: mean=38.41/255 stdev=36.31（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{3dc9a78 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity
+[tvlock] 命令结束（rc=0），释放设备锁

@@ -1,0 +1,18 @@
+=== 2026-12-20 03:46:05 dismiss dialog + 推荐 tab + card focus ===
+UI_DUMP_OK: 节点总数=129  可见文案=50 条
+焦点控件:
+  text='' class=LinearLayout bounds=[557,908][1206,1080]
+--- tap 推荐 tab
+OK: 已 tap (742,153)，settle=0.8s
+UI_DUMP_OK: 节点总数=113  可见文案=41 条
+焦点控件:
+  text='' class=LinearLayout bounds=[1517,118][1656,188]
+  [386,240][696,321] id=tv_title focused=false '【绝佳收音|帧享】第一球就把拍子磕坏了！？马琳VS王励勤 2008北京乒乓球男单半决赛'
+  [386,420][696,501] id=tv_title focused=false '试吃嘎子哥带货的逆天冒牌XO，一大瓶仅需13块，还送杯子！'
+  [386,600][696,681] id=tv_title focused=false '奏神开播总结解说杯失败原因：身为大哥没杀起来 更难受的是被冠军队邀请去参加庆功宴 终于理解niko和chovy了！'
+  [386,780][696,861] id=tv_title focused=false '抽象历史人物志——海明威（上）'
+  [386,962][696,1041] id=tv_title focused=false 'Sienna Spiro - Smooth Operator（Sade Cover） 26年摇滚名人堂现场'
+--- DPAD_DOWN focus card
+UI_DUMP_OK: 节点总数=113  可见文案=42 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]

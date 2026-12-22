@@ -1,0 +1,4 @@
+=== 2026-12-20 01:48:12 open mine overlay via bubble tap ===
+OK: 已 tap (344,66)，settle=0.8s
+UI_DUMP_OK: 节点总数=145  可见文案=47 条
+  [120,405][279,465] id=live_square_entry focused=false '直播广场'

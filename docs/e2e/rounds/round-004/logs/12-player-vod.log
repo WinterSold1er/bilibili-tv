@@ -1,0 +1,25 @@
+[22:34:35] cold start: Status: ok | TotalTime: 682
+[22:34:46] dump 12-home OK (43071B -> docs/e2e/rounds/round-004/dumps/12-home.xml)
+[22:34:46] key DPAD_CENTER(23)
+[22:35:07] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[22:35:08] screenshot 12-player-vod -> OK (docs/e2e/rounds/round-004/screenshots/12-player-vod.png)
+[22:35:11] screenshot 12-player-vod-2 -> OK (docs/e2e/rounds/round-004/screenshots/12-player-vod-2.png)
+[22:35:11] key DPAD_DOWN(20)
+[22:35:12] screenshot 12-menu-probe-shot -> OK (docs/e2e/rounds/round-004/screenshots/12-menu-probe-shot.png)
+[22:35:15] dump 12-menu-probe OK (9092B -> docs/e2e/rounds/round-004/dumps/12-menu-probe.xml)
+[22:35:15] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.9s)
+[22:35:15] 菜单 dump 第 1 轮未命中菜单节点——重新唤出重试
+[22:35:15] key DPAD_DOWN(20)
+[22:35:16] screenshot 12-menu-probe-r2-shot -> OK (docs/e2e/rounds/round-004/screenshots/12-menu-probe-r2-shot.png)
+[22:35:18] dump 12-menu-probe-r2 OK (9092B -> docs/e2e/rounds/round-004/dumps/12-menu-probe-r2.xml)
+[22:35:18] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.9s)
+[22:35:18] 菜单 dump 第 2 轮未命中菜单节点——重新唤出重试
+[22:35:18] key DPAD_DOWN(20)
+[22:35:19] screenshot 12-menu-probe-r3-shot -> OK (docs/e2e/rounds/round-004/screenshots/12-menu-probe-r3-shot.png)
+[22:35:21] dump 12-menu-probe-r3 OK (9092B -> docs/e2e/rounds/round-004/dumps/12-menu-probe-r3.xml)
+[22:35:21] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.9s)
+[22:35:21] 菜单 dump 第 3 轮未命中菜单节点——重新唤出重试
+[22:35:21] key BACK(4)
+[22:35:22] key BACK(4)
+[22:35:23] key BACK(4)
+[22:35:32] dump 12-exitdlg OK (43071B -> docs/e2e/rounds/round-004/dumps/12-exitdlg.xml)

@@ -1,0 +1,60 @@
+PASS | [1] dumps/01-home.xml 无 ambient_jump_text/查看详情 节点 | hits=0
+PASS | [1] 首页气泡为服务端三项 | bubbles=搜索/个人中心/购买超大
+PASS | [1] 首页 tab 行正常 | tabs=在追,精选,推荐,影视,动画,TV专享,蓝色星球3,频道,番剧,国创
+PASS | [1] 首页内容卡 5 张 | cards=5
+PASS | [1] 首页初始焦点首卡 | (81, 210, 729, 381)
+PASS | [1] DPAD_DOWN 焦点下移第二卡 | (81, 390, 729, 561)
+PASS | [1] DPAD_UP 焦点回第一卡 | (81, 210, 729, 381)
+PASS | [1] 首页 tab（组合页）dumps/39-home-clean-final.xml 无 查看详情 假入口 | hits=0
+PASS | [1] 首页用户卡登录态保留 | lsCoco / 年度大会员 至 2027-04-28
+PASS | [2] 在追页追更网格 4 列（封面 x 起点 4 个） | cols=[218, 643, 1069, 1494]
+PASS | [2] 在追网格无溢出/裁剪（卡宽 345px，x 右缘 ≤1920） | widths={345} x=[218, 643, 1069, 1494] max_right=1920
+PASS | [2] 入口卡 345x345、推荐卡 4×345x375 | entry=(218, 225, 563, 570) rec=(218, 701, 563, 1076)
+PASS | [2] 分区标题全宽无裁剪 | (225, 632, 1901, 683)
+PASS | [2] 在追左侧 4 tab 正常 | 追更,追番,追剧,预约
+PASS | [2] 在追 RIGHT 由追更落入口卡 | (218, 225, 563, 570)
+PASS | [2] 在追 DOWN 落入推荐卡行首 | (218, 701, 563, 1076)
+PASS | [2] 在追 RIGHT 横移第二列 | (643, 701, 988, 1076)
+PASS | [3] 频道页 chips 初始可见（服务端顺序首项搞笑） | visible=搞笑,游戏,影视集锦,科技数码,音乐,明星娱乐,三农,播客
+PASS | [3] chip 高度 90px / 垂直 pitch 110-111px（48/59 设计×1.875） | heights=[71, 90] pitch=[110, 111]
+PASS | [3] 频道行卡几何 649x172/173（346x92 设计×1.875=648.75x172.5；5 张中 4 张完整可见、第 5 张被列表视口滚动裁底） | [(649, 173), (649, 173), (649, 173), (649, 172), (649, 116)]
+PASS | [3] 封面 272x153（145x82 设计×1.875；4 张完整可见+1 张视口裁底） | [(272, 153), (272, 153), (272, 154), (272, 154), (272, 107)]
+PASS | [3] 文本区无遮挡（title/source x 863..1172 位于封面右缘 838 之后） | overlap=[]
+PASS | [3] 切换 chip 触发内容加载态 | state_text=加载中…
+PASS | [3] chips 列可滚动扩展为官方 20 项（前 11 项与官方 dump 一致） | count=20 list=搞笑,游戏,影视集锦,科技数码,音乐,明星娱乐,三农,播客,体育运动,知识,美妆穿搭,Vlog,动物星球,家庭生活,美食,动画漫画,汽车,手工绘画,资讯,舞蹈
+PASS | [3] 选中不同 chip 右侧内容切换（搞笑/美食/舞蹈内容不同） | 搞笑首项=街头采访，上海年轻人还想结婚生娃吗？; 美食首项=长宁区，上海人的碳水天堂; 舞蹈首项=【NCT 127】NCT 127《Blingy》Dance Practice
+PASS | [3] tab→DOWN 焦点落到内容列表首行卡 | (557, 236, 1206, 409)
+PASS | [3] 内容列表 LEFT 焦点回到 chips 列 | (0, 456, 364, 546)
+PASS | [3] chips RIGHT 焦点进入内容列表 | (557, 908, 1206, 1080)
+PASS | [3] BACK 触发系统退出确认弹窗（官方语义） | exit_title=确定退出云视听小电视?
+PASS | [3] 取消退出后回到频道页 | dialog_closed, channel_page_root present
+PASS | [4] VOD 封面预览页 btn_preview_play 聚焦且标题在场 | preview=【绝佳收音|帧享】第一球就把拍子磕坏了！？马琳VS王励勤 2008北京乒乓球男单半决赛
+PASS | [4] 播放器行1仅 5 项且顺序为 弹幕→点赞→收藏→投币→分享 | [('btn_menu_danmaku', (0, 0, 94, 38)), ('btn_menu_like', (110, 0, 184, 38)), ('btn_menu_fav', (200, 0, 274, 38)), ('btn_menu_coin', (290, 0, 364, 38)), ('btn_menu_share', (380, 0, 454, 38))]
+PASS | [4] 行1/视图树无 三连/视频简介 固定项节点 | no btn_menu_detail/triple/ogv
+PASS | [4] 行1 标签节点在档（点赞/收藏/投币/分享） | tv_menu_*_label present
+PASS | [4] 设置面板可见（bounds 708,40-976,342） | PlayerSettingsPanel VISIBLE
+PASS | [4] 设置面板官方 5 行（5 行 LinearLayout + 4 分隔 + 11 TextView） | rows=5 divs=4 tvs=11 tvhier_rows=7
+PASS | [4] tvhier panel-settings 判定 VISIBLE | rows=7(含2容器) textviews=11 rc=0
+PASS | [5] 我的页 VIP 卡登录态保留 | vip_name=lsCoco / vip_tip=年度大会员 至 2027-04-28
+PASS | [5] 我的页无非官方项 | bad=[]
+PASS | [5] 我的页 我的资产/权益中心/直播广场 在档 | ok
+PASS | [5] 分区管理页无标题纯列表 | no tv_page_title/分区管理 text
+PASS | [5] 分区管理 9 行分类正常 | 在追,精选,推荐,影视,动画,TV专享,蓝色星球3,频道,番剧
+PASS | [5] 分区管理焦点落列表首行 | (83, 15, 1838, 128)
+PASS | [5] 直播广场到达且卡片加载 | cards=6
+PASS | [5] 直播底栏无 弹幕列表/聊天 等非官方图标节点（整树不存在） | btn_icon_comment/chatlist absent
+PASS | [5] 直播底栏 设置按钮 GONE（btn_icon_settings/btn_menu_settings） | icon=GFE...C.. menu=GFE...C..
+PASS | [5] 直播底栏可见项仅官方直播项 | btn_icon_danmaku,btn_icon_quality,btn_menu_danmaku,btn_menu_live_booking,btn_menu_live_square,btn_menu_quality,btn_menu_watch_phone
+PASS | [5] 直播播放层级在档（live_info_block/tvLiveTitle） | live_info_block VISIBLE
+PASS | [5] 直播播放中（无加载/错误/暂停覆盖） | loading_scrim/center_state/iv_pause_center GONE
+PASS | [6] 崩溃检查 dropbox 目标包 0 条新增 | dropbox AVAILABLE 1 条(为 douyu 旧条目) / NO_CRASH_EVIDENCE
+PASS | [D] 安装前版本记录在档 | versionCode=10010 / 0.10.0-beta
+PASS | [D] TCL 静默安装成功且 push/远端 sha 一致 | push_rc=0 startservice_rc=0
+PASS | [D] 静默安装生效（lastUpdateTime 03:40:25） | lastUpdateTime=2026-12-20 03:40:25
+PASS | [D] 首次安装时间保留（未卸载/未清数据） | firstInstallTime=2026-12-08 19:43:54
+PASS | [D] 设备端 base.apk sha 与目标 APK 一致 | base.apk sha=efa154df…e72d90
+PASS | [D] 远端临时 APK 已清理 | /sdcard/Download/bilitv-r007.apk GONE
+PASS | [D] 收尾回到 MainActivity | MainActivity resumed
+PASS | [D] 收尾登录态保留 | lsCoco / 年度大会员 至 2027-04-28
+
+SUMMARY: PASS=58 FAIL=0

@@ -1,0 +1,7 @@
+=== 2026-12-20 01:34:03 cold launch ===
+OK: App 已启动并稳定，前台 Activity = com.wintersold1er.bilitv/.MainActivity
+launch_rc=0
+--- resumed/focus
+    mResumedActivity: ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+  mCurrentFocus=Window{fdb0065 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}

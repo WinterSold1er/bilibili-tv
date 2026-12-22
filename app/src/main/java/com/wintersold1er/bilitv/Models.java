@@ -21,6 +21,30 @@ public final class Models {
         public T data;
     }
 
+    /**
+     * 官方 AutoPlayCard.live_ext（{@code @JSONField(name="live_ext")}，
+     * smali/com/xiaodianshi/tv/yst/api/AutoPlayCard.smali:610-612）内嵌的
+     * {@link LiveExt}（smali/com/xiaodianshi/tv/yst/api/LiveExt.smali）：
+     * {@code chat_title}（:53-56）/ {@code popularity_text}（:125-128）。
+     * 官方 NormalLiveActivity 经 {@code AutoPlayCard.getLiveExt()} 取用
+     * （smali_classes5/.../NormalLiveActivity.smali 多处）。
+     *
+     * <p>⚠️ 仅属卡片（AutoPlayCard）JSON：实测 {@code area/getRoomList}
+     * （live_roomlist.json / 2026-12 匿名探针）与 {@code Room/get_info}
+     * （live_room_info.json、API-EXTRA.md §3.2 字段清单）均无 live_ext /
+     * chat_title / popularity_text——不得把这两个字段声明挂到
+     * {@link LiveRoomInfo}（get_info data）或 {@link LiveRoom}（getRoomList）
+     * 上。唯一解析方 SearchActivity.mapTvCard（搜索直播卡），经 Intent
+     * extras 透传给 PlayerActivity；卡片无 live_ext 时字段为 null，
+     * PlayerActivity 走本地保底。</p>
+     */
+    public static class LiveExt {
+        @SerializedName("chat_title")
+        public String chat_title;
+        @SerializedName("popularity_text")
+        public String popularity_text;
+    }
+
     public static class Owner {
         public long mid;
         public String name;
@@ -348,15 +372,16 @@ public final class Models {
         public String evaluate;
         public String link;
         /**
-         * 区评分（OGV「视频简介」浮层 score_text 数据源）：实测 /pgc/view/web/season
-         * 响应字段 rating{score:double, count:int}；未评分季该对象为 null。
+         * 区评分：实测 /pgc/view/web/season 响应字段 rating{score:double, count:int}
+         * （与 PlayerInfoClient 顶栏评分同源）；未评分季该对象为 null。
+         * ⚠️ 当前无 Java 消费方（原 OGV「视频简介」浮层已按 type=56 决策整体移除）。
          * Gson 按字段名自动映射（fetchPgcSeasonDetail 直接反序列化本类），
-         * BiliClient 零改动。
+         * BiliClient 零改动；字段保留供数据映射/后续服务端菜单接入。
          */
         public Rating rating;
-        /** 封面图 URL（实测响应字段 cover；官方浮层 cover_icon 同语义）。 */
+        /** 封面图 URL（实测响应字段 cover；当前无 Java 消费方，保留数据映射）。 */
         public String cover;
-        /** 副标题文案（实测响应字段 subtitle，如「已观看187.8万次」）。 */
+        /** 副标题文案（实测响应字段 subtitle，如「已观看187.8万次」；当前无 Java 消费方，保留数据映射）。 */
         public String subtitle;
         /**
          * 当前登录用户的追番状态（实测响应字段 user_status；2026-12-09 匿名核对：

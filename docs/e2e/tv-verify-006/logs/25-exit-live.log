@@ -1,0 +1,27 @@
+=== 2026-12-20 01:49:36 exit live player to MainActivity ===
+before BACK#1:     mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+before BACK#2:     mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+before BACK#3:     mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+before BACK#4:     mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+before BACK#5:     mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+before BACK#6:     mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+    mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+  mCurrentFocus=Window{4cb369b u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+--- restore animator_duration_scale to original null
+Deleted 1 rows
+window_animation_scale now=1
+transition_animation_scale now=1
+animator_duration_scale now=null
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/25-home-final.xml（18443 字节）
+UI_DUMP_OK: 节点总数=51  可见文案=30 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [90,816][960,870] id=tvLiveTitle focused=false '我  吃  好  了'
+  [90,881][203,921] id=tvLiveArea focused=false '主机游戏'
+  [219,881][381,921] id=tvLiveHot focused=false '75.1万+ 人气'
+  [1425,39][1489,83] id=liveChatTitle focused=false '聊天'
+  [1425,122][1881,135] id=- focused=false '_***：多动症很爽'
+  [1425,135][1881,169] id=- focused=false '鱼***：白子鸟了'

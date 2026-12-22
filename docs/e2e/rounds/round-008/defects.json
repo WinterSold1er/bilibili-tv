@@ -1,0 +1,43 @@
+{
+ "generated_at": "2026-12-22T18:23:58",
+ "serial": "emulator-5556",
+ "app_version": "0.10.0-beta",
+ "defects": [
+  {
+   "id": "EMU-17-pixel-diff-",
+   "step": "17",
+   "slug": "exit-dialog",
+   "page": "MainActivity(弹窗)",
+   "assert_id": "pixel_diff:退出弹窗出现",
+   "expected": ">=2.0",
+   "actual": "meandiff=1.097",
+   "severity": "medium",
+   "category": "app",
+   "evidence": [
+    "screenshots/17-exit-dialog-before.png",
+    "screenshots/17-exit-dialog.png",
+    "dumps/17-dialog.xml",
+    "asserts/17-exit-dialog.asserts.tsv"
+   ],
+   "is_new": true
+  },
+  {
+   "id": "EMU-17-exit-dialog",
+   "step": "17",
+   "slug": "exit-dialog",
+   "page": "MainActivity(弹窗)",
+   "assert_id": "exit_dialog",
+   "expected": "exit_cancel+exit_confirm 或 取消|确定 文案",
+   "actual": "docs/e2e/rounds/round-008/dumps/17-dialog.xml",
+   "severity": "medium",
+   "category": "app",
+   "evidence": [
+    "screenshots/17-exit-dialog-before.png",
+    "screenshots/17-exit-dialog.png",
+    "dumps/17-dialog.xml",
+    "asserts/17-exit-dialog.asserts.tsv"
+   ],
+   "is_new": true
+  }
+ ]
+}

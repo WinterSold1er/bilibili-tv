@@ -1,0 +1,45 @@
+=== 2026-12-20 01:54:28 tvcrash (dropbox) ===
+== 崩溃痕迹取证: 目标包 com.wintersold1er.bilitv ==
+[dropbox] AVAILABLE: 1 条
+[dropbox] 目标包条目: 0 条
+[tombstones] UNAVAILABLE: Permission denied（无 root，预期内——如实报告，不粉饰）
+[crash-buffer] UNTRUSTWORTHY: 读出 9 行，但阳性对照失败（注入日志 TV_E2E_PROBE_733576 未能读回——写入→读取路径被固件阻断（persist.sys.logd.level='S'；tcl_m7642 实测即此形态），FATAL/ERROR 计数不具证据效力）
+               —— 0 行不构成「无崩溃」证据；tcl_m7642 固件即此形态
+== 崩溃证据采集完成 ==
+  通道状态: dropbox=可用 tombstones=不可用 crash-buffer=不可信
+== 结论: NO_CRASH_EVIDENCE (rc=0) —— 在可用通道（dropbox）内未发现目标包崩溃记录。
+   限定: crash 缓冲被固件阻断、tombstones 不可读，本结论仅覆盖 dropbox 通道，
+   不能外推为「绝对无崩溃」。需要更强证据时用 tvmetrics.sh / tvdump.sh 交叉验证。 ==
+crash_rc=0
+=== tvhealth ===
+== TV 三态健康检查: 127.0.0.1:15555 ==
+[OK]   TCP 隧道 127.0.0.1:15555 可达
+[OK]   adb 设备 127.0.0.1:15555 在线
+[INFO] 前台焦点: Window{fdb0065 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity
+[OK]   com.wintersold1er.bilitv 进程在运行（pid=11546）
+[OK]   com.wintersold1er.bilitv versionName=0.10.0-beta
+[probe] logcat 阳性对照...
+[UNKNOWN] logcat 通道不可用: 注入日志 TV_E2E_PROBE_733694 未能读回——写入→读取路径被固件阻断（persist.sys.logd.level='S'；tcl_m7642 实测即此形态），FATAL/ERROR 计数不具证据效力
+[UNKNOWN ] logcat 证据通道被阻断——后续 FATAL 计数无证据效力
+[INFO] 最近 FATAL 计数（⚠ 通道不可信，数字无证据效力）: main=0，crash=0
+[OK]   dropbox 可读: 共 1 条；其中目标包 com.wintersold1er.bilitv 崩溃条目 0 条（详见 tvcrash.sh）
+[INFO] /data/tombstones 不可读（无 root，预期内）——tombstone 通道不可用；崩溃痕迹以 dropbox 为准
+[OK]   dumpsys media.metrics 可读（解码指标通道，本机型唯一；摘要用 tvmetrics.sh）
+== 证据通道状态汇总 ==
+  logcat:         不可用
+  dropbox:        可用（1 条，目标包 0 条）
+  tombstones:     不可用（无 root，预期内）
+  media.metrics:  可用（摘要: tvmetrics.sh）
+  （View 层文案通道 uiautomator 按需使用: tvdump.sh）
+== 体检结果: UNKNOWN (rc=2) ==
+   注意: UNKNOWN ≠ 应用有问题，也 ≠ 应用健康——是「现有通道无法证明健康」。
+   本机型 logcat 被固件阻断，FATAL 0/0 类计数一律无证据效力；
+   需要进一步证据时用: tvcrash.sh（崩溃痕迹）/ tvmetrics.sh（解码指标）/ tvdump.sh（界面文案）。
+health_rc=2
+=== logcat direct probe ===
+--------- beginning of crash
+--------- beginning of main
+=== dropbox recent entries list ===
+2026-12-17 20:34:47 data_app_native_crash (compressed text, 1197 bytes)
+Process: com.douyu.xl.douyutv
+Package: com.douyu.xl.douyutv v207400 (2.7.4)

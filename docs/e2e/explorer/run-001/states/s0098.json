@@ -1,0 +1,630 @@
+{
+ "activity": "RegionManageActivity",
+ "activity_component": "com.wintersold1er.bilitv/.RegionManageActivity",
+ "channel": "ui+hier",
+ "counts": {
+  "focusable_nodes": 10,
+  "hier_nodes": 65,
+  "texts": 27,
+  "ui_nodes": 45
+ },
+ "dialog": "none",
+ "focus": {
+  "bounds": [
+   83,
+   386,
+   1838,
+   499
+  ],
+  "clickable": false,
+  "cls": "LinearLayout",
+  "desc": "",
+  "focusable": true,
+  "label": "4 · 影视",
+  "multi_focused_count": 1,
+  "rid": "region_row",
+  "selected": false,
+  "source": "ui",
+  "text": ""
+ },
+ "focusable_nodes": [
+  {
+   "bounds": [
+    83,
+    4,
+    1838,
+    1080
+   ],
+   "clickable": false,
+   "cls": "RecyclerView",
+   "label": "1 · 在追",
+   "rid": "rv_region_manage",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    15,
+    1838,
+    128
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "1 · 在追",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    139,
+    1838,
+    251
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "2 · 精选",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    263,
+    1838,
+    375
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "3 · 推荐",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    386,
+    1838,
+    499
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "4 · 影视",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    510,
+    1838,
+    623
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "5 · 动画",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    634,
+    1838,
+    746
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "6 · TV专享",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    758,
+    1838,
+    870
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "7 · 蓝色星球3",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    881,
+    1838,
+    994
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "8 · 频道",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    83,
+    1005,
+    1838,
+    1080
+   ],
+   "clickable": false,
+   "cls": "LinearLayout",
+   "label": "9 · 番剧",
+   "rid": "region_row",
+   "selected": false,
+   "source": "ui"
+  }
+ ],
+ "focused_app_component": "com.wintersold1er.bilitv/.RegionManageActivity",
+ "hierarchy_activity": "RegionManageActivity",
+ "hierarchy_package": "com.wintersold1er.bilitv",
+ "hierarchy_sha": "712ceb978ec0",
+ "hits": 1,
+ "interactives": [
+  {
+   "bounds": [
+    83,
+    4,
+    1838,
+    1080
+   ],
+   "cls": "RecyclerView",
+   "flags": "FS",
+   "label": "1 · 在追",
+   "rid": "rv_region_manage"
+  },
+  {
+   "bounds": [
+    83,
+    15,
+    1838,
+    128
+   ],
+   "cls": "LinearLayout",
+   "flags": "F",
+   "label": "1 · 在追",
+   "rid": "region_row"
+  },
+  {
+   "bounds": [
+    83,
+    139,
+    1838,
+    251
+   ],
+   "cls": "LinearLayout",
+   "flags": "F",
+   "label": "2 · 精选",
+   "rid": "region_row"
+  },
+  {
+   "bounds": [
+    83,
+    263,
+    1838,
+    375
+   ],
+   "cls": "LinearLayout",
+   "flags": "F",
+   "label": "3 · 推荐",
+   "rid": "region_row"
+  },
+  {
+   "bounds": [
+    83,
+    386,
+    1838,
+    499
+   ],
+   "cls": "LinearLayout",
+   "flags": "FO",
+   "label": "4 · 影视",
+   "rid": "region_row"
+  },
+  {
+   "bounds": [
+    83,
+    510,
+    1838,
+    623
+   ],
+   "cls": "LinearLayout",
+   "flags": "F",
+   "label": "5 · 动画",
+   "rid": "region_row"
+  },
+  {
+   "bounds": [
+    83,
+    634,
+    1838,
+    746
+   ],
+   "cls": "LinearLayout",
+   "flags": "F",
+   "label": "6 · TV专享",
+   "rid": "region_row"
+  },
+  {
+   "bounds": [
+    83,
+    758,
+    1838,
+    870
+   ],
+   "cls": "LinearLayout",
+   "flags": "F",
+   "label": "7 · 蓝色星球3",
+   "rid": "region_row"
+  },
+  {
+   "bounds": [
+    83,
+    881,
+    1838,
+    994
+   ],
+   "cls": "LinearLayout",
+   "flags": "F",
+   "label": "8 · 频道",
+   "rid": "region_row"
+  },
+  {
+   "bounds": [
+    83,
+    1005,
+    1838,
+    1080
+   ],
+   "cls": "LinearLayout",
+   "flags": "F",
+   "label": "9 · 番剧",
+   "rid": "region_row"
+  }
+ ],
+ "label": "region_3_DOWN",
+ "package": "com.wintersold1er.bilitv",
+ "resumed_component": "com.wintersold1er.bilitv/.RegionManageActivity",
+ "scenario": "region_manage",
+ "scrollables": [
+  {
+   "bounds": [
+    83,
+    4,
+    1838,
+    1080
+   ],
+   "cls": "RecyclerView",
+   "rid": "rv_region_manage"
+  }
+ ],
+ "sid": "s0098",
+ "sig": "1e95976c72f6a046",
+ "texts": [
+  {
+   "bounds": [
+    111,
+    49,
+    178,
+    92
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "1"
+  },
+  {
+   "bounds": [
+    201,
+    43,
+    1714,
+    98
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "在追"
+  },
+  {
+   "bounds": [
+    1714,
+    49,
+    1809,
+    92
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  },
+  {
+   "bounds": [
+    111,
+    173,
+    178,
+    216
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "2"
+  },
+  {
+   "bounds": [
+    201,
+    167,
+    1714,
+    221
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "精选"
+  },
+  {
+   "bounds": [
+    1714,
+    173,
+    1809,
+    216
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  },
+  {
+   "bounds": [
+    111,
+    296,
+    178,
+    339
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "3"
+  },
+  {
+   "bounds": [
+    201,
+    291,
+    1714,
+    345
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "推荐"
+  },
+  {
+   "bounds": [
+    1714,
+    296,
+    1809,
+    339
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  },
+  {
+   "bounds": [
+    111,
+    420,
+    178,
+    463
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "4"
+  },
+  {
+   "bounds": [
+    201,
+    414,
+    1714,
+    469
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "影视"
+  },
+  {
+   "bounds": [
+    1714,
+    420,
+    1809,
+    463
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  },
+  {
+   "bounds": [
+    111,
+    544,
+    178,
+    587
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "5"
+  },
+  {
+   "bounds": [
+    201,
+    538,
+    1714,
+    593
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "动画"
+  },
+  {
+   "bounds": [
+    1714,
+    544,
+    1809,
+    587
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  },
+  {
+   "bounds": [
+    111,
+    668,
+    178,
+    711
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "6"
+  },
+  {
+   "bounds": [
+    201,
+    662,
+    1714,
+    716
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "TV专享"
+  },
+  {
+   "bounds": [
+    1714,
+    668,
+    1809,
+    711
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  },
+  {
+   "bounds": [
+    111,
+    791,
+    178,
+    834
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "7"
+  },
+  {
+   "bounds": [
+    201,
+    786,
+    1714,
+    840
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "蓝色星球3"
+  },
+  {
+   "bounds": [
+    1714,
+    791,
+    1809,
+    834
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  },
+  {
+   "bounds": [
+    111,
+    915,
+    178,
+    958
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "8"
+  },
+  {
+   "bounds": [
+    201,
+    909,
+    1714,
+    964
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "频道"
+  },
+  {
+   "bounds": [
+    1714,
+    915,
+    1809,
+    958
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  },
+  {
+   "bounds": [
+    111,
+    1039,
+    178,
+    1080
+   ],
+   "rid": "tv_region_order",
+   "selected": false,
+   "text": "9"
+  },
+  {
+   "bounds": [
+    201,
+    1033,
+    1714,
+    1080
+   ],
+   "rid": "tv_region_name",
+   "selected": false,
+   "text": "番剧"
+  },
+  {
+   "bounds": [
+    1714,
+    1039,
+    1809,
+    1080
+   ],
+   "rid": "tv_region_state",
+   "selected": false,
+   "text": "已启用"
+  }
+ ],
+ "ts": "2026-12-20T19:13:37.057+08:00",
+ "ui_ok": true,
+ "visible_ids": [
+  "action_bar_root",
+  "android:content",
+  "region_list_container",
+  "region_manage_root",
+  "region_row",
+  "rv_region_manage",
+  "tv_region_name",
+  "tv_region_order",
+  "tv_region_state"
+ ],
+ "window_component": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.RegionManageActivity"
+}

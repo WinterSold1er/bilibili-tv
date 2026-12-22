@@ -1,0 +1,6 @@
+[tvlock] 已持有设备锁，执行: bash -c S=127.0.0.1:15555; adb -s $S shell dumpsys power | grep mWakefulness=; adb -s $S shell dumpsys window windows | grep mCurrentFocus; adb -s $S shell dumpsys package com.wintersold1er.bilitv | grep -E "versionName|lastUpdateTime"
+  mWakefulness=Awake
+  mCurrentFocus=Window{3dc9a78 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+    versionName=0.10.0-beta
+    lastUpdateTime=2026-12-21 18:23:56
+[tvlock] 命令结束（rc=0），释放设备锁

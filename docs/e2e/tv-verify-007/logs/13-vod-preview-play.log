@@ -1,0 +1,25 @@
+=== 2026-12-20 03:46:47 VOD preview from first card ===
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+--- resumed
+    mResumedActivity: ActivityRecord{658900 u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+OK: 截图 2197418 字节 -> docs/e2e/tv-verify-007/shots/04-vod-preview.png（已剥离 45 字节 banner）
+画面检查: mean=74.49/255 stdev=46.57（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{53713e2 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}；mResumedActivity: com.wintersold1er.bilitv/.PlayerActivity
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-007/dumps/23-vod-preview.xml（9099 字节）
+UI_DUMP_OK: 节点总数=25  可见文案=5 条
+焦点控件:
+  text='播放' class=TextView bounds=[90,908][311,968]
+可见文案清单:
+  [0,0][1920,1080] id=preview_cover focused=false '播放'
+  [90,656][960,769] id=tv_preview_title focused=false '【绝佳收音|帧享】第一球就把拍子磕坏了！？马琳VS王励勤 2008北京乒乓球男单半决赛'
+  [90,784][960,823] id=tv_preview_desc focused=false '-'
+  [90,838][261,878] id=tv_preview_up focused=false 'UP: B閃01電T'
+  [90,908][311,968] id=btn_preview_play focused=true '播放'
+[dump] 完成: docs/e2e/tv-verify-007/dumps/23-vod-preview.xml
+=== 2026-12-20 03:46:57 preview OK -> playback ===
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+--- resumed
+    mResumedActivity: ActivityRecord{658900 u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+  mCurrentFocus=Window{53713e2 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}

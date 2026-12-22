@@ -1,0 +1,3 @@
+step	slug	name	page	expect	verdict	pass	fail	unver	duration_s	screenshot
+00	setup	轮次准备：冷启动+体检+构建洁净+通道基线+崩溃基线	设备/App 状态	-	PASS	11	0	0	12	-
+14	player-settings-panel	播放器设置面板	PlayerActivity	com.wintersold1er.bilitv/.PlayerActivity	UNVERIFIED	2	0	2	116	-

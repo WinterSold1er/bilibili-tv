@@ -1,0 +1,37 @@
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/28-home-after-live.xml（18346 字节）
+UI_DUMP_OK: 节点总数=51  可见文案=30 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [90,816][960,870] id=tvLiveTitle focused=false '我  吃  好  了'
+  [90,881][203,921] id=tvLiveArea focused=false '主机游戏'
+  [219,881][381,921] id=tvLiveHot focused=false '75.1万+ 人气'
+  [1425,39][1489,83] id=liveChatTitle focused=false '聊天'
+  [1425,122][1881,135] id=- focused=false '月***：fw'
+  [1425,135][1881,169] id=- focused=false 'Y***：一锤砸死'
+  [1425,169][1881,203] id=- focused=false '隔***：yjts'
+  [1425,203][1881,236] id=- focused=false 'c***：我看并非'
+  [1425,236][1881,270] id=- focused=false 'f***：黑子怕吗'
+  [1425,270][1881,304] id=- focused=false '无***：不怕'
+  [1425,304][1881,338] id=- focused=false '集***：sb'
+  [1425,338][1881,371] id=- focused=false '1***：怕格調'
+  [1425,371][1881,405] id=- focused=false '1***：啊？'
+  [1425,405][1881,439] id=- focused=false '刀***：谁让他玩这个的'
+  [1425,439][1881,473] id=- focused=false '雅***：[爱][爱][爱]'
+  [1425,473][1881,506] id=- focused=false '鱼***：黑子鸟了'
+  [1425,506][1881,540] id=- focused=false '半***：不是怎么敢玩这个啊'
+  [1425,540][1881,574] id=- focused=false '行***：气晕'
+  [1425,574][1881,608] id=- focused=false '干***：怕吗白子'
+  [1425,608][1881,641] id=- focused=false '令***：整段垮掉'
+  [1425,641][1881,675] id=- focused=false 'p***：乐'
+  [1425,675][1881,709] id=- focused=false '流***：笑死'
+  [1425,709][1881,743] id=- focused=false '芒***：乐'
+  [1425,743][1881,776] id=- focused=false '魅***：现在谁开始怕了'
+  [1425,776][1881,810] id=- focused=false '1***：開演'
+  [1425,810][1881,844] id=- focused=false '2***：黑子吓尿了'
+  [1425,844][1881,878] id=- focused=false '魅***：🔨🔨🔨🔨'
+  [1425,878][1881,911] id=- focused=false '华***：还装吗弟弟'
+  [1425,911][1881,986] id=- focused=false '鹅***：千万别换球有护盾而且复活有短暂无敌和飞天'
+  [1425,986][1881,1020] id=- focused=false '慕***：啊？'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/28-home-after-live.xml

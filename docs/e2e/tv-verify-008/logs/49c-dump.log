@@ -1,0 +1,12 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "timeout 12 uiautomator dump --compressed /sdcard/uc.xml; echo rc=\$?; ls -l /sdcard/uc.xml 2>&1" 
+adb -s $S exec-out cat /sdcard/uc.xml > docs/e2e/tv-verify-008/dumps/49c-settings-compressed.xml 2>/dev/null; echo host_bytes=$(wc -c < docs/e2e/tv-verify-008/dumps/49c-settings-compressed.xml); head -c 300 docs/e2e/tv-verify-008/dumps/49c-settings-compressed.xml; adb -s $S shell rm -f /sdcard/uc.xml
+
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.
+rc=0
+ls: /sdcard/uc.xml: No such file or directory
+host_bytes=47
+cat: /sdcard/uc.xml: No such file or directory
+[tvlock] 命令结束（rc=0），释放设备锁

@@ -1,0 +1,33 @@
+=== 2026-12-20 03:51:32 exit live player double BACK ===
+    mResumedActivity: ActivityRecord{518b82a u0 com.wintersold1er.bilitv/.LiveSquareActivity t4367}
+  mCurrentFocus=Window{36a7d93 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity}
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-007/dumps/35-after-live.xml（38101 字节）
+UI_DUMP_OK: 节点总数=104  可见文案=45 条
+焦点控件:
+  text='' class=FrameLayout bounds=[495,113][1142,283]
+可见文案清单:
+  [45,23][240,90] id=live_square_title focused=false '直播广场'
+  [30,129][366,210] id=tv_group_name focused=false '全部推荐'
+  [30,229][366,309] id=tv_group_name focused=false '网游'
+  [30,328][366,409] id=tv_group_name focused=false '手游'
+  [30,428][366,508] id=tv_group_name focused=false '单机游戏'
+  [30,527][366,608] id=tv_group_name focused=false '虚拟主播'
+  [30,626][366,707] id=tv_group_name focused=false '娱乐'
+  [30,726][366,806] id=tv_group_name focused=false '电台'
+  [30,825][366,906] id=tv_group_name focused=false '赛事'
+  [30,924][366,1005] id=tv_group_name focused=false '聊天室'
+  [30,1024][366,1080] id=tv_group_name focused=false '生活'
+  [504,122][783,274] id=iv_cover focused=false '视频封面'
+  [507,128][563,159] id=tv_live_badge focused=false 'LIVE'
+  [698,128][773,159] id=tv_area_badge focused=false '聊天室'
+  [507,234][580,270] id=tv_online focused=false '49.6万'
+  [797,135][1112,221] id=tv_title focused=false '【互动点唱】全麦颜值歌手'
+  [797,229][1112,261] id=tv_uname focused=false '约定-朝暮光年-風風冠'
+  [504,298][776,450] id=iv_cover focused=false '视频封面'
+  [514,308][566,338] id=tv_live_badge focused=false 'LIVE'
+  [696,308][767,338] id=tv_area_badge focused=false '聊天室'
+  [514,409][583,443] id=tv_online focused=false '47.0万'
+  [797,334][1112,373] id=tv_title focused=false '给我花钱的男人不会伤心'
+  [797,381][1112,413] id=tv_uname focused=false 'Hy-蝴蝶-招战神主持'

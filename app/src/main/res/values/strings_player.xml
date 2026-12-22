@@ -28,9 +28,10 @@
     <string name="player_fix_top_logo_desc">bilibili TV</string>
     <string name="player_fix_pause_icon_desc">已暂停</string>
 
-    <!-- FAIL#8 修复：一键三连（官方底栏菜单 type=26「三连」项 + 长按 OK 手势，
-         单一动作三连；官方文案 triple_connect_logout_toast / tv_assistant_triple_success） -->
-    <string name="player_triple_menu">三连</string>
+    <!-- FAIL#8 修复：一键三连（官方 58 子菜单 5802「一键三连」+ 长按 OK 手势；
+         默认菜单行1 无静态三连项，type=26 是「点赞」而非三连，note #474/#475，
+         原行1 三连按钮已随行1序对齐移除；单一动作三连；官方文案
+         triple_connect_logout_toast / tv_assistant_triple_success） -->
     <string name="player_triple_need_login">登录后才能一键三连哦</string>
     <string name="player_triple_success">已成功一键三连</string>
     <string name="player_triple_pending">一键三连中...</string>
@@ -48,10 +49,43 @@
          替代字符串置于本文件（player_strings.xml 不在写范围），存储值 0/1 语义不变。 -->
     <string name="player_fix_longpress_ok_triple">一键三连</string>
 
-    <!-- audit-player-menu-parity P1：官方底栏两行菜单行1互动项（点赞/投币/收藏）。
-         端点与文案依据 2026-12-09 实测（见 BiliClient 互动段注释）：
-         官方 /x/tv/favorites/act Cookie 鉴权恒 -400 → 收藏走 web 等价端点 deal；
+    <!-- audit-player-menu-parity P1 / 行1序对齐：官方底栏两行菜单行1互动项
+         （官方行1 6 项序 35弹幕/26点赞/34不感兴趣/28收藏/27投币/44分享；不感兴趣 type=34
+         已接反馈面板，见下方 TRI-07 段）。端点与文案依据 2026-12-09 实测（见 BiliClient
+         互动段注释）：官方 /x/tv/favorites/act Cookie 鉴权恒 -400 → 收藏走 web 等价端点 deal；
          投币上限官方文案「超过投币上限啦~」由服务端 34005 透传，不在本地硬编码。 -->
+    <!-- OGV「视频简介」type=56 决策（与 PlayerActivity.wireMenuControls 的
+         「type=56 OGV 浮层移除决策」注释一致）：官方唯一入口 = 服务端下发菜单项
+         type=56（服务端驱动，MenuViewHolder → OgvDetailDialog）；默认菜单
+         detail_common_v159 行1 无静态槽，当前无官方入口 → 按「不保留无入口死代码、
+         不造非官方入口」原则整体移除 OGV 浮层及 player_menu_detail /
+         player_ogv_detail_* 字符串；后续如接服务端菜单（type=56 下发）再接回。 -->
+    <!-- TRI-07 不感兴趣（官方菜单 type=34，menu_v2_default.json detail_common_v159*
+         行1 第 3 项 弹幕/点赞/不感兴趣/收藏/投币/分享）：反馈原因面板
+         GET /x/tv/feed/feedback/list → 选原因 → POST /x/tv/feed/feedback/add，
+         数据层见 BiliClient.fetchTvFeedFeedbackList/submitTvFeedFeedback。 -->
+    <string name="player_menu_disliked">不感兴趣</string>
+    <string name="player_feedback_title">不感兴趣</string>
+    <string name="player_feedback_loading">正在获取反馈原因…</string>
+    <string name="player_feedback_empty">暂无可用的反馈原因</string>
+    <string name="player_feedback_retry">重试</string>
+    <string name="player_feedback_submit_pending">提交中，请稍候</string>
+    <string name="player_feedback_success">反馈已提交，感谢反馈</string>
+    <string name="player_feedback_fail">反馈提交失败，请稍后再试</string>
+    <string name="player_feedback_missing_video">缺少视频信息，无法反馈</string>
+    <string name="player_feedback_load_fail">反馈原因获取失败，请稍后再试</string>
+    <string name="player_report_load_fail">举报原因获取失败，请稍后再试</string>
+    <string name="player_feedback_panel_hint">↑↓ 选择 · OK 确认 · BACK 返回</string>
+    <!-- TRI-06 直播举报（官方菜单 type=47，menu_v2_default.json 各直播页独立末行 tab）：
+         GET /x/tv/live/feedback/list → 选原因 → POST /x/tv/live/feedback/add。 -->
+    <string name="player_menu_report">举报</string>
+    <string name="player_report_title">举报</string>
+    <string name="player_report_loading">正在获取举报原因…</string>
+    <string name="player_report_empty">暂无可用的举报原因</string>
+    <string name="player_report_submit_pending">提交中，请稍候</string>
+    <string name="player_report_success">举报已提交，感谢反馈</string>
+    <string name="player_report_fail">举报提交失败，请稍后再试</string>
+    <string name="player_report_missing_room">缺少直播间信息，无法举报</string>
     <string name="player_menu_like">点赞</string>
     <string name="player_menu_liked">已点赞</string>
     <string name="player_menu_coin">投币</string>
@@ -105,10 +139,10 @@
          从 1.6s 瞬态胶囊（用户几乎注意不到，观感「按了没反应」）升级为带动作的持久面板。
          仅该守卫走面板；其它提示（弹幕开关等）保持胶囊原样。标题 %1$s = 追番/追剧/
          开播提醒（followActionWord()，与菜单项措辞同口径；fix-p2-live-wording
-         直播分支）；「去登录」跳 LoginActivity 并自动
-         定位 TV 扫码登录模式（EXTRA_MODE=tv_qr），「稍后」/BACK 关闭、焦点回「追番」项。 -->
+         直播分支）；「去登录」跳 LoginActivity（登录页仅官方 TV 扫码登录单一流程，
+         无模式选择），「稍后」/BACK 关闭、焦点回「追番」项。 -->
     <string name="player_tv_login_dialog_title">%1$s需要 TV 端登录</string>
-    <string name="player_tv_login_dialog_desc">在登录页选择「TV 扫码登录」，用手机哔哩哔哩扫一下即可</string>
+    <string name="player_tv_login_dialog_desc">在登录页用手机哔哩哔哩扫一扫二维码即可登录</string>
     <string name="player_tv_login_dialog_go">去登录</string>
     <string name="player_tv_login_dialog_later">稍后</string>
     <string name="player_tv_login_dialog_close_hint">按【返回】键关闭</string>
@@ -120,29 +154,23 @@
     <string name="player_preview_end_hint">按【OK】开通会员 · 按【BACK】返回</string>
     <string name="player_preview_end_vip_required">试看已结束，该内容为大会员专享，请登录大会员账号后观看正片</string>
 
-    <!-- OGV「视频简介」播放器内浮层（官方 OgvDetailDialog / video_player_ogv_detail_v2）。
-         文案与官方资源逐条对应：title=video_detail_v2「视频简介」(0x7f1003f1)、
-         风格标签=video_ogv_detail_style_label「风格:」(0x7f1003f9)、
-         关闭提示=video_press「按」(0x7f1003fc)+[返回键图标]+video_cross_dismiss_tip_right
-         「键关闭」(0x7f1003ef)——官方中段为返回键 vector 图标（drawable 0x7f08016b），
-         本批写范围不含 drawable 资源，以【返回】文字近似。 -->
-    <string name="player_menu_detail">视频简介</string>
-    <string name="player_ogv_detail_title">视频简介</string>
-    <string name="player_ogv_detail_style_label">风格:</string>
-    <string name="player_ogv_detail_close_hint_prefix">按</string>
-    <string name="player_ogv_detail_close_hint_key">【返回】</string>
-    <string name="player_ogv_detail_close_hint_suffix">键关闭</string>
-    <!-- 评分文案（官方 score_text 如「9.7分」；数据源 rating.score / PlayerInfoClient 兜底） -->
-    <string name="player_ogv_detail_score_fmt">%1$s分</string>
-
     <!-- impl-live-menu：直播底栏菜单项「直播广场」（官方 common_live_v2 type=41，
          note #474；点击复用既有 LiveSquareActivity，与「我的」页 VIP 卡入口同目标）。
          仅直播形态可见（PlayerActivity.applyMenuVisibilityForContent）；
-         官方直播底栏其余项 40 开播提醒 / 51 用手机看 / 46 更多(14 线路、47 举报)
-         本轮不做（需 TV 鉴权/手机端配合，见任务报告已知缺口）。 -->
+         官方直播底栏其余项 40 开播提醒 / 51 用手机看已接入；46 更多（官方子面板
+         证据 menu_v2_default.json common_live_v2 后置 tab 组 14 线路(3784-3791)、
+         47 举报(3792-3799)）无对应线路/举报面板实现，按不臆造假按钮原则登记为已知
+         缺口（见 PlayerActivity.applyMenuVisibilityForContent 注释）。 -->
     <string name="player_menu_live_square">直播广场</string>
 
-    <!-- impl-share：行1 末尾「分享」（官方菜单 type=44，note #474）。官方端点
+    <!-- TRI-13 播放列表（官方 type=33，仅 carousel 页行0）。入口文案与浮层
+         标题（全角括号计数格式，与选集（%s）同款，见 PlayerActivity.setEpisodePanelTitle）。 -->
+    <string name="player_menu_playlist">播放列表</string>
+    <string name="player_panel_title_playlist_count">播放列表（%1$d）</string>
+
+    <!-- impl-share：行1 末尾「分享」（官方菜单 type=44，note #474；官方行1 序
+         弹幕/点赞/不感兴趣/收藏/投币/分享，「不感兴趣」已接反馈面板，其余按官方相对序）。
+         官方端点
          /x/tv/share/detail 探测（2026-12-09，note #529）：无官方 access_key 恒
          code=0+data=None → URL 本地推导（PlayerActivity.buildShareUrl）。
          分享不需要登录（无登录门控）。
@@ -157,15 +185,24 @@
     <string name="player_share_url_fail">无法生成分享链接</string>
     <string name="player_share_qr_fail">二维码生成失败</string>
 
-    <!-- impl-live-info-block：直播页左下信息块人气行（官方 layout_live_decoration_widget
+    <!-- impl-live-info-persistent：直播页左下信息块人气行（官方 layout_live_decoration_widget
          0x7f0c0191 的 tvLiveHot，grey_90 #e6eeeeee 9.95sp）。官方文案为服务端预格式化
-         （LiveExt.getPopularityText / EgBroadcastTopPeople.text，「N人气」式）；本复刻
-         用 formatOnlineCount(online) 本地格式化 + 「人气」后缀同口径。 -->
+         （LiveExt.popularity_text → getPopularityText()，smali a.smali:1505-1521；
+         TopPeopleSumReceiver 周期刷新）。数据源：搜索直播卡 AutoPlayCard.live_ext
+         经 SearchActivity 透传（EXTRA_LIVE_POPULARITY_TEXT，字段名证据
+         smali/com/xiaodianshi/tv/yst/api/LiveExt.smali:125-128）；非空时优先使用
+         服务端预格式化文案；空/空白/缺省回退 formatOnlineCount(online)+「人气」
+         本地模板（本资源）。Room/get_info 无此字段。 -->
     <string name="player_live_info_hot">%1$s 人气</string>
 
-    <!-- impl-live-chat-column：直播页右侧聊天列标题（官方 layout_live_decoration_widget
-         0x7f0c0191 的 liveChatTitle，11.38sp white_text）。官方标题文案运行时取自
-         LiveChatList 所在 widget 的 chatTitle 数据；本复刻用固定「聊天」标题。 -->
+    <!-- impl-live-chat-column / impl-live-chat-title：直播页右侧聊天列标题
+         （官方 layout_live_decoration_widget 0x7f0c0191 的 liveChatTitle，11.38sp
+         white_text）。官方运行时取 LiveExt.chatTitle（getChatTitle()，smali
+         a.smali:1537-1553）；数据源：搜索直播卡 AutoPlayCard.live_ext 经
+         SearchActivity 透传（EXTRA_LIVE_CHAT_TITLE，字段名证据
+         smali/com/xiaodianshi/tv/yst/api/LiveExt.smali:53-56）→
+         PlayerActivity.resolveLiveChatTitle 优先服务端文本，空/空白/缺省回退本资源「聊天」。
+         Room/get_info 无此字段。 -->
     <string name="player_live_chat_title">聊天</string>
 
     <!-- fix-4003 解码失败自动降级提示（深色胶囊，%1$s=降级动作描述，运行时实际
@@ -213,4 +250,34 @@
     <string name="player_downgraded_no_hw_hint">设备不支持该编码硬解，已切换到其他清晰度播放</string>
     <!-- 原因不可断言（编码族无法识别 / 能力 UNKNOWN 且无黑名单实证）：中性告知，不撒谎 -->
     <string name="player_downgraded_unknown_hint">已切换到其他清晰度播放</string>
+
+    <!-- TRI-02/03/08 官方细节：弹幕设置 5205/5206（menu_v2_default.json 52 组：
+         5205 记忆弹幕开关状态 首项 / 5206 底部字幕区域防挡 末项）与播放方式
+         25 组 2503 单集循环（官方 strings Player_options_title_action_loop）。 -->
+    <string name="player_dm_remember_switch">记忆弹幕开关状态</string>
+    <string name="player_dm_remember_switch_desc">开启后下次进入播放器恢复上次的弹幕开关状态</string>
+    <string name="player_dm_bottom_blank">底部字幕区域防挡</string>
+    <string name="player_dm_bottom_blank_desc">开启后弹幕不进入底部字幕区域</string>
+    <string name="player_play_mode_loop">单集循环</string>
+
+    <!-- TRI-04/TRI-34：设置面板「更多」二级面板（官方 menu_v2_default.json type=9
+         button 组 v159 序 906/902/903/907/908/910/911）。本仓库仅落地有真实
+         数据/渲染能力的 906 进度显示、902 视频信息、908 镜像播放、911 在线人数
+         显示（保持官方相对序）；903 问题反馈（无反馈端点）、907 跳过片头片尾
+         （无片头/片尾分段数据）、910 音量均衡（ExoPlayer 栈无均衡器能力）无
+         端点/数据支撑，不展示假入口，缺口登记见 PlayerSettingsPanel 注释。 -->
+    <string name="player_more_progress_display">进度显示</string>
+    <string name="player_more_video_info">视频信息</string>
+    <string name="player_more_mirror">镜像播放</string>
+    <string name="player_more_online_display">在线人数显示</string>
+    <!-- 902 视频信息浮层字段（PlayerActivity.buildVideoInfoRows 按此序展示非空项） -->
+    <string name="player_more_info_title">标题</string>
+    <string name="player_more_info_up">UP 主</string>
+    <string name="player_more_info_episode">集数</string>
+    <string name="player_more_info_score">评分</string>
+    <string name="player_more_info_online">在线人数</string>
+    <string name="player_more_info_duration">时长</string>
+    <string name="player_more_info_aid">视频 ID</string>
+    <string name="player_more_info_cid">分 P ID</string>
+    <string name="player_more_info_bvid">BV 号</string>
 </resources>

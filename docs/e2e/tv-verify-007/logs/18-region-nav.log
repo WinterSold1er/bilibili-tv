@@ -1,0 +1,11 @@
+=== 2026-12-20 03:48:54 close mine + navigate tab row to region ===
+UI_DUMP_OK: 节点总数=109  可见文案=41 条
+焦点控件:
+  text='个人中心' class=FrameLayout bounds=[248,36][441,96]
+[dump] XML 已取回: docs/e2e/tv-verify-007/dumps/29-tabrow-region-focus.xml（32795 字节）
+UI_DUMP_OK: 节点总数=89  可见文案=24 条
+焦点控件:
+  text='' class=LinearLayout bounds=[1633,122][1920,182]
+  [1719,137][1749,167] id=iv_region_icon focused=false '分区管理'
+  [1759,131][1871,171] id=tv_region_title focused=false '分区管理'
+[dump] 完成: docs/e2e/tv-verify-007/dumps/29-tabrow-region-focus.xml

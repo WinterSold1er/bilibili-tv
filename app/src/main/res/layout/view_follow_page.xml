@@ -6,7 +6,11 @@
          入口卡 209x209 @(119,121)/(377,121)；分区标题 1017x29 @(123,368)；
          推荐卡 209x227 @(119,408)/(377,408)/(635,408)，pitch 258
      replica：tab 列叠加于左侧（官方 rv_left 与内容区独立 focus group，
-     焦点即选中切内容）；右侧 GridLayoutManager 列数按画布宽自适应（1024 → 3 列）。
+     焦点即选中切内容）；右侧 GridLayoutManager 固定官方 4 列：画布 1024 下
+     内容区可用宽 926（x 98..1024），按 926/1053 等比缩放官方网格（pitch 258→227、
+     卡 209→184、gap 49→43、卡高 227→200、封面 122→107），由
+     FollowPage.GridMetrics 统一计算并在 setupGrid 写入 padding/宽度；
+     下方 padding 属性仅为布局默认基线（官方 21x9px），运行时以计算值为准。
      追番/追剧/预约：无可用 follow API → 官方空态（state_view「暂无…」）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/follow_page_root"
@@ -22,7 +26,8 @@
         android:layout_marginTop="@dimen/follow_tab_margin_top"
         android:orientation="vertical" />
 
-    <!-- 右侧内容网格（padding = 官方 rv_right 内首卡偏移 21x9px） -->
+    <!-- 右侧内容网格（官方 rv_right x=98 起；官方首卡内偏 21x9px，运行时按 926/1053
+         等比缩放为 18x8px；宽度 926 = 画布 1024 − 左锚 98，4 列零溢出） -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/follow_grid"
         android:layout_width="match_parent"

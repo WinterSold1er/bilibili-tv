@@ -1,0 +1,6 @@
+=== 2026-12-20 03:41:59 cold launch ===
+OK: App 已启动并稳定，前台 Activity = com.wintersold1er.bilitv/.MainActivity
+--- resumed
+    mResumedActivity: ActivityRecord{f43136c u0 com.wintersold1er.bilitv/.MainActivity t4367}
+--- focus
+  mCurrentFocus=Window{4d86dff u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}

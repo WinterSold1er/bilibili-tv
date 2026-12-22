@@ -22,6 +22,19 @@ public abstract class FeedAdapter<T> extends RecyclerView.Adapter<RecyclerView.V
         notifyDataSetChanged();
     }
 
+    /**
+     * 分页追加：仅插入新尾部（notifyItemRangeInserted），不重绑已有项，
+     * 保持当前焦点与滚动位置（官方分页追加只增尾部，不整表刷新）。
+     */
+    public void addItems(List<T> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        int start = items.size();
+        items.addAll(list);
+        notifyItemRangeInserted(start, list.size());
+    }
+
     @Override
     public int getItemCount() {
         return items.size();

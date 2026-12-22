@@ -3,19 +3,24 @@ package com.wintersold1er.bilitv;
 import android.content.Context;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * pgcstruct-p1：PGC 分区页（动画/TV专享/番剧/国创/电影/纪录片 6 tab 统一结构）。
@@ -46,6 +51,13 @@ import java.util.List;
  * mPlayALlButton 追剧按钮（无 follow API）。</p>
  */
 public class PgcPartitionPage extends FrameLayout implements PageController {
+
+    /**
+     * TRI-26 预取裕量：官方 LoadMoreHelper.loadMore() 在
+     * {@code position >= lastPagePosition - prePosition} 时提前触发，prePosition=2
+     * （BACKLOG TRI-26 取证，本地 decoded 不存在）。与 FeedPage 同值。
+     */
+    static final int PREFETCH_MARGIN = 2;
 
     private final Context context;
     private final int seasonType;
@@ -86,7 +98,11 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
     private int currentPage = 0;
     private boolean loading = false;
     private boolean hasNext = false;
+    /** 请求代号：start()/切排序/重试的第 1 页重载会使在途旧回调过期（丢弃）。 */
+    private int loadSeq = 0;
     private final List<Season> accumulated = new ArrayList<>();
+    /** 跨页去重集合（season_id；<=0 的条目不去重）。 */
+    private final Set<Long> seenSeasonIds = new HashSet<>();
 
     public PgcPartitionPage(Context context, int seasonType, String categoryLabel,
                             FeedPage.ItemCallback<Season> activateCallback) {
@@ -202,6 +218,19 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
                 maybeLoadMore();
             }
         });
+        // TRI-27：DPAD_DOWN 按键直达加载（官方 dispatchKeyEvent ACTION_DOWN
+        // DPAD_DOWN 直接 loadMore）。仅挂在内容 list 上：焦点在入口行（推荐/热播）
+        // 时不触发；恒返回 false 不消费按键，焦点移动保持默认行为。
+        list.setOnKeyListener(new View.OnKeyListener() {
+            @Override
+            public boolean onKey(View v, int keyCode, KeyEvent event) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN
+                        && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    onDpadDownLoadMore();
+                }
+                return false;
+            }
+        });
     }
 
     private void maybeLoadMore() {
@@ -209,9 +238,80 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
             return;
         }
         int last = layoutManager.findLastVisibleItemPosition();
-        if (last >= adapter.getItemCount() - 1 && adapter.getItemCount() > 0) {
+        // TRI-26：预取裕量（官方 prePosition=2），门控不变。
+        if (shouldTriggerLoadMore(loading, hasNext, adapter.getItemCount(), last)) {
             loadPage(currentPage + 1);
         }
+    }
+
+    /**
+     * TRI-26 纯函数（可单测）：预取触底判定——
+     * {@code lastVisible >= itemCount - 1 - PREFETCH_MARGIN}（官方 prePosition=2）。
+     * 空列表/NO_POSITION 不触发。
+     */
+    static boolean shouldLoadMore(int lastVisiblePosition, int itemCount) {
+        if (itemCount <= 0 || lastVisiblePosition < 0) {
+            return false;
+        }
+        return lastVisiblePosition >= itemCount - 1 - PREFETCH_MARGIN;
+    }
+
+    /**
+     * TRI-26 触底翻页门控（纯逻辑，JVM 单测可断言）：loading/无下一页/空列表
+     * 任一成立均不拉下一页；否则复用 {@link #shouldLoadMore}。失败后 loading
+     * 复位且 currentPage 不推进，门控随之放开可重试同页。
+     */
+    static boolean shouldTriggerLoadMore(boolean loading, boolean hasNext,
+                                         int itemCount, int lastVisiblePosition) {
+        if (loading || !hasNext || itemCount <= 0) {
+            return false;
+        }
+        return shouldLoadMore(lastVisiblePosition, itemCount);
+    }
+
+    /**
+     * TRI-27 DPAD_DOWN 直达加载判定（纯逻辑）：焦点在内容列表内（focused>=0）
+     * 且持焦项进入预取窗口，或列表已无法下滚（{@code canScrollDown==false}，
+     * 已到底：滚动度量 offset+extent 已达 range，见
+     * {@link #canScrollDownFromMetrics}）且末可见项进入预取窗口。
+     * 门控（loading/hasNext）由 maybeLoadMore() 二次校验。
+     */
+    static boolean shouldLoadMoreOnDpadDown(boolean canScrollDown, int focusedPosition,
+                                            int lastVisiblePosition, int itemCount) {
+        if (itemCount <= 0 || focusedPosition < 0 || lastVisiblePosition < 0) {
+            return false;
+        }
+        int threshold = itemCount - 1 - PREFETCH_MARGIN;
+        if (focusedPosition >= threshold) {
+            return true;
+        }
+        return !canScrollDown && lastVisiblePosition >= threshold;
+    }
+
+    /** TRI-27：DPAD_DOWN 按键直达加载，仅由 list 的 OnKeyListener 调用。
+     * recyclerview 1.3.2 的 LayoutManager 只有无参 canScrollVertically
+     * （垂直方向能力开关，垂直 LM 恒 true），不能区分已到底；故按滚动
+     * 度量判定向下余量：已到底时为 false，第二分支才可达。 */
+    private void onDpadDownLoadMore() {
+        View focusedChild = list.getFocusedChild();
+        int focused = focusedChild == null
+                ? RecyclerView.NO_POSITION
+                : list.getChildAdapterPosition(focusedChild);
+        boolean canScrollDown = canScrollDownFromMetrics(
+                list.computeVerticalScrollOffset(),
+                list.computeVerticalScrollExtent(),
+                list.computeVerticalScrollRange());
+        if (!shouldLoadMoreOnDpadDown(canScrollDown, focused,
+                layoutManager.findLastVisibleItemPosition(), adapter.getItemCount())) {
+            return;
+        }
+        maybeLoadMore();
+    }
+
+    /** 是否还有向下滚动余量（纯逻辑）：offset+extent 尚未到达 range。 */
+    static boolean canScrollDownFromMetrics(int scrollOffset, int scrollExtent,
+                                            int scrollRange) {
+        return scrollOffset + scrollExtent < scrollRange;
     }
 
     // ==================== 数据加载（HomeFetchGate ≥2s 串行风控） ====================
@@ -227,29 +327,41 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
     }
 
     private void loadPage(final int page) {
-        if (loading) {
+        // 翻页在途去重；第 1 页（切排序/重试/重选 tab）允许发起新请求并作废旧在途回调。
+        if (page > 1 && loading) {
             return;
         }
         loading = true;
+        final int seq = ++loadSeq;
         // 与 FeedPage.fetch 一致：仅空列表时显示全屏加载态（刷新保留旧数据静默替换）
         if (adapter.getItemCount() == 0) {
             showLoading();
         }
         final int requestPage = page;
-        HomeFetchGate.run(new Runnable() {
+        try {
+            HomeFetchGate.run(new Runnable() {
             @Override
             public void run() {
+                try {
                 BiliClient.fetchPgcSeasonList(seasonType, currentSort, page,
                         new BiliClient.Callback<Models.PgcSeasonListData>() {
                             @Override
                             public void onSuccess(Models.PgcSeasonListData data) {
+                                if (seq != loadSeq) {
+                                    return; // 过期响应（切排序/重载后到达）：丢弃
+                                }
                                 loading = false;
                                 if (data == null || data.list == null || data.list.isEmpty()) {
                                     if (requestPage == 1) {
                                         accumulated.clear();
+                                        seenSeasonIds.clear();
                                         adapter.setItems(accumulated);
                                         hasNext = false;
+                                        currentPage = 0;
                                         showEmpty(context.getString(R.string.empty));
+                                    } else {
+                                        // 末页返回空：停止继续翻页（与官方 totalPage 边界一致）。
+                                        hasNext = false;
                                     }
                                     return;
                                 }
@@ -257,30 +369,93 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
                                 currentPage = requestPage;
                                 if (requestPage == 1) {
                                     accumulated.clear();
-                                    accumulated.addAll(data.list);
+                                    seenSeasonIds.clear();
+                                    List<Season> fresh = filterUniqueSeasons(data.list, seenSeasonIds);
+                                    accumulated.addAll(fresh);
                                     adapter.setItems(accumulated);
                                     hideState();
                                     // 官方默认详情 = 首项（焦点未落入列表时信息栏非空）
-                                    updateDetail(accumulated.get(0));
+                                    if (!accumulated.isEmpty()) {
+                                        updateDetail(accumulated.get(0));
+                                    }
                                     updateIndexHint(accumulated.size());
                                     requestRankList();
                                 } else {
-                                    accumulated.addAll(data.list);
-                                    adapter.addItems(data.list);
+                                    // 跨页按 season_id 去重；仅插入新尾部（保持焦点/滚动位置）。
+                                    List<Season> fresh = filterUniqueSeasons(data.list, seenSeasonIds);
+                                    if (!fresh.isEmpty()) {
+                                        accumulated.addAll(fresh);
+                                        adapter.addItems(fresh);
+                                    }
                                 }
                             }
 
                             @Override
                             public void onError(String reason) {
-                                loading = false;
-                                if (adapter.getItemCount() == 0) {
-                                    showState(context.getString(R.string.load_failed, reason), true);
-                                }
-                                // 翻页失败：保留已有列表，不弹全局错误（滚动到底静默停更）
+                                handleLoadError(seq, requestPage, reason);
                             }
                         });
+                } catch (RuntimeException e) {
+                    // fetchPgcSeasonList 同步抛错（延迟投递时亦须捕获，否则主线程崩溃）：
+                    // 与 onError 等价复位 loading 并提示，currentPage 不推进可重试同页。
+                    handleLoadError(seq, requestPage, e.getMessage() != null
+                            ? e.getMessage() : e.getClass().getSimpleName());
+                }
             }
-        });
+            });
+        } catch (RuntimeException e) {
+            // HomeFetchGate delay<=0 时同步执行 Runnable：同步异常冒泡至 selectTab
+            // 且 loading 永久 true——在此兜底复位（Runnable 内已捕获时本分支不触发）。
+            handleLoadError(seq, requestPage, e.getMessage() != null
+                    ? e.getMessage() : e.getClass().getSimpleName());
+        }
+    }
+
+    /** PGC 加载失败处理（异步 onError 与同步异常共用）：过期 seq 丢弃，currentPage 不推进。 */
+    private void handleLoadError(final int seq, final int requestPage, String reason) {
+        if (seq != loadSeq) {
+            return; // 过期失败回调：不得复位新请求的 loading
+        }
+        loading = false;
+        String msg = reason == null || reason.trim().isEmpty()
+                ? context.getString(R.string.unknown_error) : reason;
+        if (adapter.getItemCount() == 0) {
+            showState(context.getString(R.string.load_failed, msg), true);
+        } else if (requestPage > 1) {
+            // 翻页失败：保留已有列表并提示，currentPage 不推进 → 再次触底重试同一页。
+            Toast.makeText(context,
+                    context.getString(R.string.load_more_failed, msg),
+                    Toast.LENGTH_SHORT).show();
+        } else {
+            // 静默刷新失败：保留旧列表，仅轻提示。
+            Toast.makeText(context,
+                    context.getString(R.string.load_failed, msg),
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
+     * 跨页去重（纯逻辑，JVM 单测可断言）：按 season_id 去重并登记 seen；
+     * season_id<=0 的脏项不去重、原样保留（交由适配器/播放入口处理）。
+     */
+    static List<Season> filterUniqueSeasons(@Nullable List<Season> items, Set<Long> seen) {
+        List<Season> out = new ArrayList<>();
+        if (items == null) {
+            return out;
+        }
+        for (Season s : items) {
+            if (s == null) {
+                continue;
+            }
+            if (s.season_id <= 0) {
+                out.add(s);
+                continue;
+            }
+            if (seen.add(s.season_id)) {
+                out.add(s);
+            }
+        }
+        return out;
     }
 
     // ==================== 右侧详情区 ====================
@@ -519,6 +694,12 @@ public class PgcPartitionPage extends FrameLayout implements PageController {
     @Override
     public boolean isAtTop() {
         return layoutManager.findFirstVisibleItemPosition() <= 0;
+    }
+
+    /** 官方 BACK → go2Top：PGC 行卡列表回到 position 0（焦点回收由 MainActivity 负责）。 */
+    @Override
+    public void scrollToTop() {
+        layoutManager.scrollToPosition(0);
     }
 
     /** focus-nav-fix：卡内容容器 = 单列行卡列表（入口行 entryRow 与右侧详情区

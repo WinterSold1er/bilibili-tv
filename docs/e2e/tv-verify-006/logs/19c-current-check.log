@@ -1,0 +1,19 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+OUT=docs/e2e/tv-verify-006
+adb -s $S shell dumpsys activity top > $OUT/logs/19c-current-top.txt 2>&1
+grep -nE "app:id/bottom_bar|PlayerSettingsPanel|app:id/top_bar|app:id/player_seek_bar" $OUT/logs/19c-current-top.txt | head
+echo "--- try dump"
+T0=$(date +%H:%M:%S); adb -s $S shell "uiautomator dump /sdcard/tv-panel.xml" 2>&1; T1=$(date +%H:%M:%S); echo "$T0 -> $T1"
+adb -s $S shell "test -s /sdcard/tv-panel.xml && echo EXISTS || echo MISSING"
+
+1236:                    android.widget.FrameLayout{64ed026 V.E...... ........ 0,0-1024,576 #7f0b006b app:id/bottom_bar}
+1257:                        androidx.appcompat.widget.AppCompatSeekBar{b3996ff VFED..... ........ 35,0-928,32 #7f0b024d app:id/player_seek_bar}
+1324:                    android.widget.LinearLayout{bc93952 V.E...... ........ 0,0-1024,160 #7f0b02e9 app:id/top_bar}
+1367:                    com.wintersold1er.bilitv.PlayerSettingsPanel{ddb7b0 V.E...... ........ 708,40-976,342}
+--- try dump
+mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.
+01:46:16 -> 01:46:28
+MISSING
+[tvlock] 命令结束（rc=0），释放设备锁

@@ -1,0 +1,4 @@
+screen_not_blank	PASS	VERDICT=PASS mean=3.489 stddev=21.655（02-home-tab-walk.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 com.wintersold1er.bilitv/.MainActivity）
+pixel_diff:tab切页视觉变化	PASS	MEANDIFF=74.593 >= 2.0（{'meandiff': 74.593, 'maxdiff': 255, 'changedfrac': 0.9558}）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）

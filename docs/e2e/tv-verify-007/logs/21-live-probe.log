@@ -1,0 +1,16 @@
+=== 2026-12-20 03:50:24 probe current top ===
+1267:                      androidx.appcompat.widget.AppCompatImageView{82d488 V.ED..... ......ID 0,0-0,0 #7f0b0245 app:id/preview_cover}
+1276:                    android.view.View{fc630c5 G.ED..... ......I. 0,0-1024,576 #7f0b01f2 app:id/loading_scrim}
+1277:                    android.widget.FrameLayout{5b21215 G.E...... ......ID 0,0-1024,576 #7f0b0069 app:id/bottom_bar}
+1394:                        android.widget.FrameLayout{5326595 VFE...C.. ......ID 216,0-254,38 #7f0b007e app:id/btn_icon_settings}
+1404:                        android.widget.LinearLayout{56e8af2 GFE...C.. ......I. 0,0-0,0 #7f0b008e app:id/btn_menu_watch_phone}
+1410:                        android.widget.LinearLayout{6a0c611 VFE...C.. ......ID 392,0-487,38 #7f0b008b app:id/btn_menu_settings}
+1413:                        android.widget.LinearLayout{eeca7c0 GFE...C.. ......I. 0,0-0,0 #7f0b0087 app:id/btn_menu_live_booking}
+1415:                        android.widget.LinearLayout{756643e GFE...C.. ......I. 0,0-0,0 #7f0b0088 app:id/btn_menu_live_square}
+1450:                    android.widget.LinearLayout{afc8fb5 G.E...... ......I. 0,0-0,0 #7f0b01ea app:id/live_info_block}
+1451:                      androidx.appcompat.widget.AppCompatTextView{c50864a V.ED..... ......I. 0,0-0,0 #7f0b02e0 app:id/tvLiveTitle}
+1461:                    android.widget.LinearLayout{dabe2db V.E...... ........ 0,0-1024,160 #7f0b02d4 app:id/top_bar}
+1504:                    com.wintersold1er.bilitv.PlayerSettingsPanel{c7be913 G.E...... ......I. 0,0-0,0}
+--- resumed/focus
+    mResumedActivity: ActivityRecord{3dbc9ac u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+  mCurrentFocus=Window{e9ba244 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}

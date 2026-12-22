@@ -1,0 +1,4 @@
+[tvlock] 已持有设备锁，执行: bash -c P=$(adb -s 127.0.0.1:15555 shell pm path com.wintersold1er.bilitv | tr -d "\r"); echo "pm_path=$P"; adb -s 127.0.0.1:15555 shell "sha256sum ${P#package:}"
+pm_path=package:/data/app/com.wintersold1er.bilitv-gxgVK6ARsiVmpnbV5BmNqA==/base.apk
+d6b019990d2eabd84f6531b1f676e201877b4bc378b97dd90a88ef998c2111d5  /data/app/com.wintersold1er.bilitv-gxgVK6ARsiVmpnbV5BmNqA==/base.apk
+[tvlock] 命令结束（rc=0），释放设备锁

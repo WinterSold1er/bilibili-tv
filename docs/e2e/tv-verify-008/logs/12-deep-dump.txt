@@ -1,0 +1,52 @@
+[tvlock] 已持有设备锁，执行: tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/12-deep.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-008/dumps/12-deep.xml（42092 字节）
+UI_DUMP_OK: 节点总数=113  可见文案=42 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,390][729,561]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '01:36'
+  [386,240][696,321] id=tv_title focused=false '刘思慕为梁杰财发声！用中文念出梁杰财的名字，并引用蜘蛛侠的名言“能力越大，责任越大。”'
+  [386,328][696,349] id=tv_source focused=false 'Houson猴姆独家 · 30.1万播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '00:55'
+  [386,420][696,501] id=tv_title focused=false '那些只想她写folklore这种歌词的可以滚了'
+  [386,508][407,529] id=lv_play focused=false '视频封面'
+  [407,508][716,529] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,579][362,731] id=iv_cover focused=false '视频封面'
+  [261,589][362,628] id=iv_marker focused=false '05:27'
+  [386,600][696,681] id=tv_title focused=false 'No.2 爱要拐几个弯才来，三大赛首见 2009 奥恰洛夫 vs. 马龙'
+  [386,688][696,709] id=tv_source focused=false '带鱼晚来急 · 2407播放'
+  [90,759][362,911] id=iv_cover focused=false '视频封面'
+  [261,769][362,808] id=iv_marker focused=false '04:42'
+  [386,780][696,861] id=tv_title focused=false '王楚钦VS小勒布伦:被逆天赛制毁掉的比赛！'
+  [386,868][696,889] id=tv_source focused=false '摆专龙 · 4.1万播放'
+  [90,939][362,1080] id=iv_cover focused=false '视频封面'
+  [261,949][362,988] id=iv_marker focused=false '17:22'
+  [386,960][696,1041] id=tv_title focused=false '【LEV Lukxo】探究卢克肖强大且稳定的秘诀 尚博勒 隐世修所 无畏契约职业选手打法解析 POV'
+  [386,1048][696,1069] id=tv_source focused=false '小市民和纱 · 8.0万播放'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1569,36][1622,69] id=tv_time focused=false '18:31'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-008/dumps/12-deep.xml
+[tvlock] 命令结束（rc=0），释放设备锁

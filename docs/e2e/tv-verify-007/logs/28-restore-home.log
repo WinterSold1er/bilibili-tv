@@ -1,0 +1,22 @@
+=== 2026-12-20 03:52:28 restore tab row to start + tap 首页 ===
+UI_DUMP_OK: 节点总数=113  可见文案=48 条
+焦点控件:
+  text='' class=LinearLayout bounds=[216,118][354,188]
+--- tap 首页 tab
+OK: 已 tap (140,153)，settle=0.8s
+UI_DUMP_OK: 节点总数=114  可见文案=40 条
+焦点控件:
+  text='' class=FrameLayout bounds=[81,218][489,714]
+  [525,641][1376,692] id=tv_title focused=false '「测评」中德合作，正手免灌旗舰新选择—挺拔k3玉'
+  [1414,392][1821,431] id=tv_title focused=false '蹲妹：我绝对不会把原生家庭的带来的创伤传给下一代【Motivation中英字幕MV】'
+  [1414,658][1821,698] id=tv_title focused=false '【FUT Xeus】恐怖的连杀能力 左右开工好不威风'
+  [90,924][497,964] id=tv_title focused=false '“21世纪最伟大的FPS地图之一”'
+  [534,924][941,964] id=tv_title focused=false '我的猫禁止我继续使用360相机'
+  [979,924][1386,964] id=tv_title focused=false '【杨影解说|帧享】踢飞广告牌！张继科VS马龙！2014世界杯男单决赛'
+  [1423,924][1830,964] id=tv_title focused=false '【LEV spikezin】设计师眼中的遐思 隐世修所 无畏契约精选回合解析'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+OK: 截图 1410299 字节 -> docs/e2e/tv-verify-007/shots/08-home-final.png（已剥离 45 字节 banner）
+画面检查: mean=54.55/255 stdev=64.68（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{4d86dff u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity

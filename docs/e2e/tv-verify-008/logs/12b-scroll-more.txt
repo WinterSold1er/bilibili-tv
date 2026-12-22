@@ -1,0 +1,2 @@
+[tvlock] 已持有设备锁，执行: bash -c adb -s 127.0.0.1:15555 shell "input keyevent 20 20 20 20 20 20 20 20"; sleep 1
+[tvlock] 命令结束（rc=0），释放设备锁

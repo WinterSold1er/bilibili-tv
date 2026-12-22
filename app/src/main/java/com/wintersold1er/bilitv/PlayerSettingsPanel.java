@@ -23,12 +23,23 @@ import java.util.Locale;
  * 画布 1280x720@240：面板宽 268px、右边距 48px → x=964；标题 y48、行自 y79 起。
  *
  * 结构（P2 重构：弹幕子页迁出为官方形态全屏 overlay）：
- *  主面板（6 行，G-07 对齐官方 off_setting2 rv_first_menu + feat-autoplay 增行）：
- *     播放方式 / 弹幕设置 / 线路 / 全屏长按【OK】效果 / 自动播放 / 更多
+ *  主面板（5 行，G-07 对齐官方 off_setting2 rv_first_menu）：
+ *     播放方式 / 弹幕设置 / 线路 / 全屏长按【OK】效果 / 更多
  *     —— 清晰度/倍速官方在底栏 unite_menu_layout 五键菜单直接可调，面板不再重复；
- *     官方「更多」行 dump 无子页定义，此处按官方复刻行项（label+arrow），OK 无附加动作。
- *     「自动播放」为官方无、按用户需求新增的行（默认开；关=进播放器准备首帧不自动
- *     起播），存 Prefs "autoplay"（非本类独立 SP），LEFT/RIGHT 切换即时持久化。
+ *     「更多」行 OK → 打开官方 type=9「更多」二级面板（TRI-04/TRI-34，见下）。
+ *
+ *  「更多」二级面板（官方 menu_v2_default.json type=9 button 组，v159 序
+ *  906 进度显示 / 902 视频信息 / 903 问题反馈 / 907 跳过片头片尾 / 908 镜像播放 /
+ *  910 音量均衡 / 911 在线人数显示；非 v159 页序略有差异，取 v159 序为唯一口径）：
+ *  本仓库仅展示有真实数据/渲染能力落地的 4 项，保持官方相对序：
+ *     906 进度显示（开关 → PlayerActivity.applyProgressDisplay，Prefs 持久化）
+ *     902 视频信息（OK → Listener.onOpenVideoInfo，复用顶栏真实字段浮层）
+ *     908 镜像播放（开关 → PlayerView scaleX 翻转，Prefs 持久化）
+ *     911 在线人数显示（开关 → 顶栏/直播人气行显隐，Prefs 持久化）
+ *  缺口登记（不展示、不造假入口）：903 问题反馈——BiliClient 无反馈端点；
+ *  907 跳过片头片尾——playurl/view 数据无片头/片尾分段；910 音量均衡——
+ *  ExoPlayer 栈无均衡器能力（官方 49 组 490/491/492 同缺）。BACK 返回主面板
+ *  并回焦「更多」行（selectedRow=4）；MENU/ESCAPE 直接关闭整面板。
  *
  *  「弹幕设置」行 OK → {@link Listener#onOpenDanmakuSettings()}：由 PlayerActivity 打开
  *  官方形态全屏 overlay（左侧 334.93dp #141414 面板 + 分组 + 勾选标记，
@@ -42,52 +53,113 @@ import java.util.Locale;
  *  （模态吞键），关闭后回到本面板「弹幕设置」行（selectedRow=1）。
  *
  *  持久化：播放键（倍速/播放方式/线路/长按OK效果）存独立 SP「player_settings」；
- *  弹幕各项复用 Prefs（dm_opacity/dm_font_step/dm_area/dm_speed_step/dm_type_mask，
- *  由 overlay 直接读写，本面板不再触碰）。
+ *  「更多」二级面板 906/908/911 复用 Prefs（progress_display/mirror_playback/
+ *  people_num_display，官方 911 键名同源）；弹幕各项复用 Prefs
+ *  （dm_opacity/dm_font_step/dm_area/dm_speed_step/dm_type_mask，由 overlay
+ *  直接读写，本面板不再触碰）。
  */
 public class PlayerSettingsPanel extends FrameLayout {
+
+    /**
+     * 官方 25 播放方式三态（menu_v2_default.json：2501 自动连播 / 2503 单集循环；
+     * 第三态「单集」=播完停住，对应官方 getModeResId mode 1 播完暂停口径）。
+     * 循环序：自动连播 → 单集循环 → 单集 → 自动连播（LEFT 反向）。
+     *
+     * <p>缺口登记（未实现，不臆造）：官方 {@code PlayerUtils.getModeResId}
+     * mode 4 = 列表循环（{@code next_loop}）本实现未实现——三态步进
+     * （{@link #nextPlayMode(int, int)}）、行值（{@link #rowValueRes(int, int, int)}）
+     * 与播完分流（{@link #endedAction(int, boolean)}）均只覆盖上述三态，
+     * mode 4 不进入循环、不映射任何 MODE_*、播完不按列表循环处理。
+     */
+    public static final int MODE_AUTO = 0;    // 2501 自动连播：播完切下一集
+    public static final int MODE_LOOP = 1;    // 2503 单集循环：播完 seek(0) 重播本集
+    public static final int MODE_SINGLE = 2;  // 单集：播完停住
 
     /** 值变更回调（PlayerActivity 实现：应用/持久化/重启播放流等）。 */
     public interface Listener {
         void onPlayModeChanged(boolean autoNext);
+        /** 播放方式三态变更（TRI-08；onPlayModeChanged 同步以 boolean 兼容旧提示路径）。 */
+        default void onPlayModeSelected(int mode) {
+            onPlayModeChanged(mode == MODE_AUTO);
+        }
         void onLineChanged(int line);
         void onLongPressOkChanged(int effect);
         /** 「弹幕设置」行 OK：打开官方形态弹幕设置 overlay（PlayerActivity 接管）。 */
         void onOpenDanmakuSettings();
-        /** feat-autoplay：「自动播放」行 LEFT/RIGHT 切换（已持久化 Prefs，即时提示）。 */
-        void onAutoplayChanged(boolean on);
+        /** 「更多」二级面板 906：进度显示开关变更（PlayerActivity 即时应用显隐）。 */
+        default void onMoreProgressChanged(boolean show) {
+        }
+        /** 「更多」二级面板 911：在线人数显示开关变更（PlayerActivity 即时应用显隐）。 */
+        default void onMoreOnlineChanged(boolean show) {
+        }
+        /** 「更多」二级面板 908：镜像播放开关变更（PlayerActivity 即时翻转渲染层）。 */
+        default void onMoreMirrorChanged(boolean on) {
+        }
+        /** 「更多」二级面板 902：打开视频信息浮层（PlayerActivity 复用真实字段）。 */
+        default void onOpenVideoInfo() {
+        }
     }
 
     private static final String SP_NAME = "player_settings";
 
-    /**
-     * G-07：官方 off_setting2 一级菜单 5 行（播放方式/弹幕设置/线路/全屏长按/更多）。
-     * feat-autoplay：+1 行「自动播放」（插在「更多」前保持官方尾行形态）= 6 行。
-     * 官方无此行——本复刻按用户需求新增（默认开；关=进播放器不自动起播）。
-     */
-    private static final int MAIN_ROWS = 6;
+    /** G-07：官方 off_setting2 一级菜单 5 行（播放方式/弹幕设置/线路/全屏长按/更多）。 */
+    private static final int MAIN_ROWS = 5;
 
-    /** feat-autoplay：「自动播放」行索引（G-07 行序 + 新行插入位）。 */
-    private static final int ROW_AUTOPLAY = 4;
+    /** 官方一级菜单行序（G-07）：播放方式/弹幕设置/线路/全屏长按【OK】效果/更多。 */
+    private static final int[] ROW_LABEL_RES = new int[]{
+            R.string.player_play_mode,
+            R.string.player_menu_danmaku_settings,
+            R.string.player_line,
+            R.string.player_longpress_ok,
+            R.string.player_settings_more};
+
+    // 「更多」二级面板（官方 type=9 button 组 v159 序，见类注释缺口登记）：
+    // 仅落地 906/902/908/911，官方相对序；903/907/910 无端点/数据不展示。
+    /** 官方 906 进度显示。 */
+    static final int MORE_PROGRESS = 906;
+    /** 官方 902 视频信息。 */
+    static final int MORE_VIDEO_INFO = 902;
+    /** 官方 908 镜像播放。 */
+    static final int MORE_MIRROR = 908;
+    /** 官方 911 在线人数显示。 */
+    static final int MORE_ONLINE = 911;
+
+    private static final int[] MORE_ROW_IDS = new int[]{
+            MORE_PROGRESS, MORE_VIDEO_INFO, MORE_MIRROR, MORE_ONLINE};
+
+    /** 「更多」二级面板行 label 资源 ID（与 MORE_ROW_IDS 同序）。 */
+    private static final int[] MORE_ROW_LABEL_RES = new int[]{
+            R.string.player_more_progress_display,
+            R.string.player_more_video_info,
+            R.string.player_more_mirror,
+            R.string.player_more_online_display};
+
+    private static final int MORE_ROWS = MORE_ROW_IDS.length;
 
     private final Listener listener;
     private final SharedPreferences sp;
 
     private boolean open;
     private int selectedRow;
+    /** 「更多」二级面板是否打开（主面板与二级面板共用 rowsContainer 重建行）。 */
+    private boolean moreOpen;
+    private int moreSelectedRow;
 
     private TextView titleView;
     private LinearLayout rowsContainer;
-    private final LinearLayout[] rowViews = new LinearLayout[MAIN_ROWS];
-    private final TextView[] rowLabels = new TextView[MAIN_ROWS];
-    private final TextView[] rowValues = new TextView[MAIN_ROWS];
-    private final ImageView[] rowArrows = new ImageView[MAIN_ROWS];
+    private final LinearLayout[] rowViews = new LinearLayout[Math.max(MAIN_ROWS, MORE_ROWS)];
+    private final TextView[] rowLabels = new TextView[Math.max(MAIN_ROWS, MORE_ROWS)];
+    private final TextView[] rowValues = new TextView[Math.max(MAIN_ROWS, MORE_ROWS)];
+    private final ImageView[] rowArrows = new ImageView[Math.max(MAIN_ROWS, MORE_ROWS)];
 
     // 当前值（打开面板时从持久化加载）
-    private boolean autoNext;
+    private int playMode = MODE_AUTO; // 官方 25：0=自动连播 1=单集循环 2=单集
     private int line;          // 0=主线路 1=备用线路
     private int longPressOk;   // 0=一键三连 1=二倍速
-    private boolean autoplay;  // feat-autoplay：自动播放（Prefs "autoplay"，默认开）
+    // 「更多」二级面板当前值（打开二级面板时从 Prefs 加载）
+    private boolean progressShow = true;  // 官方 906，默认开
+    private boolean onlineShow = true;    // 官方 911，默认开
+    private boolean mirrorOn;             // 官方 908，默认关
 
     public PlayerSettingsPanel(Context context, Listener listener) {
         super(context);
@@ -123,24 +195,33 @@ public class PlayerSettingsPanel extends FrameLayout {
         return open;
     }
 
-    /** 打开面板：加载持久化值 → 显示并选中首行。 */
+    /** 打开面板：加载持久化值 → 显示并选中首行（恒从主面板打开）。 */
     public void open() {
         loadValues();
+        moreOpen = false;
+        moreSelectedRow = 0;
         open = true;
         setVisibility(VISIBLE);
         rebuildRows();
         android.util.Log.i("PlayerSettings", "settings panel open");
     }
 
-    /** 关闭面板。 */
+    /** 关闭面板（主面板与「更多」二级面板共用：BACK 在二级面板先逐层回主面板）。 */
     public void close() {
         if (!open) {
             return;
         }
         open = false;
+        moreOpen = false;
+        moreSelectedRow = 0;
         selectedRow = 0;
         setVisibility(GONE);
         android.util.Log.i("PlayerSettings", "settings panel close");
+    }
+
+    /** 「更多」二级面板是否打开（单测/PlayerActivity 诊断用）。 */
+    public boolean isMoreOpen() {
+        return open && moreOpen;
     }
 
     /**
@@ -159,10 +240,12 @@ public class PlayerSettingsPanel extends FrameLayout {
     // ---------------------------------------------------------------- 持久化加载
 
     private void loadValues() {
-        autoNext = getAutoNext(getContext());
+        playMode = getPlayMode(getContext());
         line = getLineIndex(getContext());
         longPressOk = getLongPressOkEffect(getContext());
-        autoplay = Prefs.getAutoplay(); // feat-autoplay：存 Prefs（bilitv_prefs "autoplay"）
+        progressShow = Prefs.getProgressDisplay();
+        onlineShow = Prefs.getOnlineDisplay();
+        mirrorOn = Prefs.getMirrorPlayback();
         selectedRow = 0;
     }
 
@@ -176,13 +259,16 @@ public class PlayerSettingsPanel extends FrameLayout {
         if (!open) {
             return false;
         }
+        if (moreOpen) {
+            return onMoreKeyDown(keyCode);
+        }
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
-                selectedRow = (selectedRow + MAIN_ROWS - 1) % MAIN_ROWS;
+                selectedRow = moveSelection(selectedRow, keyCode);
                 refreshRows();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                selectedRow = (selectedRow + 1) % MAIN_ROWS;
+                selectedRow = moveSelection(selectedRow, keyCode);
                 refreshRows();
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
@@ -207,13 +293,113 @@ public class PlayerSettingsPanel extends FrameLayout {
         }
     }
 
-    /** OK：「弹幕设置」行→请求打开弹幕设置 overlay；其余行值已在 LEFT/RIGHT 即时生效，无附加动作。 */
+    /** OK：「弹幕设置」行→请求打开弹幕设置 overlay；「更多」行→打开二级面板；其余行值已在 LEFT/RIGHT 即时生效。 */
     private void onConfirm() {
-        // G-07 行序：播放方式0/弹幕设置1/线路2/全屏长按3/自动播放4(feat-autoplay)/更多5
+        // G-07 行序：播放方式0/弹幕设置1/线路2/全屏长按3/更多4
         if (selectedRow == 1) {
             if (listener != null) {
                 listener.onOpenDanmakuSettings();
             }
+        } else if (selectedRow == 4) {
+            // TRI-34：打开官方 type=9「更多」二级面板，首行（906）默认焦点。
+            moreOpen = true;
+            moreSelectedRow = 0;
+            rebuildRows();
+        }
+    }
+
+    /** 「更多」二级面板按键：UP/DOWN 环形选行；LEFT/RIGHT 与 OK 均切换开关（902 OK 开浮层）；BACK 回主面板并回焦「更多」行。 */
+    private boolean onMoreKeyDown(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_UP:
+                moreSelectedRow = nextMoreSelection(moreSelectedRow, keyCode, MORE_ROWS);
+                refreshRows();
+                return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                moreSelectedRow = nextMoreSelection(moreSelectedRow, keyCode, MORE_ROWS);
+                refreshRows();
+                return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                toggleMoreRow(-1);
+                return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                toggleMoreRow(1);
+                return true;
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+                confirmMoreRow();
+                return true;
+            case KeyEvent.KEYCODE_BACK:
+                // 逐层返回：回主面板并回焦「更多」行（TRI-34 焦点链）。
+                moreOpen = false;
+                selectedRow = 4;
+                rebuildRows();
+                return true;
+            case KeyEvent.KEYCODE_MENU:
+            case KeyEvent.KEYCODE_ESCAPE:
+                close();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** 二级面板 OK：902 视频信息→浮层；开关行→切换（与 LEFT/RIGHT 同源）。 */
+    private void confirmMoreRow() {
+        if (MORE_ROW_IDS[moreSelectedRow] == MORE_VIDEO_INFO) {
+            if (listener != null) {
+                listener.onOpenVideoInfo();
+            }
+            return;
+        }
+        toggleMoreRow(1);
+    }
+
+    /** 切换当前二级面板行（方向不影响布尔开关：LEFT/RIGHT 均翻转，与主面板 LEFT 反向语义区分——官方 button 为开关型）。
+     *  持久化与回调只针对实际翻转的槽位（906→Prefs.setProgressDisplay、
+     *  908→setMirrorPlayback、911→setOnlineDisplay），902 无开关不写不回调。 */
+    private void toggleMoreRow(int direction) {
+        boolean[] next = toggleMoreState(MORE_ROW_IDS[moreSelectedRow],
+                progressShow, mirrorOn, onlineShow);
+        if (next[0] != progressShow) {
+            progressShow = next[0];
+            Prefs.setProgressDisplay(progressShow);
+            if (listener != null) {
+                listener.onMoreProgressChanged(progressShow);
+            }
+        }
+        if (next[1] != mirrorOn) {
+            mirrorOn = next[1];
+            Prefs.setMirrorPlayback(mirrorOn);
+            if (listener != null) {
+                listener.onMoreMirrorChanged(mirrorOn);
+            }
+        }
+        if (next[2] != onlineShow) {
+            onlineShow = next[2];
+            Prefs.setOnlineDisplay(onlineShow);
+            if (listener != null) {
+                listener.onMoreOnlineChanged(onlineShow);
+            }
+        }
+        refreshRows();
+    }
+
+    /** 纯逻辑（JVM 单测）：「更多」切换状态转移，返回 {progressShow, mirrorOn,
+     *  onlineShow} 新三元组——仅命中行翻转、其余原样；902 视频信息无开关
+     *  原样返回。toggleMoreRow 据变化槽位写 Prefs 并回调，loadValues 打开时
+     *  从 Prefs 读回同一三槽位。 */
+    static boolean[] toggleMoreState(int rowId, boolean progressShow, boolean mirrorOn,
+                                     boolean onlineShow) {
+        switch (rowId) {
+            case MORE_PROGRESS:
+                return new boolean[]{!progressShow, mirrorOn, onlineShow};
+            case MORE_MIRROR:
+                return new boolean[]{progressShow, !mirrorOn, onlineShow};
+            case MORE_ONLINE:
+                return new boolean[]{progressShow, mirrorOn, !onlineShow};
+            default: // 902 视频信息（及未知行）：无开关状态
+                return new boolean[]{progressShow, mirrorOn, onlineShow};
         }
     }
 
@@ -221,18 +407,18 @@ public class PlayerSettingsPanel extends FrameLayout {
     private void adjust(int direction) {
         Context ctx = getContext();
         switch (selectedRow) {
-            case 0: { // 播放方式
-                autoNext = !autoNext;
-                setAutoNext(ctx, autoNext);
+            case 0: { // 播放方式（官方 25 三态：自动连播/单集循环/单集；LEFT 反向）
+                playMode = nextPlayMode(playMode, direction);
+                setPlayMode(ctx, playMode);
                 if (listener != null) {
-                    listener.onPlayModeChanged(autoNext);
+                    listener.onPlayModeSelected(playMode);
                 }
                 break;
             }
             case 1: // 弹幕设置：无值可调（OK 打开 overlay）
                 break;
-            case 2: { // 线路
-                line = (line + direction + 2) % 2;
+            case 2: { // 线路（二值翻转，与底栏「线路」一级入口 nextLineIndex 同源）
+                line = nextLineIndex(line);
                 setLineIndex(ctx, line);
                 if (listener != null) {
                     listener.onLineChanged(line);
@@ -247,15 +433,7 @@ public class PlayerSettingsPanel extends FrameLayout {
                 }
                 break;
             }
-            case ROW_AUTOPLAY: { // feat-autoplay：自动播放 开/关（布尔行，左右同效切换）
-                autoplay = !autoplay;
-                Prefs.setAutoplay(autoplay); // 即时持久化——下次进播放器即生效，无需重启
-                if (listener != null) {
-                    listener.onAutoplayChanged(autoplay);
-                }
-                break;
-            }
-            case 5: // 更多：官方 dump 无子页定义，无值可调（OK 亦无附加动作）
+            case 4: // 更多：无值可调（OK 打开官方 type=9 二级面板，TRI-34）
                 break;
             default:
                 break;
@@ -273,27 +451,20 @@ public class PlayerSettingsPanel extends FrameLayout {
         java.util.Arrays.fill(rowValues, null);
         java.util.Arrays.fill(rowArrows, null);
 
-        titleView.setText(ctx.getString(R.string.player_settings_title));
+        int[] labelRes = moreOpen ? MORE_ROW_LABEL_RES : ROW_LABEL_RES;
+        int count = moreOpen ? MORE_ROWS : MAIN_ROWS;
+        titleView.setText(ctx.getString(
+                moreOpen ? R.string.player_settings_more : R.string.player_settings_title));
 
-        // G-07：官方 off_setting2 行序 播放方式→弹幕设置→线路→全屏长按【OK】效果→更多；
-        // feat-autoplay：「自动播放」插在「更多」前（官方尾行形态保持）
-        String[] labels = new String[]{
-                ctx.getString(R.string.player_play_mode),
-                ctx.getString(R.string.player_menu_danmaku_settings),
-                ctx.getString(R.string.player_line),
-                ctx.getString(R.string.player_longpress_ok),
-                ctx.getString(R.string.player_autoplay),
-                ctx.getString(R.string.player_settings_more)};
-
-        for (int i = 0; i < MAIN_ROWS; i++) {
-            LinearLayout row = buildRow(ctx, labels[i]);
+        for (int i = 0; i < count; i++) {
+            LinearLayout row = buildRow(ctx, ctx.getString(labelRes[i]));
             rowViews[i] = row;
             rowLabels[i] = (TextView) row.getChildAt(0);
             rowValues[i] = (TextView) row.getChildAt(1);
             rowArrows[i] = (ImageView) row.getChildAt(2);
             rowsContainer.addView(row, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, px(43)));
-            if (i < MAIN_ROWS - 1) {
+            if (i < count - 1) {
                 // 行距 11px（官方 step54 = 43 行高 + 11 间距）：用 marginEnd 无效（纵向），改用占位 view
                 View gap = new View(ctx);
                 gap.setLayoutParams(new LinearLayout.LayoutParams(
@@ -333,19 +504,28 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     private void refreshRows() {
         Context ctx = getContext();
-        // G-07 官方空态：弹幕设置/更多行无值（仅行尾 icon）；全屏长按默认二倍速；
-        // feat-autoplay：自动播放行显式当前值（开/关，复用官方 player_switch_on/off 文案）
-        String[] values = new String[]{
-                autoNext ? ctx.getString(R.string.player_play_mode_auto)
-                        : ctx.getString(R.string.player_play_mode_single),
-                "",
-                line == 0 ? ctx.getString(R.string.player_line_main)
-                        : ctx.getString(R.string.player_line_backup),
-                longPressOk == 1 ? ctx.getString(R.string.player_longpress_2x)
-                        : ctx.getString(R.string.player_fix_longpress_ok_triple),
-                autoplay ? ctx.getString(R.string.player_switch_on)
-                        : ctx.getString(R.string.player_switch_off),
-                ""};
+        if (moreOpen) {
+            int[] valueRes = moreRowValueRes(progressShow, onlineShow, mirrorOn);
+            for (int i = 0; i < MORE_ROWS; i++) {
+                if (rowViews[i] == null) {
+                    continue;
+                }
+                boolean sel = i == moreSelectedRow;
+                rowValues[i].setText(valueRes[i] == 0 ? "" : ctx.getString(valueRes[i]));
+                int ink = sel ? 0xFFFFFFFF : 0x99FFFFFF;
+                rowLabels[i].setTextColor(ink);
+                rowValues[i].setTextColor(ink);
+                rowArrows[i].setAlpha(sel ? 1f : 0.6f);
+                rowViews[i].setBackground(sel ? rowFocusBg() : null);
+            }
+            return;
+        }
+        // G-07 官方空态：弹幕设置/更多行无值（仅行尾 icon）；全屏长按默认二倍速
+        int[] valueRes = rowValueRes(playMode, line, longPressOk);
+        String[] values = new String[MAIN_ROWS];
+        for (int i = 0; i < MAIN_ROWS; i++) {
+            values[i] = valueRes[i] == 0 ? "" : ctx.getString(valueRes[i]);
+        }
         for (int i = 0; i < MAIN_ROWS; i++) {
             if (rowViews[i] == null) {
                 continue;
@@ -372,6 +552,147 @@ public class PlayerSettingsPanel extends FrameLayout {
     }
 
     // ---------------------------------------------------------------- 值文案
+
+    /** 一级菜单行数（供单测校验官方 5 行结构）。 */
+    static int mainRowCount() {
+        return MAIN_ROWS;
+    }
+
+    /** 一级菜单各行 label 资源 ID（行序 = 官方 off_setting2）。 */
+    static int[] mainRowLabelRes() {
+        return ROW_LABEL_RES.clone();
+    }
+
+    /** 「更多」二级面板行数（供单测校验官方落地 4 项）。 */
+    static int moreRowCount() {
+        return MORE_ROWS;
+    }
+
+    /** 「更多」二级面板行 id（官方 type=9 v159 相对序，仅落地项；903/907/910 缺口不含）。 */
+    static int[] moreRowIds() {
+        return MORE_ROW_IDS.clone();
+    }
+
+    /** 「更多」二级面板各行 label 资源 ID（与 moreRowIds 同序）。 */
+    static int[] moreRowLabelRes() {
+        return MORE_ROW_LABEL_RES.clone();
+    }
+
+    /** 二级面板行值（906/908/911 开关 → 开启/关闭；902 视频信息无值 0）；与 refreshRows 同源。 */
+    static int[] moreRowValueRes(boolean progressShow, boolean onlineShow, boolean mirrorOn) {
+        int on = R.string.player_menu_dm_state_on;
+        int off = R.string.player_menu_dm_state_off;
+        return new int[]{
+                progressShow ? on : off,
+                0,
+                mirrorOn ? on : off,
+                onlineShow ? on : off};
+    }
+
+    /** 二级面板 UP/DOWN 环形选行（count 行）；其它键不变。与 onMoreKeyDown 同源。 */
+    static int nextMoreSelection(int current, int keyCode, int count) {
+        if (count <= 0) {
+            return current;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            return (current + count - 1) % count;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            return (current + 1) % count;
+        }
+        return current;
+    }
+
+    /** 一级菜单各行 value 资源 ID（0=官方空态无值）；与 refreshRows 同源。 */
+    static int[] rowValueRes(boolean autoNext, int line, int longPressOk) {
+        return rowValueRes(autoNext ? MODE_AUTO : MODE_SINGLE, line, longPressOk);
+    }
+
+    /** 三态版行值（官方 25：自动连播 / 单集循环 / 单集）。 */
+    static int[] rowValueRes(int playMode, int line, int longPressOk) {
+        int modeRes;
+        switch (playMode) {
+            case MODE_LOOP:
+                modeRes = R.string.player_play_mode_loop;
+                break;
+            case MODE_SINGLE:
+                modeRes = R.string.player_play_mode_single;
+                break;
+            default: // MODE_AUTO 及非法值钳制为自动连播
+                modeRes = R.string.player_play_mode_auto;
+                break;
+        }
+        return new int[]{
+                modeRes,
+                0,
+                line == 0 ? R.string.player_line_main : R.string.player_line_backup,
+                longPressOk == 1 ? R.string.player_longpress_2x
+                        : R.string.player_fix_longpress_ok_triple,
+                0};
+    }
+
+    /** 播放方式三态步进（纯逻辑，单测覆盖）：direction>0 前进，<0 后退，非法 mode 先钳制。 */
+    static int nextPlayMode(int current, int direction) {
+        int c = clampPlayMode(current);
+        if (direction > 0) {
+            return (c + 1) % 3;
+        }
+        if (direction < 0) {
+            return (c + 2) % 3;
+        }
+        return c;
+    }
+
+    static int clampPlayMode(int mode) {
+        return mode >= MODE_AUTO && mode <= MODE_SINGLE ? mode : MODE_AUTO;
+    }
+
+    /** 线路钳制（纯逻辑，单测覆盖）：仅 1=备用线路，其余（含越界/脏值）归 0=主线路。 */
+    static int clampLineIndex(int v) {
+        return v == 1 ? 1 : 0;
+    }
+
+    /**
+     * 线路二值翻转（纯逻辑，单测覆盖）：主线路(0)↔备用线路(1)。
+     * 底栏一级「线路」入口（TRI-29）与设置面板线路行 LEFT/RIGHT 均经此翻转后
+     * {@link #setLineIndex} 持久化、再回调 {@link Listener#onLineChanged}——双入口同源，
+     * 任一入口切换后另一入口行值随之一致。二值模型下方向无区分（与 adjust case 2 的
+     * {@code (line + direction + 2) % 2} 等价：无论方向均翻转）。
+     */
+    static int nextLineIndex(int current) {
+        return clampLineIndex(current) == 0 ? 1 : 0;
+    }
+
+    /**
+     * 播完动作（纯逻辑，PlayerActivity STATE_ENDED 同源，单测覆盖）：
+     * 自动连播且有下一集 → NEXT；自动连播无下一集 / 单集 → STOP；
+     * 单集循环 → LOOP（seek(0) 重播本集，与有无下一集无关）。
+     */
+    static int endedAction(int playMode, boolean hasNext) {
+        switch (clampPlayMode(playMode)) {
+            case MODE_LOOP:
+                return ENDED_LOOP;
+            case MODE_AUTO:
+                return hasNext ? ENDED_NEXT : ENDED_STOP;
+            default: // MODE_SINGLE
+                return ENDED_STOP;
+        }
+    }
+
+    static final int ENDED_NEXT = 0;
+    static final int ENDED_LOOP = 1;
+    static final int ENDED_STOP = 2;
+
+    /** UP/DOWN 行选择移动（5 行环形）；与 onPanelKeyDown 同源。 */
+    static int moveSelection(int current, int keyCode) {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            return (current + MAIN_ROWS - 1) % MAIN_ROWS;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            return (current + 1) % MAIN_ROWS;
+        }
+        return current;
+    }
 
     /** 倍速文案（0.75/1.25 保留两位小数）；PlayerActivity 菜单项复用。 */
     static String speedLabel(float v) {
@@ -404,14 +725,36 @@ public class PlayerSettingsPanel extends FrameLayout {
                 .edit().putFloat("playback_speed", v).apply();
     }
 
-    public static boolean getAutoNext(Context c) {
-        return c.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE)
-                .getBoolean("auto_next", true);
+    /**
+     * 播放方式三态持久化（键 {@code play_mode}）。无该键时迁移既有二值键
+     * {@code auto_next}（缺省 true）：true→自动连播、false→单集（单集循环无
+     * 二值对应，迁移不臆造）。写入时同步回写 {@code auto_next}（仅自动连播为
+     * true）保持旧键口径一致。
+     */
+    public static int getPlayMode(Context c) {
+        SharedPreferences prefs = c.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE);
+        if (prefs.contains("play_mode")) {
+            return clampPlayMode(prefs.getInt("play_mode", MODE_AUTO));
+        }
+        return prefs.getBoolean("auto_next", true) ? MODE_AUTO : MODE_SINGLE;
     }
 
+    public static void setPlayMode(Context c, int mode) {
+        int v = clampPlayMode(mode);
+        c.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE).edit()
+                .putInt("play_mode", v)
+                .putBoolean("auto_next", v == MODE_AUTO)
+                .apply();
+    }
+
+    /** 旧二值口径：仅自动连播为 true（单集循环/单集均 false）；委托三态。 */
+    public static boolean getAutoNext(Context c) {
+        return getPlayMode(c) == MODE_AUTO;
+    }
+
+    /** 旧二值写入：true→自动连播、false→单集（不产生单集循环）。 */
     public static void setAutoNext(Context c, boolean v) {
-        c.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE)
-                .edit().putBoolean("auto_next", v).apply();
+        setPlayMode(c, v ? MODE_AUTO : MODE_SINGLE);
     }
 
     /** 0=主线路 1=备用线路。 */

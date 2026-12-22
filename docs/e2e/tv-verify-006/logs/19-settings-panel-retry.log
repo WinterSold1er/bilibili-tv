@@ -1,0 +1,18 @@
+=== 2026-12-20 01:41:59 retry settings panel dump ===
+    mResumedActivity: ActivityRecord{fe7cae0 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+--- attempt 1
+ATTEMPT 1 failed:
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied ERROR: could not get idle state. 
+UI_DUMP_UNAVAILABLE: uiautomator 未生成非空文件 /sdcard/tv-e2e-uidump.xml（输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.）
+--- attempt 2
+ATTEMPT 2 failed:
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied ERROR: could not get idle state. 
+UI_DUMP_UNAVAILABLE: uiautomator 未生成非空文件 /sdcard/tv-e2e-uidump.xml（输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.）
+--- attempt 3
+ATTEMPT 3 failed:
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied ERROR: could not get idle state. 
+UI_DUMP_UNAVAILABLE: uiautomator 未生成非空文件 /sdcard/tv-e2e-uidump.xml（输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.）

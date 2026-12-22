@@ -1,0 +1,27 @@
+=== 2026-12-20 01:47:26 exit VOD player back to MainActivity ===
+Failed to write while dumping service activity: Broken pipe
+before BACK#1:     mResumedActivity: ActivityRecord{fe7cae0 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+before BACK#2:     mResumedActivity: ActivityRecord{fe7cae0 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+before BACK#3:     mResumedActivity: ActivityRecord{fe7cae0 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+before BACK#4:     mResumedActivity: ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}
+    mResumedActivity: ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+  mCurrentFocus=Window{fdb0065 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/20-home-after-vod.xml（44584 字节）
+UI_DUMP_OK: 节点总数=120  可见文案=44 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+  [261,229][362,268] id=iv_marker focused=false '33:07'
+  [386,240][696,321] id=tv_title focused=false '【现场音|帧享】马龙VS唐鹏 2015苏州WTTC男单八强'
+  [386,328][407,349] id=lv_play focused=false '视频封面'
+  [407,328][716,349] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,399][362,551] id=iv_cover focused=false '视频封面'
+  [261,409][362,448] id=iv_marker focused=false '03:18'
+  [386,420][696,501] id=tv_title focused=false '赋能死斗最快多少秒？3分13秒速通死斗！'

@@ -49,8 +49,13 @@ import java.util.Set;
  * 请求 /pgc/web/timeline?types=1,4 展示真实卡片；「登录同步预约内容」降级为
  * 空态文案，仅当「我的预约」列表真正为空且未登录时显示；有卡片时提示行隐藏。</p>
  *
- * <p>画布差异：内容区官方 1053 宽 → replica 926（1184→1024 压缩），
- * 按官方 pitch 258 自适应列数：1024 画布 → 3 列（官方 4 列）；卡片尺寸 1:1。</p>
+ * <p>画布映射（设计画布 1024x576@240，官方 1184x720 dump 左/上锚定 1:1、右缘裁到 1024）：
+ * 官方内容区 rv_right 宽 1053（x 98..1151）→ replica 可用宽 926（x 98..1024）。
+ * 固定官方 4 列，按 {@code s = 926 / 1053} 等比缩放官方网格几何：
+ * pitch 258→227、卡宽 209→184、gap 49→43、入口卡 209→184（方形）、
+ * 推荐卡高 227→200、封面 122→107（卡片内缩 5→4）。所有度量由
+ * {@link GridMetrics#compute(int)} 统一计算，列宽×4 + 左内偏 = 926 恰好齐画布右缘，
+ * 无溢出/裁剪；ScaledLayout 再按屏幕等比整体缩放，分辨率间比例一致。</p>
  */
 public class FollowPage extends FrameLayout implements PageController {
 
@@ -92,6 +97,118 @@ public class FollowPage extends FrameLayout implements PageController {
     private boolean bookingLoading;
 
     private int selectedTab = 0;
+
+    /**
+     * 在追页右侧网格几何（设计画布 px）。
+     *
+     * <p>官方 FollowFragment（off_tab_zz 1184x720 dump）取证常量：内容区 rv_right
+     * x=98..1151（宽 1053）；4 列、首卡 x=119（内容区内左偏 21）、pitch 258
+     * （卡片 209 + gap 49）；入口卡 209x209 @(119,121)/(377,121)；推荐卡 209x227
+     * @(119,408)（cover 209x122）；分区标题 1017x29 @(123,368)（相对网格起始 +4）。</p>
+     *
+     * <p>replica 画布 1024 宽，内容区左锚 x=98 不变 → 可用宽 926（右缘齐 1024）。
+     * 以 {@code s = availableWidth / 1053} 等比缩放全部网格几何（保持 4 列与官方比例），
+     * 逐项四舍五入并把舍入余量并入左内偏（padStart），使
+     * {@code padStart + columns * pitch == availableWidth} 恒成立、不产生右溢出；
+     * 官方宽 1053 时所有字段精确还原官方取证值（单测锁定）。</p>
+     */
+    static final class GridMetrics {
+        // ---- 官方取证基线（1184x720 dump，FollowFragment/off_tab_zz）----
+        static final int OFFICIAL_CONTENT_W = 1053;   // rv_right x 98..1151
+        static final int OFFICIAL_COLUMNS = 4;
+        static final int OFFICIAL_PAD_START = 21;     // 首卡 x119 − 内容区 x98
+        static final int OFFICIAL_PITCH = 258;        // 21 + 4×258 = 1053 恰好满铺
+        static final int OFFICIAL_CARD_W = 209;
+        static final int OFFICIAL_CARD_H = 227;
+        static final int OFFICIAL_COVER_H = 122;
+        static final int OFFICIAL_INSET = 5;          // card_bg / view_bg 内缩
+        static final int OFFICIAL_GRID_PAD_TOP = 9;   // 首卡页内 y9（官方 121 − 顶栏 112）
+        static final int OFFICIAL_SECTION_GAP = 38;   // 入口行底 330 → 标题 368
+        static final int OFFICIAL_REC_ROW_GAP = 11;   // 标题底 397 → 推荐行 408
+        static final int OFFICIAL_SECTION_INSET = 4;  // 标题 x123 − 首卡 x119
+        static final int OFFICIAL_SECTION_W = 1017;
+
+        final int columns;
+        final int pitch;
+        final int padStart;
+        final int cardW;
+        final int cardH;
+        final int coverH;
+        final int bgH;
+        final int gap;
+        final int entrySize;
+        final int inset;
+        final int gridPadTop;
+        final int sectionGap;
+        final int recRowGap;
+        final int sectionInsetStart;
+        final int sectionMarginEnd;
+        final int gridWidth;
+
+        private GridMetrics(int columns, int pitch, int padStart, int cardW, int cardH,
+                            int coverH, int bgH, int gap, int entrySize, int inset,
+                            int gridPadTop, int sectionGap, int recRowGap,
+                            int sectionInsetStart, int sectionMarginEnd, int gridWidth) {
+            this.columns = columns;
+            this.pitch = pitch;
+            this.padStart = padStart;
+            this.cardW = cardW;
+            this.cardH = cardH;
+            this.coverH = coverH;
+            this.bgH = bgH;
+            this.gap = gap;
+            this.entrySize = entrySize;
+            this.inset = inset;
+            this.gridPadTop = gridPadTop;
+            this.sectionGap = sectionGap;
+            this.recRowGap = recRowGap;
+            this.sectionInsetStart = sectionInsetStart;
+            this.sectionMarginEnd = sectionMarginEnd;
+            this.gridWidth = gridWidth;
+        }
+
+        /**
+         * 按可用内容区宽度计算 4 列网格几何。
+         *
+         * @param contentWidthPx 内容区像素宽（设计画布 px，官方 1053 / replica 926）
+         */
+        static GridMetrics compute(int contentWidthPx) {
+            // 极端窄域防御：至少保留 4px（每列 1px），避免负宽/零宽布局参数。
+            int width = Math.max(contentWidthPx, OFFICIAL_COLUMNS);
+            float scale = width / (float) OFFICIAL_CONTENT_W;
+
+            int pitch = Math.round(OFFICIAL_PITCH * scale);
+            // 四舍五入可能使 4×pitch 超出内容区 1px：逐列回收保证零溢出。
+            while (pitch > 1 && pitch * OFFICIAL_COLUMNS > width) {
+                pitch--;
+            }
+            pitch = Math.max(1, pitch);
+            // 左内偏吸收全部舍入余量（官方 21 的等比缩放 + 取整差），列总宽恒等于内容宽。
+            int padStart = Math.max(0, width - pitch * OFFICIAL_COLUMNS);
+
+            int cardW = Math.max(1, Math.min(pitch, Math.round(OFFICIAL_CARD_W * scale)));
+            // 官方 pitch = card 209 + gap 49；gap 由缩放后 pitch 与 card 差值给出，保持恒等。
+            int gap = pitch - cardW;
+            int entrySize = cardW; // 官方入口卡/推荐卡同宽 209（入口为正方形）
+            int cardH = Math.max(1, Math.round(OFFICIAL_CARD_H * scale));
+            int coverH = Math.max(1, Math.min(cardH, Math.round(OFFICIAL_COVER_H * scale)));
+            // 官方 card_bg 高 105 = 227 − 122（紧贴封面底）；取差值避免舍入后与封面重叠/露缝。
+            int bgH = cardH - coverH;
+            int inset = Math.max(1, Math.round(OFFICIAL_INSET * scale));
+            int gridPadTop = Math.round(OFFICIAL_GRID_PAD_TOP * scale);
+            int sectionGap = Math.round(OFFICIAL_SECTION_GAP * scale);
+            int recRowGap = Math.round(OFFICIAL_REC_ROW_GAP * scale);
+            int sectionInsetStart = Math.round(OFFICIAL_SECTION_INSET * scale);
+            int gridContentW = pitch * OFFICIAL_COLUMNS;
+            int sectionW = Math.round(OFFICIAL_SECTION_W * scale);
+            int sectionMarginEnd = Math.max(0, gridContentW - sectionInsetStart - sectionW);
+            int gridWidth = padStart + gridContentW;
+
+            return new GridMetrics(OFFICIAL_COLUMNS, pitch, padStart, cardW, cardH,
+                    coverH, bgH, gap, entrySize, inset, gridPadTop, sectionGap,
+                    recRowGap, sectionInsetStart, sectionMarginEnd, gridWidth);
+        }
+    }
 
     public FollowPage(Context context,
                       FeedPage.ItemCallback<Season> recCallback,
@@ -440,26 +557,16 @@ public class FollowPage extends FrameLayout implements PageController {
     // ==================== 右侧内容网格 ====================
 
     private void setupGrid() {
-        // G5-04：推荐卡固定官方 4 列（off_tab_zz 4 列，卡 209x227
-        // @119/377/635/892，pitch 258）。我方内容区 926 < 官方 1053，
-        // 按 REMAINING-GAPS4 §6：内容区宽不足时缩卡而非减列。
-        int cardPx = getResources().getDimensionPixelSize(R.dimen.follow_entry_card_wh); // 209 设计 px
-        int gapPx = getResources().getDimensionPixelSize(R.dimen.follow_card_pitch_gap);  // 49 设计 px
-        int cardHp = getResources().getDimensionPixelSize(R.dimen.follow_rec_card_h);     // 227 设计 px
-        int coverHp = getResources().getDimensionPixelSize(R.dimen.follow_rec_cover_h);   // 122 设计 px
-        int contentWidth = UiScale.DESIGN_W_PX - 98; // 官方内容区 x=98 起
-        int padStart = getResources().getDimensionPixelSize(R.dimen.follow_grid_pad_start);
-        int columns = 4;
-        int pitchCap = (contentWidth - padStart) / columns; // pitch 上限
-        int cardMax = pitchCap - gapPx;
-        if (cardPx > cardMax) { // 缩卡（高度/封面同比缩放）
-            float k = cardMax / (float) cardPx;
-            cardPx = cardMax;
-            cardHp = Math.round(cardHp * k);
-            coverHp = Math.round(coverHp * k);
-        }
-        int pitch = cardPx + gapPx;
-        layoutManager = new GridLayoutManager(context, columns);
+        // 官方 FollowFragment（off_tab_zz）网格：内容区 rv_right x=98..1151（宽 1053），
+        // 4 列、pitch 258（卡 209 + gap 49），入口卡 209x209、推荐卡 209x227（cover 122）。
+        // replica 画布 1024：内容区左锚 x=98 → 可用宽 926（右缘齐画布 1024）；
+        // 保持官方 4 列，按 s=926/1053 等比缩放全部网格几何（见 GridMetrics），
+        // 列宽×4 + 左内偏 = 926 恒等式保证零溢出/零裁剪；ScaledLayout 再按屏宽整体等比缩放。
+        int contentStartPx = getResources()
+                .getDimensionPixelSize(R.dimen.follow_content_margin_start);
+        int contentWidthPx = UiScale.DESIGN_W_PX - contentStartPx;
+        final GridMetrics metrics = GridMetrics.compute(contentWidthPx);
+        layoutManager = new GridLayoutManager(context, metrics.columns);
         adapter = new FollowAdapter(new FollowAdapter.OnRecActivateListener() {
             @Override
             public void onRecActivate(Season season) {
@@ -468,14 +575,15 @@ public class FollowPage extends FrameLayout implements PageController {
                 }
             }
         }, myWatchCallback, loginCallback);
-        layoutManager.setSpanSizeLookup(adapter.new FollowSpanSizeLookup(columns));
+        layoutManager.setSpanSizeLookup(adapter.new FollowSpanSizeLookup(metrics.columns));
         grid.setLayoutManager(layoutManager);
         grid.setAdapter(adapter);
-        // 网格宽 = 列数 × pitch + 内左偏（4 列固定，G5-04）；右侧留空与官方
-        // dump 同构（官方 1101 右亦为空区）
-        adapter.setRecCardSize(cardPx, cardHp, coverHp);
+        // 尺寸/内边距/间距统一由 adapter 落到各 view type（入口卡、分区标题、推荐卡及其内部）。
+        adapter.setGridMetrics(metrics);
+        // grid 内左偏 + 上下内边距：官方首卡页内 y=9；网格宽 = 左内偏 + 4×pitch。
+        grid.setPaddingRelative(metrics.padStart, metrics.gridPadTop, 0, 0);
         ViewGroup.LayoutParams lp = grid.getLayoutParams();
-        lp.width = columns * pitch + padStart;
+        lp.width = metrics.gridWidth;
         grid.setLayoutParams(lp);
         // 骨架立即可见（入口卡/标题不依赖网络）
         adapter.setRecs(null, !AuthSession.isLogin());
@@ -545,6 +653,17 @@ public class FollowPage extends FrameLayout implements PageController {
             return true; // 空态 tab 无滚动内容
         }
         return layoutManager.findFirstVisibleItemPosition() <= 0;
+    }
+
+    /** 官方 BACK → go2Top：追更 tab 滚回网格顶部；预约面板滚回横滑列表起点。 */
+    @Override
+    public void scrollToTop() {
+        if (grid.getVisibility() == View.VISIBLE) {
+            layoutManager.scrollToPosition(0);
+        } else if (bookingRoot != null && bookingRoot.getVisibility() == View.VISIBLE
+                && bookingRv != null) {
+            bookingRv.scrollToPosition(0);
+        }
     }
 
     /** focus-nav-fix：卡内容容器——追更 tab = 4 列网格；预约 tab = 预约面板

@@ -1,0 +1,23 @@
+=== 2026-12-20 01:51:10 live exit retry ===
+--- press BACK #1
+Failed to write while dumping service activity: Broken pipe
+    mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+UI_DUMP_OK: 节点总数=50  可见文案=29 条
+焦点控件: <无 focused=true 节点>
+--- press BACK #2
+Failed to write while dumping service activity: Broken pipe
+    mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+UI_DUMP_OK: 节点总数=50  可见文案=29 条
+焦点控件: <无 focused=true 节点>
+Failed to write while dumping service activity: Broken pipe
+--- press BACK #3
+Failed to write while dumping service activity: Broken pipe
+    mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+UI_DUMP_OK: 节点总数=50  可见文案=29 条
+焦点控件: <无 focused=true 节点>
+Failed to write while dumping service activity: Broken pipe
+--- press BACK #4
+    mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+UI_DUMP_OK: 节点总数=51  可见文案=30 条
+焦点控件: <无 focused=true 节点>
+Failed to write while dumping service activity: Broken pipe

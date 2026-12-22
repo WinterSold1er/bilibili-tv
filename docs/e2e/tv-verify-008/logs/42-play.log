@@ -1,0 +1,14 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+echo "== OK #2 start playback =="; adb -s $S shell input keyevent 23 >/dev/null; sleep 2.5
+adb -s $S shell dumpsys activity activities | grep -m1 mResumedActivity
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/42-playing.xml > docs/e2e/tv-verify-008/logs/42-playing.log 2>&1; grep -E "UI_DUMP_OK" -A2 docs/e2e/tv-verify-008/logs/42-playing.log | head -4
+adb -s $S shell "dumpsys activity top > /sdcard/top2.txt 2>&1"; adb -s $S exec-out cat /sdcard/top2.txt > docs/e2e/tv-verify-008/dumps/42-playing-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/top2.txt; echo top_bytes=$(wc -c < docs/e2e/tv-verify-008/dumps/42-playing-top.txt); grep -m3 -E "^ACTIVITY" docs/e2e/tv-verify-008/dumps/42-playing-top.txt || true
+
+== OK #2 start playback ==
+    mResumedActivity: ActivityRecord{e75041f u0 com.wintersold1er.bilitv/.PlayerActivity t4393}
+UI_DUMP_OK: 节点总数=15  可见文案=0 条
+焦点控件: <无 focused=true 节点>
+注意: dump 成功但 0 条可见文案——播放画面可能无文本节点（Surface 渲染）；
+top_bytes=141653
+[tvlock] 命令结束（rc=0），释放设备锁

@@ -393,7 +393,6 @@
 
     <!-- 在追页：右侧内容（入口卡 209x209；推荐卡 209x227；pitch 258=209+49） -->
     <dimen name="follow_entry_card_wh">139.33dp</dimen>        <!-- 209x209 -->
-    <dimen name="follow_card_pitch_gap">32.67dp</dimen>       <!-- 推荐卡列距 gap 49px（官方 pitch 258 = 209+49） -->
     <dimen name="follow_rec_card_h">151.33dp</dimen>           <!-- 227px -->
     <dimen name="follow_rec_cover_h">81.33dp</dimen>           <!-- 122px iv_cover -->
     <dimen name="follow_rec_bg_inset">3.33dp</dimen>           <!-- 5px（card_bg 199x105 内缩） -->
@@ -448,19 +447,6 @@
     <dimen name="channel_list_margin_top">9.24dp</dimen>        <!-- 13.87px 官方 0x7f0c0055 rv_video_list marginTop -->
     <dimen name="channel_list_w">258.67dp</dimen>              <!-- 388px：dump 来源（147..535），与资源 wrap_content 口径冲突，按 dump 宽 388px 实施 -->
     <dimen name="channel_list_pad_h">10.67dp</dimen>           <!-- 16px 官方 0x7f0c0055 rv_video_list padding -->
-    <!-- ===== audit-baseline P1-2 Phase A：右侧预览氛围层「查看详情」（官方 off_h3 tab_br）=====
-         换算口径（报告 §0 规则 2）：官方 values-nodpi-1024x600 桶 px ÷1.5 = dp；
-         官方 dump px 与桶 px 1:1（gl_item 346x91 ↔ pgc_row_root 345.6x91.2 实证），
-         画布 px = 桶 px，故边距/尺寸直接按桶 px ÷1.5 落 dimen。 -->
-    <dimen name="ambient_jump_margin_end">31.29dp</dimen>      <!-- 46.93px = root marginRight 43.2 (0x7f0704d1) + fl_jump marginRight 3.73 (0x7f070456) -->
-    <dimen name="ambient_jump_margin_bottom">18.13dp</dimen>   <!-- 27.2px root marginBottom (0x7f070384) -->
-    <dimen name="ambient_jump_padding">3.2dp</dimen>           <!-- 4.8px fl_jump padding (0x7f070534) -->
-    <dimen name="ambient_jump_pill_w">61.87dp</dimen>          <!-- 92.8px 内层 LinearLayout 宽 (0x7f07020f) -->
-    <dimen name="ambient_jump_pill_h">21.33dp</dimen>          <!-- 32px 内层 LinearLayout 高 (0x7f0703e8) -->
-    <dimen name="ambient_jump_pill_pad_h">8.89dp</dimen>       <!-- 13.33px LinearLayout paddingLeft/Right (0x7f070263) -->
-    <dimen name="ambient_jump_pill_radius">12.44dp</dimen>     <!-- GM-030：18.67px pill 底圆角 (0x7f08035b corners 0x7f0702d2=18.666656px ÷1.5) -->
-    <dimen name="ambient_jump_text_margin_start">2.84dp</dimen><!-- 4.27px tv_jump marginLeft (0x7f0704c5) -->
-    <dimen name="ambient_jump_text_size">9.96sp</dimen>        <!-- 14.93px tv_jump textSize (0x7f070284) -->
 
     <!-- ==================== impl-live-chat-column：直播页右侧聊天列
          （官方 layout_live_decoration_widget 0x7f0c0191 右侧聊天列；px 取

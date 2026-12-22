@@ -1,0 +1,61 @@
+=== 2026-12-20 01:48:24 tap VIP card 直播广场 ===
+OK: 已 tap (199,435)，settle=0.8s
+    mResumedActivity: ActivityRecord{bc22653 u0 com.wintersold1er.bilitv/.LiveSquareActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+  mCurrentFocus=Window{2837ca8 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity}
+OK: 截图 493560 字节 -> docs/e2e/tv-verify-006/shots/22-livesquare.png（已剥离 45 字节 banner）
+画面检查: mean=21.77/255 stdev=51.54（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{2837ca8 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity}；mResumedActivity: com.wintersold1er.bilitv/.LiveSquareActivity
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/22-livesquare.xml（37975 字节）
+UI_DUMP_OK: 节点总数=104  可见文案=45 条
+焦点控件:
+  text='' class=FrameLayout bounds=[495,113][1142,283]
+可见文案清单:
+  [45,23][240,90] id=live_square_title focused=false '直播广场'
+  [30,129][366,210] id=tv_group_name focused=false '全部推荐'
+  [30,229][366,309] id=tv_group_name focused=false '网游'
+  [30,328][366,409] id=tv_group_name focused=false '手游'
+  [30,428][366,508] id=tv_group_name focused=false '单机游戏'
+  [30,527][366,608] id=tv_group_name focused=false '虚拟主播'
+  [30,626][366,707] id=tv_group_name focused=false '娱乐'
+  [30,726][366,806] id=tv_group_name focused=false '电台'
+  [30,825][366,906] id=tv_group_name focused=false '赛事'
+  [30,924][366,1005] id=tv_group_name focused=false '聊天室'
+  [30,1024][366,1080] id=tv_group_name focused=false '生活'
+  [504,122][783,274] id=iv_cover focused=false '视频封面'
+  [507,128][563,159] id=tv_live_badge focused=false 'LIVE'
+  [679,128][773,159] id=tv_area_badge focused=false '单机游戏'
+  [507,234][580,270] id=tv_online focused=false '75.1万'
+  [797,158][1112,197] id=tv_title focused=false '我  吃  好  了'
+  [797,204][1112,236] id=tv_uname focused=false '罗太又破防了'
+  [504,298][776,450] id=iv_cover focused=false '视频封面'
+  [514,308][566,338] id=tv_live_badge focused=false 'LIVE'
+  [714,308][767,338] id=tv_area_badge focused=false '网游'
+  [514,409][583,443] id=tv_online focused=false '75.0万'
+  [797,334][1112,373] id=tv_title focused=false '通透'
+  [797,381][1112,413] id=tv_uname focused=false '老飞宇66'
+  [504,474][776,626] id=iv_cover focused=false '视频封面'
+  [514,484][566,514] id=tv_live_badge focused=false 'LIVE'
+  [714,484][767,514] id=tv_area_badge focused=false '娱乐'
+  [514,585][583,619] id=tv_online focused=false '65.4万'
+  [797,510][1112,549] id=tv_title focused=false '打Ai试试看？'
+  [797,557][1112,589] id=tv_uname focused=false '别烦小梦_'
+  [504,651][776,803] id=iv_cover focused=false '视频封面'
+  [514,660][566,690] id=tv_live_badge focused=false 'LIVE'
+  [714,660][767,690] id=tv_area_badge focused=false '网游'
+  [514,761][583,795] id=tv_online focused=false '63.3万'
+  [797,686][1112,726] id=tv_title focused=false '玩一会'
+  [797,733][1112,765] id=tv_uname focused=false 'BLGKnight'
+  [504,827][776,979] id=iv_cover focused=false '视频封面'
+  [514,836][566,866] id=tv_live_badge focused=false 'LIVE'
+  [714,836][767,866] id=tv_area_badge focused=false '娱乐'
+  [514,938][583,971] id=tv_online focused=false '57.9万'
+  [797,863][1112,902] id=tv_title focused=false '小猫性格 越宠越乖'
+  [797,909][1112,941] id=tv_uname focused=false '小宝宝之王'
+  [504,1003][776,1080] id=iv_cover focused=false '视频封面'
+  [514,1013][566,1043] id=tv_live_badge focused=false 'LIVE'
+  [677,1013][767,1043] id=tv_area_badge focused=false '单机游戏'
+  [797,1039][1112,1078] id=tv_title focused=false '猪猪影院time'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/22-livesquare.xml

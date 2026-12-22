@@ -1,0 +1,40 @@
+round-008 构建 + 单测原始输出摘要（worker-e2e-round8，emulator-5556，ANDROID_ADB_SERVER_PORT=5041）
+宿主机时间 Asia/Shanghai；设备 dumpsys 时间为设备本地时区（UTC，差 8h）。
+
+== 1. 工具链 selftest ==
+- python3 tools/emulator-e2e/run_round.py --selftest
+  2026-12-22 18:13:06 CST 开始；SELFTEST: 344/344 通过；exit=0
+- python3 tools/emulator-e2e/pngstat.py --selftest
+  2026-12-22 18:13:07 CST；SELFTEST: 12/12 通过；exit=0
+- 原始日志：/tmp/round008/selftest.log（构建日志先写 /tmp 再整理）
+
+== 2. 全量单测 ==
+- 命令（首次）：./gradlew :app:processDebugResources :app:testDebugUnitTest
+  BUILD SUCCESSFUL in 8s；21 actionable tasks: 21 up-to-date；EXIT=0
+  汇总（app/build/test-results/testDebugUnitTest/*.xml，50 个）：tests=608 failures=0 errors=0 skipped=0 passed=608
+  注：首次为 UP-TO-DATE 缓存（XML 时间 18:10），为取得新鲜证据另强制重跑：
+- 命令（cleanTest 重跑）：./gradlew :app:cleanTestDebugUnitTest :app:testDebugUnitTest
+  BUILD SUCCESSFUL in 980ms；1 executed, 1 from cache；EXIT=0；tests=608 failures=0 errors=0 skipped=0
+- 命令（--rerun-tasks 真实重跑）：./gradlew :app:testDebugUnitTest --rerun-tasks
+  2026-12-22 18:13:39 -> 18:13:49 CST；BUILD SUCCESSFUL in 9s；21 actionable tasks: 21 executed；EXIT=0
+  RERUN-TASKS xml=50 tests=608 failures=0 errors=0 skipped=0 passed=608；newest_xml_mtime=2026-12-22 18:13:49
+- 原始日志：/tmp/round008/unit-test.log / unit-test-rerun.log / unit-test-reruntasks.log
+
+== 3. Release 构建 ==
+- 命令：./gradlew :app:assembleRelease
+  2026-12-22 18:13:52 -> 18:14:43 CST；BUILD SUCCESSFUL in 51s；44 actionable tasks: 15 executed, 1 from cache, 28 up-to-date；EXIT=0
+- APK：app/build/outputs/apk/release/app-release.apk
+  size=7709521 B（7.4M）；sha256=5826491064d3ff4c6d28bdb127610089018d08926d522fc5a9e9c816badd9cbf
+- 原始日志：/tmp/round008/release-build.log
+
+== 4. 保数据安装 ==
+- 安装前：versionName=0.10.0-beta versionCode=10010；firstInstallTime=2026-12-18 04:02:31；lastUpdateTime=2026-12-19 19:25:14；uname_count=1 uname_value=lsCoco（evidence/00-pre-install-login.txt）
+- 命令：ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk
+  2026-12-22 18:15:06 CST；Performing Streamed Install / Success；INSTALL_EXIT=0
+- 安装后：versionName=0.10.0-beta versionCode=10010；firstInstallTime=2026-12-18 04:02:31（未变）；lastUpdateTime=2026-12-22 10:15:06（设备时区，已更新）；uname_count=1 uname_value=lsCoco；设备 base.apk sha256=5826491064d3ff4c6d28bdb127610089018d08926d522fc5a9e9c816badd9cbf（与本地一致）（evidence/00-post-install-login.txt）
+- 安装未卸载、未 pm clear、未清数据；仅查 uname 键与计数，未输出 token/cookie 明文。
+
+== 5. E2E（见 REPORT.md / summary.json） ==
+- 命令：ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 --out docs/e2e/rounds/round-008 --baseline docs/e2e/rounds/round-007/summary.json --known-defects docs/e2e/rounds/round-007/defects.json
+- 2026-12-22 18:16:30 -> 18:23:58 CST；exit_code=1；步骤 PASS=13 FAIL=1 UNVERIFIED=4；断言 P78/F2/U5（共 85）；NEW_DEFECTS n=2（均 step 17）。
+- 原始日志：/tmp/round008/e2e.log；轮次内 run.log / results.jsonl / summary.json / summary.tsv / defects.json / defects.md。

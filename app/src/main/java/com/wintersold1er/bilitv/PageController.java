@@ -21,6 +21,13 @@ public interface PageController {
     boolean isAtTop();
 
     /**
+     * 回到列表顶部（官方 MainActivity BACK → IMainPagerFragment.go2Top() 语义：
+     * 非标题栏持焦时按 BACK 先把当前列表滚回 position 0，由 MainActivity 同步把
+     * 焦点收回 tab 行；再按 BACK 才走退出/返回上层）。
+     */
+    void scrollToTop();
+
+    /**
      * focus-nav-fix（UP 越级跳顶栏）：页面「卡内容容器」——MainActivity
      * isFocusInFirstRow 判定「持焦视图上方是否还有卡」时的枚举范围（卡片行 =
      * 容器子树内的 focusable 视图按纵向位置分组）。无卡容器语义的页面返回

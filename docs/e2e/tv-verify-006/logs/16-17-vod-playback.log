@@ -1,0 +1,28 @@
+=== 2026-12-20 01:40:07 VOD: preview OK -> playback ===
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+    mResumedActivity: ActivityRecord{fe7cae0 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+FRAME_BLACK: 截图 10595 字节 -> docs/e2e/tv-verify-006/shots/16-vod-playback.png（已剥离 45 字节 banner），但画面近全黑 mean=0.00/255 (<2.0)。播放中 screencap 受 HWC 限制常全黑——此截图不构成界面证据；界面取证改用 tvdump.sh（View 层文案）/ tvmetrics.sh（解码指标）
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/16-vod-playback.xml（5374 字节）
+UI_DUMP_OK: 节点总数=15  可见文案=0 条
+焦点控件: <无 focused=true 节点>
+注意: dump 成功但 0 条可见文案——播放画面可能无文本节点（Surface 渲染）；
+      这不等于界面异常，也不等于界面正常，仅表示 View 层无文案证据。
+[dump] 完成: docs/e2e/tv-verify-006/dumps/16-vod-playback.xml
+--- pause + showMenu (DPAD_CENTER hidden state) then immediate dump ---
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+0
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/17-vod-menu.xml（8419 字节）
+UI_DUMP_OK: 节点总数=23  可见文案=5 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [71,43][941,98] id=tv_player_title focused=false '【现场音|帧享】马龙VS唐鹏 2015苏州WTTC男单八强'
+  [71,98][199,137] id=tv_player_online focused=false '1人正在看'
+  [219,98][339,137] id=tv_player_up focused=false 'B閃01電T'
+  [1594,71][1830,146] id=iv_top_logo focused=false 'bilibili TV'
+  [893,473][1028,608] id=iv_pause_center focused=false '已暂停'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/17-vod-menu.xml

@@ -318,6 +318,9 @@ public class LiveSquareActivity extends ScaledActivityBase {
             Toast.makeText(this, "房间信息不完整，无法播放", Toast.LENGTH_SHORT).show();
             return;
         }
+        // area/getRoomList 无聊天标题/人气文案字段（仅属搜索结果
+        // AutoPlayCard 卡片数据，SearchActivity 透传）→ 本入口缺省，
+        // PlayerActivity 走本地保底；Room/get_info 同样无此二字段。
         Intent intent = new Intent(this, PlayerActivity.class);
         intent.putExtra(PlayerActivity.EXTRA_LIVE_ROOM_ID, room.roomid);
         intent.putExtra(PlayerActivity.EXTRA_TITLE, room.title);

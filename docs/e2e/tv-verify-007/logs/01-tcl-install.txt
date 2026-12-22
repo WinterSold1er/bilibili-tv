@@ -1,0 +1,26 @@
+=== 2026-12-20 03:40:29 TCL silent install ===
+--- local sha
+efa154dfc9cbddde5a04c20f432243e0511d3852014aac63f5ab392e42e72d90  app/build/outputs/apk/release/app-release.apk
+--- push to /sdcard/Download/bilitv-r007.apk
+app/build/outputs/apk/release/app-release.apk: 1 file pushed, 0 skipped. 6.3 MB/s (7653061 bytes in 1.152s)
+push_rc=0
+--- remote sha
+efa154dfc9cbddde5a04c20f432243e0511d3852014aac63f5ab392e42e72d90  /sdcard/Download/bilitv-r007.apk
+--- start PackageInstallerService
+Starting service: Intent { act=com.tcl.packageinstaller.service.renew.PackageInstallerService (has extras) }
+startservice_rc=0
+--- poll lastUpdateTime
+[t=2s]     lastUpdateTime=2026-12-20 03:40:25
+CHANGED at t=2s
+--- after package
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-20 03:40:25
+--- device base.apk path + sha
+path=/data/app/com.wintersold1er.bilitv-alz8kbFsIlPnGmOUZgEJOA==/base.apk
+efa154dfc9cbddde5a04c20f432243e0511d3852014aac63f5ab392e42e72d90  /data/app/com.wintersold1er.bilitv-alz8kbFsIlPnGmOUZgEJOA==/base.apk
+--- cleanup remote temp apk
+ls: /sdcard/Download/bilitv-r007.apk: No such file or directory
+--- remote apk removed check
+GONE

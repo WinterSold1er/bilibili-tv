@@ -1,0 +1,1147 @@
+{
+ "activity": "MainActivity",
+ "activity_component": "com.wintersold1er.bilitv/.MainActivity",
+ "channel": "ui+hier",
+ "counts": {
+  "focusable_nodes": 20,
+  "hier_nodes": 244,
+  "texts": 44,
+  "ui_nodes": 118
+ },
+ "dialog": "none",
+ "focus": {
+  "bounds": [
+   81,
+   864,
+   729,
+   1035
+  ],
+  "clickable": true,
+  "cls": "LinearLayout",
+  "desc": "",
+  "focusable": true,
+  "label": "13德国公开赛东哥大战太极宗师老萨，吴指导本来想让东哥见见世面，结果却让欧洲人见了世面。",
+  "multi_focused_count": 1,
+  "rid": "row_card_root",
+  "selected": false,
+  "source": "ui",
+  "text": ""
+ },
+ "focusable_nodes": [
+  {
+   "bounds": [
+    81,
+    210,
+    729,
+    315
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "藏獒:腿疼里没法 这比赛还让我打成21分的了",
+   "rid": "row_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    324,
+    729,
+    495
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "【戍卫合集】\"甩枪+戍卫 最像外挂的一集\"",
+   "rid": "row_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    504,
+    729,
+    675
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "湖南魔性男子，出门必带高音喇叭，循环播放我被脑控了，不要把我当成神经病",
+   "rid": "row_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    684,
+    729,
+    855
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "【东施效颦】那些模仿别人热歌结果Flop的欧美女歌手 笑死人了",
+   "rid": "row_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    864,
+    729,
+    1035
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "13德国公开赛东哥大战太极宗师老萨，吴指导本来想让东哥见见世面，结果却让欧洲人见了世面。",
+   "rid": "row_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    1044,
+    729,
+    1080
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "S1Mon时隔639天重返VCT！5CM两局狂轰九杀上演救世主神威",
+   "rid": "row_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "搜索",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "个人中心",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "购买超大",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "clickable": false,
+   "cls": "HorizontalScrollView",
+   "label": "在追 · 精选",
+   "rid": "tab_scroll",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    216,
+    118,
+    354,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "在追",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    534,
+    118,
+    673,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "精选",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    673,
+    118,
+    812,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "推荐",
+   "rid": "tab_item",
+   "selected": true,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    812,
+    118,
+    951,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "影视",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    951,
+    118,
+    1089,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "动画",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1089,
+    118,
+    1277,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "TV专享",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1277,
+    118,
+    1517,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "蓝色星球3",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1517,
+    118,
+    1656,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "频道",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1656,
+    118,
+    1794,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "番剧",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1794,
+    118,
+    1920,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "国创",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  }
+ ],
+ "focused_app_component": "com.wintersold1er.bilitv/.MainActivity",
+ "hierarchy_activity": "MainActivity",
+ "hierarchy_package": "com.wintersold1er.bilitv",
+ "hierarchy_sha": "191762e2d2ee",
+ "hits": 1,
+ "interactives": [
+  {
+   "bounds": [
+    0,
+    210,
+    1920,
+    1080
+   ],
+   "cls": "RecyclerView",
+   "flags": "S",
+   "label": "",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    81,
+    210,
+    729,
+    315
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "藏獒:腿疼里没法 这比赛还让我打成21分的了",
+   "rid": "row_card_root"
+  },
+  {
+   "bounds": [
+    81,
+    324,
+    729,
+    495
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "【戍卫合集】\"甩枪+戍卫 最像外挂的一集\"",
+   "rid": "row_card_root"
+  },
+  {
+   "bounds": [
+    81,
+    504,
+    729,
+    675
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "湖南魔性男子，出门必带高音喇叭，循环播放我被脑控了，不要把我当成神经病",
+   "rid": "row_card_root"
+  },
+  {
+   "bounds": [
+    81,
+    684,
+    729,
+    855
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "【东施效颦】那些模仿别人热歌结果Flop的欧美女歌手 笑死人了",
+   "rid": "row_card_root"
+  },
+  {
+   "bounds": [
+    81,
+    864,
+    729,
+    1035
+   ],
+   "cls": "LinearLayout",
+   "flags": "FCO",
+   "label": "13德国公开赛东哥大战太极宗师老萨，吴指导本来想让东哥见见世面，结果却让欧洲人见了世面。",
+   "rid": "row_card_root"
+  },
+  {
+   "bounds": [
+    81,
+    1044,
+    729,
+    1080
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "S1Mon时隔639天重返VCT！5CM两局狂轰九杀上演救世主神威",
+   "rid": "row_card_root"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "搜索",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "个人中心",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "购买超大",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "cls": "HorizontalScrollView",
+   "flags": "FS",
+   "label": "在追 · 精选",
+   "rid": "tab_scroll"
+  },
+  {
+   "bounds": [
+    69,
+    118,
+    216,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "C",
+   "label": "首页",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    216,
+    118,
+    354,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "在追",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    354,
+    118,
+    534,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "C",
+   "label": "蓝色星球3",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    534,
+    118,
+    673,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "精选",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    673,
+    118,
+    812,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FCE",
+   "label": "推荐",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    812,
+    118,
+    951,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "影视",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    951,
+    118,
+    1089,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "动画",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1089,
+    118,
+    1277,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "TV专享",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1277,
+    118,
+    1517,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "蓝色星球3",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1517,
+    118,
+    1656,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "频道",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1656,
+    118,
+    1794,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "番剧",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1794,
+    118,
+    1920,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "国创",
+   "rid": "tab_item"
+  }
+ ],
+ "label": "feed_down_step10",
+ "package": "com.wintersold1er.bilitv",
+ "resumed_component": "com.wintersold1er.bilitv/.MainActivity",
+ "scenario": "home_focus_scroll",
+ "scrollables": [
+  {
+   "bounds": [
+    0,
+    210,
+    1920,
+    1080
+   ],
+   "cls": "RecyclerView",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "cls": "HorizontalScrollView",
+   "rid": "tab_scroll"
+  }
+ ],
+ "sid": "s0018",
+ "sig": "fa71b4ec4dba62c0",
+ "texts": [
+  {
+   "bounds": [
+    90,
+    210,
+    362,
+    306
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    386,
+    210,
+    696,
+    255
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "藏獒:腿疼里没法 这比赛还让我打成21分的了"
+  },
+  {
+   "bounds": [
+    386,
+    263,
+    696,
+    283
+   ],
+   "rid": "tv_source",
+   "selected": false,
+   "text": "佬六励志为人民服务 · 2573播放"
+  },
+  {
+   "bounds": [
+    90,
+    334,
+    362,
+    486
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    261,
+    343,
+    362,
+    383
+   ],
+   "rid": "iv_marker",
+   "selected": false,
+   "text": "01:35"
+  },
+  {
+   "bounds": [
+    386,
+    354,
+    696,
+    435
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "【戍卫合集】\"甩枪+戍卫 最像外挂的一集\""
+  },
+  {
+   "bounds": [
+    386,
+    443,
+    696,
+    463
+   ],
+   "rid": "tv_source",
+   "selected": false,
+   "text": "_流年c · 3.6万播放"
+  },
+  {
+   "bounds": [
+    90,
+    514,
+    362,
+    666
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    261,
+    523,
+    362,
+    563
+   ],
+   "rid": "iv_marker",
+   "selected": false,
+   "text": "35:47"
+  },
+  {
+   "bounds": [
+    386,
+    534,
+    696,
+    615
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "湖南魔性男子，出门必带高音喇叭，循环播放我被脑控了，不要把我当成神经病"
+  },
+  {
+   "bounds": [
+    386,
+    623,
+    696,
+    643
+   ],
+   "rid": "tv_source",
+   "selected": false,
+   "text": "摩的司机徐师傅 · 66.5万播放"
+  },
+  {
+   "bounds": [
+    90,
+    694,
+    362,
+    846
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    261,
+    703,
+    362,
+    743
+   ],
+   "rid": "iv_marker",
+   "selected": false,
+   "text": "02:26"
+  },
+  {
+   "bounds": [
+    386,
+    714,
+    696,
+    795
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "【东施效颦】那些模仿别人热歌结果Flop的欧美女歌手 笑死人了"
+  },
+  {
+   "bounds": [
+    386,
+    803,
+    696,
+    823
+   ],
+   "rid": "tv_source",
+   "selected": false,
+   "text": "雷子大太阳 · 6.3万播放"
+  },
+  {
+   "bounds": [
+    90,
+    874,
+    362,
+    1026
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    261,
+    883,
+    362,
+    923
+   ],
+   "rid": "iv_marker",
+   "selected": false,
+   "text": "03:23"
+  },
+  {
+   "bounds": [
+    386,
+    894,
+    696,
+    975
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "13德国公开赛东哥大战太极宗师老萨，吴指导本来想让东哥见见世面，结果却让欧洲人见了世面。"
+  },
+  {
+   "bounds": [
+    386,
+    983,
+    407,
+    1003
+   ],
+   "rid": "lv_play",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    407,
+    983,
+    716,
+    1003
+   ],
+   "rid": "tv_source",
+   "selected": false,
+   "text": "按【OK】键，全屏播放"
+  },
+  {
+   "bounds": [
+    90,
+    1054,
+    362,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    261,
+    1063,
+    362,
+    1080
+   ],
+   "rid": "iv_marker",
+   "selected": false,
+   "text": "05:33"
+  },
+  {
+   "bounds": [
+    386,
+    1074,
+    696,
+    1080
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "S1Mon时隔639天重返VCT！5CM两局狂轰九杀上演救世主神威"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]搜索"
+  },
+  {
+   "bounds": [
+    150,
+    45,
+    206,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "搜索"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]个人中心"
+  },
+  {
+   "bounds": [
+    308,
+    45,
+    420,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "个人中心"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]购买超大"
+  },
+  {
+   "bounds": [
+    521,
+    45,
+    634,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "购买超大"
+  },
+  {
+   "bounds": [
+    69,
+    118,
+    216,
+    188
+   ],
+   "rid": "iv_title",
+   "selected": false,
+   "text": "[desc]首页"
+  },
+  {
+   "bounds": [
+    216,
+    126,
+    354,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "在追"
+  },
+  {
+   "bounds": [
+    354,
+    118,
+    534,
+    188
+   ],
+   "rid": "iv_title",
+   "selected": false,
+   "text": "[desc]蓝色星球3"
+  },
+  {
+   "bounds": [
+    534,
+    126,
+    673,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "精选"
+  },
+  {
+   "bounds": [
+    673,
+    126,
+    812,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": true,
+   "text": "推荐"
+  },
+  {
+   "bounds": [
+    812,
+    126,
+    951,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "影视"
+  },
+  {
+   "bounds": [
+    951,
+    126,
+    1089,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "动画"
+  },
+  {
+   "bounds": [
+    1089,
+    126,
+    1277,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "TV专享"
+  },
+  {
+   "bounds": [
+    1277,
+    126,
+    1517,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "蓝色星球3"
+  },
+  {
+   "bounds": [
+    1517,
+    126,
+    1656,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "频道"
+  },
+  {
+   "bounds": [
+    1656,
+    126,
+    1794,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "番剧"
+  },
+  {
+   "bounds": [
+    1794,
+    126,
+    1920,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "国创"
+  },
+  {
+   "bounds": [
+    1566,
+    36,
+    1622,
+    69
+   ],
+   "rid": "tv_time",
+   "selected": false,
+   "text": "<tv_time>"
+  },
+  {
+   "bounds": [
+    1658,
+    38,
+    1830,
+    68
+   ],
+   "rid": "iv_logo",
+   "selected": false,
+   "text": "[desc]BiliTV"
+  },
+  {
+   "bounds": [
+    1708,
+    75,
+    1830,
+    96
+   ],
+   "rid": "tv_publish_no",
+   "selected": false,
+   "text": "BiliTV · 学习项目"
+  }
+ ],
+ "ts": "2026-12-20T19:03:48.905+08:00",
+ "ui_ok": true,
+ "visible_ids": [
+  "action_bar_root",
+  "ambient_bg_cover",
+  "ambient_shade",
+  "android:content",
+  "bubble_left_icon",
+  "bubble_list",
+  "bubble_row",
+  "bubble_server",
+  "bubble_server_content",
+  "bubble_text",
+  "content_root",
+  "iv_cover",
+  "iv_logo",
+  "iv_marker",
+  "iv_title",
+  "lv_play",
+  "preview_ambient",
+  "root",
+  "row_card_root",
+  "row_cover_frame",
+  "row_text_col",
+  "switcher",
+  "tab_item",
+  "tab_row",
+  "tab_scroll",
+  "tab_title",
+  "tab_underline",
+  "top_bar",
+  "tv_publish_no",
+  "tv_source",
+  "tv_time",
+  "tv_title",
+  "viewDivider"
+ ],
+ "window_component": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity"
+}

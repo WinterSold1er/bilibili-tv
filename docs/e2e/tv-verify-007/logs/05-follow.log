@@ -1,0 +1,63 @@
+=== 2026-12-20 03:42:47 tap 在追 tab ===
+OK: 已 tap (285,153)，settle=0.8s
+--- focus
+  mCurrentFocus=Window{4d86dff u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-007/dumps/04-follow.xml（41941 字节）
+UI_DUMP_OK: 节点总数=113  可见文案=48 条
+焦点控件:
+  text='' class=FrameLayout bounds=[0,600][204,681]
+可见文案清单:
+  [0,600][204,681] id=tv_tab_name focused=false '追更'
+  [0,699][204,780] id=tv_tab_name focused=false '追番'
+  [0,799][204,879] id=tv_tab_name focused=false '追剧'
+  [0,898][204,979] id=tv_tab_name focused=false '预约'
+  [319,347][461,398] id=tv_title focused=false '我的常看'
+  [234,407][544,446] id=tv_subtitle focused=false '点击浏览常看的视频更新'
+  [225,632][1901,683] id=tv_section_title focused=false '你可能想添加的更新提醒'
+  [218,701][563,902] id=iv_cover focused=false '视频封面'
+  [474,709][555,748] id=iv_marker focused=false '大会员'
+  [233,909][548,951] id=tv_title focused=false '鬼灭之刃 柱训练篇'
+  [233,958][548,992] id=tv_subtitle focused=false '羁绊连结，传承信念'
+  [233,999][548,1031] id=tv_info focused=false '全8话'
+  [643,701][988,902] id=iv_cover focused=false '视频封面'
+  [921,709][981,748] id=iv_marker focused=false '独家'
+  [658,909][973,951] id=tv_title focused=false '鬼灭之刃 刀匠村篇'
+  [658,958][973,992] id=tv_subtitle focused=false '信念锻刃，尽斩恶鬼'
+  [658,999][973,1031] id=tv_info focused=false '全13话'
+  [1069,701][1414,902] id=iv_cover focused=false '视频封面'
+  [1346,709][1406,748] id=iv_marker focused=false '独家'
+  [1084,909][1399,951] id=tv_title focused=false '鬼灭之刃 游郭篇'
+  [1084,958][1399,992] id=tv_subtitle focused=false '斩断鬼所栖身的夜'
+  [1084,999][1399,1031] id=tv_info focused=false '全11话'
+  [1494,701][1839,902] id=iv_cover focused=false '视频封面'
+  [1751,709][1832,748] id=iv_marker focused=false '大会员'
+  [1509,909][1824,951] id=tv_title focused=false '鬼灭之刃'
+  [1509,958][1824,992] id=tv_subtitle focused=false '谁都斩不断的羁绊'
+  [1509,999][1824,1031] id=tv_info focused=false '全26话'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '03:42'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-007/dumps/04-follow.xml
+OK: 截图 711979 字节 -> docs/e2e/tv-verify-007/shots/02-follow.png（已剥离 45 字节 banner）
+画面检查: mean=24.41/255 stdev=51.42（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{4d86dff u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity

@@ -5,8 +5,12 @@
     <string name="player_menu_quality">清晰度</string>
 
     <!-- 屏幕提示 -->
-    <string name="player_hint_danmaku_on">弹幕 开</string>
-    <string name="player_hint_danmaku_off">弹幕 关</string>
+    <!-- TRI-30：官方 menu_v2_default.json type=35 全页 checked_toast=弹幕已开 /
+         unchecked_toast=弹幕已关（v159/projection/common_live_v2/projection_live 一致），
+         切换提示按「切换后状态」出文案；底栏标签（player_menu_dm_state_on/off）仍为
+         当前状态 开启/关闭，与 v159 name_checked/name_unchecked 语义一致不改。 -->
+    <string name="player_hint_danmaku_on">弹幕已开</string>
+    <string name="player_hint_danmaku_off">弹幕已关</string>
     <string name="player_danmaku_empty">该视频暂无弹幕</string>
     <string name="player_danmaku_load_failed">弹幕加载失败</string>
     <string name="player_quality_live">直播暂不支持切换清晰度</string>
@@ -74,8 +78,6 @@
     <string name="player_dm_overlay_grp_type">按类型屏蔽</string>
     <string name="player_dm_overlay_grp_type_desc">控制各类型弹幕的显示</string>
     <string name="player_dm_overlay_hint">↑↓ 选择 · OK 确认 · ←→ 切换分组 · 返回 关闭</string>
-    <string name="player_hint_chatlist_on">弹幕列表已开启</string>
-    <string name="player_hint_chatlist_off">弹幕列表已关闭</string>
 
     <!-- ===== P0 播放器 UI 复刻批（player-p0）===== -->
     <!-- 底部 5 键菜单（官方 unite_menu_layout：下一集/弹幕/清晰度/倍速/设置） -->
@@ -84,8 +86,6 @@
     <string name="player_menu_dm_state_on">开启</string>
     <string name="player_menu_dm_state_off">关闭</string>
     <string name="player_menu_settings">设置</string>
-    <string name="player_menu_comments_short">评论</string>
-    <string name="player_menu_chatlist_short">弹幕列表</string>
     <!-- 分段计时（官方 time 03:11 @1045,638 + /46:32 @1087,638） -->
     <string name="player_time_total_prefix">/%1$s</string>
     <!-- 顶栏信息行（官方 sub_title：全84集 48x20 + 9.9分 37x20 + 300+人正在看 119x22） -->
@@ -127,12 +127,6 @@
     <string name="player_line_backup">备用线路</string>
     <string name="player_longpress_ok">全屏长按【OK】效果</string>
     <string name="player_longpress_2x">二倍速</string>
-    <string name="player_switch_on">开</string>
-    <string name="player_switch_off">关</string>
-    <!-- feat-autoplay：设置面板「自动播放」行（官方无此行，按用户需求新增；默认开。
-         关=点视频直进播放器准备首帧不自动起播，暂停在续播点/0:00 等用户按 OK） -->
-    <string name="player_autoplay">自动播放</string>
-    <string name="player_hint_autoplay">自动播放：%1$s</string>
     <!-- 提示 -->
     <!-- impl-4k-stutter-hint：4K 掉帧一次性告知（仅实际生效 4K 档且稳定播放期
          掉帧超阈值时经 showCenterHint 弹出，不阻塞播放、不自动降档） -->
@@ -197,4 +191,11 @@
     <string name="player_watch_phone_dialog_close_hint">按【返回】键关闭</string>
     <string name="player_watch_phone_qr_desc">用手机看二维码</string>
     <string name="player_watch_phone_url_fail">无法生成观看链接</string>
+
+    <!-- TRI-33 直播「更多」(46)：menu_v2_default.json common_live_v2 首组
+         type=46 name「更多」（位于 51 用手机看之后）；子面板行 901 文案
+         = common_live 46 button 组 type=901 name「弹幕开关」（MoreMenuData$b
+         .Y() 本地弹幕可见性翻转，与 35 弹幕按钮同一开关状态）。 -->
+    <string name="player_menu_more">更多</string>
+    <string name="player_live_more_danmaku_switch">弹幕开关</string>
 </resources>

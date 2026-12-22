@@ -1,0 +1,36 @@
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/26-live-after-back1.xml（18206 字节）
+UI_DUMP_OK: 节点总数=50  可见文案=29 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [90,816][960,870] id=tvLiveTitle focused=false '我  吃  好  了'
+  [90,881][203,921] id=tvLiveArea focused=false '主机游戏'
+  [219,881][381,921] id=tvLiveHot focused=false '75.1万+ 人气'
+  [1425,39][1489,83] id=liveChatTitle focused=false '聊天'
+  [1425,122][1881,128] id=- focused=false '大***：你不会走单格单格的吗？'
+  [1425,128][1881,161] id=- focused=false '浅***：吃一堑吃一堑'
+  [1425,161][1881,195] id=- focused=false '大***：中间啊sb'
+  [1425,195][1881,229] id=- focused=false '帅***：你看看地板呢'
+  [1425,229][1881,263] id=- focused=false '无***：不敢'
+  [1425,263][1881,296] id=- focused=false '要***：吃一堑吃一堑'
+  [1425,296][1881,330] id=- focused=false 'S***：诶你木'
+  [1425,330][1881,405] id=- focused=false '7***：走正中间那边是踩一下一整块都会掉下去'
+  [1425,394][1881,428] id=- focused=false '假***：你在干什'
+  [1425,402][1881,435] id=- focused=false '总***：玩这种游戏永远不带脑子'
+  [1425,408][1881,441] id=- focused=false '鳄***：-60'
+  [1425,399][1881,433] id=- focused=false '挤***：笑死'
+  [1425,405][1881,439] id=- focused=false '盘***：忘记了[爱]'
+  [1425,439][1881,473] id=- focused=false '_***：🧚🏻‍♀️🧚🏻‍♀️🧚🏻‍♀️🧚🏻‍♀️🧚🏻‍♀️'
+  [1425,473][1881,506] id=- focused=false '不***：吃一堑吃一堑'
+  [1425,506][1881,540] id=- focused=false '达***：cs'
+  [1425,540][1881,574] id=- focused=false 'O***：小精灵'
+  [1425,574][1881,608] id=- focused=false '银***：我没👁️啊'
+  [1425,604][1881,638] id=- focused=false '蟹***：？'
+  [1425,599][1881,632] id=- focused=false '心***：cs'
+  [1425,608][1881,641] id=- focused=false '早***：干扰是对的'
+  [1425,557][1881,591] id=- focused=false '楼***：这里要死多少次啊哈哈哈哈'
+  [1425,591][1881,666] id=- focused=false 'B***：我说罗太就完全没搞懂会塌的路怎么走'
+  [1425,565][1881,598] id=- focused=false 'S***：笑死'
+  [1425,542][1881,576] id=- focused=false '假***：气晕'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/26-live-after-back1.xml

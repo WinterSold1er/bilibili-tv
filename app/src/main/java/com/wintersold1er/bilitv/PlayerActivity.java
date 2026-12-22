@@ -34,6 +34,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -71,9 +72,6 @@ import java.util.concurrent.TimeUnit;
 
 import org.json.JSONObject;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.request.RequestListener;
-import com.bumptech.glide.request.target.Target;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
@@ -136,6 +134,12 @@ public class PlayerActivity extends ScaledActivityBase {
     public static final String EXTRA_TYPE = "type";
     /** 直播房间号：dev-ui 契约用 live_room_id；兼容 room_id 与 type=live。 */
     public static final String EXTRA_LIVE_ROOM_ID = "live_room_id";
+    /** 直播卡片 live_ext.chat_title（官方 AutoPlayCard.live_ext → LiveExt，
+     *  SearchActivity 搜索直播卡透传；缺省=本地保底「聊天」）。Room/get_info 无此字段。 */
+    public static final String EXTRA_LIVE_CHAT_TITLE = "live_chat_title";
+    /** 直播卡片 live_ext.popularity_text（官方 LiveExt.getPopularityText()；
+     *  缺省=formatOnlineCount + 「人气」本地模板）。Room/get_info 无此字段。 */
+    public static final String EXTRA_LIVE_POPULARITY_TEXT = "live_popularity_text";
     public static final String EXTRA_ROOM_ID = "room_id";
     /** 视频 aid（可选；未提供时从 bvid 经 view 接口解析，弹幕/评论需要）。 */
     public static final String EXTRA_AID = "aid";
@@ -197,8 +201,15 @@ public class PlayerActivity extends ScaledActivityBase {
 
     private static final String TAG = "BiliTV.Player";
     private static final long SEEK_STEP_MS = 10_000L;
-    /** G-08：官方 double_back_exit_play 二次返回窗口（首按提示后 N 秒内再按=退出播放）。 */
-    private static final long EXIT_BACK_HINT_WINDOW_MS = 3_000L;
+    /**
+     * G-08 / TRI-22：官方 double_back_exit_play 二次返回窗口。decoded 证据：
+     * {@code smali_classes6/bl/t91.smali:2450}（ExitToastService.onBackPressed）
+     * 二次 BACK 判定 {@code |now - i| < 0x1388}（= 5000ms），toast 自动消失亦
+     * {@code 0x1388}（:2291）；app 沿用既有「窗口内二按直接 finish」语义（官方为
+     * 收 toast 后继续退出流程，语义差异登记在案），仅对齐窗口时长 5000ms。
+     * 边界：{@code now - last <= 5000} 退出（含恰好 5000ms），&gt; 5000ms 只提示并重置。
+     */
+    static final long EXIT_BACK_HINT_WINDOW_MS = 5_000L;
 
     // ---------------------------------------------------------------- 断点续播（fix-resume-playback）
 
@@ -346,7 +357,7 @@ public class PlayerActivity extends ScaledActivityBase {
      * fix-modal-focus-returns：评论面板从菜单打开时记录的来源焦点与「从菜单打开」标志
      * （hideMenu() 清焦点之前取值，同 optionPanelReturnFocus/shareReturnFocus 口径）。
      * 关闭时 closeCommentPanel() 据此重新显示控制条并把焦点交回打开它的来源项
-     * （btn_icon_comment）；来源不可用（布局变化/已隐藏）时兜底菜单行1首项
+     * ；来源不可用（布局变化/已隐藏）时兜底菜单行1首项
      * btnMenuDanmaku（fix-menu-default-seekbar 后 showMenu 默认焦点已改进度条/直播
      * 兜底首个可见项，本兜底项不变）。非菜单打开不记录 →
      * 关闭只收面板、清焦点，不强弹控制条。
@@ -368,6 +379,18 @@ public class PlayerActivity extends ScaledActivityBase {
     private View liveChatColumn;
     private RecyclerView liveChatList;
     private LiveChatAdapter liveChatAdapter;
+    /**
+     * 右侧聊天列标题（官方 layout_live_decoration_widget 的 liveChatTitle）。
+     * 官方文案服务端下发（LiveExt.chat_title → getChatTitle()，smali a.smali:1537-1553）；
+     * 数据源=直播卡片 live_ext 经 EXTRA_LIVE_CHAT_TITLE 透传 → resolveLiveChatTitle
+     * 优先服务端文本、空则保底 @string/player_live_chat_title。
+     * Room/get_info 无 chat_title，不得改走 get_info。
+     */
+    private TextView liveChatTitle;
+    /** 入口透传的卡片 live_ext.chat_title（onCreate/onNewIntent 读取；缺省 null）。 */
+    private String serverChatTitle;
+    /** 入口透传的卡片 live_ext.popularity_text（onCreate/onNewIntent 读取；缺省 null）。 */
+    private String serverPopularityText;
     /** 直播弹幕 WS 客户端（一次会话一个实例；close 后不复用）。 */
     private LiveDanmakuClient liveDanmakuClient;
     /** 直播弹幕是否应处于运行态（切房间/退出时清除；onPause 关闭连接但保留标记）。 */
@@ -380,14 +403,12 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 弹幕开关（MENU 短按切换；默认开，会话内记忆）。 */
     private boolean danmakuEnabled = true;
     private boolean menuVisible;
-    /** G-08：首按 BACK 提示时刻（uptimeMillis），3s 内再按退出播放。 */
-    private long lastExitBackHintAt;
+    /** G-08：首按 BACK 提示时刻（uptimeMillis），窗口内再按退出播放；-1L 哨兵=从未提示
+     *  （首按绝不退出：uptime 初始值 0 时 now-0<=5000 会误判为窗口内二按）。 */
+    private long lastExitBackHintAt = -1L;
     private boolean menuLongPressFired;
     /** 控制条可见时 MENU DOWN 直接关菜单并吞掉对应 UP，避免 UP 误触发短按逻辑 */
     private boolean menuKeySwallowUp;
-
-    /** 直播弹幕列表（聊天列表）开关：默认关，控制条「弹幕列表」项切换。 */
-    private boolean liveChatListEnabled;
 
     // ---------------------------------------------------------------- P0 播放器 UI 复刻（player-p0）
 
@@ -407,16 +428,42 @@ public class PlayerActivity extends ScaledActivityBase {
     // 替换原 level-1 九行弹幕子菜单（能力等价迁移，Prefs 键不变）。模态：onKeyDown
     // dmSettingsOpen 分支吞键（OK 不播/暂、←→ 不 seek），关闭后焦点回设置面板「弹幕设置」行。
 
-    /** 弹幕 overlay 选项 settingId（与 buildDmOverlayOptions 的分组/应用逻辑一一对应）。 */
-    private static final int DM_SET_SWITCH = 0;        // 总开关（checkbox，会话态 danmakuEnabled）
-    private static final int DM_SET_OPACITY = 1;       // 不透明度（radio，Prefs dm_opacity）
-    private static final int DM_SET_FONT = 2;          // 字号（radio，Prefs dm_font_step）
-    private static final int DM_SET_AREA = 3;          // 显示区域（radio，Prefs dm_area）
-    private static final int DM_SET_SPEED = 4;         // 速度（radio，Prefs dm_speed_step）
-    private static final int DM_SET_TYPE_SCROLL = 5;   // 滚动弹幕（checkbox bit 0x1）
-    private static final int DM_SET_TYPE_TOP = 6;      // 顶部弹幕（checkbox bit 0x2）
-    private static final int DM_SET_TYPE_BOTTOM = 7;   // 底部弹幕（checkbox bit 0x4）
-    private static final int DM_SET_TYPE_COLOR = 8;    // 彩色弹幕（checkbox bit 0x8）
+    /** 弹幕 overlay 选项 settingId（与 buildDmOverlayOptions 的分组/应用逻辑一一对应）。
+     *  包可见：{@link #dmOverlayGroupSettingIds()} 的组序回归测试以符号常量断言。 */
+    static final int DM_SET_SWITCH = 0;        // 总开关（checkbox，会话态 danmakuEnabled）
+    static final int DM_SET_OPACITY = 1;       // 不透明度（radio，Prefs dm_opacity）
+    static final int DM_SET_FONT = 2;          // 字号（radio，Prefs dm_font_step）
+    static final int DM_SET_AREA = 3;          // 显示区域（radio，Prefs dm_area）
+    static final int DM_SET_SPEED = 4;         // 速度（radio，Prefs dm_speed_step）
+    static final int DM_SET_TYPE_SCROLL = 5;   // 滚动弹幕（checkbox bit 0x1）
+    static final int DM_SET_TYPE_TOP = 6;      // 顶部弹幕（checkbox bit 0x2）
+    static final int DM_SET_TYPE_BOTTOM = 7;   // 底部弹幕（checkbox bit 0x4）
+    static final int DM_SET_TYPE_COLOR = 8;    // 彩色弹幕（checkbox bit 0x8）
+    static final int DM_SET_REMEMBER = 9;      // 5205 记忆弹幕开关状态（Prefs danmaku_switch_save）
+    static final int DM_SET_BOTTOM_BLANK = 10; // 5206 底部字幕区域防挡（Prefs danmaku_bottom_blank）
+
+    /**
+     * 弹幕设置 overlay 各分组的 settingId 序列（构建唯一真相源：
+     * {@link #initDanmakuSettingsOverlay()} 的 7 次 {@code addDmGroup} 按下标消费本表，
+     * 组内顺序即行序、组序即焦点上下序）。每次返回新数组，调用方不可污染共享态。
+     *
+     * <p>官方 menu_v2_default.json 52 组序：G0 首项为 5205 记忆弹幕开关状态
+     * （{@link #DM_SET_REMEMBER}），总开关（{@link #DM_SET_SWITCH}）次之；
+     * 随后 5201 速度 / 5202 字号 / 5203 不透明度 / 5204 显示区域 /
+     * 5206 底部防挡（末项），类型屏蔽组置于 52 组之后（本实现既有分组）。
+     * 打开 overlay 时 {@code dmFocusedIndex = 0}，故首项即默认焦点。
+     */
+    static int[][] dmOverlayGroupSettingIds() {
+        return new int[][]{
+                {DM_SET_REMEMBER, DM_SET_SWITCH},
+                {DM_SET_SPEED, DM_SET_SPEED, DM_SET_SPEED},
+                {DM_SET_FONT, DM_SET_FONT, DM_SET_FONT},
+                {DM_SET_OPACITY, DM_SET_OPACITY, DM_SET_OPACITY, DM_SET_OPACITY},
+                {DM_SET_AREA, DM_SET_AREA, DM_SET_AREA},
+                {DM_SET_BOTTOM_BLANK},
+                {DM_SET_TYPE_SCROLL, DM_SET_TYPE_TOP, DM_SET_TYPE_BOTTOM, DM_SET_TYPE_COLOR},
+        };
+    }
 
     /** 选项 kind：radio=单选（置为该值）；checkbox=翻转（开关/类型位）。 */
     private static final int DM_KIND_RADIO = 0;
@@ -467,13 +514,12 @@ public class PlayerActivity extends ScaledActivityBase {
     private View btnIconQuality;
     private View btnIconSpeed;
     private View btnIconSettings;
-    private View btnIconComment;
-    private View btnIconChatlist;
 
-    // impl-live-info-block：直播页左下信息块（官方 layout_live_decoration_widget
+    // impl-live-info-persistent：直播页左下信息块（官方 layout_live_decoration_widget
     // 0x7f0c0191 的 video_title_fl：标题/分区/人气 + v_title_bg 底部遮光）。
-    // XML 初始全 GONE；仅直播形态按选项 B 显隐（applyLiveInfoBlockUi /
-    // syncLiveInfoBlockVisibility），VOD/PGC 恒 GONE 零影响。
+    // XML 初始全 GONE；仅直播形态 persistent 常驻（isLive && liveInfoLoaded，
+    // 不随菜单/叠层收放；applyLiveInfoBlockUi / syncLiveInfoBlockVisibility），
+    // VOD/PGC 恒 GONE 零影响。
     private View liveInfoBlock;
     private View vLiveTitleBg;
     private TextView tvLiveTitle;
@@ -542,25 +588,39 @@ public class PlayerActivity extends ScaledActivityBase {
     private View playerProgressRow;
     private View playerTabRow;
     private View playerKeyHint;
+    /** 906「进度显示」门控的分段计时组（与 player_progress_row 同开关）。 */
+    private View playerTimeGroup;
+    /** TRI-04/34 902「视频信息」浮层（程序化构建，见 initVideoInfoOverlay）。 */
+    private FrameLayout videoInfoOverlay;
+    private LinearLayout videoInfoRows;
+    private boolean videoInfoOpen;
 
     // 进度行（官方 iv_play_state + SeekBar unite_progress_bar）
     private ImageView playStateButton;
     private SeekBar seekBar;
-    // 6 键菜单行（官方 unite_menu_layout：下一集/弹幕/清晰度/倍速/设置/三连[FAIL#8 type=26]）
+    // 两行菜单（官方 unite_menu_layout line 字段）：行1 互动=弹幕/点赞/不感兴趣/收藏/投币/分享，
+    // 行2 播控=下一集/清晰度/倍速/追番/设置（及直播专属项）。type=26 是点赞（非三连，
+    // note #475；三连=官方 58 子菜单 5802 + 长按 OK 手势，不在默认行1）。
     private View btnMenuNext;
     private View btnMenuDanmaku;
     private ImageView ivMenuDmIcon;
     private TextView tvMenuDmLabel;
+    /** 官方直播底栏单行几何（common_live_v2）；applyLiveMenuRowLayout 在直播形态把
+     *  btnMenuDanmaku 动态并入行2 并隐藏空行1，VOD/PGC 原位迁回行1。 */
+    private ViewGroup playerMenuRow;
+    private ViewGroup playerMenuRow2;
+    private ViewGroup.LayoutParams menuDanmakuRow1Lp;
+    /** 直播形态单行菜单焦点顺序（见 applyLiveMenuRowLayout 注释）。 */
+    private View[] liveMenuRow2Items;
     private View btnMenuQuality;
     private TextView tvMenuQualityLabel;
     private View btnMenuSpeed;
     private TextView tvMenuSpeedLabel;
+    /** 仅 VOD/PGC 可见（applyMenuVisibilityForContent / applyLiveInfoBlockUi 与
+     *  btnIconSettings 同置 settingsEntryVisible(isLive)）。 */
     private View btnMenuSettings;
-    private View btnMenuTriple;
-    /** OGV 批：菜单第 7 项「视频简介」（官方 action_id=56 → OgvDetailDialog 入口）。 */
-    private View btnMenuDetail;
     /** impl-share：行1 末尾「分享」（官方菜单 type=44，note #474）→ openShareDialog()；
-     *  仅 VOD/PGC 可见（applyMenuVisibilityForContent 与 detail 同置 !isLive）。 */
+     *  仅 VOD/PGC 可见（applyMenuVisibilityForContent 与 like/fav/coin 同置 !isLive）。 */
     private View btnMenuShare;
     /** impl-live-menu：直播专属菜单项「直播广场」（官方 common_live_v2 type=41，note #474）
      *  → LiveSquareActivity；默认 GONE，仅直播形态置 VISIBLE（applyMenuVisibilityForContent）。 */
@@ -571,11 +631,26 @@ public class PlayerActivity extends ScaledActivityBase {
      *  直播间规范链接二维码等价实现）→ openWatchPhoneDialog()；默认 GONE，仅直播且
      *  roomId>0 置 VISIBLE（applyMenuVisibilityForContent）。 */
     private View btnMenuWatchPhone;
-    // audit-player-menu-parity P1：官方底栏两行菜单行1互动项（点赞/投币/收藏）。
+    // audit-player-menu-parity P1 / 行1序对齐：官方底栏两行菜单行1互动项（点赞/收藏/投币；
+    // 官方序 弹幕/点赞/[不感兴趣]/收藏/投币/分享，type=26 点赞、28 收藏、27 投币；
+    // 不感兴趣 type=34 已接反馈面板（openFeedFeedbackPanel / BiliClient
+    // fetchTvFeedFeedbackList/submitTvFeedFeedback）。
     // 端点与实测依据见 BiliClient 互动段注释（2026-12-09：官方 favorites/act Cookie
     // 鉴权恒 -400，收藏走 web 等价端点 deal；like_cancel/coin/add 需 upper_id）。
     private View btnMenuLike;
     private TextView tvMenuLikeLabel;
+    /** TRI-07 不感兴趣（官方菜单 type=34，行1 第 3 项）：仅 VOD/PGC 可见
+     *  （applyMenuVisibilityForContent 与 like/fav/coin 同置 !isLive）。 */
+    private View btnMenuDisliked;
+    /** TRI-06 直播举报（官方菜单 type=47，各直播页独立末行 tab）：行2 末尾，
+     *  仅直播且 roomId>0 可见（applyMenuVisibilityForContent）。 */
+    private View btnMenuReport;
+    /** TRI-33 直播「更多」（官方菜单 type=46，common_live_v2 首组末项，位于
+     *  51 用手机看之后）：仅入 liveMenuRow2Items（WatchPhone 之后、Speed 之前，
+     *  同 btnMenuReport「仅直播数组」口径，不入 VOD/PGC 的 menuRow2Items）；
+     *  仅直播可见（liveMoreEntryVisible）。OK 打开直播专用子面板（901 弹幕开关，
+     *  见 openLiveMorePanel；与 VOD/PGC type=9「更多」二级面板互斥）。 */
+    private View btnMenuMore;
     private View btnMenuCoin;
     private TextView tvMenuCoinLabel;
     private View btnMenuFav;
@@ -588,6 +663,19 @@ public class PlayerActivity extends ScaledActivityBase {
     // 仅作初始化）见 BiliClient.tvFollowBangumi / verifyFollowEffect。
     private View btnMenuFollow;
     private TextView tvMenuFollowLabel;
+    /** TRI-29：底栏行2 末尾一级「线路」（官方 type=14，几乎所有页为独立 tab 行）。
+     *  VOD/PGC 可见、直播 GONE（直播切线 switchLiveLine 未接，onLineChanged 直播分支
+     *  为 no-op——不做假入口，见 handleLineToggle）；OK 翻转主/备线并与设置面板
+     *  线路行同源（PlayerSettingsPanel.nextLineIndex + setLineIndex + handleLineChanged）。 */
+    private View btnMenuLine;
+    /** TRI-13：底栏行2 末尾一级「播放列表」（官方 type=33，仅 carousel 页行0）。
+     *  队列 = 当前可播列表（PGC pgcEpisodes / UGC episodePages），队列 <2 或直播时
+     *  GONE（playlistEntryVisible 门控）；OK 打开复用选集面板的队列芯片浮层，
+     *  选中项走现有 switchToPgcEpisode/switchToEpisode 切集路径。 */
+    private View btnMenuPlaylist;
+    /** 播放列表浮层是否展开（复用 episodePanel 承载；与 panelContentTab 互斥——
+     *  打开时 panelContentTab 保持 -1，BACK/UP 焦点回退走 btnMenuPlaylist 分支）。 */
+    private boolean playlistOpen;
     /**
      * 追番状态（与 likeState/favState 同构）：-1=未知——未拉到季详情前按「追番」
      * 展示，不误报已追；0=未追；1=已追。初始化来源=fetchPgcSeasonDetail 的
@@ -655,7 +743,7 @@ public class PlayerActivity extends ScaledActivityBase {
      * 写范围可平移为 string resource。
      */
     private static final String HINT_UPPER_MID_FILLING = "正在获取视频信息…";
-    /** 一键三连进行中（防重入：菜单项与长按 OK 手势共用此闸门，结果回调后复位）。 */
+    /** 一键三连进行中（防重入：官方 58 子菜单 5802 / 长按 OK 手势共用此闸门，结果回调后复位）。 */
     private boolean tripleInProgress;
     // 分段计时（官方 time 03:11 + /46:32）
     private TextView tvTimeCurrent;
@@ -674,6 +762,49 @@ public class PlayerActivity extends ScaledActivityBase {
     private LinearLayout optionPanelList;
     private TextView tvOptionPanelTitle;
     private boolean optionPanelOpen;
+    // TRI-33 直播「更多」(46) 专用二级面板（官方 common_live 46 → button 组
+    // 901 弹幕开关 / 903 问题反馈；common_live_v2 首组 46 无 JSON button 子组，
+    // MoreMenuData.m() 硬编码 getSubMenu(page,"9") 亦不覆盖 v2 46，子项构成
+    // 以 common_live 显式声明为准——901 已核 MoreMenuData$b.Y() 本地翻转弹幕
+    // 可见性，903 的 V() 仅 BLRouter 跳官方内嵌 /faq（requestCode 0x3040），
+    // 本 app 无 FAQ 页且写范围不含新页面 → 903 阻塞不展示假入口）。
+    // 与 VOD/PGC type=9「更多」（PlayerSettingsPanel.moreOpen）完全独立：
+    // 独立 overlay/状态/按键分支，901 复用 toggleDanmaku() 与 35 同一
+    // danmakuEnabled 状态与 toast（player_hint_danmaku_on/off）。
+    private View liveMorePanelOverlay;
+    private LinearLayout liveMorePanelList;
+    private TextView tvLiveMorePanelTitle;
+    private boolean liveMorePanelOpen;
+    /** 面板内当前选中行（仅 901 一行，恒 0；保留选行结构以便 903 解阻塞后扩容）。 */
+    private int liveMoreSelectedRow;
+    /** 关闭后焦点回退目标（打开时记录的「更多」按钮，同 optionPanelReturnFocus 口径）。 */
+    private View liveMoreReturnFocus;
+    /** 901 行值 TextView（切换后原地刷新 开启/关闭，与 35 标签同源）。 */
+    private TextView liveMoreDanmakuValue;
+    // TRI-07/06 反馈面板（不感兴趣 34 / 直播举报 47）：两步形态（先拉原因列表，
+    // 选原因再提交），模态自路由（onKeyDown feedbackPanelOpen 分支）。代际守卫
+    // feedbackGen：每次打开/关闭/重试/换内容/销毁自增，异步回调校验代际与
+    // feedbackPanelOpen/feedbackKind 才更新面板——旧内容/已关面板的迟到响应丢弃。
+    private View feedbackPanelOverlay;
+    private LinearLayout feedbackPanelList;
+    private TextView tvFeedbackPanelTitle;
+    private TextView tvFeedbackPanelSubtitle;
+    private TextView tvFeedbackPanelStatus;
+    private View btnFeedbackRetry;
+    private boolean feedbackPanelOpen;
+    /** 提交在途（防重复提交；回调/关闭后复位）。 */
+    private boolean feedbackSubmitting;
+    private int feedbackGen;
+    /** 1=不感兴趣(feed) / 2=直播举报(live) / 0=未打开。 */
+    private int feedbackKind;
+    private View feedbackReturnFocus;
+    private boolean feedbackOpenedFromMenu;
+    /** 直播举报打开时捕获的 roomId/upMid（提交用打开时快照，防换内容串用）。 */
+    private long feedbackLiveRoomId;
+    private String feedbackLiveUpMid;
+    /** 不感兴趣打开时捕获的 aid/cid/sid/epid/upid 快照（提交用打开时快照，
+     *  防切集/自动连播后旧原因行以新集标识提交）；面板关闭时复位为 null。 */
+    private FeedFeedbackSnapshot feedbackFeedSnapshot;
     /** 面板是否从菜单打开（BACK 关面板时返回菜单，官方二级面板语义）。 */
     private boolean optionPanelOpenedFromMenu;
     /**
@@ -685,45 +816,15 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private View optionPanelReturnFocus;
 
-    // OGV「视频简介」播放器内浮层（官方 OgvDetailDialog / video_player_ogv_detail_v2 1:1）：
-    // 菜单第 7 项 OK → 右侧 #212121 面板；↑↓ 滚动简介、BACK/MENU 关闭（焦点回原菜单项）；
-    // 打开不暂停播放（官方 FullScreenDialog 不触碰播放态）。布局 dialog_ogv_detail.xml
-    // 由 onCreate 程序化 inflate 挂 root_player（activity_player.xml 写范围仅菜单项）。
-    private View ogvDetailOverlay;
-    private TextView ogvDetailTitleView;
-    private ImageView ogvDetailCoverView;
-    private TextView ogvDetailScoreView;
-    private View ogvDetailDividerScore;
-    private LinearLayout ogvDetailStyleSection;
-    private LinearLayout ogvDetailStyleContainer;
-    private ScrollView ogvDetailDescScroll;
-    private TextView ogvDetailDescView;
-    private boolean ogvDetailOpen;
-    /** 关闭浮层后焦点回退的目标菜单项（打开时记录，官方关闭后焦点仍在菜单）。 */
-    private View ogvDetailReturnFocus;
-    /**
-     * verify-round20 缺陷1：简介滚动区高度下限（dp）。当前 1024 桶几何满配上栈（标题+封面+
-     * 评分/风格+margin）≈342px；画布高不足时 desc_scroll（0dp+weight=1）加权分配会跌破
-     * 下限（旧 1920 桶几何满配 642px&gt;画布 576px 时实测 visible:false）。
-     * adaptOgvDetailPanel 每次布局后实测：分配 &lt; 下限
-     * 时单调收敛上栈（先隐藏封面、再隐藏风格段），保证简介恒 ≥ 本下限。
-     */
-    private static final float OGV_DESC_MIN_HEIGHT_DP = 120f;
-    /**
-     * 本次打开内封面是否已被视口收敛抑制（true=布局空间不足，Glide 晚到的成功回调也
-     * 不得把封面置回 VISIBLE，否则简介又被挤回 0）。每次 populateOgvDetail 复位。
-     */
-    private boolean ogvCoverSuppressed;
-
     // impl-share「分享」播放器内右侧抽屉面板（官方菜单 type=44 分享项的落地形态；
     // worker-fix-share 按官方 0x7f0c00b4 重写：右缘 334.93dp 全高抽屉 #212121，
     // 仅 标题 + 白底 QR 框 + tip 三元素，无 URL 行/关闭提示）：
     // 行1「分享」OK → 半透明底 #80000000 + 右侧抽屉（ZXing 二维码）；
-    // BACK/MENU 关闭（焦点回「分享」菜单项）；打开不触碰播放态（同 OGV 浮层语义）。
+    // BACK/MENU 关闭（焦点回「分享」菜单项）；打开不触碰播放态。
     // 官方 /x/tv/share/detail 端点探测（2026-12-09，note #529）：无官方 access_key
     // 恒 code=0+data=None → URL 本地推导（buildShareUrl），二维码内容=该 URL。
-    // 布局 dialog_share.xml 由 onCreate 程序化 inflate 挂 root_player（同 OGV 浮层
-    // 方式）。官方面板不可聚焦 → 焦点锚点=root scrim（面板外部），BACK 退出。
+    // 布局 dialog_share.xml 由 onCreate 程序化 inflate 挂 root_player。
+    // 官方面板不可聚焦 → 焦点锚点=root scrim（面板外部），BACK 退出。
     private View shareOverlay;
     private ImageView shareQrImage;
     private boolean shareOpen;
@@ -740,8 +841,8 @@ public class PlayerActivity extends ScaledActivityBase {
     // 直播间规范链接 https://live.bilibili.com/{room_id} 的二维码（同分享面板口径，
     // 复用 makeShareQrBitmap + SHARE_QR_SIZE_PX），面板如实展示 URL、不伪造官方数据。
     // BACK/MENU 关闭（焦点回「用手机看」菜单项）；打开不触碰播放态（同分享面板语义）。
-    // 布局 dialog_watch_phone.xml 由 onCreate 程序化 inflate 挂 root_player（同分享/OGV
-    // 浮层方式）。按键路由经 onKeyDown watchPhoneOpen 分支等价实现。
+    // 布局 dialog_watch_phone.xml 由 onCreate 程序化 inflate 挂 root_player（同分享面板
+    // 方式）。按键路由经 onKeyDown watchPhoneOpen 分支等价实现。
     private View watchPhoneOverlay;
     private ImageView watchPhoneQrImage;
     private TextView watchPhoneUrlView;
@@ -753,7 +854,7 @@ public class PlayerActivity extends ScaledActivityBase {
     // 1.6s 瞬态胶囊（用户几乎注意不到，观感「按了没反应」）升级为带动作的持久面板
     // （「去登录」跳 LoginActivity 自动定位 TV 扫码模式 /「稍后」关闭）。仅该守卫走
     // 面板，其它提示（弹幕开关等）保持胶囊原样。布局 dialog_tv_login.xml 由 onCreate
-    // 程序化 inflate 挂 root_player（同分享/OGV 浮层方式）；打开/关闭/键路由约定同
+    // 程序化 inflate 挂 root_player（同分享面板方式）；打开/关闭/键路由约定同
     // impl-share 分享面板（onKeyDown tvLoginDialogOpen 分支 + isOkRoutedToActivity +
     // onKeyUp OK-UP 守卫三处同步）。
     private View tvLoginDialogOverlay;
@@ -815,13 +916,11 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private int seasonSwitchGen = 0;
     /**
-     * 季详情缓存（OGV「视频简介」浮层数据源：season_title/cover/rating/styles/evaluate）。
+     * 季详情缓存（追番状态/季列表/花絮分组/剧集定位数据源：type、seasons、section 等）。
      * schedulePgcEpisodeFetch 成功即缓存（即使 episodes 为空也缓存详情）；
-     * onNewIntent 切内容时复位。无 season_id 入口时不拉取 → 浮层走降级链。
+     * onNewIntent 切内容时复位。
      */
     private Models.PgcSeasonDetail pgcSeasonDetail;
-    /** 顶栏区评兜底分（PlayerInfoClient rating.score，>0 才存）：浮层评分缺 rating 时兜底。 */
-    private double pgcTopScore;
 
     // 封面预览页（GM-038：仅 VOD；OK 进入播放、BACK 返回）
     private View previewOverlay;
@@ -888,18 +987,6 @@ public class PlayerActivity extends ScaledActivityBase {
     private final Runnable overlayHideRunnable = new Runnable() {
         @Override
         public void run() {
-            // fix-pause-hud P1-1：关态落地（pausedLanding）且仍暂停（userPaused）期间
-            // 控制层常显——跳过自动淡出。否则 3s 后 hideOverlay 把 top/bottomBar alpha
-            // 动画到 0，而 STATE_READY 恢复分支只 setVisibility(VISIBLE) 不复位 alpha，
-            // 关态又永不触发 onIsPlayingChanged(true) 的 showOverlay → 用户只看到
-            // 「首帧 + 暂停图标」、没有任何控制层。本门控覆盖全部重排路径
-            // （landInPlayer 之外：seek 键 / hideMenu / enterPlayback 等再次
-            // scheduleOverlayHide 的场合）。用户显式起播后 userPaused=false（或换内容
-            // 复位），合取不成立 → 恢复正常 3s 淡出（autoplay=true 路径 pausedLanding
-            // 恒 false，时序零回归）。
-            if (pausedLanding && userPaused) {
-                return;
-            }
             hideOverlay();
         }
     };
@@ -908,18 +995,13 @@ public class PlayerActivity extends ScaledActivityBase {
      * （对齐官方 TV 播放器；旧缺陷：menuVisible=true 时 scheduleOverlayHide/hideOverlay
      * 双双早退且 showMenu 不排定任何回调，控制条唤出后永不自动隐藏）。
      * 模态（设置面板/选集面板/弹幕设置 overlay）打开期间保持显示并周期重排，
-     * 关闭后自然恢复隐藏；关态落地（pausedLanding && userPaused）与
-     * {@link #overlayHideRunnable} 同闸门——控制层常显至用户起播，起播后由
-     * togglePlayPause 重排恢复计时。
+     * 关闭后自然恢复隐藏。
      */
     private final Runnable menuHideRunnable = new Runnable() {
         @Override
         public void run() {
             if (!menuVisible) {
                 return;
-            }
-            if (pausedLanding && userPaused) {
-                return; // 关态落地控制层常显：跳过本次，起播（togglePlayPause）后重排
             }
             if (isMenuModalOpen()) {
                 handler.postDelayed(this, MENU_AUTO_HIDE_DELAY_MS); // 模态期间不隐藏，周期复查
@@ -1047,27 +1129,16 @@ public class PlayerActivity extends ScaledActivityBase {
      * fix-stall-respect-pause：用户意图暂停标志。仅 togglePlayPause 手动暂停置位、
      * 手动播放清零；startPlaybackFlow（新内容入口）复位——换内容是新起播意图，
      * 不得沿用旧暂停。
-     * feat-autoplay 例外：自动播放关闭时「进入新内容」置位（UGC landInPlayer /
-     * startPlaybackFlow 的 PGC 入口闸门）——此时进播放器不是显式起播意图，
-     * 首帧就绪后保持暂停等待用户按 OK。
      * 系统侧 pause 一律不置位（showLoading 加载、showError/showVipRequired 错误与受限、
      * onPreviewEnded 试看结束、pauseForLifecycle 退后台、pauseForFocus 音频焦点、
      * 停滞重试耗尽）——它们不是用户意图，停滞自愈重取后仍须照常自动续播。
      *
      * fix-pause-hud P2-1/P2-2：restartPlayback（切清晰度/切线路/切集）与 enterPlayback
-     * （错误态「重试」）不再复位本标志——它们不是显式起播意图：关态（本标志=true）下
+     * （错误态「重试」）不再复位本标志——它们不是显式起播意图：暂停态（本标志=true）下
      * 切清晰度/切线路/重试均须保持暂停。显式起播仅由 togglePlayPause 播放分支与
      * 预览页入口（预览 OK 键 / PREVIEW_PLAY 按钮）复位；直播重取仍复位（既有语义）。
      */
     private boolean userPaused;
-    // fix-pause-hud P1-1：「关态落地控制层常显」标志。关态进入播放器时置位
-    // （UGC {@link #landInPlayer} / startPlaybackFlow 的 PGC 入口闸门）。
-    // 本标志 && {@link #userPaused} 同时为 true 期间，overlayHideRunnable 跳过
-    // 3s 自动淡出——关态落地「首帧 + 暂停图标 + 顶/底控制层」同时常显。
-    // 用户显式起播（togglePlayPause 播放分支 / onIsPlayingChanged(true)）或换内容
-    // （startPlaybackFlow 复位 userPaused）后合取不成立，恢复正常 3s 淡出时序；
-    // autoplay=true 路径本标志恒 false，控制层时序零回归。
-    private boolean pausedLanding;
 
     // ---------------------------------------------------------------- DLNA 投屏直链
 
@@ -1155,8 +1226,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * 同 URL cast 特判共用；主线程调用——读 player 状态）。播放器为空或
      * IDLE/ENDED（Stop 后 / 自然播完）→ replay 语义：重新 prepare 直链
      * （{@link #startDirectUrlFlow()}，从 0 起播）；否则 resume 语义：清
-     * 用户暂停意图（userPaused/pausedLanding——否则遥控器暂停态下控制层
-     * 逻辑会再次压停）并 setPlayWhenReady(true)。
+     * 用户暂停意图（userPaused——否则遥控器暂停态下控制层逻辑会再次压停）
+     * 并 setPlayWhenReady(true)。
      */
     private void resumeOrReplayDirectUrl() {
         if (player == null) {
@@ -1169,7 +1240,6 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         userPaused = false;
-        pausedLanding = false;
         player.setPlayWhenReady(true);
         android.util.Log.i(TAG, "cast play intent: resume direct url playback");
     }
@@ -1241,6 +1311,9 @@ public class PlayerActivity extends ScaledActivityBase {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
+        // TRI-02 5205：开记忆 → 恢复上次弹幕开关；关记忆 → 恒默认开启。
+        danmakuEnabled = Prefs.resolveInitialDanmakuEnabled(
+                Prefs.getDanmakuSwitchSave(), Prefs.getDanmakuSwitchPersisted());
         AuthSession.init(this);
         // impl-follow-tv-auth：TV 凭据存储初始化（幂等；LoginActivity TV 扫码登录已
         // init 过则直接复用）。追番项的 TvAuthStore.isValid/accessKey 守卫依赖它——
@@ -1274,6 +1347,7 @@ public class PlayerActivity extends ScaledActivityBase {
         // DPAD_DOWN 焦点被聊天列吸收、菜单唤不出）。故必须在代码里显式去焦。
         liveChatColumn = findViewById(R.id.live_chat_column);
         liveChatList = findViewById(R.id.live_chat_list);
+        liveChatTitle = findViewById(R.id.liveChatTitle);
         if (liveChatList != null) {
             // 代码级去焦（构造器覆盖 XML 后的唯一可靠手段）：容器与后代全部不持焦。
             liveChatList.setFocusable(false);
@@ -1312,8 +1386,6 @@ public class PlayerActivity extends ScaledActivityBase {
         btnIconQuality = findViewById(R.id.btn_icon_quality);
         btnIconSpeed = findViewById(R.id.btn_icon_speed);
         btnIconSettings = findViewById(R.id.btn_icon_settings);
-        btnIconComment = findViewById(R.id.btn_icon_comment);
-        btnIconChatlist = findViewById(R.id.btn_icon_chatlist);
 
         playStateButton = findViewById(R.id.btn_play_state);
         seekBar = findViewById(R.id.player_seek_bar);
@@ -1322,13 +1394,13 @@ public class PlayerActivity extends ScaledActivityBase {
         btnMenuDanmaku = findViewById(R.id.btn_menu_danmaku);
         ivMenuDmIcon = findViewById(R.id.iv_menu_dm_icon);
         tvMenuDmLabel = findViewById(R.id.tv_menu_dm_label);
+        playerMenuRow = findViewById(R.id.player_menu_row);
+        playerMenuRow2 = findViewById(R.id.player_menu_row2);
         btnMenuQuality = findViewById(R.id.btn_menu_quality);
         tvMenuQualityLabel = findViewById(R.id.tv_menu_quality_label);
         btnMenuSpeed = findViewById(R.id.btn_menu_speed);
         tvMenuSpeedLabel = findViewById(R.id.tv_menu_speed_label);
         btnMenuSettings = findViewById(R.id.btn_menu_settings);
-        btnMenuTriple = findViewById(R.id.btn_menu_triple);
-        btnMenuDetail = findViewById(R.id.btn_menu_detail);
         btnMenuShare = findViewById(R.id.btn_menu_share);
         btnMenuLiveSquare = findViewById(R.id.btn_menu_live_square);
         // impl-watch-on-phone：「用手机看」须在 wireMenuControls()（构建 menuRow2Items
@@ -1336,12 +1408,22 @@ public class PlayerActivity extends ScaledActivityBase {
         btnMenuWatchPhone = findViewById(R.id.btn_menu_watch_phone);
         btnMenuLike = findViewById(R.id.btn_menu_like);
         tvMenuLikeLabel = findViewById(R.id.tv_menu_like_label);
+        btnMenuDisliked = findViewById(R.id.btn_menu_disliked);
+        btnMenuReport = findViewById(R.id.btn_menu_report);
+        // TRI-33：直播「更多」(46) 须在 wireMenuControls()（构建 liveMenuRow2Items
+        // 引用）之前赋值——同 fix-booking-wiring-order 契约。
+        btnMenuMore = findViewById(R.id.btn_menu_more);
         btnMenuCoin = findViewById(R.id.btn_menu_coin);
         tvMenuCoinLabel = findViewById(R.id.tv_menu_coin_label);
         btnMenuFav = findViewById(R.id.btn_menu_fav);
         tvMenuFavLabel = findViewById(R.id.tv_menu_fav_label);
         btnMenuFollow = findViewById(R.id.btn_menu_follow);
         tvMenuFollowLabel = findViewById(R.id.tv_menu_follow_label);
+        // TRI-29/13：行2 末尾「线路」「播放列表」须在 wireMenuControls()（构建
+        // menuRow2Items 数组并逐项 setClick）之前完成赋值——同 fix-booking-wiring-order
+        // 契约，字段为 null 时 setClick 静默跳过 → 无 listener。
+        btnMenuLine = findViewById(R.id.btn_menu_line);
+        btnMenuPlaylist = findViewById(R.id.btn_menu_playlist);
         // fix-booking-wiring-order：「开播提醒」菜单项必须在本块（wireMenuControls()
         // 之前）完成赋值——wiring 构建 menuRow2Items 数组并逐项 setClick，字段为 null
         // 时旧 setClick 静默跳过 → 无 listener + 焦点环跳过 null 项（verify-v58 实测：
@@ -1379,6 +1461,18 @@ public class PlayerActivity extends ScaledActivityBase {
         optionPanelOverlay = findViewById(R.id.option_panel_overlay);
         optionPanelList = findViewById(R.id.option_panel_list);
         tvOptionPanelTitle = findViewById(R.id.tv_option_panel_title);
+        // TRI-33 直播「更多」子面板（须在 wireMenuControls 之前绑定，同反馈面板契约）
+        liveMorePanelOverlay = findViewById(R.id.live_more_panel_overlay);
+        liveMorePanelList = findViewById(R.id.live_more_panel_list);
+        tvLiveMorePanelTitle = findViewById(R.id.tv_live_more_panel_title);
+        // TRI-07/06 反馈面板（须在 wireMenuControls 之前绑定：MENU_DISLIKED/
+        // MENU_REPORT 点击链依赖 btnMenuDisliked/btnMenuReport 已赋值）
+        feedbackPanelOverlay = findViewById(R.id.feedback_panel_overlay);
+        feedbackPanelList = findViewById(R.id.feedback_panel_list);
+        tvFeedbackPanelTitle = findViewById(R.id.tv_feedback_panel_title);
+        tvFeedbackPanelSubtitle = findViewById(R.id.tv_feedback_panel_subtitle);
+        tvFeedbackPanelStatus = findViewById(R.id.tv_feedback_panel_status);
+        btnFeedbackRetry = findViewById(R.id.btn_feedback_retry);
         pauseCenterIcon = findViewById(R.id.iv_pause_center);
         loadingScrim = findViewById(R.id.loading_scrim);
         tvPlayerLoading = findViewById(R.id.tv_player_loading);
@@ -1396,42 +1490,11 @@ public class PlayerActivity extends ScaledActivityBase {
             root.addView(settingsPanel, splp);
             settingsPanel.setVisibility(View.GONE);
         }
-
-        // OGV「视频简介」浮层（官方 OgvDetailDialog）：dialog_ogv_detail.xml 程序化 inflate
-        // 挂根容器（activity_player.xml 写范围仅菜单项，浮层不入主布局），默认 GONE。
-        // 官方为 FullScreenDialog 独立窗口；本复刻为根容器顶层 overlay（bringToFront），
-        // 按键路由经 onKeyDown ogvDetailOpen 分支等价实现。
-        FrameLayout ogvRoot = findViewById(R.id.root_player);
-        if (ogvRoot != null) {
-            ogvDetailOverlay = LayoutInflater.from(this)
-                    .inflate(R.layout.dialog_ogv_detail, ogvRoot, false);
-            ogvRoot.addView(ogvDetailOverlay, new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT));
-            ogvDetailOverlay.setVisibility(View.GONE);
-            ogvDetailTitleView = ogvDetailOverlay.findViewById(R.id.ogv_detail_title);
-            ogvDetailCoverView = ogvDetailOverlay.findViewById(R.id.ogv_detail_cover);
-            ogvDetailScoreView = ogvDetailOverlay.findViewById(R.id.ogv_detail_score);
-            ogvDetailDividerScore = ogvDetailOverlay.findViewById(R.id.ogv_detail_divider_score);
-            ogvDetailStyleSection = ogvDetailOverlay.findViewById(R.id.ogv_detail_style_section);
-            ogvDetailStyleContainer = ogvDetailOverlay.findViewById(R.id.ogv_detail_style_container);
-            ogvDetailDescScroll = ogvDetailOverlay.findViewById(R.id.ogv_detail_desc_scroll);
-            ogvDetailDescView = ogvDetailOverlay.findViewById(R.id.ogv_detail_desc);
-            // verify-round20 缺陷1（视口自适应）：浮层打开期间每次全局布局后实测
-            // desc_scroll 加权分配并收敛上栈（见 adaptOgvDetailPanel）。常驻监听由
-            // ogvDetailOpen 守卫，浮层 GONE 时为空跑；收敛触发的 requestLayout 会
-            // 再次进入本监听复查（单调收缩，必然终止）。
-            ogvDetailOverlay.getViewTreeObserver().addOnGlobalLayoutListener(
-                    new ViewTreeObserver.OnGlobalLayoutListener() {
-                        @Override
-                        public void onGlobalLayout() {
-                            adaptOgvDetailPanel();
-                        }
-                    });
-        }
+        // TRI-04/34 902「视频信息」浮层：程序化构建（同设置面板右侧行式口径），默认 GONE。
+        buildVideoInfoOverlay();
 
         // impl-share「分享」右侧抽屉面板：dialog_share.xml 程序化 inflate 挂根容器
-        // （同 OGV 浮层方式，activity_player.xml 写范围仅菜单项），默认 GONE。
+        // （activity_player.xml 写范围仅菜单项），默认 GONE。
         // 按键路由经 onKeyDown shareOpen 分支等价实现（官方独立 Dialog 语义）。
         FrameLayout shareRoot = findViewById(R.id.root_player);
         if (shareRoot != null) {
@@ -1445,7 +1508,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
 
         // impl-watch-on-phone「用手机看」居中面板：dialog_watch_phone.xml 程序化
-        // inflate 挂根容器（同 OGV 浮层/分享面板方式，activity_player.xml 写范围仅
+        // inflate 挂根容器（同分享面板方式，activity_player.xml 写范围仅
         // 菜单项），默认 GONE。按键路由经 onKeyDown watchPhoneOpen 分支等价实现
         // （官方独立 Dialog 语义）。
         FrameLayout watchPhoneRoot = findViewById(R.id.root_player);
@@ -1461,7 +1524,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
 
         // fix-tv-login-cta「追番需要 TV 端登录」引导面板：dialog_tv_login.xml 程序化
-        // inflate 挂根容器（同分享/OGV 浮层方式，activity_player.xml 写范围仅菜单项），
+        // inflate 挂根容器（同分享面板方式，activity_player.xml 写范围仅菜单项），
         // 默认 GONE。按键路由经 onKeyDown tvLoginDialogOpen 分支等价实现（官方 Dialog 语义）。
         FrameLayout tvLoginRoot = findViewById(R.id.root_player);
         if (tvLoginRoot != null) {
@@ -1493,7 +1556,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
 
         // P2 弹幕设置全屏 overlay（官方 0x7f0c021f 形态）：dialog_danmaku_settings.xml 程序化
-        // inflate 挂根容器（同 OGV/分享浮层方式），默认 GONE。分组/选项行由
+        // inflate 挂根容器（同分享面板方式），默认 GONE。分组/选项行由
         // initDanmakuSettingsOverlay 程序化构建（官方 RecyclerView adapter 的数据驱动等价）。
         // 按键路由经 onKeyDown dmSettingsOpen 分支等价实现（模态吞键）。
         FrameLayout dmRoot = findViewById(R.id.root_player);
@@ -1542,16 +1605,19 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         isLive = TYPE_LIVE.equals(type) || liveRoomId > 0;
         roomId = liveRoomId;
+        // 官方链路：入口卡片 live_ext 透传（仅 SearchActivity 搜索直播卡）；
+        // Room/get_info 无此二字段，startLiveFlow 以此为准、online 仍取 get_info。
+        serverChatTitle = intent == null ? null
+                : intent.getStringExtra(EXTRA_LIVE_CHAT_TITLE);
+        serverPopularityText = intent == null ? null
+                : intent.getStringExtra(EXTRA_LIVE_POPULARITY_TEXT);
         // 直播飞行弹幕：DanmakuView 切墙上时钟模式（默认展示）；
-        // 聊天列表（LiveDanmakuOverlay）默认关，由控制条「弹幕列表」开关控制。
+        // 聊天列表（LiveDanmakuOverlay）默认关（原非官方「弹幕列表」入口已移除）。
         if (danmakuView != null) {
             danmakuView.setLiveMode(isLive);
         }
         if (liveDanmakuOverlay != null) {
             liveDanmakuOverlay.setVisibility(View.GONE);
-        }
-        if (btnIconChatlist != null) {
-            btnIconChatlist.setVisibility(isLive ? View.VISIBLE : View.GONE);
         }
         // impl-live-info-block：直播页左下信息块 + 直播形态隐藏控件。XML 初始全
         // GONE（VOD/PGC 零影响）；下方 applyMenuVisibilityForContent →
@@ -1596,13 +1662,13 @@ public class PlayerActivity extends ScaledActivityBase {
             });
         }
         playerProgressRow = findViewById(R.id.player_progress_row);
+        playerTimeGroup = findViewById(R.id.player_time_group);
         playerTabRow = findViewById(R.id.player_tab_row);
         playerKeyHint = findViewById(R.id.player_key_hint);
         // impl-live-menu：起播前应用底栏菜单形态（直播=仅 弹幕/清晰度/设置/直播广场；
         // VOD/PGC=既有两行菜单完全复原）。置于下方参数校验 early-return 分支之前，
         // 错误态（roomId<=0 / 缺参）下菜单形态亦正确。
         applyMenuVisibilityForContent();
-        updateChatlistLabel();
         long aidExtra = longExtra(intent, EXTRA_AID);
         if (aidExtra > 0) {
             resolvedAid = aidExtra;
@@ -1652,6 +1718,7 @@ public class PlayerActivity extends ScaledActivityBase {
         // 时启用）。置于参数校验之后：错误路径不启用；播放中途切 4K 不追溯（重进
         // 播放页生效），机制与风险见 applySurfaceViewFor4K 注释。
         applySurfaceViewFor4K();
+        applyMirrorPlayback(); // 908 镜像：SurfaceView 决策后应用持久化翻转（新旧 playerView 均覆盖）
         buildPlayer();
         if (directPlayUrl != null) {
             startDirectUrlFlow();
@@ -1900,11 +1967,6 @@ public class PlayerActivity extends ScaledActivityBase {
                 if (isPlaying) {
                     onStutterPlaybackStarted();
                     hideState();
-                    // fix-pause-hud P1-1：真实起播=关态落地窗口结束——清控制层常显标志
-                    // （覆盖不经 togglePlayPause 的恢复路径，如音频焦点恢复后自动续播；
-                    // OK 起播路径已在 togglePlayPause 播放分支即时清除）。此后控制层按
-                    // 正常播放态 3s 淡出时序。
-                    pausedLanding = false;
                     showOverlay();
                     scheduleOverlayHide();
                     // H-1（fix-live-follow-hist 整合）：真实起播/恢复播放即记录本地观看
@@ -1948,6 +2010,10 @@ public class PlayerActivity extends ScaledActivityBase {
                 // 预览页期间播放器未 prepare、不会触发 BUFFERING，仍加 previewShowing 防御。
                 if (playbackState == Player.STATE_ENDED && vipPreviewActive) {
                     onPreviewEnded();
+                } else if (playbackState == Player.STATE_ENDED && !isLive) {
+                    // TRI-08 官方 25：自动连播→下一集；单集循环→seek(0) 重播；
+                    // 单集→停住（ENDED 自然停在末帧，按 OK 从头再播语义保留）。
+                    handleVodEndedByPlayMode();
                 } else if (isLive && playbackState == Player.STATE_ENDED) {
                     // impl-live-end-page：直播流正常结束（媒体源耗尽触底）→ 房间状态
                     // 确认后进入结束页（官方 0x7f0c0192）。vipPreviewActive 仅 VOD 试看
@@ -1984,18 +2050,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     // 错误页/受限页（行为与旧版一致）。
                     boolean wasLoading = tvPlayerLoading != null
                             && tvPlayerLoading.getVisibility() == View.VISIBLE;
-                    // fix-pause-hud P1-1 补充：prepareDash（DASH/PGC 路径）尾部 hideState()
-                    // 会清 tvPlayerLoading；若它落在最后一次 showLoadingOverlay 之后、READY
-                    // 之前（PGC 关态实测：BUFFERING→showLoadingOverlay 置 VISIBLE，1ms 后
-                    // playurl 回调→prepareDash 尾 hideState 置回 GONE），READY 时
-                    // wasLoading=false → 本恢复分支整体跳过 → 顶/底栏保持 showLoading
-                    // sync 的 GONE，用户只看到「首帧 + 暂停图标」——与 UGC landInPlayer
-                    // 同缺陷，PGC 恒走 DASH 必然命中该 race（UGC 选 DASH 档时同险）。
-                    // 关态落地合取作为第三入口：pausedLanding && userPaused 时仍走
-                    // hideState + updatePlayStateIcon + 顶/底栏 VISIBLE（首帧 + 暂停
-                    // 图标 + 控制层同显，与 landInPlayer 口径一致）；autoplay=true 路径
-                    // pausedLanding 恒 false，时序零回归。
-                    boolean restoreHud = wasLoading || (pausedLanding && userPaused);
+                    boolean restoreHud = wasLoading;
                     if (restoreHud || player.isPlaying()) {
                         hideState();
                         if (restoreHud) {
@@ -2532,8 +2587,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * DLNA 投屏直链播放（cast 接收端入口，DlnaCastService 以 EXTRA_PLAY_URL
      * 拉起）：不走 view/pgc/live 流程，ExoPlayer 直接准备直链 URL（B 站域
      * 自动注入 UA/Referer/Cookie，见 BiliHeaderHttpDataSourceFactory；非 B
-     * 站域不带 B 站头）。投屏默认即起播（userPaused=false，不过 autoplay
-     * 闸门——控制点经 Play 指令已表达播放意图）；注册 CastPlaybackBridge
+     * 站域不带 B 站头）。投屏默认即起播（userPaused=false——控制点经 Play
+     * 指令已表达播放意图）；注册 CastPlaybackBridge
      * 供控制点查询状态/下发指令（onDestroy detach）。
      */
     private void startDirectUrlFlow() {
@@ -2544,7 +2599,6 @@ public class PlayerActivity extends ScaledActivityBase {
             dataSourceFactory.setTrustedPlayback(false);
         }
         userPaused = false;
-        pausedLanding = false;
         stallRetries = 0;
         hideVipPreviewOverlay();
         showLoading(getString(R.string.player_loading));
@@ -2576,19 +2630,7 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         if (epId > 0) {
-            // feat-autoplay：PGC（番剧/影视）本就无封面预览页、直进播放器；自动播放
-            // 关闭时「进入新内容」不自动起播（与 UGC {@link #landInPlayer} 同口径）。
-            // 闸门只放本新内容入口、不放 startPgcFlow 内部——startPgcFlow 还被
-            // restartPlayback（切清晰度/切集）复用，该路径直接路由 startPgcFlow、
-            // 不经本闸门：fix-pause-hud P2-1 后重取保留暂停意图（关态切集/切档保持
-            // 暂停、播放中切档照旧续播），放闸门内部反而会误置关态标志。
-            if (!Prefs.getAutoplay()) {
-                userPaused = true;
-                // fix-pause-hud P1-1：PGC 关态落地与 UGC landInPlayer 同口径——
-                // 控制层常显（首帧 + 暂停图标 + 顶/底栏同时可见），不走 3s 自动隐藏。
-                pausedLanding = true;
-                android.util.Log.i(TAG, "autoplay off: pgc entry kept paused (first frame ready, OK to play)");
-            }
+            // 官方 PGC（番剧/影视）无封面预览页、直进播放器。
             startPgcFlow();
             return;
         }
@@ -2675,9 +2717,8 @@ public class PlayerActivity extends ScaledActivityBase {
                             + belongCid + " (current cid=" + currentCid
                             + "), resume point cleared (no cross-part seek)");
                 }
-                // feat-autoplay：默认落地不再进封面预览页（GM-038 showPreview）——
-                // 直进播放器；自动播放开（默认）=立即起播，关=准备首帧暂停在续播点/0:00。
-                landInPlayer(data);
+                // 封面预览页（GM-038）：封面/标题/UP主/简介/播放按钮，按 OK 进入播放。
+                showPreview(data);
                 // fix-resume-server-history：真实 cid 已得——发起一次服务端观看历史拉取
                 // （每代至多一次，多入口复用不重发；失败静默回落 Intent/本地续播点）
                 fetchServerHistoryIfPending();
@@ -2746,9 +2787,8 @@ public class PlayerActivity extends ScaledActivityBase {
                             return; // 已切内容：丢弃旧季响应
                         }
                         pgcEpisodesFetching = false;
-                        // OGV 批：缓存季详情（「视频简介」浮层数据源：season_title/cover/
-                        // rating/styles/evaluate）。在空剧集早退之前缓存——episodes 为空
-                        // 不妨碍简介浮层展示区评/风格/封面。
+                        // OGV 批：缓存季详情（追番/季列表/花絮分组数据源）。在空剧集早退
+                        // 之前缓存——episodes 为空不妨碍 season 详情消费方读取。
                         pgcSeasonDetail = data;
                         // impl-follow-tv-auth / fix-follow-criterion：追番状态初始化——
                         // user_status.follow（0/1）。web user_status 仅作初始化来源：
@@ -2772,6 +2812,8 @@ public class PlayerActivity extends ScaledActivityBase {
                         }
                         pgcEpisodes = eps;
                         pgcEpisodesLoadedSeason = fetchSeason;
+                        // TRI-13：队列到达 → 刷新「播放列表」门控（菜单已开时即时显现）。
+                        refreshPlaylistEntryVisibility();
                         currentEpisodeIndex = locatePgcEpisode(eps);
                         android.util.Log.i(TAG, "pgc episodes loaded: season=" + fetchSeason
                                 + " count=" + eps.size() + " current=" + currentEpisodeIndex);
@@ -4604,9 +4646,8 @@ public class PlayerActivity extends ScaledActivityBase {
             bottomBar.setVisibility(View.GONE);
             bottomBar.clearFocus();
         }
-        // impl-live-info-block：加载/错误/受限态（菜单关）两栏收起 = 叠层隐藏态达成
-        // → 直播形态信息块按选项 B 恢复可见（官方 persistent widget 不随状态叠层
-        // 隐藏；VOD/PGC 恒 GONE 无感）。
+        // impl-live-info-persistent：加载/错误/受限态（菜单关）两栏收起；直播信息块
+        // 按官方 persistent 常驻口径同步（不随状态叠层/菜单隐藏；VOD/PGC 恒 GONE）。
         syncLiveInfoBlockVisibility();
     }
 
@@ -4826,12 +4867,11 @@ public class PlayerActivity extends ScaledActivityBase {
      * <p>设置面板是最底层模态：任何更高模态层打开时按键归属高层——即使
      * settingsPanel.isOpen() 仍为 true（openDanmakuSettingsOverlay 只把面板视图置
      * GONE、保留 open 旗标，overlay 打开期间面板恒「开」）。高层集合镜像 onKeyDown
-     * 分支序：OGV 简介 → 分享 → 用手机看 → TV 登录 → 弹幕设置 overlay → 选项面板
+     * 分支序：分享 → 用手机看 → TV 登录 → 弹幕设置 overlay → 选项面板
      * 均先于设置面板分支且全键吞掉；评论面板/封面预览页/直播结束页同为更高模态面。
      *
      * @param panelOpen            settingsPanel.isOpen()
      * @param dmSettingsOpen       弹幕设置 overlay 打开
-     * @param ogvDetailOpen        OGV「视频简介」浮层打开
      * @param shareOpen            分享面板打开
      * @param watchPhoneOpen       用手机看面板打开
      * @param tvLoginDialogOpen    TV 登录引导面板打开（镜像 dispatchKeyEvent dmSettingsOpen
@@ -4843,15 +4883,33 @@ public class PlayerActivity extends ScaledActivityBase {
      * @return 面板打开且无更高模态打开时，设置面板拥有按键权
      */
     static boolean settingsPanelOwnsKeyInput(boolean panelOpen, boolean dmSettingsOpen,
-            boolean ogvDetailOpen, boolean shareOpen, boolean watchPhoneOpen,
+            boolean shareOpen, boolean watchPhoneOpen,
             boolean tvLoginDialogOpen, boolean optionPanelOpen, boolean commentOpen,
             boolean previewShowing, boolean liveEndedPageShowing) {
+        return settingsPanelOwnsKeyInput(panelOpen, dmSettingsOpen, shareOpen,
+                watchPhoneOpen, tvLoginDialogOpen, optionPanelOpen, commentOpen,
+                previewShowing, liveEndedPageShowing, false);
+    }
+
+    static boolean settingsPanelOwnsKeyInput(boolean panelOpen, boolean dmSettingsOpen,
+            boolean shareOpen, boolean watchPhoneOpen,
+            boolean tvLoginDialogOpen, boolean optionPanelOpen, boolean commentOpen,
+            boolean previewShowing, boolean liveEndedPageShowing, boolean videoInfoOpen) {
         if (!panelOpen) {
             return false;
         }
-        return !(dmSettingsOpen || ogvDetailOpen || shareOpen || watchPhoneOpen
+        return !(dmSettingsOpen || shareOpen || watchPhoneOpen
                 || tvLoginDialogOpen || optionPanelOpen || commentOpen
-                || previewShowing || liveEndedPageShowing);
+                || previewShowing || liveEndedPageShowing || videoInfoOpen);
+    }
+
+    /**
+     * 纯逻辑（JVM 单测）：用 MENU 关模态浮层/面板时须吞掉对应 ACTION_UP，
+     * 否则 onKeyUp 的 handleMenuKey 会误触弹幕开关/菜单收起；BACK/ESCAPE
+     * 无 MENU-UP 路由，不需要吞。902 浮层关与 option/settings/liveEnded 关共用口径。
+     */
+    static boolean menuCloseNeedsSwallowUp(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_MENU;
     }
 
     /**
@@ -4868,15 +4926,15 @@ public class PlayerActivity extends ScaledActivityBase {
      * 永不执行。此处同 P1-1 治理点最早拦截：dmSettingsOpen 时 OK 不经焦点分发，
      * ACTION_DOWN 直接 activateDmOption()（不依赖焦点落点/布局时序）；UP/重复键仅
      * 消费不动作（防 OK-UP 误触播/暂、防长按重复翻转开关——与 onKeyUp dmSettingsOpen
-     * 分支「UP 交回系统、不动作」同语义）。!ogvDetailOpen/!shareOpen/!watchPhoneOpen
-     * 守卫镜像 onKeyDown 分支序（OGV 简介/分享面板/用手机看面板先于 dmSettingsOpen
+     * 分支「UP 交回系统、不动作」同语义）。!shareOpen/!watchPhoneOpen
+     * 守卫镜像 onKeyDown 分支序（分享面板/用手机看面板先于 dmSettingsOpen
      * 且与其互斥；设置面板在
      * overlay 打开期间恒 open，dmSettingsOpen 分支须先于它——与 onKeyDown 既有次序一致）。
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int keyCode = event.getKeyCode();
-        if (dmSettingsOpen && !ogvDetailOpen && !shareOpen && !watchPhoneOpen && !tvLoginDialogOpen
+        if (dmSettingsOpen && !shareOpen && !watchPhoneOpen && !tvLoginDialogOpen
                 && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 activateDmOption();
@@ -4900,10 +4958,10 @@ public class PlayerActivity extends ScaledActivityBase {
         // 层序判断与 onKeyDown settingsPanel 分支共用 settingsPanelOwnsKeyInput 纯函数
         // （杜绝两份真相漂移；本块上方 :4096-4099 注释的层序要求由此落到代码）。
         // BACK/MENU 不预路由：无视图层消费源，onKeyDown 分支逐层关语义保持不变。
-        if (settingsPanel != null && settingsPanelOwnsKeyInput(settingsPanel.isOpen(),
-                dmSettingsOpen, ogvDetailOpen, shareOpen, watchPhoneOpen, tvLoginDialogOpen,
+        if (settingsPanel != null && !feedbackPanelOpen && !liveMorePanelOpen && settingsPanelOwnsKeyInput(settingsPanel.isOpen(),
+                dmSettingsOpen, shareOpen, watchPhoneOpen, tvLoginDialogOpen,
                 optionPanelOpen, commentPanel != null && commentPanel.isOpen(),
-                previewShowing, liveEndedPageShowing)
+                previewShowing, liveEndedPageShowing, videoInfoOpen)
                 && (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
                 || keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
                 || keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
@@ -4939,9 +4997,6 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** OK 是否应由 Activity 路由（播/暂）：无菜单/面板/预览/错误态且播放器就绪。 */
     private boolean isOkRoutedToActivity() {
-        if (ogvDetailOpen) {
-            return false; // OGV 简介浮层：模态，OK 不触发播/暂（onKeyDown 分支吞键）
-        }
         if (shareOpen) {
             return false; // 分享面板：模态，OK 不触发播/暂（onKeyDown 分支吞键）
         }
@@ -4956,6 +5011,12 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (optionPanelOpen) {
             return false; // 选项面板：焦点选项行消费 OK
+        }
+        if (liveMorePanelOpen) {
+            return false; // TRI-33 直播「更多」子面板：焦点行消费 OK（onKeyDown 分支切换 901）
+        }
+        if (feedbackPanelOpen) {
+            return false; // TRI-07/06 反馈面板：焦点原因行消费 OK（onKeyDown 分支交回 super）
         }
         if (menuVisible) {
             return false; // 菜单打开：焦点条目消费 OK
@@ -4980,38 +5041,9 @@ public class PlayerActivity extends ScaledActivityBase {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        // OGV「视频简介」浮层打开（官方 OgvDetailDialog A1() 键监听等价）：
-        // ↑↓ = ACTION_DOWN 时 smoothScrollBy(∓32px→21.33dp) 滚动简介（官方步长 px_60
-        // (0x7f0703e8)：1920 桶 60px / 1024 桶 32px，仅 ACTION_DOWN 消费，重复键也吞掉
-        // 防冒泡）；BACK/MENU 关闭（MENU 吞 UP 防误触
-        // 弹幕开关，同选项面板语义）；其余键（OK/←→/媒体键）一律吞掉——浮层模态，
-        // 打开期间不暂停播放、不 seek、不触发播/暂（官方 FullScreenDialog 不触碰播放态）。
-        if (ogvDetailOpen) {
-            switch (keyCode) {
-                case KeyEvent.KEYCODE_DPAD_UP:
-                    if (event.getAction() == KeyEvent.ACTION_DOWN && ogvDetailDescScroll != null) {
-                        ogvDetailDescScroll.smoothScrollBy(0, -canvasPx(32));
-                    }
-                    return true;
-                case KeyEvent.KEYCODE_DPAD_DOWN:
-                    if (event.getAction() == KeyEvent.ACTION_DOWN && ogvDetailDescScroll != null) {
-                        ogvDetailDescScroll.smoothScrollBy(0, canvasPx(32));
-                    }
-                    return true;
-                case KeyEvent.KEYCODE_BACK:
-                    closeOgvDetailDialog();
-                    return true;
-                case KeyEvent.KEYCODE_MENU:
-                    closeOgvDetailDialog();
-                    menuKeySwallowUp = true;
-                    return true;
-                default:
-                    return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
-            }
-        }
-        // impl-share「分享」面板打开（模态，同 OGV 浮层键语义）：BACK/MENU 关闭
+        // impl-share「分享」面板打开（模态）：BACK/MENU 关闭
         // （焦点回「分享」菜单项，closeShareDialog）；MENU 吞 UP 防误触弹幕开关
-        // （同选项面板/OGV 浮层语义）；其余键（OK/←→/媒体键）一律吞掉——面板期间
+        // （同选项面板语义）；其余键（OK/←→/媒体键）一律吞掉——面板期间
         // 不暂停播放、不 seek、不触发播/暂。
         if (shareOpen) {
             switch (keyCode) {
@@ -5028,7 +5060,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // impl-watch-on-phone「用手机看」面板打开（模态，同分享面板键语义）：BACK/MENU
         // 关闭（焦点回「用手机看」菜单项，closeWatchPhoneDialog）；MENU 吞 UP 防误触
-        // 弹幕开关（同选项面板/OGV 浮层/分享语义）；其余键（OK/←→/媒体键）一律吞掉
+        // 弹幕开关（同选项面板/分享语义）；其余键（OK/←→/媒体键）一律吞掉
         // ——面板期间不暂停播放、不 seek、不触发播/暂。
         if (watchPhoneOpen) {
             switch (keyCode) {
@@ -5045,7 +5077,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // fix-tv-login-cta「追番需要 TV 端登录」引导面板打开（模态，同分享面板键语义）：
         // BACK/「稍后」关闭（焦点回「追番」菜单项，closeTvLoginDialog）；MENU 吞 UP 防
-        // 误触弹幕开关（同分享/OGV 语义）；←→↑↓ 显式在「去登录」/「稍后」间切焦
+        // 误触弹幕开关（同分享语义）；←→↑↓ 显式在「去登录」/「稍后」间切焦
         // （focusTvLoginDialogButton——同 focusMenuButton/moveOptionFocus 的确定性放置
         // 口径，不依赖几何焦点搜索）；OK 由焦点按钮消费（dispatchKeyEvent isOkRoutedToActivity
         // 对本分支返回 false → super 焦点分发 → 按钮 performClick；焦点不在按钮上时
@@ -5076,7 +5108,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // P2 弹幕设置 overlay 打开（模态，官方弹幕设置子页 overlay 形态）：UP/DOWN 选项间移动、
         // ←→ 切换分组、OK 选中/翻转当前选项并即时生效、BACK/MENU 关闭（回设置面板「弹幕设置」行，
-        // closeDanmakuSettingsOverlay）；MENU 吞 UP 防误触弹幕开关（同分享/OGV 语义）；其余键
+        // closeDanmakuSettingsOverlay）；MENU 吞 UP 防误触弹幕开关（同分享语义）；其余键
         // （OK 已由上案消费/媒体键）一律吞掉——overlay 期间不暂停播放、不 seek、不触发播/暂。
         // 本分支必须先于下方 settingsPanel.isOpen() 分支（overlay 打开时设置面板仍 open）。
         if (dmSettingsOpen) {
@@ -5108,6 +5140,34 @@ public class PlayerActivity extends ScaledActivityBase {
                     return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
             }
         }
+        // TRI-07/06 反馈面板打开：↑↓←→ 原因行循环（跳过分组头/不可聚焦子节点）、
+        // OK 由焦点原因行消费（提交）、BACK/MENU 关面板（焦点回来源菜单项）；
+        // MENU 吞 UP 防误触弹幕开关（同选项面板语义）；其余键一律吞掉——面板期间
+        // 不暂停播放、不 seek、不触发播/暂。本分支先于设置面板/菜单分支（模态最高）。
+        if (feedbackPanelOpen) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    moveFeedbackFocus(-1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    moveFeedbackFocus(1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                    return super.onKeyDown(keyCode, event); // 焦点原因行消费（UP 触发点击提交）
+                case KeyEvent.KEYCODE_BACK:
+                    closeFeedbackPanel();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    closeFeedbackPanel();
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
+            }
+        }
         // P1-3 选项面板打开：↑↓←→ 行循环、OK 由焦点行消费、BACK/MENU 关面板（返回菜单）。
         if (optionPanelOpen) {
             switch (keyCode) {
@@ -5133,6 +5193,59 @@ public class PlayerActivity extends ScaledActivityBase {
                     return true; // 面板打开时吞掉其它按键
             }
         }
+        // TRI-33 直播「更多」(46) 子面板打开：UP/DOWN 环形选行（仅 901 一行恒停首行）、
+        // ←→/OK 切换 901 弹幕开关（与 35 同状态/同 toast，面板保持打开刷新行值——
+        // 官方 MoreMenuData$b.T() 开关型不关面板）；BACK/MENU/ESCAPE 关闭并回焦
+        // 「更多」按钮（closeLiveMorePanel）。其余键一律吞掉——面板期间不暂停播放、
+        // 不 seek、不触发播/暂。本分支先于设置面板分支：直播形态设置面板不可达，
+        // 亦防 46 面板与 VOD type=9 面板同开串项。
+        if (liveMorePanelOpen) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    liveMoreSelectedRow = liveMoreNextSelection(liveMoreSelectedRow,
+                            keyCode, liveMoreRowCount());
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    liveMoreSelectedRow = liveMoreNextSelection(liveMoreSelectedRow,
+                            keyCode, liveMoreRowCount());
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                    // 仅 901 一行：方向/OK 均切换（官方 button 开关型语义）。
+                    // 仅首次 ACTION_DOWN 切换：ACTION_DOWN 自动重复
+                    // （getRepeatCount()>0）不得再次翻转，否则长按开关奇偶不确定；
+                    // UP/DOWN 行内移动保留自动重复（导航语义）。
+                    if (event.getRepeatCount() == 0) {
+                        toggleLiveMoreDanmaku();
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_BACK:
+                case KeyEvent.KEYCODE_ESCAPE:
+                    closeLiveMorePanel();
+                    return true;
+                case KeyEvent.KEYCODE_MENU:
+                    closeLiveMorePanel();
+                    menuKeySwallowUp = true;
+                    return true;
+                default:
+                    return true; // 模态吞键：防 OK/←→ 误触播/暂与快进快退
+            }
+        }
+        // TRI-04/34 902 视频信息浮层打开：BACK/MENU 关浮层并恢复设置面板，其余键吞掉（模态）。
+        // MENU 关浮层须置 menuKeySwallowUp（同 option/settings/liveEnded 口径）：否则
+        // ACTION_UP 经 onKeyUp handleMenuKey 误触 toggleDanmaku()/hideMenu()。
+        if (videoInfoOpen) {
+            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                if (menuCloseNeedsSwallowUp(keyCode)) {
+                    menuKeySwallowUp = true;
+                }
+                closeVideoInfo();
+            }
+            return true;
+        }
         // 设置面板打开：按键全部路由给面板（↑↓ 选行 / ←→ 调整 / OK 确认 / BACK 逐层关 / MENU 关）。
         // 修复旧 bug「OK/DOWN/MENU 唤不出面板」：面板现在有显式入口（5 键菜单/图标行「设置」项 OK），
         // 且控制条隐藏时 DOWN 唤出控制条、MENU 长按唤出控制条。
@@ -5141,9 +5254,9 @@ public class PlayerActivity extends ScaledActivityBase {
         // 预路由 guard 各持一份真相而漂移；上方更高模态分支已先于本分支全键吞掉，共用
         // 纯函数同时消除评论/预览/结束页与面板同开时的归属歧义（按键归可见高层）。
         if (settingsPanel != null && settingsPanelOwnsKeyInput(settingsPanel.isOpen(),
-                dmSettingsOpen, ogvDetailOpen, shareOpen, watchPhoneOpen, tvLoginDialogOpen,
+                dmSettingsOpen, shareOpen, watchPhoneOpen, tvLoginDialogOpen,
                 optionPanelOpen, commentPanel != null && commentPanel.isOpen(),
-                previewShowing, liveEndedPageShowing)) {
+                previewShowing, liveEndedPageShowing, videoInfoOpen)) {
             if (settingsPanel.onPanelKeyDown(keyCode)) {
                 if (keyCode == KeyEvent.KEYCODE_MENU) {
                     // 面板用 MENU 关闭时吞掉对应 UP，防止 onKeyUp 误触短按弹幕开关
@@ -5167,7 +5280,7 @@ public class PlayerActivity extends ScaledActivityBase {
                 case KeyEvent.KEYCODE_ENTER:
                     // fix-pause-hud P2-2：预览页按播放=显式起播意图——复位暂停标志。
                     // 该复位原在 enterPlayback 内部，但错误态「重试」按钮同走
-                    // enterPlayback 且不是起播意图（关态重试须回到暂停首帧），故移到
+                    // enterPlayback 且不是起播意图（暂停态重试须保持暂停），故移到
                     // 本显式起播调用点（PREVIEW_PLAY 同口径）。
                     userPaused = false;
                     enterPlayback(); // 焦点在播放按钮上时由按钮点击消费（同路径）
@@ -5202,6 +5315,13 @@ public class PlayerActivity extends ScaledActivityBase {
             // P2-⑦ + impl-pgc-sections：面板内 UP 确定性回 tab 行——焦点回当前展示内容对应
             // tab（选集→选集/系列→系列/花絮→花絮）；显式 requestFocus（失败再落回默认焦点搜索）。
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                // TRI-13：播放列表浮层 UP 回「播放列表」入口（行2），不回 tab 行。
+                if (playlistOpen) {
+                    if (btnMenuPlaylist != null && btnMenuPlaylist.isShown()
+                            && btnMenuPlaylist.requestFocus()) {
+                        return true;
+                    }
+                }
                 View upTab = panelContentTab == 1 ? btnTabSeries
                         : (panelContentTab == 2 ? btnTabExtras : btnTabEpisodes);
                 if (upTab != null && upTab.isShown() && upTab.requestFocus()) {
@@ -5403,13 +5523,16 @@ public class PlayerActivity extends ScaledActivityBase {
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-            if (menuVisible || previewShowing || optionPanelOpen || ogvDetailOpen || shareOpen
+            if (menuVisible || previewShowing || optionPanelOpen || shareOpen
                     || watchPhoneOpen || tvLoginDialogOpen || dmSettingsOpen || liveEndedPageShowing
+                    || liveMorePanelOpen
                     || (settingsPanel != null && settingsPanel.isOpen())) {
-                // 菜单条目/预览按钮/选项面板/OGV 简介浮层/分享面板/TV 登录引导面板/
-                // 弹幕设置 overlay/结束页终态/设置面板：DOWN 已被路由，UP 交回系统
-                // （防终态/面板期间 OK-UP 误触播/暂；结束页 OK 由焦点条目消费，
-                // 见 isOkRoutedToActivity；TV 登录面板 OK 由焦点按钮消费）
+                // 菜单条目/预览按钮/选项面板/分享面板/TV 登录引导面板/
+                // 弹幕设置 overlay/直播「更多」子面板/结束页终态/设置面板：DOWN 已被
+                // 路由，UP 交回系统（防终态/面板期间 OK-UP 误触播/暂；结束页 OK 由焦点
+                // 条目消费，见 isOkRoutedToActivity；TV 登录面板 OK 由焦点按钮消费；
+                // liveMorePanelOpen 漏守卫时 UP 落 handleOkKey → togglePlayPause() +
+                // showMenu()，面板仍打开时菜单复活并夺走焦点）
                 return super.onKeyUp(keyCode, event);
             }
             if (player != null) {
@@ -5559,17 +5682,13 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             // fix-stall-respect-pause：手动播放清除暂停意图（含播完重播路径）
             userPaused = false;
-            // fix-pause-hud P1-1：显式起播=关态落地窗口结束——清控制层常显标志。
-            // 关态落地按 OK 起播后，控制层即回到正常播放态时序（控制条显示后 3s
-            // 无操作自动收起；关菜单后顶/底叠层 3s 淡出）。
-            pausedLanding = false;
             player.play();
         }
         updatePlayStateIcon();
         showOverlay();
         scheduleOverlayHide();
-        // fix-overlay-auto-hide：播/暂切换后重排控制条自动隐藏——关态落地起播
-        // （pausedLanding 清除）后菜单恢复 3s 计时；常规暂停同样 3s 收起（与叠层同语义）。
+        // fix-overlay-auto-hide：播/暂切换后重排控制条自动隐藏（常规暂停同样 3s 收起，
+        // 与叠层同语义）。
         scheduleMenuAutoHide();
     }
 
@@ -5661,9 +5780,13 @@ public class PlayerActivity extends ScaledActivityBase {
             handler.post(this::resumeOrReplayDirectUrl);
             return;
         }
+        String newServerChatTitle = intent.getStringExtra(EXTRA_LIVE_CHAT_TITLE);
+        String newServerPopularityText = intent.getStringExtra(EXTRA_LIVE_POPULARITY_TEXT);
         boolean newIsLive = TYPE_LIVE.equals(newType) || newLiveRoomId > 0;
         boolean changed = newIsLive != isLive
                 || (newIsLive && newLiveRoomId != roomId)
+                || (newIsLive && !java.util.Objects.equals(newServerChatTitle, serverChatTitle))
+                || (newIsLive && !java.util.Objects.equals(newServerPopularityText, serverPopularityText))
                 || (!newIsLive && !TextUtils.isEmpty(newBvid) && !newBvid.equals(bvid))
                 || (newEpId > 0 && newEpId != epId)
                 // 投屏直链 URL 变化（含 VOD/直播 → 直链、直链 → VOD 的模式切换；
@@ -5676,6 +5799,9 @@ public class PlayerActivity extends ScaledActivityBase {
                 + ", bvid=" + newBvid + ", ep=" + newEpId);
         isLive = newIsLive;
         roomId = newLiveRoomId;
+        // 卡片 live_ext 透传随换内容复位（同房间换卡亦更新，防旧标题残留）。
+        serverChatTitle = newServerChatTitle;
+        serverPopularityText = newServerPopularityText;
         bvid = newBvid;
         epId = newEpId;
         // DLNA 投屏：直链 URL 随新意图复位（null=退出直链模式，VOD/直播流程接管）
@@ -5697,9 +5823,8 @@ public class PlayerActivity extends ScaledActivityBase {
         // fix-accept-reset：换内容复位源支持档——新内容 playurl 回写前的窗口期（含切
         // 投屏直链：不经 playurl 请求、无其它复位点）面板对未知退回全 6 档，不显示旧源档位。
         sourceAcceptQuality = null;
-        // OGV 批：切内容复位季详情缓存并关闭「视频简介」浮层（旧内容数据不得残留）
+        // OGV 批：切内容复位季详情缓存（旧内容数据不得残留）
         pgcSeasonDetail = null;
-        pgcTopScore = 0;
         // fix-interact-state-reset：换片复位互动状态——落地字段注释「换内容/动作后置
         // -1 强刷」的约定。缺复位时 refreshInteractionState 拉取失败（静默）会残留
         // 上一片的「已点赞/已收藏/已投币」展示；且 likeState=1 残留会让下一次点击
@@ -5740,14 +5865,6 @@ public class PlayerActivity extends ScaledActivityBase {
         interactRefreshGen++;
         handler.removeCallbacks(coinCorrectionRefreshTask);
         resolvedUpperMid = -1;
-        if (ogvDetailOpen) {
-            ogvDetailOpen = false;
-            ogvDetailReturnFocus = null;
-            if (ogvDetailOverlay != null) {
-                ogvDetailOverlay.setVisibility(View.GONE);
-            }
-            clearActivityFocus();
-        }
         // impl-share：切内容同步关闭分享面板（旧内容的分享 URL/二维码不得残留）
         if (shareOpen) {
             shareOpen = false;
@@ -5766,6 +5883,26 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             clearActivityFocus();
         }
+        // TRI-07/06：切内容同步关闭反馈面板并作废在途拉取/提交（旧内容的迟到
+        // 响应经 feedbackGen 守卫丢弃，不更新新内容面板）；不回菜单焦点（换内容
+        // 后由起播流程收敛焦点），仅隐藏面板 + 复位提交闸门。
+        if (feedbackPanelOpen) {
+            feedbackPanelOpen = false;
+            feedbackSubmitting = false;
+            feedbackReturnFocus = null;
+            feedbackKind = 0;
+            if (feedbackPanelOverlay != null) {
+                feedbackPanelOverlay.setVisibility(View.GONE);
+            }
+            if (feedbackPanelList != null) {
+                feedbackPanelList.removeAllViews();
+            }
+            clearActivityFocus();
+        }
+        // TRI-33：切内容收口直播「更多」子面板（旧房间面板不得残留到新内容；
+        // 不回焦——换内容后由起播流程收敛焦点，同反馈面板口径）。
+        closeLiveMorePanelSilently();
+        feedbackGen++;
         if (episodePanel != null) {
             episodePanel.setVisibility(View.GONE);
         }
@@ -5790,9 +5927,12 @@ public class PlayerActivity extends ScaledActivityBase {
         videoDurationSec = 0;
         danmakuAccum.clear();
         fetching = false;
-        // P2-6：切内容重置在线人数态（旧内容行隐藏；新 cid 起播后重新拉取）
+        // P2-6：切内容重置在线人数态（旧内容行隐藏；新 cid 起播后重新拉取）。
+        // 同步清文本（同 tvLiveHot 口径）：只 GONE 不清文本时，applyOnlineDisplay
+        // 以陈旧文本复显会让新内容短暂复现上一视频在线人数。
         vodOnlineFetchedCid = -1;
         if (tvPlayerOnline != null) {
+            tvPlayerOnline.setText("");
             tvPlayerOnline.setVisibility(View.GONE);
         }
         // fix-aid-and-uploader 缺陷2：切内容立即清空顶栏信息行各字段。旧实现只在新
@@ -5833,6 +5973,11 @@ public class PlayerActivity extends ScaledActivityBase {
         if (vLiveHotDivider != null) {
             vLiveHotDivider.setVisibility(View.GONE);
         }
+        // impl-live-chat-title：切内容复位聊天列标题为本地保底（旧房间服务端标题
+        // 不得残留；新房间数据到达由 applyLiveChatTitle 重填）。
+        if (liveChatTitle != null) {
+            liveChatTitle.setText(R.string.player_live_chat_title);
+        }
         updateSubTitleVisibility();
         if (commentPanel != null && commentPanel.isOpen()) {
             commentPanel.close();
@@ -5858,17 +6003,13 @@ public class PlayerActivity extends ScaledActivityBase {
             danmakuView.setLiveMode(isLive);
         }
         if (liveDanmakuOverlay != null) {
-            liveDanmakuOverlay.setVisibility(View.GONE); // 聊天列表默认关，控制条再开启
-        }
-        if (btnIconChatlist != null) {
-            btnIconChatlist.setVisibility(isLive ? View.VISIBLE : View.GONE);
+            liveDanmakuOverlay.setVisibility(View.GONE); // 聊天列表默认关（入口已移除）
         }
         // impl-live-menu：切内容（直播 ⇄ VOD/PGC 互切）同步应用菜单形态——新形态先于
         // 菜单收起路径生效：menuVisible 时下方 hideMenu() 收起旧菜单并清焦，不会出现
         // 焦点残留到已 GONE 项；showMenu 默认焦点=进度条（直播形态进度行 GONE →
         // menuDefaultFocusTarget 兜底首个可见菜单项=行1 弹幕，fix-menu-default-seekbar）。
         applyMenuVisibilityForContent();
-        updateChatlistLabel();
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (directPlayUrl != null && TextUtils.isEmpty(title)) {
             title = intent.getStringExtra(EXTRA_PLAY_TITLE); // 投屏模式标题（与 onCreate 同口径）
@@ -6022,6 +6163,17 @@ public class PlayerActivity extends ScaledActivityBase {
 
     @Override
     protected void onDestroy() {
+        // TRI-07/06：作废反馈面板在途回调（迟到响应经代际守卫丢弃，不更新已销毁面板）
+        feedbackGen++;
+        feedbackPanelOpen = false;
+        feedbackSubmitting = false;
+        // TRI-33：直播「更多」子面板收口（不回焦，Activity 正在销毁）
+        liveMorePanelOpen = false;
+        liveMoreDanmakuValue = null;
+        liveMoreReturnFocus = null;
+        if (liveMorePanelOverlay != null) {
+            liveMorePanelOverlay.setVisibility(View.GONE);
+        }
         // DLNA 投屏：注销控制点桥（服务侧持本 Activity 引用；漏 detach=泄漏
         // + 对已释放播放器的指令。detach 按实例匹配，误删不了新实例）
         CastPlaybackBridge.get().detach(castController);
@@ -6632,21 +6784,46 @@ public class PlayerActivity extends ScaledActivityBase {
         setDanmakuEnabled(!danmakuEnabled);
     }
 
-    /** 弹幕总开关（MENU 短按/菜单项/设置面板「弹幕开关」行同路径；会话内记忆，不持久化）。 */
+    /**
+     * 线路变更生效（设置面板线路行与底栏一级「线路」入口同源收口）：提示当前线路
+     * （主线路/备用线路）；VOD/PGC 按新线路重取播放地址。直播分支不重取——官方
+     * 直播切线走 switchLiveLine（未接），故底栏「线路」在直播形态 GONE（不做假入口）。
+     */
+    private void handleLineChanged(int line) {
+        showHint(getString(R.string.player_hint_line_switched, getString(
+                line == 0 ? R.string.player_line_main : R.string.player_line_backup)));
+        if (!isLive && !previewShowing && currentCid > 0) {
+            restartPlayback(); // 线路变更：按新线路重取地址
+        }
+    }
+
+    /**
+     * TRI-29 底栏一级「线路」OK：主/备线翻转并持久化（PlayerSettingsPanel
+     * nextLineIndex + setLineIndex，与设置面板线路行 adjust 同源——切换后打开设置
+     * 面板行2 显示值一致），再走 handleLineChanged 生效。直播形态按钮 GONE，不可达。
+     */
+    private void handleLineToggle() {
+        int next = PlayerSettingsPanel.nextLineIndex(PlayerSettingsPanel.getLineIndex(this));
+        PlayerSettingsPanel.setLineIndex(this, next);
+        handleLineChanged(next);
+    }
+
+    /** 弹幕总开关（MENU 短按/菜单项/设置面板「弹幕开关」行同路径）。
+     *  5205 开记忆时每次切换即落盘 {@code danmaku_switch}，下次进入恢复；关记忆不落盘。 */
     private void setDanmakuEnabled(boolean enabled) {
         danmakuEnabled = enabled;
+        if (Prefs.getDanmakuSwitchSave()) {
+            Prefs.setDanmakuSwitchPersisted(enabled);
+        }
         if (danmakuView != null) {
             // VOD：滚动飞行弹幕开/关；直播：飞行弹幕开/关（墙上时钟模式同样受此开关控制）
             danmakuView.setEnabled(danmakuEnabled);
         }
-        // 直播模式：聊天列表独立由「弹幕列表」开关控制（默认关），此处只同步可见性
+        // 直播模式：遗留聊天列表 overlay 恒 GONE（「弹幕列表」入口已按官方证据移除）
         if (isLive && liveDanmakuOverlay != null) {
-            liveDanmakuOverlay.setVisibility(danmakuEnabled && liveChatListEnabled
-                    ? View.VISIBLE : View.GONE);
+            liveDanmakuOverlay.setVisibility(View.GONE);
             if (!danmakuEnabled) {
                 liveDanmakuOverlay.clear();
-            } else if (liveChatListEnabled && liveDanmakuWanted) {
-                startLiveDanmaku(); // 关闭期间可能已断连，重新拉起
             }
         }
         // impl-live-chat-column：弹幕总开关关 → 清右侧聊天列内容（与 overlay clear
@@ -6681,12 +6858,18 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
 
                 @Override
+                public void onPlayModeSelected(int mode) {
+                    int res = mode == PlayerSettingsPanel.MODE_LOOP
+                            ? R.string.player_play_mode_loop
+                            : mode == PlayerSettingsPanel.MODE_SINGLE
+                            ? R.string.player_play_mode_single
+                            : R.string.player_play_mode_auto;
+                    showHint(getString(R.string.player_hint_play_mode, getString(res)));
+                }
+
+                @Override
                 public void onLineChanged(int line) {
-                    showHint(getString(R.string.player_hint_line_switched, getString(
-                            line == 0 ? R.string.player_line_main : R.string.player_line_backup)));
-                    if (!isLive && !previewShowing && currentCid > 0) {
-                        restartPlayback(); // 线路变更：按新线路重取地址
-                    }
+                    handleLineChanged(line);
                 }
 
                 @Override
@@ -6706,13 +6889,226 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
 
                 @Override
-                public void onAutoplayChanged(boolean on) {
-                    // feat-autoplay：切换即时持久化（Prefs "autoplay"）+ 即时提示。
-                    // 无需重启/重拉——下次进内容落地时读取生效（landInPlayer / PGC 入口闸门）。
-                    showHint(getString(R.string.player_hint_autoplay, getString(
-                            on ? R.string.player_switch_on : R.string.player_switch_off)));
+                public void onMoreProgressChanged(boolean show) {
+                    applyProgressDisplay();
                 }
+
+                @Override
+                public void onMoreOnlineChanged(boolean show) {
+                    applyOnlineDisplay();
+                }
+
+                @Override
+                public void onMoreMirrorChanged(boolean on) {
+                    applyMirrorPlayback();
+                }
+
+                @Override
+                public void onOpenVideoInfo() {
+                    openVideoInfo();
+                }
+
             };
+
+    // ------------------------------------------------ TRI-04/34「更多」二级面板落地
+
+    /**
+     * 906「进度显示」应用：直播恒收口——进度行 GONE、分段计时组恒 VISIBLE
+     * （「● 直播」状态，updateProgress）；VOD/PGC 按 Prefs 显隐进度行+计时组。
+     * 直播分支与 applyLiveInfoBlockUi 直播分支同口径（该方法亦显式置计时组
+     * VISIBLE），906 开关在直播不影响计时组；偏好仍持久化，切回 VOD 即恢复。
+     */
+    private void applyProgressDisplay() {
+        int[] visible = progressDisplayVisibility(isLive, Prefs.getProgressDisplay());
+        setMenuButtonVisible(playerProgressRow, visible[0] == 1);
+        setMenuButtonVisible(playerTimeGroup, visible[1] == 1);
+    }
+
+    /** 纯逻辑（JVM 单测）：906 显隐 → {进度行, 计时组}（1=VISIBLE/0=GONE）。
+     *  直播恒 {0, 1}（进度行无、计时组保留「● 直播」），与 906 开关无关。 */
+    static int[] progressDisplayVisibility(boolean isLive, boolean show) {
+        if (isLive) {
+            return new int[]{0, 1};
+        }
+        return new int[]{show ? 1 : 0, show ? 1 : 0};
+    }
+
+    /**
+     * 911「在线人数显示」应用：关→顶栏在线行与直播人气行即时隐藏（数据仍在，
+     * 重新打开时按已有文本恢复，不重复请求）；开→已有文本则恢复可见。
+     */
+    private void applyOnlineDisplay() {
+        boolean show = Prefs.getOnlineDisplay();
+        if (tvPlayerOnline != null) {
+            tvPlayerOnline.setVisibility(
+                    onlineRowVisible(show, tvPlayerOnline.getText())
+                            ? View.VISIBLE : View.GONE);
+        }
+        if (tvLiveHot != null) {
+            tvLiveHot.setVisibility(
+                    onlineRowVisible(show, tvLiveHot.getText())
+                            ? View.VISIBLE : View.GONE);
+        }
+        updateSubTitleVisibility();
+    }
+
+    /** 纯逻辑（JVM 单测）：911 行可见须开关开且有文本；切内容复位已清空文本，
+     *  故陈旧文本不会在此复显（长度判定等价于 TextUtils.isEmpty，避开
+     *  unitTests.returnDefaultValues 下 TextUtils 恒返 false 的桩）。 */
+    static boolean onlineRowVisible(boolean show, CharSequence text) {
+        return show && text != null && text.length() > 0;
+    }
+
+    /** 908「镜像播放」应用：渲染层水平翻转（PlayerView scaleX=-1），持久化值即时生效。
+     *  调用点在 applySurfaceViewFor4K 之后（onCreate），故 SurfaceView 形态新
+     *  playerView 与 TextureView 原实例均被翻转，翻转走 View 变换层。 */
+    private void applyMirrorPlayback() {
+        if (playerView != null) {
+            playerView.setScaleX(mirrorScaleX(Prefs.getMirrorPlayback()));
+        }
+    }
+
+    /** 纯逻辑（JVM 单测）：908 镜像 → PlayerView scaleX（开=-1f 水平翻转，关=1f 原样）。 */
+    static float mirrorScaleX(boolean on) {
+        return on ? -1f : 1f;
+    }
+
+    /** 902「视频信息」浮层构建（onCreate 一次，右侧行式面板，同设置面板口径；行内容每次打开重建）。 */
+    private void buildVideoInfoOverlay() {
+        FrameLayout root = findViewById(R.id.root_player);
+        if (root == null) {
+            return;
+        }
+        videoInfoOverlay = new FrameLayout(this);
+        videoInfoOverlay.setFocusable(false);
+        videoInfoOverlay.setClickable(false);
+        videoInfoOverlay.setBackgroundResource(R.drawable.player_bg_settings_panel);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(canvasPx(12), canvasPx(8), canvasPx(12), canvasPx(8));
+        TextView title = new TextView(this);
+        title.setText(R.string.player_more_video_info);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
+        title.setTextColor(0xFFFFFFFF);
+        col.addView(title, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        videoInfoRows = new LinearLayout(this);
+        videoInfoRows.setOrientation(LinearLayout.VERTICAL);
+        col.addView(videoInfoRows, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        videoInfoOverlay.addView(col, new FrameLayout.LayoutParams(
+                canvasPx(268), FrameLayout.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.END | Gravity.TOP);
+        lp.rightMargin = canvasPx(48);
+        lp.topMargin = canvasPx(40);
+        root.addView(videoInfoOverlay, lp);
+        videoInfoOverlay.setVisibility(View.GONE);
+    }
+
+    /** 902 打开：用当前真实字段（顶栏文本/时长/aid/cid/bvid）重建行，面板保持 open 仅置 GONE。
+     *  直播守卫：官方直播无顶栏字段（topBar 恒 GONE），902 仅 VOD/PGC。 */
+    private void openVideoInfo() {
+        if (!canOpenVideoInfo(isLive, videoInfoOverlay != null && videoInfoRows != null)) {
+            return;
+        }
+        String[] labels = {
+                getString(R.string.player_more_info_title),
+                getString(R.string.player_more_info_up),
+                getString(R.string.player_more_info_episode),
+                getString(R.string.player_more_info_score),
+                getString(R.string.player_more_info_online),
+                getString(R.string.player_more_info_duration),
+                getString(R.string.player_more_info_aid),
+                getString(R.string.player_more_info_cid),
+                getString(R.string.player_more_info_bvid)};
+        String durationText = videoDurationSec > 0 ? formatMs(videoDurationSec * 1000L)
+                : (player != null && player.getDuration() > 0 ? formatMs(player.getDuration()) : "");
+        java.util.List<String[]> rows = buildVideoInfoRows(labels,
+                textIfVisible(titleView), textIfVisible(tvPlayerUp),
+                textIfVisible(tvPlayerEpisode), textIfVisible(tvPlayerScore),
+                textIfVisible(tvPlayerOnline), durationText,
+                resolvedAid, currentCid, bvid);
+        videoInfoRows.removeAllViews();
+        for (String[] row : rows) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            TextView k = new TextView(this);
+            k.setText(row[0]);
+            k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
+            k.setTextColor(0x99FFFFFF);
+            line.addView(k, new LinearLayout.LayoutParams(
+                    canvasPx(72), LinearLayout.LayoutParams.WRAP_CONTENT));
+            TextView v = new TextView(this);
+            v.setText(row[1]);
+            v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f);
+            v.setTextColor(0xFFFFFFFF);
+            line.addView(v, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            videoInfoRows.addView(line, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, canvasPx(32)));
+        }
+        if (settingsPanel != null) {
+            settingsPanel.setVisibility(View.GONE);
+        }
+        videoInfoOpen = true;
+        videoInfoOverlay.setVisibility(View.VISIBLE);
+    }
+
+    /** 关闭 902 浮层并恢复设置面板（「更多」二级面板仍在，焦点链由面板自身维持）。 */
+    private void closeVideoInfo() {
+        if (!videoInfoOpen) {
+            return;
+        }
+        videoInfoOpen = false;
+        if (videoInfoOverlay != null) {
+            videoInfoOverlay.setVisibility(View.GONE);
+        }
+        if (settingsPanel != null && settingsPanel.isOpen()) {
+            settingsPanel.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** 纯逻辑（JVM 单测）：902 仅取当前真实可见文本——祖先 GONE（topBar 直播
+     *  恒 GONE）时 isShown()==false，陈旧文本不进入浮层。 */
+    static String textIfShown(boolean shown, CharSequence text) {
+        return shown && text != null && text.length() > 0 ? text.toString() : "";
+    }
+
+    private static String textIfVisible(TextView tv) {
+        // isShown 含祖先链：自身 VISIBLE 但 topBar GONE 时仍判不可见（仅查自身
+        // getVisibility 会读到隐藏顶栏下的陈旧文本）。
+        return tv == null ? "" : textIfShown(tv.isShown(), tv.getText());
+    }
+
+    /** 纯逻辑（JVM 单测）：902 仅 VOD/PGC 且浮层已构建时可开；直播恒拒。 */
+    static boolean canOpenVideoInfo(boolean isLive, boolean overlayReady) {
+        return !isLive && overlayReady;
+    }
+
+    /**
+     * 902 视频信息行构建（纯逻辑，单测覆盖）：字段序 = labels 序
+     * （标题/UP 主/集数/评分/在线人数/时长/视频 ID/分 P ID/BV 号）；
+     * 空文本跳过，aid/cid ≤ 0 跳过。labels 长度不足时取已有部分。
+     */
+    static java.util.List<String[]> buildVideoInfoRows(String[] labels, String title, String up,
+            String episode, String score, String online, String durationText,
+            long aid, long cid, String bvid) {
+        String[] values = {title, up, episode, score, online, durationText,
+                aid > 0 ? String.valueOf(aid) : "", cid > 0 ? String.valueOf(cid) : "",
+                bvid};
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < values.length && i < labels.length; i++) {
+            // 纯长度判定（不用 TextUtils.isEmpty：unitTests.returnDefaultValues 下
+            // JVM 测试恒返 false，空行过滤不可验证；设备端语义等价）
+            if (values[i] != null && values[i].length() > 0) {
+                rows.add(new String[]{labels[i], values[i]});
+            }
+        }
+        return rows;
+    }
 
     // ------------------------------------------------ P2 弹幕设置全屏 overlay（官方形态）
 
@@ -6730,13 +7126,16 @@ public class PlayerActivity extends ScaledActivityBase {
      * 本实现以 INVISIBLE 占位防抖；勾选标记按行墨色 setColorFilter（聚焦 #212121 /
      * 非聚焦 #eeeeee）保证两种底色上均可辨。
      *
-     * 分组/选项映射（功能等价迁移原 level-1 九行，Prefs 键不变）：
-     *  G0 弹幕开关（desc）→ 开启弹幕 checkbox（会话态 danmakuEnabled）
-     *  G1 不透明度（desc）→ 100%/80%/60%/40% radio（Prefs dm_opacity）
-     *  G2 字号（desc）→ 小/中/大 radio（Prefs dm_font_step）
-     *  G3 显示区域（desc）→ 1/4屏/半屏/全屏 radio（Prefs dm_area）
-     *  G4 速度（desc）→ 慢/适中/快 radio（Prefs dm_speed_step）
-     *  G5 按类型屏蔽（desc）→ 滚动/顶部/底部/彩色 checkbox（Prefs dm_type_mask 位）
+     * 分组/选项映射（功能等价迁移原 level-1 九行，Prefs 键不变；组序与组内行序
+     * 唯一真相源为 {@link #dmOverlayGroupSettingIds()}，本方法按下标消费）：
+     *  官方 52 组序：G0 弹幕开关 → 5205 记忆弹幕开关状态（首项，默认焦点）
+     *      + 开启弹幕总开关（次项）
+     *  G1 速度（5201）→ 慢/适中/快 radio（Prefs dm_speed_step）
+     *  G2 字号（5202）→ 小/中/大 radio（Prefs dm_font_step）
+     *  G3 不透明度（5203）→ 100%/80%/60%/40% radio（Prefs dm_opacity）
+     *  G4 显示区域（5204）→ 1/4屏/半屏/全屏 radio（Prefs dm_area）
+     *  G5 底部字幕区域防挡（5206）→ checkbox（Prefs danmaku_bottom_blank）
+     *  G6 按类型屏蔽（desc）→ 滚动/顶部/底部/彩色 checkbox（Prefs dm_type_mask 位）
      */
     private void initDanmakuSettingsOverlay() {
         if (dmSettingsGroupContainer == null) {
@@ -6752,11 +7151,35 @@ public class PlayerActivity extends ScaledActivityBase {
         dmRowBgFocused = makeDmRowBg(0xFFEEEEEE);
         dmRowBgDefault = makeDmRowBg(0xFF212121);
 
+        // 官方 52 组顺序（menu_v2_default.json）：5205 记忆弹幕开关状态（首项，
+        // G0 首行，dmFocusedIndex=0 打开即聚焦此行）→ 开启弹幕总开关（G0 次行）
+        // → 5201 滚动速度 → 5202 字号大小 → 5203 不透明度 → 5204 显示区域
+        // → 5206 底部字幕区域防挡（52 组末项）。组序/行序由
+        // dmOverlayGroupSettingIds() 唯一定义，见上方注释；类型屏蔽为本实现
+        // 既有分组，置于 52 组之后。
+        int[][] dmGroups = dmOverlayGroupSettingIds();
         addDmGroup(getString(R.string.player_dm_overlay_grp_switch),
                 getString(R.string.player_dm_overlay_grp_switch_desc),
-                DM_SET_SWITCH, DM_KIND_CHECKBOX,
-                new int[]{0},
-                new String[]{getString(R.string.player_dm_overlay_opt_enable)});
+                dmGroups[0], DM_KIND_CHECKBOX,
+                new int[]{0, 0},
+                new String[]{getString(R.string.player_dm_remember_switch),
+                        getString(R.string.player_dm_overlay_opt_enable)});
+
+        addDmGroup(getString(R.string.player_dm_overlay_grp_speed),
+                getString(R.string.player_dm_overlay_grp_speed_desc),
+                dmGroups[1], DM_KIND_RADIO,
+                new int[]{0, 1, 2},
+                new String[]{getString(R.string.player_dm_speed_slow),
+                        getString(R.string.player_dm_speed_mid),
+                        getString(R.string.player_dm_speed_fast)});
+
+        addDmGroup(getString(R.string.player_dm_overlay_grp_font),
+                getString(R.string.player_dm_overlay_grp_font_desc),
+                dmGroups[2], DM_KIND_RADIO,
+                new int[]{0, 1, 2},
+                new String[]{getString(R.string.player_dm_font_small),
+                        getString(R.string.player_dm_font_mid),
+                        getString(R.string.player_dm_font_big)});
 
         String[] opacityLabels = new String[DM_OPACITY_OPTIONS.length];
         for (int i = 0; i < DM_OPACITY_OPTIONS.length; i++) {
@@ -6764,35 +7187,25 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         addDmGroup(getString(R.string.player_dm_overlay_grp_opacity),
                 getString(R.string.player_dm_overlay_grp_opacity_desc),
-                DM_SET_OPACITY, DM_KIND_RADIO, DM_OPACITY_OPTIONS, opacityLabels);
-
-        addDmGroup(getString(R.string.player_dm_overlay_grp_font),
-                getString(R.string.player_dm_overlay_grp_font_desc),
-                DM_SET_FONT, DM_KIND_RADIO,
-                new int[]{0, 1, 2},
-                new String[]{getString(R.string.player_dm_font_small),
-                        getString(R.string.player_dm_font_mid),
-                        getString(R.string.player_dm_font_big)});
+                dmGroups[3], DM_KIND_RADIO, DM_OPACITY_OPTIONS, opacityLabels);
 
         addDmGroup(getString(R.string.player_dm_overlay_grp_area),
                 getString(R.string.player_dm_overlay_grp_area_desc),
-                DM_SET_AREA, DM_KIND_RADIO,
+                dmGroups[4], DM_KIND_RADIO,
                 new int[]{0, 1, 2},
                 new String[]{getString(R.string.player_dm_area_quarter),
                         getString(R.string.player_dm_area_half),
                         getString(R.string.player_dm_area_full)});
 
-        addDmGroup(getString(R.string.player_dm_overlay_grp_speed),
-                getString(R.string.player_dm_overlay_grp_speed_desc),
-                DM_SET_SPEED, DM_KIND_RADIO,
-                new int[]{0, 1, 2},
-                new String[]{getString(R.string.player_dm_speed_slow),
-                        getString(R.string.player_dm_speed_mid),
-                        getString(R.string.player_dm_speed_fast)});
+        addDmGroup(getString(R.string.player_dm_bottom_blank),
+                getString(R.string.player_dm_bottom_blank_desc),
+                dmGroups[5], DM_KIND_CHECKBOX,
+                new int[]{0},
+                new String[]{getString(R.string.player_dm_bottom_blank)});
 
         addDmGroup(getString(R.string.player_dm_overlay_grp_type),
                 getString(R.string.player_dm_overlay_grp_type_desc),
-                -1, DM_KIND_CHECKBOX, // 类型组：各行独立位，逐行覆写 settingId
+                dmGroups[6], DM_KIND_CHECKBOX, // 类型组：各行独立位，逐行覆写 settingId
                 new int[]{0x1, 0x2, 0x4, 0x8},
                 new String[]{getString(R.string.player_dm_type_scroll),
                         getString(R.string.player_dm_type_top),
@@ -6819,7 +7232,16 @@ public class PlayerActivity extends ScaledActivityBase {
      * @param kind      DM_KIND_RADIO / DM_KIND_CHECKBOX
      * @param values    与 labels 平行：radio=选项值、checkbox=类型位（开关组占位 0）
      */
+    /** 单 settingId 版：组内各行共用同一 settingId（类型组传 -1 逐行映射位）。 */
     private void addDmGroup(String title, String desc, int settingId, int kind,
+                            int[] values, String[] labels) {
+        int[] ids = new int[labels.length];
+        java.util.Arrays.fill(ids, settingId);
+        addDmGroup(title, desc, ids, kind, values, labels);
+    }
+
+    /** 每行独立 settingId 版（5205 与总开关同组：各行语义不同）。 */
+    private void addDmGroup(String title, String desc, int[] settingIds, int kind,
                             int[] values, String[] labels) {
         boolean firstGroup = dmGroupStarts.isEmpty();
         // 分组标题（官方 tv_outline_menu_name 9.95sp #eeeeee）
@@ -6836,8 +7258,9 @@ public class PlayerActivity extends ScaledActivityBase {
         // 选项行（官方高 42.67px=28.45dp；首行 marginTop 8.53px=官方 rv_outline_child marginTop）
         dmGroupStarts.add(dmOptionRows.size());
         for (int i = 0; i < labels.length; i++) {
+            int sid = i < settingIds.length ? settingIds[i] : -1;
             addDmOptionRow(values.length > i ? values[i] : 0, kind, labels[i],
-                    settingId >= 0 ? settingId : typeSettingIdForBit(values[i]),
+                    sid >= 0 ? sid : typeSettingIdForBit(values[i]),
                     i == 0 ? canvasPx(8.53f) : canvasPx(3f));
         }
 
@@ -6935,6 +7358,12 @@ public class PlayerActivity extends ScaledActivityBase {
                 case DM_SET_SWITCH:
                     checked = danmakuEnabled;
                     break;
+                case DM_SET_REMEMBER: // 5205
+                    checked = Prefs.getDanmakuSwitchSave();
+                    break;
+                case DM_SET_BOTTOM_BLANK: // 5206
+                    checked = Prefs.getDanmakuBottomBlank();
+                    break;
                 case DM_SET_OPACITY:
                     checked = val == opacity;
                     break;
@@ -6980,6 +7409,7 @@ public class PlayerActivity extends ScaledActivityBase {
         setIconRowFocusableDuringOverlay(false);
         // 清焦点：防 OK 被焦点控件截获（如「设置」菜单项 performClick 抢走 DPAD_CENTER）
         clearActivityFocus();
+        // 首项即默认焦点：dmOverlayGroupSettingIds() G0 首行 = 5205 记忆弹幕开关状态
         dmFocusedIndex = 0;
         dmSettingsOpen = true;
         refreshDanmakuOverlayRows();
@@ -7115,6 +7545,15 @@ public class PlayerActivity extends ScaledActivityBase {
         int val = meta[2];
         if (settingId == DM_SET_SWITCH) {
             setDanmakuEnabled(!danmakuEnabled);
+        } else if (settingId == DM_SET_REMEMBER) { // 5205：翻转记忆开关；开时立即落盘当前状态
+            boolean on = !Prefs.getDanmakuSwitchSave();
+            Prefs.setDanmakuSwitchSave(on);
+            if (on) {
+                Prefs.setDanmakuSwitchPersisted(danmakuEnabled);
+            }
+        } else if (settingId == DM_SET_BOTTOM_BLANK) { // 5206：翻转防挡并即时应用
+            Prefs.setDanmakuBottomBlank(!Prefs.getDanmakuBottomBlank());
+            applyDanmakuSettings();
         } else if (kind == DM_KIND_RADIO) {
             switch (settingId) {
                 case DM_SET_OPACITY:
@@ -7175,9 +7614,11 @@ public class PlayerActivity extends ScaledActivityBase {
         float[] speedFactors = {1.3f, 1.0f, 0.75f}; // 慢/适中/快
         int fontStep = Math.max(0, Math.min(2, Prefs.getDanmakuFontStep()));
         int speedStep = Math.max(0, Math.min(2, Prefs.getDanmakuSpeedStep()));
+        danmakuView.setEnabled(danmakuEnabled);
         danmakuView.setOpacityPercent(Prefs.getDanmakuOpacity());
         danmakuView.setFontScalePercent(fontScales[fontStep]);
         danmakuView.setDisplayArea(Prefs.getDanmakuDisplayArea());
+        danmakuView.setBottomBlank(Prefs.getDanmakuBottomBlank()); // 5206 即时生效
         danmakuView.setSpeedFactor(speedFactors[speedStep]);
         danmakuView.setTypeMask(Prefs.getDanmakuTypeMask());
         if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控（启动一次性诊断日志，release 零输出）
@@ -7264,36 +7705,6 @@ public class PlayerActivity extends ScaledActivityBase {
         android.util.Log.i(TAG, "settings panel close: focus fell back to menu default target");
     }
 
-    /** 直播「弹幕列表」开关（默认关）：开=右下聊天列表可见并拉起 WS。 */
-    private void toggleChatList() {
-        if (!isLive) {
-            return;
-        }
-        liveChatListEnabled = !liveChatListEnabled;
-        if (liveDanmakuOverlay != null) {
-            liveDanmakuOverlay.setVisibility(liveChatListEnabled && danmakuEnabled
-                    ? View.VISIBLE : View.GONE);
-            if (!liveChatListEnabled) {
-                liveDanmakuOverlay.clear();
-            }
-        }
-        if (liveChatListEnabled && liveDanmakuWanted && danmakuEnabled) {
-            startLiveDanmaku(); // 关闭期间可能已断连，重新拉起
-        }
-        updateChatlistLabel();
-        showHint(getString(liveChatListEnabled ? R.string.player_hint_chatlist_on
-                : R.string.player_hint_chatlist_off));
-        android.util.Log.i(TAG, "chat list toggled: "
-                + (liveChatListEnabled ? "on" : "off"));
-    }
-
-    /** 弹幕列表开关状态：图标行「弹幕列表」槽以透明度表状态（开=1.0 关=0.5）。 */
-    private void updateChatlistLabel() {
-        if (btnIconChatlist != null) {
-            btnIconChatlist.setAlpha(liveChatListEnabled ? 1f : 0.5f);
-        }
-    }
-
     private void updateMenuDanmakuLabel() {
         if (tvMenuDmLabel != null) {
             tvMenuDmLabel.setText(danmakuEnabled
@@ -7326,7 +7737,6 @@ public class PlayerActivity extends ScaledActivityBase {
         updateMenuDanmakuLabel();
         updateMenuQualityLabel();
         updateMenuSpeedLabel();
-        updateChatlistLabel();
     }
 
     // ---------------------------------------------------------------- 直播实时弹幕（WS）
@@ -7344,9 +7754,6 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         liveDanmakuWanted = true;
         liveDanmakuErrorShown = false;
-        if (liveDanmakuOverlay != null && danmakuEnabled && liveChatListEnabled) {
-            liveDanmakuOverlay.setVisibility(View.VISIBLE);
-        }
         LiveDanmakuClient client = new LiveDanmakuClient(new LiveDanmakuClient.Callback() {
             @Override
             public void onConnected() {
@@ -7356,12 +7763,7 @@ public class PlayerActivity extends ScaledActivityBase {
 
             @Override
             public void onDanmaku(String text, String user, int color, long tsMs) {
-                // 兼容回落路径：默认只喂聊天列表（飞行弹幕走 onDanmakuEx）
-                if (liveDanmakuOverlay != null && liveChatListEnabled && danmakuEnabled) {
-                    liveDanmakuOverlay.addDanmaku(text, user, color);
-                }
-                // impl-live-chat-column：右侧聊天列（同 overlay 口径喂同一条流；
-                // 当前 client 仅回调 onDanmakuEx，此路径为兼容保留，与 overlay 对称）
+                // 兼容回落路径：飞行弹幕走 onDanmakuEx；右侧聊天列喂同一条流
                 if (liveChatAdapter != null && liveChatColumn != null
                         && liveChatColumn.isShown() && danmakuEnabled) {
                     liveChatAdapter.addMessage(text, user, color);
@@ -7381,12 +7783,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     item.progressMs = tsMs;
                     danmakuView.pushLive(item);
                 }
-                // 聊天列表（可选，默认关）：右下列表
-                if (liveDanmakuOverlay != null && liveChatListEnabled && danmakuEnabled) {
-                    liveDanmakuOverlay.addDanmaku(text, user, color);
-                }
-                // impl-live-chat-column：右侧聊天列（官方 persistent 装饰，独立于
-                // 「弹幕列表」开关 liveChatListEnabled——两者分工见 REPORT）。门控：
+                // impl-live-chat-column：右侧聊天列（官方 persistent 装饰）。门控：
                 // 列已显示（isShown 含 isLive+祖先链）&& 弹幕总开关开（与 overlay
                 // 同口径：弹幕关 → 任何弹幕文字不再渲染）。适配器内 100ms 窗口合并
                 // 刷新、50 条上限，无逐条 UI 抖动；主线程回调（client 已 post main）。
@@ -7453,13 +7850,16 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    /** 显示底部控制条（官方 GM-040）：图标行+进度行+6键菜单行（含「三连」FAIL#8）+分段计时+按键提示+剧集tab。 */
+    /** 显示底部控制条（官方 GM-040）：图标行+进度行+两行菜单行（行1互动/行2播控）+分段计时+按键提示+剧集tab。 */
     private void showMenu() {
         menuVisible = true;
+        // TRI-13：队列数据可能在上次 applyMenuVisibilityForContent 后晚到
+        // （PGC fetchPgcSeasonDetail 异步），开菜单时按当前队列重判「播放列表」门控。
+        refreshPlaylistEntryVisibility();
         updateMenuLabels();
         // audit-player-menu-parity P1：菜单打开即静默刷新互动状态（同一 aid 只拉一次，
         // 见 refreshInteractionState 的 interactStateAid 防重）；登录前/状态未达时
-        // 文案保持默认（点赞/投币/收藏），首次点击或状态到达后切换为已点赞/已收藏等。
+        // 文案保持默认（点赞/收藏/投币），首次点击或状态到达后切换为已点赞/已收藏等。
         updateInteractionLabels();
         refreshInteractionState(false);
         updateTabSelectedStates();
@@ -7479,13 +7879,12 @@ public class PlayerActivity extends ScaledActivityBase {
             bottomBar.setVisibility(View.VISIBLE);
             bottomBar.setAlpha(1f);
         }
-        // impl-live-info-block：菜单打开 → 信息块 GONE（选项 B：与底栏菜单行
-        // 几何零冲突；menuVisible 已置 true，syncLiveInfoBlockVisibility 据此收起）
+        // impl-live-info-persistent：菜单开合不隐藏 persistent 信息块；此处保持
+        // 幂等同步（仅按 isLive && liveInfoLoaded 判定，底栏/菜单开合无影响）。
         syncLiveInfoBlockVisibility();
         showOverlay();
         // fix-overlay-auto-hide：控制条显示即排定 3s 自动隐藏（无按键活动收起，对齐
-        // 官方 TV 播放器）；关态落地（pausedLanding && userPaused）不排定——控制层
-        // 常显至起播（与 overlayHideRunnable 同闸门）。
+        // 官方 TV 播放器）。
         scheduleMenuAutoHide();
         // fix-menu-default-seekbar：默认焦点 = 进度条 player_seek_bar（进度行可见时）。
         // 官方 TV 语义：唤出控制条后按 OK 应直接暂停——旧默认焦点 btnMenuDanmaku（行1 互动
@@ -7538,7 +7937,7 @@ public class PlayerActivity extends ScaledActivityBase {
      * isShown 校验自身+祖先可见性（直播 GONE 项/隐藏面板芯片不误选）。
      */
     private View firstVisibleMenuItem() {
-        View[][] rows = new View[][]{menuRowItems, menuRow2Items};
+        View[][] rows = new View[][]{rowItems(ROW_MENU), rowItems(ROW_MENU2)};
         for (View[] items : rows) {
             if (items == null) {
                 continue;
@@ -7587,9 +7986,11 @@ public class PlayerActivity extends ScaledActivityBase {
         if (episodePanel != null) {
             episodePanel.setVisibility(View.GONE);
         }
+        // TRI-13：收起菜单即退出播放列表态（防下次开菜单误判 playlistOpen 拦截 BACK）。
+        playlistOpen = false;
         clearActivityFocus(); // 确保后续 OK 不被焦点条目截获、能到 Activity（播/暂）
-        // impl-live-info-block：菜单关闭 + bottomBar 已 GONE → 叠层隐藏态达成，
-        // 直播形态信息块恢复可见（选项 B；VOD/PGC 恒 GONE 无感）
+        // impl-live-info-persistent：菜单关闭后保持幂等同步（persistent 不依赖底栏
+        // 显隐；VOD/PGC 恒 GONE）。
         syncLiveInfoBlockVisibility();
         scheduleOverlayHide();
         android.util.Log.i(TAG, "menu hidden");
@@ -7598,42 +7999,147 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- impl-live-menu：内容形态菜单分化
 
     /**
+     * impl-live-info-persistent：直播底栏单行化（官方 common_live_v2 单行 + persistent
+     * 信息块几何对齐）。
+     *
+     * <p>官方证据：`menu_v2_default.json` 的 common_live_v2 首组 tab = 35 弹幕/40 开播
+     * 提醒/41 直播广场/8 清晰度/51 用手机看/46 更多（单行）；layout_live_decoration_widget
+     * 0x7f0c0191 的 video_title_fl 底边 = 画布 y 576−85.33 = 490.67，恰压单行菜单顶边
+     * 490（row2 底带：marginBottom 32dp + 高 25.33dp → 画布顶 490.4）——persistent 常驻
+     * 信息块与菜单零叠压的前提。我方 VOD/PGC 保持 XML 两行菜单与焦点数组契约
+     * （PlayerMenuRowOrderTest 校验 XML 行1 顺序）；直播形态仅将行1 唯一保留项
+     * btnMenuDanmaku 运行时并入行2（btnMenuNext 占位之后，直播 next GONE 故为可见
+     * 首项；几何落 [490,528] 带）、行1 容器 GONE；
+     * 切回 VOD/PGC 时原位（行1 index 0）迁回并恢复行1 VISIBLE，XML/行1 序零改动。
+     *
+     * <p>焦点面：直播形态 rowItems(ROW_MENU) 返回空行、rowItems(ROW_MENU2) 返回
+     * liveMenuRow2Items（[btnMenuNext(GONE), btnMenuDanmaku, btnMenuLiveBooking,
+     * btnMenuLiveSquare, btnMenuQuality, btnMenuWatchPhone, btnMenuMore,
+     * btnMenuSpeed, btnMenuFollow, btnMenuSettings, btnMenuReport]，与行2 实际
+     * 布局序一致：可见序 = 官方 common_live_v2 弹幕→开播提醒→直播广场→清晰度
+     * →用手机看→更多(46)→举报(47)；弹幕居 index1 与图标行 btnIconDanmaku
+     * 同列，GONE 项由既有 isShown 校验跳过）。VOD/PGC 仍用既有
+     * menuRowItems/menuRow2Items，行为逐字节不变。
+     */
+    private void applyLiveMenuRowLayout() {
+        if (playerMenuRow == null || playerMenuRow2 == null || btnMenuDanmaku == null) {
+            return;
+        }
+        if (isLive) {
+            if (btnMenuDanmaku.getParent() != playerMenuRow2) {
+                ViewGroup.LayoutParams lp = btnMenuDanmaku.getLayoutParams();
+                if (lp != null) {
+                    menuDanmakuRow1Lp = lp;
+                }
+                ViewGroup oldParent = (ViewGroup) btnMenuDanmaku.getParent();
+                if (oldParent != null) {
+                    oldParent.removeView(btnMenuDanmaku);
+                }
+                ViewGroup.LayoutParams useLp = menuDanmakuRow1Lp != null
+                        ? menuDanmakuRow1Lp
+                        : new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT);
+                // 行2 XML 序：btnMenuNext → btnMenuLiveBooking → btnMenuLiveSquare →
+                // btnMenuQuality → btnMenuWatchPhone → btnMenuMore → btnMenuSpeed →
+                // btnMenuFollow → btnMenuSettings → btnMenuLine → btnMenuPlaylist →
+                // btnMenuReport。
+                // 弹幕插在 btnMenuNext 之后（直播 next GONE，故为视觉首项），使实际
+                // 布局序与 liveMenuRow2Items 数组序、可见序一致：
+                // 弹幕(35) → 开播提醒(40) → 直播广场(41) → 清晰度(8) → 用手机看(51)
+                // → 更多(46) → 举报(47)。TRI-06：47 官方为行0 之后的独立末行 tab，本
+                // app 压缩单行后置行2 末尾（可见序在 46 之后），35/40/41/8/51/46
+                // 官方相对序不变（46 居 51 之后、倍速之前，见 liveMenuRow2Items）。
+                int nextSlot = playerMenuRow2.indexOfChild(btnMenuNext);
+                int insertAt = nextSlot >= 0 ? nextSlot + 1 : 0;
+                playerMenuRow2.addView(btnMenuDanmaku, insertAt, useLp);
+            }
+            playerMenuRow.setVisibility(View.GONE);
+            if (liveMenuRow2Items == null) {
+                // 数组序：btnMenuNext 占位（直播 GONE，被 isShown 跳过）→ btnMenuDanmaku
+                // 居 index1，与图标行 btnIconDanmaku（index1）上下同列：直播态图标行
+                // DOWN 仍落首个可见项弹幕（既有验收口径）；其后严格按行2 XML 序
+                // （开播提醒→直播广场→清晰度→用手机看→更多(46)→倍速→追番→设置→举报）；
+                // 直播下倍速/追番/设置 GONE，更多(46) 居 51 之后（官方 common_live_v2
+                // 首组末项相对位）、举报(47) 末位可见；线路/播放列表为
+                // VOD-only 入口，不入直播数组（同既有口径）。
+                liveMenuRow2Items = new View[]{btnMenuNext, btnMenuDanmaku, btnMenuLiveBooking,
+                        btnMenuLiveSquare, btnMenuQuality, btnMenuWatchPhone, btnMenuMore,
+                        btnMenuSpeed, btnMenuFollow, btnMenuSettings, btnMenuReport};
+            }
+            return;
+        }
+        // VOD/PGC：迁回 XML 原父容器（行1 index 0）并恢复行1 容器可见（XML 默认态）。
+        if (btnMenuDanmaku.getParent() != playerMenuRow) {
+            ViewGroup.LayoutParams restoreLp = menuDanmakuRow1Lp != null
+                    ? menuDanmakuRow1Lp : btnMenuDanmaku.getLayoutParams();
+            ViewGroup oldParent = (ViewGroup) btnMenuDanmaku.getParent();
+            if (oldParent != null) {
+                oldParent.removeView(btnMenuDanmaku);
+            }
+            playerMenuRow.addView(btnMenuDanmaku, 0, restoreLp);
+        }
+        playerMenuRow.setVisibility(View.VISIBLE);
+    }
+
+    /**
      * 按内容形态应用底栏菜单项可见性（官方双形态架构：VOD/PGC = detail_common_v159_ogv/_ugc
      * 两行菜单；直播 = common_live_v2/_square，note #474）。
-     * - 直播：仅保留 弹幕/清晰度/设置/直播广场。点赞/投币/收藏/三连/视频简介/分享（行1）与
-     *   下一集/倍速（行2）GONE——官方直播底栏（35 弹幕/40 开播提醒/41 直播广场/8 清晰度/
-     *   51 用手机看/46 更多）无任何互动项，此前直播下点击这些项只会触发 interactContentGate
-     *   「当前内容暂不支持该操作」提示；GONE 项由既有焦点机制自动跳过（focusMenuButton/
-     *   moveMenuFocusVertical 的 VISIBLE 校验、recoverMenuFocus 的 isShown 校验），行内
-     *   LEFT/RIGHT 环形只在可见项间转；showMenu 默认焦点=进度条，直播形态进度行 GONE →
-     *   menuDefaultFocusTarget 兜底首个可见菜单项（互动行优先=行1 弹幕，与旧默认一致）。
+     * - 直播：仅保留 弹幕/开播提醒/直播广场/清晰度/用手机看（官方单行可见序）。点赞/收藏/投币/分享（行1）
+     *   与 下一集/倍速/设置（行2）GONE——官方直播底栏（common_live_v2：35 弹幕/
+     *   40 开播提醒/41 直播广场/8 清晰度/51 用手机看/46 更多）无任何互动项，亦无「设置」；
+     *   GONE 项由既有焦点机制自动跳过（focusMenuButton/moveMenuFocusVertical 的 isShown
+     *   校验、recoverMenuFocus 的 isShown 校验），行内 LEFT/RIGHT 环形只在可见项间转；
+     *   showMenu 默认焦点=进度条，直播形态进度行 GONE → menuDefaultFocusTarget 兜底首个
+     *   可见菜单项（互动行优先=行1 弹幕，与旧默认一致）。
      * - VOD/PGC：完全复原既有两行菜单（直播广场项 GONE），行为与改动前逐字节一致。
-     * 「设置」为我方增项：官方直播底栏无此项，因更实用而保留（非官方 1:1，见任务报告）。
-     * 已知缺口（本轮不做，需 TV 鉴权/手机端配合）：用手机看（type 51）、
-     * 举报（type 47，官方置于「更多」46 子菜单）。开播提醒（type 40）见
-     * impl-live-booking（btnMenuLiveBooking，官方语义 = 关注/取关主播）。
+     * TRI-33：46「更多」已接——官方 common_live_v2 首组 tab 第 6 项
+     * （menu_v2_default.json type=46/name=更多，位于 51 用手机看之后），
+     * common_live 显式声明其 button 子组 901 弹幕开关 / 903 问题反馈；
+     * 本 app 置 liveMenuRow2Items 的 WatchPhone 之后（btnMenuMore），仅直播
+     * 可见，OK 打开直播专用子面板（901 复用 toggleDanmaku；903 官方仅
+     * BLRouter 跳内嵌 /faq、无 FAQ 页支撑，阻塞不展示，见 openLiveMorePanel）。
+     * 14 线路直播切线仍未接（btnMenuLine 直播 GONE）；47 举报见 btnMenuReport。
+     * 开播提醒（type 40）见 impl-live-booking（btnMenuLiveBooking，官方语义 = 关注/取关主播）。
      * 调用点：onCreate 起播前（含错误态早退分支之前）/ onNewIntent 切内容 /
      * startLiveFlow（直播流重连/重取：restartPlayback 切清晰度、错误态重试均重入）。
      */
     private void applyMenuVisibilityForContent() {
+        // impl-live-info-persistent：直播单行菜单几何（在显隐与焦点使用前完成形态布局）
+        applyLiveMenuRowLayout();
         // 行1（互动行）：直播形态仅留弹幕（弹幕本身两形态均可用，不动）。
+        // 官方行1序 弹幕/点赞/不感兴趣/收藏/投币/分享；同形态门控。
         setMenuButtonVisible(btnMenuLike, !isLive);
-        setMenuButtonVisible(btnMenuCoin, !isLive);
+        // TRI-07：不感兴趣（34）仅 VOD/PGC（官方 detail_common_v159* 行1）；
+        // 直播页无此项（行1 容器 GONE），同 like/fav/coin 置 !isLive。
+        setMenuButtonVisible(btnMenuDisliked, feedbackEntryVisible(isLive));
         setMenuButtonVisible(btnMenuFav, !isLive);
-        setMenuButtonVisible(btnMenuTriple, !isLive);
-        setMenuButtonVisible(btnMenuDetail, !isLive);
-        // impl-share：分享（官方 type=44）与 detail 同形态门控——官方分享在 VOD/PGC
+        setMenuButtonVisible(btnMenuCoin, !isLive);
+        // impl-share：分享（官方 type=44）与点赞/收藏/投币同形态门控——官方分享在 VOD/PGC
         // 底栏（detail_common_v159），直播底栏（common_live_v2）无此项；直播下 GONE。
         setMenuButtonVisible(btnMenuShare, !isLive);
-        // 行2（播控行）：直播形态隐藏 下一集/倍速、显示 直播广场
-        // （清晰度/设置两形态均可用，不动）。
+        // 行2（播控行）：直播形态隐藏 下一集/倍速/设置、显示 直播广场
+        // （官方直播底栏 common_live_v2 无「设置」；清晰度两形态均可用，不动）。
         setMenuButtonVisible(btnMenuNext, !isLive);
         setMenuButtonVisible(btnMenuSpeed, !isLive);
+        setMenuButtonVisible(btnMenuSettings, settingsEntryVisible(isLive));
+        // 图标行同步隐藏「设置」（官方 common_live_v2 无「设置」入口，图标行
+        // btn_icon_settings 直播形态若残留会经 OK 打开 VOD 设置面板）。
+        setMenuButtonVisible(btnIconSettings, settingsEntryVisible(isLive));
         setMenuButtonVisible(btnMenuLiveSquare, isLive);
+        // TRI-06：直播举报（47）仅直播且 roomId>0 可见——官方各直播页独立末行
+        // tab（list 末项），本 app 置行2 末尾（liveMenuRow2Items 末位）；roomId<=0
+        // 无反馈请求参数，GONE（同用手机看门控）。VOD/PGC 恒 GONE。
+        setMenuButtonVisible(btnMenuReport, liveReportEntryVisible(isLive, roomId));
         // impl-watch-on-phone：用手机看（官方 common_live_v2 type=51）仅直播且房间号
         // 可用可见——roomId<=0（错误态/缺参）时无可编码链接，GONE（与开播提醒同治理：
         // GONE 项由既有焦点机制跳过，不占焦点位）。VOD/PGC 恒 GONE。
         setMenuButtonVisible(btnMenuWatchPhone, isLive && roomId > 0);
+        // TRI-33：直播「更多」(46) 仅直播可见（官方 common_live_v2 首组末项，
+        // 无 roomId 门控——与 47/51 的 roomId>0 门控不同，46 子面板 901 不需
+        // 房间参数）。VOD/PGC 恒 GONE（VOD/PGC「更多」由设置面板 type=9 承载，
+        // 两套互斥，见 openLiveMorePanel）。
+        setMenuButtonVisible(btnMenuMore, liveMoreEntryVisible(isLive));
         // impl-follow-tv-auth：追番（官方菜单项 50/48）仅 PGC 可追形态显示——非直播
         // 且 epId>0 且 seasonId>0（season_id 是 /x/tv/follow/* 必填参数，缺失无从
         // 追起；门槛与 schedulePgcEpisodeFetch 一致）。VOD/直播 GONE——GONE 项由既有
@@ -7642,6 +8148,13 @@ public class PlayerActivity extends ScaledActivityBase {
         // 换内容复位（followState/防重入/文案）见 onNewIntent 复位段——本方法只管
         // 显隐，与 like/coin/fav 行的形态门控职责划分一致。
         setMenuButtonVisible(btnMenuFollow, !isLive && epId > 0 && seasonId > 0);
+        // TRI-29：底栏一级「线路」仅 VOD/PGC 可见——直播切线（switchLiveLine）未接、
+        // handleLineChanged 直播分支不重取，直播显示即假入口 → GONE（官方直播页虽有
+        // 14，但本批按 VOD 形态落地，直播切线单列）。VOD/PGC 恒 VISIBLE。
+        setMenuButtonVisible(btnMenuLine, !isLive);
+        // TRI-13：「播放列表」按当前队列门控（队列 >=2 且非直播；数据晚到时由
+        // showMenu / 队列赋值点再次 refreshPlaylistEntryVisibility 收口）。
+        refreshPlaylistEntryVisibility();
         // impl-live-booking：开播提醒（官方菜单项 40）仅直播且房间信息确认
         // live_status==1 可见——未开播（status=0 错误态）/已结束（status=2 结束页）
         // GONE（官方语义：菜单 40 属直播播放器菜单；结束态由结束页自带「开播提醒」
@@ -7655,6 +8168,84 @@ public class PlayerActivity extends ScaledActivityBase {
         // onNewIntent / startLiveFlow）即信息块与 B 表控件显隐的全部入口，切内容
         // 复位完整（REPORT §5.0/§6.2）。
         applyLiveInfoBlockUi();
+        // 形态/显隐变更收口后重写菜单行 nextFocus 可见闭环（直播行2 官方序与
+        // VOD/PGC 恢复都覆盖；GONE 项不参与邻接）。
+        syncMenuNextFocus();
+    }
+
+    /**
+     * 菜单行 nextFocus 邻接闭环（按当前形态实际可见项重写；形态/显隐变更点调用）。
+     *
+     * <p>XML 静态 nextFocus 链只对应 XML 行序；直播形态将 btnMenuDanmaku 迁入行2，
+     * 且下一集/倍速/追番/设置等为 GONE。若沿用静态链，LEFT/RIGHT 与兜底 focusSearch
+     * 会指向 GONE 控件（reviewer-r4b 缺陷 3）。本方法按 rowItems 顺序取
+     * getVisibility()==VISIBLE 的菜单项组成环形邻接并回写 nextFocusLeft/Right，
+     * 不可见项指向自身（不残留跨形态引用）；VOD/PGC 切回后同样按可见序重写，
+     * 恢复行1/行2 原有闭环。
+     */
+    private void syncMenuNextFocus() {
+        syncRowNextFocus(rowItems(ROW_MENU));
+        syncRowNextFocus(rowItems(ROW_MENU2));
+    }
+
+    private static void syncRowNextFocus(View[] items) {
+        if (items == null || items.length == 0) {
+            return;
+        }
+        boolean[] shown = new boolean[items.length];
+        for (int i = 0; i < items.length; i++) {
+            shown[i] = items[i] != null && items[i].getVisibility() == View.VISIBLE;
+        }
+        int[] left = visibleRingNeighbors(shown, -1);
+        int[] right = visibleRingNeighbors(shown, 1);
+        for (int i = 0; i < items.length; i++) {
+            View item = items[i];
+            if (item == null) {
+                continue;
+            }
+            int selfId = item.getId();
+            int leftId = selfId;
+            int rightId = selfId;
+            if (shown[i]) {
+                if (left[i] >= 0 && items[left[i]] != null) {
+                    leftId = items[left[i]].getId();
+                }
+                if (right[i] >= 0 && items[right[i]] != null) {
+                    rightId = items[right[i]].getId();
+                }
+            }
+            item.setNextFocusLeftId(leftId);
+            item.setNextFocusRightId(rightId);
+        }
+    }
+
+    /**
+     * 纯函数（JVM 单测）：可见项环形邻接下标。对每个可见项 i，沿 direction
+     * （+1 右 / -1 左）寻找下一个可见项下标（最多绕一圈）；不可见项返回 -1。
+     * 仅一项可见时左右邻均为自身；无可见项时全 -1。
+     */
+    static int[] visibleRingNeighbors(boolean[] shown, int direction) {
+        int n = shown == null ? 0 : shown.length;
+        int[] out = new int[n];
+        if (n == 0) {
+            return out;
+        }
+        int step = direction < 0 ? -1 : 1;
+        for (int i = 0; i < n; i++) {
+            out[i] = -1;
+            if (!shown[i]) {
+                continue;
+            }
+            int j = i;
+            for (int guard = 0; guard < n; guard++) {
+                j = (j + step + n) % n;
+                if (shown[j]) {
+                    out[i] = j;
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     /** 菜单项可见性小助手：null 守卫（布局损坏兼容），与 setClick 同风格。 */
@@ -7665,12 +8256,78 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
+     * 底栏「设置」入口可见性纯函数（菜单行 btnMenuSettings + 图标行 btnIconSettings 共用）：
+     * 官方直播底栏 common_live_v2 无任何「设置」入口，仅 VOD/PGC 展示。
+     * 抽为纯函数供 JVM 单测断言两处显隐口径一致。
+     */
+    static boolean settingsEntryVisible(boolean isLive) {
+        return !isLive;
+    }
+
+    // ---------------------------------------------------------------- TRI-33 直播「更多」(46) 子面板纯逻辑
+
+    /**
+     * 直播「更多」(46) 入口可见性纯函数：仅直播形态（官方 common_live_v2 /
+     * common_live 首组 46；VOD/PGC 底栏无 46，更多由设置面板 type=9 承载）。
+     * 与 47 举报 / 51 用手机看 的 roomId&gt;0 门控不同——901 弹幕开关不需房间参数。
+     */
+    static boolean liveMoreEntryVisible(boolean isLive) {
+        return isLive;
+    }
+
+    /**
+     * 直播「更多」子面板行 id（官方 common_live 46 button 组序：901 弹幕开关 /
+     * 903 问题反馈）。当前仅落地 901：903 的 MoreMenuData$b.V() 仅经 BLRouter
+     * 跳官方内嵌 {@code /faq}（requestCode 0x3040），本 app 无 FAQ 页且写范围
+     * 不含新页面 → 阻塞不展示假入口（与 PlayerSettingsPanel type=9 面板对
+     * 903 的「不展示」口径一致）。每次返回新数组防调用方污染。
+     */
+    static int[] liveMoreRowIds() {
+        return new int[]{901};
+    }
+
+    /** 直播「更多」子面板行数（= liveMoreRowIds().length，单测锚定）。 */
+    static int liveMoreRowCount() {
+        return liveMoreRowIds().length;
+    }
+
+    /** 直播「更多」子面板各行 label 资源 ID（与 liveMoreRowIds 同序）。 */
+    static int[] liveMoreRowLabelRes() {
+        return new int[]{R.string.player_live_more_danmaku_switch};
+    }
+
+    /** 901 行值资源：与 35 弹幕按钮标签同源（player_menu_dm_state_on/off）。 */
+    static int liveMoreDanmakuValueRes(boolean danmakuEnabled) {
+        return danmakuEnabled ? R.string.player_menu_dm_state_on
+                : R.string.player_menu_dm_state_off;
+    }
+
+    /** 打开直播「更多」子面板守卫：仅直播且 overlay 就绪（行数 &gt; 0 由构成保证）。 */
+    static boolean canOpenLiveMore(boolean isLive, boolean overlayReady) {
+        return isLive && overlayReady && liveMoreRowIds().length > 0;
+    }
+
+    /** 子面板 UP/DOWN 环形选行（count 行）；其它键不变。与 onKeyDown liveMore 分支同源。 */
+    static int liveMoreNextSelection(int current, int keyCode, int count) {
+        if (count <= 0) {
+            return current;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            return (current + count - 1) % count;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            return (current + 1) % count;
+        }
+        return current;
+    }
+
+    /**
      * impl-live-info-block：直播形态 UI 收口（applyMenuVisibilityForContent 尾部调用，
      * 三调用点 onCreate/onNewIntent/startLiveFlow 全覆盖）。
      * - 直播：VOD 控件泄漏收口——top_bar 整条 / player_progress_row / player_tab_row /
-     *   player_key_hint / btn_icon_next / btn_icon_speed 置 GONE（官方直播页均无，
-     *   REPORT §3.1 5559 实测泄漏；btn_icon_comment 为我方增项，保留，P3 偏离记录）。
-     *   随后按选项 B 同步信息块显隐（syncLiveInfoBlockVisibility）。
+     *   player_key_hint / btn_icon_next / btn_icon_speed / btn_icon_settings 置 GONE（官方直播页均无，
+     *   REPORT §3.1 5559 实测泄漏；自研/无官方实证图标项已移除）。
+     *   随后按官方 persistent(true) 常驻口径同步信息块显隐（syncLiveInfoBlockVisibility）。
      * - VOD/PGC：逆操作——上述控件全部恢复 VISIBLE（XML 默认态），信息块 + 底部遮光
      *   GONE。保证 onNewIntent 直播→VOD/PGC 切换后进度行/tab 行/按键提示/顶栏/图标
      *   完整恢复（否则切内容后 VOD 丢控件——REPORT §6.2 镜像风险）。topBar 另复位
@@ -7698,47 +8355,67 @@ public class PlayerActivity extends ScaledActivityBase {
             if (topBar != null) {
                 topBar.setAlpha(1f);
             }
-            setMenuButtonVisible(playerProgressRow, true);
+            // 906「进度显示」：VOD/PGC 进度行+计时组按 Prefs 显隐（直播分支恒收口见下）
+            applyProgressDisplay();
             setMenuButtonVisible(playerTabRow, true);
             setMenuButtonVisible(playerKeyHint, true);
             setMenuButtonVisible(btnIconNext, true);
             setMenuButtonVisible(btnIconSpeed, true);
+            setMenuButtonVisible(btnIconSettings, settingsEntryVisible(false));
             return;
         }
-        // 直播：VOD 控件泄漏收口（官方直播页无顶栏/进度条/选集 tab/按键提示/下一集/倍速）
+        // 直播：VOD 控件泄漏收口（官方直播页无顶栏/进度条/选集 tab/按键提示/下一集/倍速/设置）
         setMenuButtonVisible(topBar, false);
         setMenuButtonVisible(playerProgressRow, false);
+        // 906 直播收口：进度行 GONE 但分段计时组恒 VISIBLE（「● 直播」）——
+        // VOD 关 906 后切直播时计时组须强制恢复，不得残留 GONE（与
+        // applyProgressDisplay 直播分支同口径）。
+        setMenuButtonVisible(playerTimeGroup, true);
         setMenuButtonVisible(playerTabRow, false);
         setMenuButtonVisible(playerKeyHint, false);
         setMenuButtonVisible(btnIconNext, false);
         setMenuButtonVisible(btnIconSpeed, false);
-        // impl-live-chat-column：右侧聊天列仅直播形态显示（官方 persistent 装饰，
-        // 不随菜单开合收放——与左下信息块的选项 B 口径不同，见 REPORT）。z-order 在
-        // 底栏之下（XML 紧跟 player_view）：菜单行/时间组（直播「● 直播中」）绘制于
-        // 其上，无遮挡；全节点 focusable=false，焦点落点零变化。
+        setMenuButtonVisible(btnIconSettings, settingsEntryVisible(true));
+        // impl-live-chat-column / impl-live-info-persistent：右侧聊天列与左下信息块
+        // 同属官方 persistent 装饰（0x7f0c0191），仅直播形态显示、不随菜单/底栏/
+        // 状态叠层开合收放。z-order 在装饰层（XML 紧跟 player_view，先于
+        // danmaku/loading_scrim/bottom_bar）：控制条/菜单/叠层绘制其上，遮挡关系
+        // 与官方装饰层一致；全节点 focusable=false，焦点落点零变化。
         setMenuButtonVisible(liveChatColumn, true);
-        // 信息块 + 底部遮光按选项 B 显隐（isLive && 菜单关 && 叠层隐藏 && 数据到达）
+        // 信息块 + 底部遮光按官方 persistent 常驻口径（isLive && 数据到达）
         syncLiveInfoBlockVisibility();
     }
 
     /**
-     * impl-live-info-block：信息块显隐（选项 B，REPORT §5.2）。
-     * 可见条件 = isLive && liveInfoLoaded（数据到达，防空块） && !menuVisible &&
-     * 叠层隐藏（bottomBar 非 VISIBLE——菜单开/3s 叠层窗口期 bottomBar 均 VISIBLE）。
-     * 官方 persistent(true) 常驻的对齐在阶段 2（选项 A）做；阶段 1 用本口径与底栏
-     * 菜单行几何零冲突、焦点面零变化。VOD/PGC：show 恒 false → GONE→GONE no-op，
-     * 行为与改动前一致。触点：applyLiveInfoBlockUi（三调用点）/ showMenu / hideMenu /
-     * hideOverlay endAction / syncStateOverlayBars——全部 isLive 门控。
+     * impl-live-info-persistent：直播信息块显隐（官方 persistent(true) 常驻口径）。
+     *
+     * <p>官方证据：layout_live_decoration_widget（0x7f0c0191）的 LiveDecorationWidget
+     * getFunctionWidgetConfig() = Builder().setChronosLevel(0).persistent(true).build()
+     * （smali a.smali:2665-2690）；FunctionWidgetConfig.FLAG_PERSISTENT_WIDGET=0x10
+     * （FunctionWidgetConfig.smali:37，Builder.smali:295-315）在 functionwidget/a.smali
+     * 314-330 使 widget record 常驻，不随控制条/菜单开合或状态叠层隐藏。故可见条件
+     * 仅剩形态与数据就绪：isLive && liveInfoLoaded（数据到达前防展示空块——官方
+     * widget 亦由 AutoPlayCard 数据绑定标题/分区/人气）。不再依赖 menuVisible /
+     * bottomBar 可见性；菜单/底栏/加载叠层与其遮挡关系由 XML 声明序保证（装饰层
+     * 置于控制/状态叠层之下）。VOD/PGC：isLive=false → 恒 GONE（no-op）。
+     * 触点：applyLiveInfoBlockUi（三调用点）/ showMenu / hideMenu / hideOverlay /
+     * syncStateOverlayBars 保持幂等同步。
      */
     private void syncLiveInfoBlockVisibility() {
         if (liveInfoBlock == null) {
             return;
         }
-        boolean overlayHidden = !menuVisible
-                && (bottomBar == null || bottomBar.getVisibility() != View.VISIBLE);
-        boolean show = isLive && liveInfoLoaded && overlayHidden;
+        boolean show = liveInfoBlockVisible(isLive, liveInfoLoaded);
         setMenuButtonVisible(liveInfoBlock, show);
         setMenuButtonVisible(vLiveTitleBg, show);
+    }
+
+    /**
+     * 纯函数（JVM 单测）：persistent 信息块可见性只取决于直播形态 + 数据到达，
+     * 不随菜单/底栏/叠层开关变化（官方 persistent(true) 语义）。
+     */
+    static boolean liveInfoBlockVisible(boolean isLive, boolean infoLoaded) {
+        return isLive && infoLoaded;
     }
 
     // ---------------------------------------------------------------- impl-live-end-page：直播结束页
@@ -7845,15 +8522,16 @@ public class PlayerActivity extends ScaledActivityBase {
         if (watchPhoneOpen) {
             closeWatchPhoneDialog();
         }
-        if (ogvDetailOpen) {
-            closeOgvDetailDialog();
-        }
         if (dmSettingsOpen) {
             closeDanmakuSettingsOverlay();
         }
         if (commentPanel != null && commentPanel.isOpen()) {
             commentPanel.close();
         }
+        closeFeedbackPanelSilently(); // 举报/不感兴趣面板亦收口：不走 showMenu 分支，
+        // 否则 BACK 关面板会复活菜单盖住结束页；代际作废丢弃在途回调。
+        closeLiveMorePanelSilently(); // TRI-33：直播「更多」子面板亦收口（不回焦/不
+        // showMenu，否则会复活菜单盖住结束页）
         hideState(); // centerState/加载叠层 GONE（防御性收口）
         // 流已结束：关弹幕 WS + 清聊天列/浮层（stopLiveDanmaku 幂等；onNewIntent/
         // onDestroy 同口径复用）。信息块/聊天列按官方 persistent 装饰语义保留在
@@ -7990,6 +8668,8 @@ public class PlayerActivity extends ScaledActivityBase {
             showHint(getString(R.string.player_live_end_room_invalid));
             return;
         }
+        // 结束页推荐卡来自 area/getRoomList（LiveRoom 无 live_ext）→ 缺省，
+        // PlayerActivity 走本地保底；live_ext 透传仅 SearchActivity 搜索卡链路。
         Intent intent = new Intent(this, PlayerActivity.class);
         intent.putExtra(EXTRA_LIVE_ROOM_ID, room.roomid);
         if (!TextUtils.isEmpty(room.title)) {
@@ -8051,12 +8731,26 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private void handleExitBackKey() {
         long now = SystemClock.uptimeMillis();
-        if (now - lastExitBackHintAt <= EXIT_BACK_HINT_WINDOW_MS) {
+        if (shouldExitOnBack(now, lastExitBackHintAt)) {
             finish();
             return;
         }
         lastExitBackHintAt = now;
         showHint(getString(R.string.player_exit_back_hint));
+    }
+
+    /**
+     * TRI-22 纯判定（JVM 单测）：距上次退出提示 {@code <= 5000ms}（含恰好
+     * 5000ms 边界点）再按 BACK 退出；&gt; 5000ms 只提示并由调用方重置时间戳。
+     * {@code lastHintAt < 0}（哨兵 -1L，字段初值）= 从未提示，恒返回 false——
+     * 开机后 5 秒内首按只提示，不以 now-0<=5000 误判为窗口内二按退出。
+     * 窗口常量即官方 0x1388=5000ms，测试直接锚定该常量。
+     */
+    static boolean shouldExitOnBack(long now, long lastHintAt) {
+        if (lastHintAt < 0L) {
+            return false;
+        }
+        return now - lastHintAt <= EXIT_BACK_HINT_WINDOW_MS;
     }
 
     // ---------------------------------------------------------------- 控制条焦点导航（图标行↔进度行↔菜单行↔tab行）
@@ -8066,8 +8760,8 @@ public class PlayerActivity extends ScaledActivityBase {
     // focusable=true）插入图标行与菜单行之间；P2-⑥：UP/DOWN 严格按行上下移动、不环绕
     // （首/末行边界保持不动）；进度行的 LEFT/RIGHT 由 seekbar 自身 OnKeyListener 消费为
     // 快进/快退（见 wireSeekBarFocusKeys），不进入行内移动。
-    // audit-player-menu-parity P1：官方底栏为两行菜单（unite_menu_layout line 字段：
-    // 行1 互动=弹幕/点赞/投币/收藏/三连/简介，行2 播控=下一集/清晰度/倍速/设置），
+    // audit-player-menu-parity P1 / 行1序对齐：官方底栏为两行菜单（unite_menu_layout line 字段：
+    // 行1 互动=弹幕/点赞/不感兴趣/收藏/投币/分享，行2 播控=下一集/清晰度/倍速/设置），
     // 原 ROW_MENU 拆为 ROW_MENU（行1 互动，上，邻进度行）+ ROW_MENU2（行2 播控，下，邻 tab 行）；
     // 几何自上而下 图标(0)→进度(1)→行1互动(2)→行2播控(3)→tab(4)（与 XML marginBottom
     // 140/104/68/32/0dp 一致）；UP=-1（行号-1，视觉向上）/DOWN=+1（行号+1，视觉向下）：
@@ -8082,13 +8776,25 @@ public class PlayerActivity extends ScaledActivityBase {
     private View[] iconRowItems;
     private View[] progressRowItems;
     private View[] menuRowItems;
-    /** 两行菜单行2（播控行）：下一集/清晰度/倍速/追番/设置/直播广场（ROW_MENU2 焦点行；
-     * 追番仅 PGC 可追形态可见、直播广场仅直播可见，GONE 时导航自动跳过，见
-     * applyMenuVisibilityForContent）。 */
+    /** 两行菜单行2（播控行）XML 序：下一集/开播提醒/直播广场/清晰度/用手机看/倍速/
+     * 追番/设置（ROW_MENU2 焦点行；追番仅 PGC 可追形态可见、设置仅 VOD/PGC 可见、
+     * 开播提醒/直播广场/用手机看仅直播可见，GONE 时导航自动跳过，
+     * 见 applyMenuVisibilityForContent）。 */
     private View[] menuRow2Items;
     private View[] tabRowItems;
+    /** 直播单行菜单形态下逻辑行1 为空（btnMenuDanmaku 已并入行2，见
+     *  applyLiveMenuRowLayout）；VOD/PGC 不使用。 */
+    private static final View[] EMPTY_MENU_ROW = new View[0];
 
     private View[] rowItems(int row) {
+        if (isLive) {
+            if (row == ROW_MENU) {
+                return EMPTY_MENU_ROW;
+            }
+            if (row == ROW_MENU2 && liveMenuRow2Items != null) {
+                return liveMenuRow2Items;
+            }
+        }
         switch (row) {
             case ROW_ICON:
                 return iconRowItems;
@@ -8162,14 +8868,29 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             next = (next + direction + items.length) % items.length;
         }
-        // 兜底：行内所有候选 requestFocus 均失败，用框架几何焦点搜索保证焦点移动。
+        // 兜底：行内所有候选 requestFocus 均失败时，仅接受同一焦点行内、当前可见的
+        // 框架搜索结果（nextFocus 已由 syncMenuNextFocus 按可见序同步；仍校验归属
+        // 当前行，避免几何/失效链把焦点送出行或落到 GONE 控件）。
         if (focusedUsable) {
             View target = focused.focusSearch(
                     direction < 0 ? View.FOCUS_LEFT : View.FOCUS_RIGHT);
-            if (target != null && target != focused && target.isShown()) {
+            if (target != null && target != focused && target.isShown()
+                    && rowContains(items, target)) {
                 target.requestFocus();
             }
         }
+    }
+
+    private static boolean rowContains(View[] items, View target) {
+        if (items == null || target == null) {
+            return false;
+        }
+        for (View item : items) {
+            if (item == target) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -8288,37 +9009,59 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 5键菜单行+图标行+剧集tab+预览播放按钮的点击/焦点接线（onCreate 调用）。 */
     private void wireMenuControls() {
         iconRowItems = new View[]{btnIconNext, btnIconDanmaku, btnIconQuality,
-                btnIconSpeed, btnIconSettings, btnIconComment, btnIconChatlist};
+                btnIconSpeed, btnIconSettings};
         // fix-player-seekbar-focus：进度行 = 单个可聚焦进度条（官方 unite_progress_bar
         // focusable=true）。seekBar 为 null（布局损坏）时数组含 null 元素，moveMenuFocusVertical
         // 的 null 守卫 + recoverMenuFocus 兜底会跳过该行，不影响其余三行导航。
         progressRowItems = new View[]{seekBar};
-        // audit-player-menu-parity P1：官方底栏两行菜单（line 字段）——行1 互动（上，
-        // 邻进度行）弹幕/点赞/投币/收藏/三连/视频简介/分享（官方 type=44，impl-share 置
-        // 行1 末尾）；行2 播控（下，邻 tab 行）下一集/清晰度/倍速/追番/设置。
+        // audit-player-menu-parity P1 / 行1序对齐：官方底栏两行菜单（line 字段）——行1 互动
+        // （上，邻进度行）官方 6 项序 35 弹幕 / 26 点赞 / 34 不感兴趣 / 28 收藏 / 27 投币 /
+        // 44 分享（menu_v2_default.json detail_common_v159*）；TRI-07：34 不感兴趣已接
+        // BiliClient.fetchTvFeedFeedbackList/submitTvFeedFeedback 反馈面板（反馈原因
+        // 列表 → 选原因 → 提交），行1 补齐官方 6 项：弹幕 → 点赞 → 不感兴趣 → 收藏 →
+        // 投币 → 分享。原行1「三连」（官方 58 子菜单 5802 + 长按 OK，
+        // type=26 是点赞而非三连，note #475）已移出固定行1。
+        // 【type=56 OGV 浮层移除决策（activity_player.xml 行1注释引用本段）】官方
+        // 「视频简介」唯一入口 = 服务端下发菜单项 type=56（action_id=56，MenuViewHolder
+        // 服务端驱动 → OgvDetailDialog）；默认菜单 detail_common_v159 行1 无静态槽，当前
+        // 无官方入口 → 按「不保留无入口死代码、不造非官方入口」原则整体移除 OGV 浮层：
+        // btn_menu_detail 菜单项、dialog_ogv_detail.xml、ogvDetailOverlay/openOgvDetailDialog/
+        // closeOgvDetailDialog/populateOgvDetail/adaptOgvDetailPanel 等实现、
+        // player_menu_detail 及 player_ogv_detail_* 字符串全部移除；Models.PgcSeasonDetail
+        // 的 rating/cover/subtitle 仅保留响应字段映射（无 OGV 消费方，rating 现无 Java 引用）。
+        // 后续如接服务端菜单（type=56 下发）再接回。行2 播控（下，邻 tab 行）XML 序
+        // 下一集 → 开播提醒 → 直播广场 → 清晰度 → 用手机看 → 倍速 → 追番 → 设置。
         // 数组顺序 = 行内 LEFT/RIGHT 环形序 = XML nextFocus 链序，两者必须一致。
         // impl-follow-tv-auth：追番（官方菜单项 50/48）仅 PGC 可追形态可见——GONE 时
         // focusMenuButton（LEFT/RIGHT）与 moveMenuFocusVertical（UP/DOWN 进入行2）的
         // VISIBLE 校验自动跳过，不占焦点位（见 applyMenuVisibilityForContent）。
-        menuRowItems = new View[]{btnMenuDanmaku, btnMenuLike, btnMenuCoin, btnMenuFav,
-                btnMenuTriple, btnMenuDetail, btnMenuShare};
+        menuRowItems = new View[]{btnMenuDanmaku, btnMenuLike, btnMenuDisliked, btnMenuFav,
+                btnMenuCoin, btnMenuShare};
         // impl-live-menu：行2 追加「直播广场」（官方 common_live_v2 type=41；默认 GONE，
         // 仅直播形态 VISIBLE——applyMenuVisibilityForContent）。impl-live-booking：
         // 追加「开播提醒」（官方 common_live_v2 type=40；默认 GONE，仅直播且房间信息
         // 确认 live_status==1 VISIBLE——applyMenuVisibilityForContent）。
         // impl-watch-on-phone：追加「用手机看」（官方 common_live_v2 type=51；默认 GONE，
-        // 仅直播且 roomId>0 VISIBLE——applyMenuVisibilityForContent），插入位置 =
-        // 清晰度之后——官方直播菜单序 35弹幕/40开播提醒/41直播广场/8清晰度/51用手机看/
-        // 46更多，51 紧跟 8 清晰度（46 更多我方无对应项）；「设置」为我方增项保留原位。
-        // 数组顺序 = XML nextFocus 链序（下一集→清晰度→用手机看→倍速→追番→设置→
-        // 开播提醒→直播广场→回下一集）= focusMenuButton 行内环形序，三者一致；
-        // 直播形态 下一集/倍速/追番 GONE 被既有机制跳过，可见项环形 = 清晰度→用手机看
-        // →设置→开播提醒→直播广场→清晰度（开播提醒未确认直播中时 GONE，环形 = 清晰度
-        // →用手机看→设置→直播广场→清晰度；roomId<=0 时 用手机看 亦 GONE）；
-        // PGC 形态 用手机看/开播提醒/直播广场 GONE，可见项环形 = 下一集→清晰度→倍速→
-        // 追番→设置→回下一集（与改前一致）。
-        menuRow2Items = new View[]{btnMenuNext, btnMenuQuality, btnMenuWatchPhone, btnMenuSpeed,
-                btnMenuFollow, btnMenuSettings, btnMenuLiveBooking, btnMenuLiveSquare};
+        // 仅直播且 roomId>0 VISIBLE——applyMenuVisibilityForContent）。
+        // TRI-33：追加「更多」(46)——XML 序位于用手机看(51) 之后、倍速之前，
+        // 仅入 liveMenuRow2Items（直播单行官方相对位：…51→46→（14/47 后置组）），
+        // 不入本 VOD/PGC 数组（VOD/PGC「更多」由设置面板 type=9 承载，互斥）。
+        // 行2 XML 序 = 下一集 → 开播提醒(40) → 直播广场(41) → 清晰度(8) → 用手机看(51)
+        // → 更多(46) → 倍速 → 追番 → 设置 → 线路(14) → 播放列表(33)；直播形态下一集/倍速/追番/
+        // 设置/线路/播放列表 GONE，弹幕(35) 运行时插入行2（下一集占位之后），可见项
+        // 环形 = 弹幕→开播提醒→直播广场→清晰度→用手机看→更多(46)→举报(47)（官方
+        // common_live_v2 首组序 + 47 末行 tab 压缩单行口径）。VOD/PGC 可见项环形 =
+        // 下一集→清晰度→(倍速→追番→)设置→线路→(播放列表→)回下一集（既有项相对序不变）。
+        // 数组顺序 = 行2 XML nextFocus 链序 = 实际布局序（focusMenuButton 行内环形序
+        // 一致）；运行期由 syncMenuNextFocus 按实际可见项重写 nextFocus 闭环。
+        // TRI-29/13：行2 末尾追加「线路」(14) → 「播放列表」(33)，均为一级 tab 入口
+        // （官方多为独立行/行0 tab；本 app 两行压缩布局中置于行2 末尾、既有项相对序
+        // 零变化）。线路仅 VOD/PGC 可见（直播切线未接，GONE）；播放列表仅队列 >=2
+        // 且非直播可见（playlistEntryVisible 门控，refreshPlaylistEntryVisibility）。
+        // 两项不入 liveMenuRow2Items（直播单行官方序不变）。
+        menuRow2Items = new View[]{btnMenuNext, btnMenuLiveBooking, btnMenuLiveSquare,
+                btnMenuQuality, btnMenuWatchPhone, btnMenuSpeed, btnMenuFollow, btnMenuSettings,
+                btnMenuLine, btnMenuPlaylist};
         tabRowItems = new View[]{btnTabEpisodes, btnTabSeries, btnTabExtras};
 
         wireSeekBarFocusKeys();
@@ -8328,28 +9071,34 @@ public class PlayerActivity extends ScaledActivityBase {
         setClick(btnIconQuality, MENU_QUALITY, "btn_icon_quality");
         setClick(btnIconSpeed, MENU_SPEED, "btn_icon_speed");
         setClick(btnIconSettings, MENU_SETTINGS, "btn_icon_settings");
-        setClick(btnIconComment, MENU_COMMENT, "btn_icon_comment");
-        setClick(btnIconChatlist, MENU_CHATLIST, "btn_icon_chatlist");
 
         setClick(btnMenuNext, MENU_NEXT, "btn_menu_next");
         setClick(btnMenuDanmaku, MENU_DANMAKU, "btn_menu_danmaku");
         setClick(btnMenuLike, MENU_LIKE, "btn_menu_like");
-        setClick(btnMenuCoin, MENU_COIN, "btn_menu_coin");
+        // TRI-07：不感兴趣（官方 34）→ 反馈原因面板（openFeedFeedbackPanel）。
+        setClick(btnMenuDisliked, MENU_DISLIKED, "btn_menu_disliked");
         setClick(btnMenuFav, MENU_FAV, "btn_menu_fav");
+        setClick(btnMenuCoin, MENU_COIN, "btn_menu_coin");
         setClick(btnMenuQuality, MENU_QUALITY, "btn_menu_quality");
         setClick(btnMenuSpeed, MENU_SPEED, "btn_menu_speed");
         setClick(btnMenuFollow, MENU_FOLLOW, "btn_menu_follow");
         android.util.Log.i(TAG, "follow-trace: wire follow wired=" + (btnMenuFollow != null)
                 + " hasListener=" + (btnMenuFollow != null && btnMenuFollow.hasOnClickListeners()));
         setClick(btnMenuSettings, MENU_SETTINGS, "btn_menu_settings");
-        setClick(btnMenuTriple, MENU_TRIPLE, "btn_menu_triple");
-        setClick(btnMenuDetail, MENU_DETAIL, "btn_menu_detail");
+        // TRI-29：行2 末尾一级「线路」（官方 type=14）→ 主/备线翻转（handleLineToggle）。
+        setClick(btnMenuLine, MENU_LINE, "btn_menu_line");
+        // TRI-13：行2 末尾一级「播放列表」（官方 type=33）→ 队列浮层（togglePlaylist）。
+        setClick(btnMenuPlaylist, MENU_PLAYLIST, "btn_menu_playlist");
         setClick(btnMenuShare, MENU_SHARE, "btn_menu_share");
         setClick(btnMenuLiveSquare, MENU_LIVE_SQUARE, "btn_menu_live_square");
         // impl-live-booking：开播提醒（官方菜单项 40）——与结束页钮共用动作链
         setClick(btnMenuLiveBooking, MENU_LIVE_BOOKING, "btn_menu_live_booking");
         // impl-watch-on-phone：用手机看（官方菜单项 51）→ 本地二维码面板
         setClick(btnMenuWatchPhone, MENU_WATCH_PHONE, "btn_menu_watch_phone");
+        // TRI-06：直播举报（官方 47，独立末行 tab）→ 举报原因面板（openLiveFeedbackPanel）。
+        setClick(btnMenuReport, MENU_REPORT, "btn_menu_report");
+        // TRI-33：直播「更多」(46) → 直播专用子面板（901 弹幕开关；903 阻塞不展示）。
+        setClick(btnMenuMore, MENU_LIVE_MORE, "btn_menu_more");
 
         setClick(btnTabEpisodes, TAB_EPISODES, "btn_tab_episodes");
         setClick(btnTabSeries, TAB_SERIES, "btn_tab_series");
@@ -8361,6 +9110,9 @@ public class PlayerActivity extends ScaledActivityBase {
         // tab 行改官方 selector 状态色（G-17：焦点灰药丸+深字/选中白字），见 syncTabTextStates
         focusTint(menuRowItems);
         focusTint(menuRow2Items);
+        // 举报(47) 与 更多(46) 仅入 liveMenuRow2Items，不在 menuRow2Items 内：
+        // 补 tint 使聚焦时文字转白，与其它菜单项一致。
+        focusTint(new View[]{btnMenuReport, btnMenuMore});
         syncTabTextStates();
         updateTabSelectedStates();
 
@@ -8465,18 +9217,18 @@ public class PlayerActivity extends ScaledActivityBase {
             openSettingsPanel();
         }
     };
-    private final View.OnClickListener MENU_TRIPLE = new View.OnClickListener() {
+    // TRI-29：行2 一级「线路」（官方 type=14）→ 主/备线翻转，与设置面板线路行同源。
+    private final View.OnClickListener MENU_LINE = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
-            // FAIL#8 官方菜单 type=26「三连」项 → showTripleConnect 等价入口
-            requestOneKeyTriple();
+            handleLineToggle();
         }
     };
-    private final View.OnClickListener MENU_DETAIL = new View.OnClickListener() {
+    // TRI-13：行2 一级「播放列表」（官方 type=33）→ 队列浮层开关（队列 <2 时按钮 GONE）。
+    private final View.OnClickListener MENU_PLAYLIST = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
-            // OGV 批：官方 action_id=56「视频简介」项 → l.smali L0() isOGV → OgvDetailDialog
-            openOgvDetailDialog();
+            togglePlaylist();
         }
     };
     private final View.OnClickListener MENU_SHARE = new View.OnClickListener() {
@@ -8519,11 +9271,33 @@ public class PlayerActivity extends ScaledActivityBase {
             openWatchPhoneDialog();
         }
     };
-    // audit-player-menu-parity P1：行1 互动项（官方菜单 26 点赞 / 27 投币 / 28 收藏）
+    // audit-player-menu-parity P1 / 行1序对齐：行1 互动项（官方菜单 26 点赞 / 28 收藏 / 27 投币；
+    // 布局与数组序 = 弹幕/点赞/不感兴趣/收藏/投币/分享）
     private final View.OnClickListener MENU_LIKE = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
             requestLikeToggle();
+        }
+    };
+    // TRI-07：不感兴趣（官方 34）→ 反馈原因面板（先拉列表、选原因再提交）。
+    private final View.OnClickListener MENU_DISLIKED = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            openFeedFeedbackPanel();
+        }
+    };
+    // TRI-06：直播举报（官方 47）→ 举报原因面板（先拉列表、选原因再提交）。
+    private final View.OnClickListener MENU_REPORT = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            openLiveFeedbackPanel();
+        }
+    };
+    // TRI-33：直播「更多」(46) → 直播专用子面板（901 弹幕开关；903 阻塞不展示）。
+    private final View.OnClickListener MENU_LIVE_MORE = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            openLiveMorePanel();
         }
     };
     private final View.OnClickListener MENU_COIN = new View.OnClickListener() {
@@ -8545,18 +9319,6 @@ public class PlayerActivity extends ScaledActivityBase {
         public void onClick(View v) {
             android.util.Log.i(TAG, "follow-trace: MENU_FOLLOW onClick fired");
             requestFollowToggle();
-        }
-    };
-    private final View.OnClickListener MENU_COMMENT = new View.OnClickListener() {
-        @Override
-        public void onClick(View v) {
-            toggleCommentPanel();
-        }
-    };
-    private final View.OnClickListener MENU_CHATLIST = new View.OnClickListener() {
-        @Override
-        public void onClick(View v) {
-            toggleChatList();
         }
     };
     private final View.OnClickListener TAB_EPISODES = new View.OnClickListener() {
@@ -8629,6 +9391,46 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
+    /**
+     * VOD/PGC 播完（STATE_ENDED，非试看/直播）按播放方式分流：
+     * 自动连播且有下一集 → onMenuNext；单集循环 → seek(0) 重播本集；
+     * 其余（单集 / 自动连播无下一集）→ 停住。seek(0) 后 ExoPlayer 回 READY
+     * 不再触发 ENDED，循环不重入；切换集走 switchTo* 重新 prepare 同理。
+     */
+    private void handleVodEndedByPlayMode() {
+        // 自动连播/循环均属内容边界：旧集反馈面板静默关闭并作废代际，
+        // 旧原因行不得以新集标识提交（切集入口亦有同口径防御，双保险）。
+        closeFeedbackPanelSilently();
+        if (player == null) {
+            return;
+        }
+        int mode = PlayerSettingsPanel.getPlayMode(this);
+        int action = PlayerSettingsPanel.endedAction(mode, hasNextEpisode());
+        if (action == PlayerSettingsPanel.ENDED_LOOP) {
+            player.seekTo(0);
+            player.play();
+        } else if (action == PlayerSettingsPanel.ENDED_NEXT) {
+            onMenuNext();
+        }
+        // ENDED_STOP：保持 ENDED 停住（togglePlayPause 的 seekTo(0) 路径仍可用）
+    }
+
+    /** 当前内容是否存在下一集/P（与 onMenuNext 的可切集判定同口径）。 */
+    private boolean hasNextEpisode() {
+        if (epId > 0) {
+            if (pgcEpisodes == null || pgcEpisodes.isEmpty()) {
+                return false;
+            }
+            if (currentEpisodeIndex < 0) {
+                return findEpisodeInSection(pgcSeasonDetail, epId) == null;
+            }
+            return currentEpisodeIndex + 1 < pgcEpisodes.size();
+        }
+        return episodePages != null && !episodePages.isEmpty()
+                && currentEpisodeIndex >= 0
+                && currentEpisodeIndex < episodePages.size() - 1;
+    }
+
     /** 下一集（5键菜单/图标行「下一集」）：PGC 按剧集列表顺序切集；VOD 切下一 P；无则提示。 */
     private void onMenuNext() {
         // PGC：按剧集列表顺序切到下一集；已在最后一集给明确提示（不误用 VOD-only 文案）
@@ -8671,9 +9473,10 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- 一键三连（FAIL#8）
 
     /**
-     * 一键三连（官方单一动作，非三个独立按钮）：底栏菜单「三连」项（官方 type=26
-     * → TripleConnectData → showTripleConnect）与长按 OK 手势（官方引导文案
-     * unite_guide_long_press_sanlian「可以一键三连」）共用此入口。
+     * 一键三连（官方单一动作，非三个独立按钮）：官方入口 = 58 子菜单 5802「一键三连」
+     * （MenuViewHolder 服务端下发，l.smali showTripleConnect）与长按 OK 手势（官方引导文案
+     * unite_guide_long_press_sanlian「可以一键三连」）共用此入口。默认菜单行1 无静态
+     * 三连项（type=26 是点赞，note #475），原行1 三连按钮已随行1序对齐移除。
      * - 未登录 → showCenterHint「登录后才能一键三连哦」，不发请求
      *   （BiliClient.oneKeyTripleConnect 内另有同款拦截，双保险）；
      * - 直播/PGC 无 UGC aid → 提示不支持（官方三连项亦不出现在此类内容）；
@@ -8760,11 +9563,11 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
             };
 
-    // ------------------------------------------- 点赞/投币/收藏（官方底栏两行菜单行1，
+    // ------------------------------------------- 点赞/收藏/投币（官方底栏两行菜单行1，
     // audit-player-menu-parity P1；端点与 2026-12-09 实测依据见 BiliClient 互动段注释）
 
     /**
-     * 互动项公共前置：内容门槛（与 requestOneKeyTriple 同口径并加严——点赞/投币/收藏
+     * 互动项公共前置：内容门槛（与 requestOneKeyTriple 同口径并加严——点赞/收藏/投币
      * 均需 UGC aid，直播/PGC 无 UGC 互动流，官方此类内容亦不出现这三项）。
      * @return true=可继续发请求；false=已提示「当前内容暂不支持该操作」。
      */
@@ -9527,7 +10330,7 @@ public class PlayerActivity extends ScaledActivityBase {
     // 防重标记回滚语义与 fix-interact-state-reset 一致）。
 
     /**
-     * 按互动状态刷新行1 三个互动项文案（官方两态切换形态）：
+     * 按互动状态刷新行1 互动项文案（点赞/收藏/投币，官方两态切换形态）：
      * 点赞↔已点赞；收藏↔已收藏；投币 → 已投时「投币(已投N)」。
      * coin_stat（如 (1/1)）仅三连响应携带；独立投币流以 had_coin（本视频已投枚数）
      * 如实展示，钱包余额文案（coin_msg_buttom）由服务端在动作提示中透传。
@@ -9555,6 +10358,7 @@ public class PlayerActivity extends ScaledActivityBase {
         if (episodePages == null || index < 0 || index >= episodePages.size()) {
             return;
         }
+        closeFeedbackPanelSilently(); // 切集收口旧集反馈面板并作废代际
         currentEpisodeIndex = index;
         Models.Page page = episodePages.get(index);
         if (page.cid > 0) {
@@ -9579,6 +10383,15 @@ public class PlayerActivity extends ScaledActivityBase {
                 historySyncGen++;
                 historyFetchIssuedGen = -1;
                 lastReportedHistorySec = 0;
+                // 911 在线人数：切集=cid 变更（与 onNewIntent 切内容同口径）——同步清
+                // 文本并置 GONE：只 GONE 不清文本时，applyOnlineDisplay 以陈旧文本
+                // 复显会让新集短暂复现上一分 P 的在线人数。置于 restartPlayback
+                // 之前，确保新集起播后重新拉取前顶栏不残留旧集人数。
+                vodOnlineFetchedCid = -1;
+                if (tvPlayerOnline != null) {
+                    tvPlayerOnline.setText("");
+                    tvPlayerOnline.setVisibility(View.GONE);
+                }
             }
         }
         if (!TextUtils.isEmpty(page.part)) {
@@ -9608,6 +10421,7 @@ public class PlayerActivity extends ScaledActivityBase {
         if (ep == null || ep.id <= 0) {
             return; // 无效集不切（与 VOD 越界静默防御一致）
         }
+        closeFeedbackPanelSilently(); // 切集收口旧集反馈面板并作废代际
         currentEpisodeIndex = index;
         epId = ep.id;
         if (ep.cid > 0) {
@@ -9707,6 +10521,89 @@ public class PlayerActivity extends ScaledActivityBase {
 
 
 
+    // ---------------------------------------------------------------- TRI-13 播放列表（33）
+
+    /**
+     * 播放列表入口门控（纯逻辑，单测覆盖）：官方 type=33 仅 carousel 页出现、
+     * 数据源为播放器队列（PlayerDataSource.getAvailableVideoItemList，封面/标题项）；
+     * 本 app 队列 = PGC 剧集 / UGC 分 P，队列 <2（单集）无列表可看 → 隐藏入口，
+     * 直播无队列 → 隐藏。避免单集时弹出只有一项的浮层。
+     */
+    static boolean playlistEntryVisible(boolean isLive, int queueSize) {
+        return !isLive && queueSize >= 2;
+    }
+
+    /** 当前可播队列规模：PGC → pgcEpisodes，UGC → episodePages（与 showTabContent tab0 同源）。 */
+    private int currentQueueSize() {
+        if (epId > 0) {
+            return pgcEpisodes == null ? 0 : pgcEpisodes.size();
+        }
+        return episodePages == null ? 0 : episodePages.size();
+    }
+
+    /** 按当前队列门控刷新「播放列表」入口显隐并重写行2 nextFocus 闭环。 */
+    private void refreshPlaylistEntryVisibility() {
+        if (btnMenuPlaylist == null) {
+            return;
+        }
+        setMenuButtonVisible(btnMenuPlaylist,
+                playlistEntryVisible(isLive, currentQueueSize()));
+        syncMenuNextFocus();
+    }
+
+    /** 「播放列表」OK：展开 ↔ 收起（同 onTabClicked 重复点收起语义）。 */
+    private void togglePlaylist() {
+        if (playlistOpen) {
+            closePlaylist();
+            return;
+        }
+        openPlaylist();
+    }
+
+    /**
+     * 展开播放列表浮层：复用选集面板（episodePanel）承载当前队列芯片——PGC
+     * buildPgcEpisodeChips / UGC buildEpisodeChips（封面+标题、当前项高亮、
+     * 点击走现有 switchToPgcEpisode/switchToEpisode 切集路径），仅标题改
+     * 「播放列表（N）」。不新建第二套浮层/数据，与选集 tab0 同源；panelContentTab
+     * 保持 -1（非 tab 内容），BACK/UP 焦点回退由 playlistOpen 分支收口。
+     */
+    private void openPlaylist() {
+        if (episodePanel == null) {
+            return;
+        }
+        if (!playlistEntryVisible(isLive, currentQueueSize())) {
+            return; // 门控复核：入口可见时队列可能已收缩（如切季清空），不弹空浮层
+        }
+        playlistOpen = true;
+        if (epId > 0) {
+            setEpisodePanelTitle(R.string.player_panel_title_playlist_count,
+                    pgcEpisodes.size());
+            buildPgcEpisodeChips();
+            episodePanel.setVisibility(View.VISIBLE);
+            focusPgcEpisodeChip();
+        } else {
+            setEpisodePanelTitle(R.string.player_panel_title_playlist_count,
+                    episodePages.size());
+            buildEpisodeChips();
+            episodePanel.setVisibility(View.VISIBLE);
+            focusEpisodeChipEntry();
+        }
+    }
+
+    /** 收起播放列表浮层；焦点在面板内时回退「播放列表」入口（与 collapseEpisodePanel 同构）。 */
+    private void closePlaylist() {
+        if (episodePanel == null) {
+            playlistOpen = false;
+            return;
+        }
+        boolean focusInside = isEpisodePanelFocusInside();
+        playlistOpen = false;
+        episodePanel.setVisibility(View.GONE);
+        if (focusInside && btnMenuPlaylist != null) {
+            btnMenuPlaylist.requestFocus();
+        }
+    }
+
     /**
      * impl-pgc-sections P0：展示指定 tab 内容并展开面板（onTabClicked 非收起分支调用）。
      * 选集(tab0)：PGC 用 pgcEpisodes / VOD 用 episodePages 芯片列表（原 toggleEpisodePanel
@@ -9718,6 +10615,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (episodePanel == null) {
             return;
         }
+        // TRI-13：tab 内容与播放列表浮层互斥——切到 tab 即退出播放列表态（panelContentTab
+        // 由本方法重新赋值，BACK 焦点回退按 tab 走，不再回「播放列表」入口）。
+        playlistOpen = false;
         panelContentTab = tab;
         if (tab == 1) {
             // 系列：seasons 来自已调的 season 接口（Models.PgcSeasonDetail.seasons，Gson 自动映射）
@@ -9780,6 +10680,12 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private void collapseEpisodePanel(int tab) {
         if (episodePanel == null) {
+            return;
+        }
+        // TRI-13：播放列表浮层收起走 closePlaylist（焦点回「播放列表」入口，
+        // 而非本方法的 tab 映射）；两处 BACK 路由均经本方法，故在此统一拦截。
+        if (playlistOpen) {
+            closePlaylist();
             return;
         }
         boolean focusInside = isEpisodePanelFocusInside();
@@ -10018,6 +10924,8 @@ public class PlayerActivity extends ScaledActivityBase {
                 // 缓存新季 episodes（startPgcFlow 内 schedulePgcEpisodeFetch 因同季跳过）
                 pgcEpisodes = eps;
                 pgcEpisodesLoadedSeason = newSeasonId;
+                // TRI-13：切季队列更新 → 刷新「播放列表」门控。
+                refreshPlaylistEntryVisibility();
                 // 追番态初始化（新季 user_status.follow；缺失保持 -1 未知态→「追番」）
                 if (data.userStatus != null) {
                     followState = data.userStatus.follow == 1 ? 1 : 0;
@@ -10142,6 +11050,7 @@ public class PlayerActivity extends ScaledActivityBase {
         if (ep == null || ep.id <= 0) {
             return;
         }
+        closeFeedbackPanelSilently(); // 切集收口旧集反馈面板并作废代际
         epId = ep.id;
         if (ep.cid > 0) {
             currentCid = ep.cid;
@@ -10171,7 +11080,7 @@ public class PlayerActivity extends ScaledActivityBase {
      * PGC 弹幕加载：PGC 剧集数据自带 aid/cid（seg.so 需 aid+cid 配对），剧集信息到位后
      * （初始剧集列表到达 / 切集 / 切季）以该集 aid+cid 直接加载。
      * 旧缺陷：scheduleDanmakuLoad 首行 {@code epId > 0} 直接 return，且三处调用点
-     * （landInPlayer/enterPlayback/restartPlayback）全 VOD-only → PGC 弹幕从不加载。
+     * （showPreview/enterPlayback/restartPlayback）全 VOD-only → PGC 弹幕从不加载。
      * 本方法不走 ensureAid（PGC 无 bvid，aid 由剧集数据直供）；直播/无效集静默跳过。
      * ⚠️ 不改 DanmakuView（字形位图缓存刚被别人修过），只负责把 PGC 数据接上。
      */
@@ -10546,80 +11455,8 @@ public class PlayerActivity extends ScaledActivityBase {
     // ---------------------------------------------------------------- 封面预览页（GM-038）
 
     /**
-     * feat-autoplay：VOD UGC 直进播放器落地路径（fetchView onSuccess 的默认落地，
-     * 取代原 showPreview(data) 调用）。
-     *
-     * <p>用户决策：点任意视频不再停留封面预览页——直接进 PlayerActivity 播放器。
-     * Prefs 自动播放开（默认）=立即起播（既有起播链路不变）；关=准备首帧、暂停在
-     * 续播点/0:00、显示控制层，用户按 OK 起播。</p>
-     *
-     * <p>暂停态承载复用既有 userPaused 闸门（fix-stall-respect-pause 同口径）：
-     * prepareSource/prepareDash 落地保持暂停、停滞自愈重取不自动续播；detectStall
-     * 在 playWhenReady=false 时直接返回，看门狗暂停态不误触发；续播点由
-     * applyResumeSeekIfNeeded 在 READY/1Hz tick 正常消费（只 seek 不 play）；
-     * recordLocalHistory 有「未前进/续播未消费保留既有进度」防御，暂停态不污染历史。</p>
-     *
-     * <p>UI 序列镜像 {@link #enterPlayback()}（不含 preview 步骤）+ updateTopInfo
-     * （原 showPreview 负责顶栏信息行填充），保证控制层显示时序与改前一致。
-     * fix-pause-hud P1-1 例外：关态落地不走 3s 自动隐藏——控制层常显至用户起播
-     * （见方法内 pausedLanding 注释）。</p>
-     */
-    private void landInPlayer(Models.ViewData data) {
-        // fix-logout-and-glide P3 同口径守卫：fetchView 异步回调可能在 Activity
-        // finish 后到达（showPreview 原守卫，见其注释）。
-        if (isFinishing() || isDestroyed()) {
-            return;
-        }
-        hideState();
-        // feat-autoplay：自动播放关闭时「进播放器」不是显式起播意图——置 userPaused，
-        // prepareSource/prepareDash 落地保持暂停（首帧就绪、暂停在续播点/0:00）。
-        // 开态恒 false，与改前自动起播行为零差异。
-        userPaused = !Prefs.getAutoplay();
-        // fix-pause-hud P1-1：关态落地控制层常显。原时序 showOverlay+scheduleOverlayHide
-        // 之后 showLoading→syncStateOverlayBars（菜单关）把顶/底栏置 GONE，3s 后
-        // hideOverlay 把 alpha 动画到 0；STATE_READY 恢复分支只置 VISIBLE 不复位 alpha，
-        // 关态永不触发 onIsPlayingChanged(true) 的 showOverlay → 控制层实际不可见。
-        // 关态不走「3s 自动隐藏」：置 pausedLanding（overlayHideRunnable 据此跳过淡出，
-        // 覆盖 seek 键/hideMenu 等重排路径），且此处不再 scheduleOverlayHide；
-        // 用户按 OK 起播（togglePlayPause 播放分支）清标志后恢复正常时序。
-        pausedLanding = userPaused;
-        // 防御：默认路径不经预览页，previewShowing 恒 false（大量分支依赖该标志，
-        // 显式复位防 onNewIntent 等路径残留）。
-        previewShowing = false;
-        if (previewOverlay != null) {
-            previewOverlay.setVisibility(View.GONE);
-        }
-        if (topBar != null && !isLive) {
-            topBar.setVisibility(View.VISIBLE);
-        }
-        if (bottomBar != null) {
-            bottomBar.setVisibility(View.VISIBLE);
-        }
-        updateTopInfo(data); // 顶栏信息行（集数/UP 名）——原由 showPreview 填充
-        clearActivityFocus();
-        showOverlay();
-        if (!userPaused) {
-            // fix-pause-hud P1-1：开态保持改前 3s 自动隐藏时序（零回归）；
-            // 关态不排定自动隐藏（控制层常显至用户起播，见上方 pausedLanding）。
-            scheduleOverlayHide();
-        }
-        fetching = true;
-        showLoading(getString(R.string.player_loading));
-        requestPlaybackUrl(currentCid);
-        scheduleDanmakuLoad(currentCid);
-        android.util.Log.i(TAG, "direct land: cid=" + currentCid
-                + ", autoplay=" + Prefs.getAutoplay());
-    }
-
-    /**
      * 封面预览页（仅 VOD）：封面/标题/简介/播放按钮；OK 进入播放、BACK 返回。
-     *
-     * <p>feat-autoplay 后本方法不再是默认落地（fetchView onSuccess 改走
-     * {@link #landInPlayer}）——用户决策：点视频直进播放器，封面详情页不再作为入口。
-     * 能力整体保留在原处不删：previewData/previewShowing 被大量代码依赖
-     * （BACK 处理、面板抑制、状态机、updatePlayStateIcon、recordLocalHistory 元数据
-     * 等），删除会连带崩；previewShowing 恒 false 时所有既有分支仍安全
-     * （enterPlayback/retryButton/预览 OK 分支等保留路径不受影响）。</p>
+     * 官方默认入口：VOD UGC fetchView 成功后先展示本页，按 OK 进入播放。
      */
     private void showPreview(Models.ViewData data) {
         // fix-logout-and-glide P3：showPreview 经 fetchView 异步回调进入
@@ -10667,7 +11504,7 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明占位
         // 露 ImageView 自身 cover_placeholder 底 + 圆角 + 失败 1.2s 重试）。仅改显示
-        // 加载：data.pic 原值不改写，OGV 简介面板封面（populateOgvDetail）仍用原 URL。
+        // 加载：data.pic 原值不改写（其它消费方仍用原 URL）。
         if (previewCover != null) {
             int radius = previewCover.getResources().getDimensionPixelSize(
                     R.dimen.cover_radius);
@@ -10689,9 +11526,9 @@ public class PlayerActivity extends ScaledActivityBase {
         // fix-pause-hud P2-2：不再无条件复位 userPaused——本方法有两个入口：
         // ① 预览页播放（OK 键 / PREVIEW_PLAY）=显式起播意图，复位已移至各调用点；
         // ② 错误态「重试」按钮（previewData != null 时）=重取意图而非起播意图：
-        // 关态落地后网络失败按重试，必须回到暂停首帧、不自动起播。
+        // 用户暂停态下网络失败按重试，必须保持暂停、不自动起播。
         // （previewData == null 的重试分支走 startPlaybackFlow：view 重拉成功后
-        // landInPlayer 按 Prefs 重新置 userPaused/pausedLanding，关态口径自恢复。）
+        // 重新展示封面预览页。）
         if (previewData == null) {
             startPlaybackFlow();
             return;
@@ -10772,11 +11609,6 @@ public class PlayerActivity extends ScaledActivityBase {
                     String.format(Locale.US, "%.1f", score)));
             tvPlayerScore.setVisibility(View.VISIBLE);
         }
-        // OGV 批：缓存顶栏区评分（PlayerInfoClient rating.score），作「视频简介」浮层
-        // score_text 的兜底数据源（季详情 rating 缺失时复用，不另发请求）
-        if (score > 0) {
-            pgcTopScore = score;
-        }
         // fix-aid-and-uploader 缺陷2：PGC 顶栏无 UP 主行（官方 sub_title：集数 | 评分 |
         // 在线人数，无 UP 名）——即使存在旧 UGC UP 名残留路径（如未经 onNewIntent 复位
         // 的切换），也在此确保隐藏：PGC 顶栏只展示季/剧集相关信息。
@@ -10793,15 +11625,24 @@ public class PlayerActivity extends ScaledActivityBase {
      * 改投左下信息块 tvLiveHot（官方 tvLiveHot 数据源同为房间信息 LiveRoomClientReceiver
      * / 周期刷新 TopPeopleSumReceiver，REPORT §1.2）；tv_player_online 不再写入
      * （VOD 专用，数据源 scheduleVodOnlineFetch 独立路径）。官方 tvLiveHot 文案为服务端
-     * 预格式化（LiveExt.getPopularityText）；本复刻用 formatOnlineCount + 「人气」后缀
-     * （player_live_info_hot）。原 updateSubTitleVisibility() 调用随顶栏 GONE 移除
-     * （本方法仅直播调用，playerSubTitle 位于恒 GONE 的 top_bar 内）。
+     * 预格式化（LiveExt.getPopularityText → LiveExt.popularity_text，smali
+     * a.smali:1505-1521/1642-1660）；数据源=入口卡片 live_ext 透传
+     * （EXTRA_LIVE_POPULARITY_TEXT，Room/get_info 无此字段）非空时优先使用服务端
+     * 预格式化文案，空/空白/缺省时回退 formatOnlineCount + 「人气」本地模板
+     * （player_live_info_hot）。原
+     * updateSubTitleVisibility() 调用随顶栏 GONE 移除（本方法仅直播调用，
+     * playerSubTitle 位于恒 GONE 的 top_bar 内）。
      */
-    private void updateLiveOnline(long online) {
+    private void updateLiveOnline(long online, String serverPopularityText) {
         if (tvLiveHot != null) {
-            tvLiveHot.setText(getString(R.string.player_live_info_hot,
-                    formatOnlineCount(online)));
-            tvLiveHot.setVisibility(View.VISIBLE);
+            String fallback = getString(R.string.player_live_info_hot,
+                    formatOnlineCount(online));
+            String text = resolveLivePopularityText(serverPopularityText, fallback);
+            tvLiveHot.setText(text);
+            // 911「在线人数显示」：关闭时文本仍更新、人气行保持隐藏
+            tvLiveHot.setVisibility(
+                    !TextUtils.isEmpty(text) && Prefs.getOnlineDisplay()
+                            ? View.VISIBLE : View.GONE);
         }
         syncLiveInfoSubRow();
         // gaps4-p1 G-18：预览态下在线人数到达时补显预览页「N人正在看」行。
@@ -10811,6 +11652,49 @@ public class PlayerActivity extends ScaledActivityBase {
                     formatOnlineCount(online)));
             tvPreviewOnline.setVisibility(View.VISIBLE);
         }
+    }
+
+    /**
+     * impl-live-chat-title：右侧聊天列标题（官方 layout_live_decoration_widget 的
+     * liveChatTitle；文案服务端字段 LiveExt.chat_title → getChatTitle()，smali
+     * a.smali:1537-1553）。数据源=入口卡片 live_ext 透传
+     * （EXTRA_LIVE_CHAT_TITLE，Room/get_info 无此字段）非空时优先服务端文案，
+     * 空/空白/缺省回退 @string/player_live_chat_title「聊天」。
+     */
+    private void applyLiveChatTitle(String serverChatTitle) {
+        if (liveChatTitle == null) {
+            return;
+        }
+        liveChatTitle.setText(resolveLiveChatTitle(serverChatTitle,
+                getString(R.string.player_live_chat_title)));
+    }
+
+    /**
+     * 纯函数（JVM 单测）：服务端 chat_title 非空优先（trim 后返回），空/空白/缺省
+     * 回退本地保底文案。
+     */
+    static String resolveLiveChatTitle(String serverChatTitle, String fallback) {
+        if (serverChatTitle != null) {
+            String trimmed = serverChatTitle.trim();
+            if (!trimmed.isEmpty()) {
+                return trimmed;
+            }
+        }
+        return fallback == null ? "" : fallback;
+    }
+
+    /**
+     * 纯函数（JVM 单测）：人气文案服务端 popularity_text 非空优先（trim 后返回），
+     * 空/空白/缺省回退本地 formatOnlineCount + 「人气」模板。
+     */
+    static String resolveLivePopularityText(String serverPopularityText, String fallback) {
+        if (serverPopularityText != null) {
+            String trimmed = serverPopularityText.trim();
+            if (!trimmed.isEmpty()) {
+                return trimmed;
+            }
+        }
+        return fallback == null ? "" : fallback;
     }
 
     // ---------------------------------------------------------------- P2-6 VOD 在线人数
@@ -10861,7 +11745,9 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         tvPlayerOnline.setText(getString(R.string.player_info_online, total));
-        tvPlayerOnline.setVisibility(View.VISIBLE);
+        // 911「在线人数显示」：关闭时数据仍写入文本、行保持隐藏
+        tvPlayerOnline.setVisibility(
+                Prefs.getOnlineDisplay() ? View.VISIBLE : View.GONE);
         updateSubTitleVisibility();
     }
 
@@ -10934,7 +11820,7 @@ public class PlayerActivity extends ScaledActivityBase {
      * 重取播放地址并继续播放（清晰度/线路变更、切集后；不走预览页）。
      *
      * <p>fix-pause-hud P2-1：暂停意图（userPaused）跨重取保留——切清晰度/切线路/
-     * 切集不是显式起播意图：关态落地（userPaused=true）下切档/切线路必须保持暂停
+     * 切集不是显式起播意图：暂停态（userPaused=true）下切档/切线路必须保持暂停
      * （prepareSource/prepareDash 消费标志置 playWhenReady=false，落地仍是暂停首帧）；
      * 正常播放中（userPaused=false）切档/切线路标志恒 false，照旧自动续播。
      * 显式起播仅由 togglePlayPause 播放分支复位。</p>
@@ -10950,8 +11836,7 @@ public class PlayerActivity extends ScaledActivityBase {
         resetDecoderFallbackState();
         if (isLive) {
             // fix-stall-respect-pause：直播重取（切清晰度/EOF 自愈重取等）保持既有
-            // 语义——复位暂停意图后起播（直播零行为差异；关态不影响直播，
-            // startPlaybackFlow 的 isLive 分支在 autoplay 闸门前）。
+            // 语义——复位暂停意图后起播（直播零行为差异）。
             userPaused = false;
             startLiveFlow();
             return;
@@ -10985,58 +11870,13 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    private void toggleCommentPanel() {
-        if (commentPanel == null) {
-            return;
-        }
-        if (commentPanel.isOpen()) {
-            closeCommentPanel(); // fix-modal-focus-returns：toggle 关闭同 BACK 关闭——焦点回来源项
-            return;
-        }
-        // fix-modal-focus-returns：hideMenu() 清焦点之前记录来源焦点与「从菜单打开」标志
-        // （同 openShareDialog/openOptionPanel 口径）——关闭时 closeCommentPanel() 据此回退焦点。
-        commentOpenedFromMenu = menuVisible;
-        commentReturnFocus = menuVisible ? getCurrentFocus() : null;
-        hideMenu();
-        ensureAid(new BiliClient.Callback<Long>() {
-            @Override
-            public void onSuccess(final Long aid) {
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (aid == null || aid <= 0) {
-                            showHint(getString(R.string.player_comments_need_aid));
-                            return;
-                        }
-                        if (commentPanel != null) {
-                            commentPanel.open(aid);
-                        }
-                    }
-                });
-            }
-
-            @Override
-            public void onError(final String reason) {
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        android.util.Log.w(TAG, "open comments failed, aid: " + reason);
-                        showHint(getString(R.string.player_comments_need_aid));
-                    }
-                });
-            }
-        });
-    }
-
     /**
      * 关闭评论面板并把焦点交回打开它的来源项（fix-modal-focus-returns；同
-     * closeShareDialog/closeOgvDetailDialog 结构）：打开时控制条已被 hideMenu() 收起
+     * closeShareDialog 结构）：打开时控制条已被 hideMenu() 收起
      * 并清焦，关闭时先 showMenu() 重新显示控制条，再把焦点交回打开时记录的来源菜单项
-     * （btn_icon_comment）；来源不可用（布局变化/已隐藏）时兜底菜单行1首项
-     * btnMenuDanmaku（fix-menu-default-seekbar 后 showMenu 默认焦点已改进度条/直播兜底
-     * 首个可见项，本兜底项不变——btnIconChatlist 为
-     * 直播专属项，VOD/PGC 下 GONE，故不作兜底）。非菜单打开（无记录）时只收面板、
-     * 清焦点，不强弹控制条。
+     * ；来源不可用（布局变化/已隐藏）时兜底菜单行1首项 btnMenuDanmaku（fix-menu-default-
+     * seekbar 后 showMenu 默认焦点已改进度条/直播兜底首个可见项，本兜底项不变）。
+     * 非菜单打开（无记录）时只收面板、清焦点，不强弹控制条。
      */
     private void closeCommentPanel() {
         if (commentPanel == null || !commentPanel.isOpen()) {
@@ -11232,6 +12072,169 @@ public class PlayerActivity extends ScaledActivityBase {
         optionPanelReturnFocus = null;
     }
 
+    // ---------------------------------------------------------------- TRI-33 直播「更多」(46) 子面板
+
+    /**
+     * 打开直播专用「更多」子面板（官方 type=46，common_live button 组序
+     * 901 弹幕开关 / 903 问题反馈）。证据核实（decoded）：
+     * <ul>
+     *   <li>{@code menu_v2_default.json}：common_live group[2] 46 → button
+     *       {@code [{901 弹幕开关}, {903 问题反馈}]}；common_live_v2 首组 46
+     *       在 51 之后、无 JSON button 子组，子项构成以 common_live 显式
+     *       声明为准（同为 type=46「更多」类入口，MoreMenuData.m() 硬编码
+     *       {@code getSubMenu(page, "9")} 亦不覆盖 v2 46，不据此臆造）。</li>
+     *   <li>901：{@code MoreMenuData$b.T()} → {@code Y()} 仅翻转弹幕可见性
+     *       （isDanmakuVisible 取反 → show/hideDanmaku），无网络；本实现复用
+     *       {@link #toggleDanmaku()}——与 35 弹幕按钮同一 {@code danmakuEnabled}
+     *       状态与 {@code player_hint_danmaku_on/off} toast，切换后
+     *       {@link #updateMenuDanmakuLabel()} 同步 35 图标/标签。官方 T() 尾部
+     *       901 属开关型列表不调 {@code l()}（不关面板），故切换后面板保持
+     *       打开并原地刷新行值。</li>
+     *   <li>903：{@code MoreMenuData$b.V()} 仅经 BLRouter 跳官方内嵌
+     *       {@code /faq}（requestCode 0x3040），非 HTTP 端点；本 app 无 FAQ
+     *       页且写范围不含新页面 → <b>阻塞：只做 901，不展示 903 假入口</b>
+     *       （903 解阻塞需新增 FAQ 页/路由，另立任务）。</li>
+     * </ul>
+     * 与 VOD/PGC type=9「更多」（PlayerSettingsPanel 二级面板 906/902/908/911）
+     * 独立：本面板只含直播 901，不带入 VOD 专属子项；入口仅直播可见
+     * （liveMoreEntryVisible），VOD/PGC 打开守卫 {@link #canOpenLiveMore}
+     * 直接拒绝。打开先收菜单、记录来源「更多」按钮；BACK/MENU 关闭并回焦
+     * 来源（closeLiveMorePanel）；切内容/直播结束/onDestroy 由
+     * closeLiveMorePanelSilently() 收口，不泄漏 liveMorePanelOpen。
+     */
+    private void openLiveMorePanel() {
+        if (!canOpenLiveMore(isLive, liveMorePanelOverlay != null
+                && liveMorePanelList != null)) {
+            return;
+        }
+        if (liveMorePanelOpen) {
+            return;
+        }
+        liveMoreSelectedRow = 0;
+        liveMoreReturnFocus = menuVisible && getCurrentFocus() != null
+                && getCurrentFocus().isShown() ? getCurrentFocus() : btnMenuMore;
+        if (menuVisible) {
+            hideMenu();
+        }
+        liveMorePanelOpen = true;
+        if (tvLiveMorePanelTitle != null) {
+            tvLiveMorePanelTitle.setText(R.string.player_menu_more);
+        }
+        liveMorePanelList.removeAllViews();
+        liveMorePanelList.addView(buildLiveMoreDanmakuRow(),
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+        liveMorePanelOverlay.setVisibility(View.VISIBLE);
+        liveMorePanelOverlay.bringToFront();
+        // 首项（唯一项）默认焦点：失败安全三件套（同 openOptionPanel 口径）
+        View first = liveMorePanelList.getChildAt(0);
+        if (first != null) {
+            View focused = getCurrentFocus();
+            if (focused != null && focused != first && !focused.isShown()) {
+                focused.clearFocus();
+            }
+            if (!first.requestFocus()) {
+                clearActivityFocus();
+                first.requestFocus();
+            }
+        }
+        android.util.Log.i(TAG, "live more panel open (46/901)");
+    }
+
+    /** 901 行：标签 + 开启/关闭值（与 35 标签同源）；OK/←→ 切换弹幕开关。 */
+    private View buildLiveMoreDanmakuRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);
+        row.setFocusableInTouchMode(true);
+        row.setBackgroundResource(R.drawable.player_bg_menu_key);
+        int padH = canvasPx(12f);
+        int padV = canvasPx(7f);
+        row.setPadding(padH, padV, padH, padV);
+        // 单行焦点闭环：四向均指向自身（UP/DOWN/←→ 由 onKeyDown 分支处理）
+        row.setId(View.generateViewId());
+        row.setNextFocusUpId(row.getId());
+        row.setNextFocusDownId(row.getId());
+        row.setNextFocusLeftId(row.getId());
+        row.setNextFocusRightId(row.getId());
+
+        TextView label = new TextView(this);
+        label.setText(R.string.player_live_more_danmaku_switch);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        label.setTextColor(0xFFFFFFFF);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        llp.setMargins(canvasPx(8f), 0, canvasPx(8f), 0);
+        row.addView(label, llp);
+
+        liveMoreDanmakuValue = new TextView(this);
+        refreshLiveMoreDanmakuValue();
+        liveMoreDanmakuValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        liveMoreDanmakuValue.setTextColor(0xE6FFFFFF);
+        row.addView(liveMoreDanmakuValue, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleLiveMoreDanmaku();
+            }
+        });
+        return row;
+    }
+
+    /** 901 切换：与 35 同一 toggleDanmaku()（状态 + toast + 35 标签同步），再刷行值。 */
+    private void toggleLiveMoreDanmaku() {
+        toggleDanmaku();
+        refreshLiveMoreDanmakuValue();
+    }
+
+    /** 901 行值刷新（开面板/切换后调用；面板关闭时 liveMoreDanmakuValue 为 null 守卫）。 */
+    private void refreshLiveMoreDanmakuValue() {
+        if (liveMoreDanmakuValue != null) {
+            liveMoreDanmakuValue.setText(liveMoreDanmakuValueRes(danmakuEnabled));
+        }
+    }
+
+    /**
+     * 关闭直播「更多」子面板并回焦「更多」按钮（BACK/MENU/ESCAPE 语义）。
+     * 来源不可用（已 GONE/布局变化）时兜底 showMenu 默认焦点。
+     */
+    private void closeLiveMorePanel() {
+        if (!liveMorePanelOpen) {
+            return;
+        }
+        View returnTarget = liveMoreReturnFocus;
+        closeLiveMorePanelSilently();
+        // 打开时 hideMenu() 已收起控制条：先 showMenu() 恢复菜单，再把焦点交回
+        // 「更多」按钮（来源不可用时停留在 showMenu 默认焦点）。
+        showMenu();
+        if (returnTarget != null && returnTarget.isShown()) {
+            returnTarget.requestFocus();
+        }
+    }
+
+    /** 静默收口（切内容/直播结束/onDestroy/再打开前）：只隐藏 + 复位状态，不回焦。 */
+    private void closeLiveMorePanelSilently() {
+        if (!liveMorePanelOpen) {
+            return;
+        }
+        liveMorePanelOpen = false;
+        liveMoreSelectedRow = 0;
+        liveMoreDanmakuValue = null;
+        liveMoreReturnFocus = null;
+        if (liveMorePanelOverlay != null) {
+            liveMorePanelOverlay.setVisibility(View.GONE);
+        }
+        if (liveMorePanelList != null) {
+            liveMorePanelList.removeAllViews();
+        }
+        clearActivityFocus();
+    }
+
     /** 面板内 ↑↓←→ 焦点移动（行循环）。 */
     private void moveOptionFocus(int direction) {
         if (optionPanelList == null) {
@@ -11330,63 +12333,13 @@ public class PlayerActivity extends ScaledActivityBase {
         return out;
     }
 
-    // ---------------------------------------------------------------- OGV「视频简介」浮层
-
-    /**
-     * 打开「视频简介」浮层（官方 OgvDetailDialog 入口等价：l.smali L0() action_id=56
-     * + isOGV → new OgvDetailDialog）。菜单打开时先收菜单（官方全屏浮层与菜单互斥）；
-     * 记录原焦点菜单项供关闭时回退；打开不触碰播放态（官方浮层不暂停播放）。
-     */
-    private void openOgvDetailDialog() {
-        if (ogvDetailOverlay == null) {
-            return; // 布局损坏守卫：浮层未挂载则静默（不阻塞其它菜单功能）
-        }
-        ogvDetailReturnFocus = menuVisible ? getCurrentFocus() : null;
-        if (menuVisible) {
-            hideMenu();
-        }
-        populateOgvDetail();
-        ogvDetailOpen = true;
-        ogvDetailOverlay.setVisibility(View.VISIBLE);
-        ogvDetailOverlay.bringToFront(); // z-order：浮在设置面板/评论面板之上（官方顶层 Dialog 语义）
-        // 焦点落简介滚动区（官方 desc_scroll focusableInTouchMode + blocksDescendants；
-        // ↑↓ 由 onKeyDown ogvDetailOpen 分支路由 smoothScrollBy）
-        if (ogvDetailDescScroll != null) {
-            ogvDetailDescScroll.requestFocus();
-        }
-        android.util.Log.i(TAG, "ogv detail dialog open");
-    }
-
-    /**
-     * 关闭「视频简介」浮层（官方 FullScreenDialog BACK/MENU dismiss 语义）：
-     * 重新显示控制条并把焦点交回打开它的菜单项（官方关闭后焦点仍在菜单）。
-     */
-    private void closeOgvDetailDialog() {
-        if (!ogvDetailOpen) {
-            return;
-        }
-        ogvDetailOpen = false;
-        if (ogvDetailOverlay != null) {
-            ogvDetailOverlay.setVisibility(View.GONE);
-        }
-        clearActivityFocus();
-        showMenu();
-        if (ogvDetailReturnFocus != null && ogvDetailReturnFocus.isShown()) {
-            ogvDetailReturnFocus.requestFocus();
-        } else if (btnMenuDetail != null) {
-            btnMenuDetail.requestFocus(); // 兜底：原条目不可用（布局变化）时回本项
-        }
-        ogvDetailReturnFocus = null;
-        android.util.Log.i(TAG, "ogv detail dialog close");
-    }
-
     // ---------------------------------------------------------------- impl-share「分享」面板
 
     /**
      * 打开「分享」右侧抽屉面板（官方菜单 type=44 分享项的落地形态，note #474；
      * worker-fix-share 按官方 0x7f0c00b4 重写：右缘全高抽屉 #212121，仅 QR，无
-     * URL 行/关闭提示）。菜单打开时先收菜单（官方全屏浮层与菜单互斥，同 OGV
-     * 浮层）；记录原焦点菜单项供关闭时回退；打开不触碰播放态。分享不需要登录
+     * URL 行/关闭提示）。菜单打开时先收菜单（官方全屏浮层与菜单互斥）；
+     * 记录原焦点菜单项供关闭时回退；打开不触碰播放态。分享不需要登录
      * ——无登录门控（任务契约）。URL 来源：官方 /x/tv/share/detail 探测不可用
      * （note #529：无官方 access_key 恒 code=0+data=None）→ 本地推导链接
      * （{@link #buildShareUrl}），二维码内容=该 URL。官方面板无 URL 行 → QR
@@ -11457,7 +12410,7 @@ public class PlayerActivity extends ScaledActivityBase {
      * 一次！」）——TV 私有接口需官方 access_key，BiliClient 冻结无法加端点 → 等价
      * 实现：本地 ZXing 生成直播间规范链接 https://live.bilibili.com/{room_id} 的
      * 二维码（同 LoginActivity 扫码登录/分享面板口径），面板如实展示该 URL，不伪造
-     * 官方服务端数据。菜单打开时先收菜单（官方全屏浮层与菜单互斥，同分享/OGV 浮层）；
+     * 官方服务端数据。菜单打开时先收菜单（官方全屏浮层与菜单互斥，同分享面板）；
      * 记录原焦点菜单项供关闭时回退；打开不触碰播放态。
      * roomId<=0 守卫：菜单项在该态 GONE（applyMenuVisibilityForContent），正常不可达；
      * 若到达（时序异常）如实提示，不打开空面板、不伪造链接。
@@ -11603,8 +12556,7 @@ public class PlayerActivity extends ScaledActivityBase {
     /**
      * 「去登录」动作：关闭面板（不复位焦点/不弹菜单——正跳转登录页），置一次性标志
      * （onResume 返回后把焦点收回「追番」，见 restoreFocusAfterTvLoginReturn），再跳
-     * LoginActivity 并经 EXTRA_MODE=tv_qr 自动定位 TV 扫码登录模式（LoginActivity 仅
-     * 新增可选 extra 处理，既有默认 QR 模式流程不变）。
+     * LoginActivity（登录页仅 TV 扫码登录单一流程，无需 extra）。
      * TV 登录成功后 TvAuthStore 直接落 prefs（LoginActivity.handleTvLoginSuccess），
      * 本页无需等待结果——下次追番按压时 TvAuthStore.isValid() 实时读取自然放行。
      */
@@ -11619,9 +12571,8 @@ public class PlayerActivity extends ScaledActivityBase {
         clearActivityFocus();
         tvLoginGoReturnFocusPending = true;
         Intent intent = new Intent(this, LoginActivity.class);
-        intent.putExtra(LoginActivity.EXTRA_MODE, LoginActivity.EXTRA_MODE_TV_QR);
         startActivity(intent);
-        android.util.Log.i(TAG, "tv login dialog: go login -> LoginActivity(EXTRA_MODE=tv_qr)");
+        android.util.Log.i(TAG, "tv login dialog: go login -> LoginActivity");
     }
 
     /**
@@ -11751,215 +12702,6 @@ public class PlayerActivity extends ScaledActivityBase {
         }
     }
 
-    /**
-     * 填充「视频简介」浮层数据（官方 E1()=initOgvData 映射；ExtendedDesc 无对应接口，
-     * 数据链按内容类型降级，全部空态走官方语义=保持 GONE 不占位）：
-     * - PGC（ep_id&gt;0）：pgcSeasonDetail 缓存（schedulePgcEpisodeFetch 拉取）→
-     *   title=season_title、cover=cover、score=rating.score（缺失兜底顶栏 pgcTopScore，
-     *   PlayerInfoClient 同接口 rating.score）、styles=styles、desc=evaluate（区评；
-     *   实测 /pgc/view/web/season 无 description 字段，evaluate 即官方简介同文案）；
-     *   无 season_id 入口 → 无季详情：仅 score（顶栏兜底）+ title（顶栏标题），其余空态。
-     * - VOD：previewData（view 接口）→ title=title、cover=pic、desc=desc
-     *   （UGC 无区评/风格，官方 OgvDetailDialog 亦仅 OGV 创建）。
-     * - 直播：无数据源 → 仅 title（顶栏标题），其余官方空态。
-     * 奖项/榜单/剧集信息（官方 award/rankInfo/episodeInfo）：无数据源，恒 GONE 占位。
-     */
-    private void populateOgvDetail() {
-        // 1) 复位官方空态（动态段全 GONE；标题还原静态「视频简介」）
-        if (ogvDetailTitleView != null) {
-            ogvDetailTitleView.setText(R.string.player_ogv_detail_title);
-        }
-        if (ogvDetailCoverView != null) {
-            ogvDetailCoverView.setImageDrawable(null);
-            ogvDetailCoverView.setVisibility(View.GONE);
-        }
-        // verify-round20 缺陷1：每次打开复位封面抑制标记——封面可见性重新由布局实测
-        // 决定（空间不足时 adaptOgvDetailPanel 经 Glide 回调闸门再次抑制）。
-        ogvCoverSuppressed = false;
-        if (ogvDetailScoreView != null) {
-            ogvDetailScoreView.setVisibility(View.GONE);
-        }
-        if (ogvDetailDividerScore != null) {
-            ogvDetailDividerScore.setVisibility(View.GONE);
-        }
-        if (ogvDetailStyleSection != null) {
-            ogvDetailStyleSection.setVisibility(View.GONE);
-        }
-        if (ogvDetailStyleContainer != null) {
-            ogvDetailStyleContainer.removeAllViews();
-        }
-        if (ogvDetailDescView != null) {
-            ogvDetailDescView.setText("");
-            ogvDetailDescView.setVisibility(View.GONE);
-        }
-        if (ogvDetailDescScroll != null) {
-            ogvDetailDescScroll.scrollTo(0, 0); // 重开复位滚动位置
-        }
-
-        // 2) 收集数据（PGC 季详情优先 → VOD view 数据 → 标题兜底顶栏）
-        String title = null;
-        String coverUrl = null;
-        String desc = null;
-        double score = 0;
-        List<String> styles = null;
-        if (!isLive && epId > 0) {
-            Models.PgcSeasonDetail d = pgcSeasonDetail;
-            if (d != null) {
-                title = d.season_title;
-                coverUrl = d.cover;
-                desc = d.evaluate;
-                styles = d.styles;
-                if (d.rating != null) {
-                    score = d.rating.score;
-                }
-            }
-            if (score <= 0 && pgcTopScore > 0) {
-                score = pgcTopScore; // 顶栏区评兜底（PlayerInfoClient rating.score）
-            }
-        } else if (!isLive) {
-            Models.ViewData v = previewData;
-            if (v != null) {
-                title = v.title;
-                coverUrl = v.pic;
-                desc = v.desc;
-            }
-        }
-        if (TextUtils.isEmpty(title) && titleView != null) {
-            title = titleView.getText().toString(); // 顶栏标题（EXTRA_TITLE / view.title）
-        }
-
-        // 3) 渲染（官方 E1() 映射；字段空 → 保持 GONE 官方空态）
-        if (!TextUtils.isEmpty(title) && ogvDetailTitleView != null) {
-            // 官方 E1()：title 非空 → 用作品标题替换静态「视频简介」（无标题保留静态文案）
-            ogvDetailTitleView.setText(title);
-        }
-        if (!TextUtils.isEmpty(coverUrl) && ogvDetailCoverView != null) {
-            // 官方 E1()：封面加载失败保持 GONE（失败回调同语义；成功才置 VISIBLE）
-            Glide.with(this)
-                    .load(coverUrl)
-                    .listener(new RequestListener<Drawable>() {
-                        @Override
-                        public boolean onLoadFailed(
-                                @Nullable com.bumptech.glide.load.engine.GlideException e,
-                                Object model,
-                                Target<Drawable> failedTarget,
-                                boolean isFirstResource) {
-                            if (ogvDetailCoverView != null) {
-                                ogvDetailCoverView.setVisibility(View.GONE);
-                            }
-                            return false;
-                        }
-
-                        @Override
-                        public boolean onResourceReady(
-                                Drawable resource, Object model,
-                                Target<Drawable> target,
-                                com.bumptech.glide.load.DataSource dataSource,
-                                boolean isFirstResource) {
-                            // verify-round20 缺陷1：晚到的封面成功回调尊重视口收敛——
-                            // 若布局实测已因简介分配不足抑制封面，不得置回 VISIBLE
-                            // （否则 0dp+weight 的 desc_scroll 又被挤回 0）。
-                            if (ogvDetailCoverView != null && !ogvCoverSuppressed) {
-                                ogvDetailCoverView.setVisibility(View.VISIBLE);
-                            }
-                            return false;
-                        }
-                    })
-                    .into(ogvDetailCoverView);
-        }
-        if (score > 0 && ogvDetailScoreView != null) {
-            ogvDetailScoreView.setText(getString(R.string.player_ogv_detail_score_fmt,
-                    String.format(Locale.US, "%.1f", score)));
-            ogvDetailScoreView.setVisibility(View.VISIBLE);
-            if (ogvDetailDividerScore != null) {
-                ogvDetailDividerScore.setVisibility(View.VISIBLE);
-            }
-        }
-        if (styles != null && !styles.isEmpty() && ogvDetailStyleSection != null) {
-            buildOgvStyleTags(styles);
-            ogvDetailStyleSection.setVisibility(View.VISIBLE);
-        }
-        if (!TextUtils.isEmpty(desc) && ogvDetailDescView != null) {
-            ogvDetailDescView.setText(desc);
-            ogvDetailDescView.setVisibility(View.VISIBLE);
-        }
-    }
-
-    /**
-     * 风格 tags（官方 z1()=buildStyleTagButton 渲染 PgcIndexEntry：textSize px_28
-     * (0x7f070284) 1024 桶 14.93px→9.95sp、chip 底 selector_ogv_tag_bg、高 px_62
-     * (0x7f0703fe) 1024 桶 33.07px→22.04dp、可聚焦可点击 → B1() router 跳
-     * /index/bangumi）。本复刻无 bangumi 页面 → tags 仅展示：不可聚焦、不设点击监听
-     * （差异已在实现报告说明）；chip 底用既有 player_bg_episode_chip（同族焦点 selector）。
-     * 几何口径=官方 values-nodpi-1024x600/768 桶 px÷1.5（1920 桶值偏大 1.875x，
-     * audit-ogv-width 修正，同 dialog_ogv_detail.xml）。
-     */
-    private void buildOgvStyleTags(List<String> styles) {
-        if (ogvDetailStyleContainer == null) {
-            return;
-        }
-        ogvDetailStyleContainer.removeAllViews();
-        for (int i = 0; i < styles.size(); i++) {
-            String s = styles.get(i);
-            if (TextUtils.isEmpty(s)) {
-                continue;
-            }
-            TextView tag = new TextView(this);
-            tag.setText(s);
-            tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.95f); // 官方 px_28（0x7f070284）：1920 桶 28px / 1024 桶 14.93px→9.95sp
-            tag.setTextColor(0xB2EEEEEE); // 官方 selector_ogv_tag_text 非聚焦态近似（70% 白）
-            tag.setBackgroundResource(R.drawable.player_bg_episode_chip);
-            tag.setGravity(Gravity.CENTER);
-            tag.setPadding(canvasPx(12.8f), canvasPx(6.4f), canvasPx(12.8f), canvasPx(6.4f)); // 官方 z1() setPadding(px_24,px_12,px_24,px_12)：水平 0x7f070258 1024 桶 12.8px / 垂直 0x7f0701d2 1024 桶 6.4px
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, canvasPx(33.07f)); // 官方 chip 高 px_62（0x7f0703fe）：1920 桶 62px / 1024 桶 33.07px→22.04dp；固定高=官方 LayoutParams(WRAP_CONTENT,px_62) 语义，非 minHeight
-            if (i > 0) {
-                lp.setMarginStart(canvasPx(6.4f)); // 官方 tags 间距 px_12（0x7f0701d2）：1920 桶 12px / 1024 桶 6.4px（官方 z1() 用 marginEnd，等价间距）
-            }
-            ogvDetailStyleContainer.addView(tag, lp);
-        }
-    }
-
-    /**
-     * verify-round20 缺陷1（视口自适应收敛）：「视频简介」浮层打开期间，每次全局布局后
-     * 实测 desc_scroll（0dp+weight=1）的加权分配高度，低于 {@link #OGV_DESC_MIN_HEIGHT_DP}
-     * 时对固定高度上栈做单调收敛：
-     * <ol>
-     *   <li>① 封面可见 → 隐藏封面（让出封面块 ≈136.5px=91.02dp，上栈最大可收项；官方
-     *       语义本就允许封面 GONE——「加载失败保持 gone」，此处只是空间不足时的同款降级。
-     *       收敛后简介分配 ≈370px ≥ 180px=120dp）；</li>
-     *   <li>② 仍不足 → 隐藏风格段（防御性二级；当前画布几何下①已达标，不会触发）。</li>
-     * </ol>
-     * 标题/评分/首行与全部官方几何（1024 桶口径：面板宽=屏宽 49.0625%，dimen
-     * 0x7f070564 1920 桶 942px / 1024 桶 502.4px→334.93dp、封面 93.51x76.8dp 等）
-     * 一律不变——空间充足时（UGC/空态/1080p 与 720p 同画布）满配上栈 ≈342px、
-     * desc 分配 ≈234px ≥ 下限 180px，本方法零改动。收敛标记
-     * {@link #ogvCoverSuppressed} 令 Glide 晚到的成功回调不再恢复封面（见 populateOgvDetail）。
-     * 触发源：onCreate 挂载的 OnGlobalLayoutListener（浮层 GONE 时 ogvDetailOpen 守卫空跑）。
-     */
-    private void adaptOgvDetailPanel() {
-        if (!ogvDetailOpen || ogvDetailDescScroll == null) {
-            return;
-        }
-        int minDescPx = Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, OGV_DESC_MIN_HEIGHT_DP,
-                getResources().getDisplayMetrics()));
-        int descPx = ogvDetailDescScroll.getHeight();
-        if (descPx >= minDescPx) {
-            return; // 空间充足：保持官方几何（不收缩、不恢复已抑制项——画布高固定，本次打开内不会回涨）
-        }
-        if (ogvDetailCoverView != null
-                && ogvDetailCoverView.getVisibility() != View.GONE) {
-            ogvCoverSuppressed = true;
-            ogvDetailCoverView.setVisibility(View.GONE); // 触发重布局，下次布局复查②
-            return;
-        }
-        if (ogvDetailStyleSection != null
-                && ogvDetailStyleSection.getVisibility() != View.GONE) {
-            ogvDetailStyleSection.setVisibility(View.GONE);
-        }
-    }
-
     /** 构建选项行：✓ 选中指示（未选中占位空格对齐）+ 标签 + 大会员角标。 */
     private View buildOptionRow(final OptionItem o) {
         LinearLayout row = new LinearLayout(this);
@@ -12017,6 +12759,677 @@ public class PlayerActivity extends ScaledActivityBase {
             }
         });
         return row;
+    }
+
+    // ---------------------------------------------------------------- TRI-07/06 反馈面板
+    // 官方两步形态：先拉原因列表（GET /x/tv/feed/feedback/list 或
+    // /x/tv/live/feedback/list），选原因后再提交（POST .../feedback/add）。
+    // 面板只展示服务端真实返回的原因（空/失败/未登录给状态行 + 重试，不造假选项）；
+    // 异步回调经 feedbackGen 代际 + feedbackPanelOpen/feedbackKind 守卫，换内容/
+    // 关闭/销毁后的迟到响应不更新面板；提交经 feedbackSubmitting 防重复提交。
+
+    static final int FEEDBACK_KIND_FEED = 1;
+    static final int FEEDBACK_KIND_LIVE = 2;
+
+    /** 反馈面板一行（纯数据）：feed 时 groupId=分组 id（提交 type_id）、
+     *  optionId=选项 id（提交 content=String.valueOf(optionId)）；live 时
+     *  groupId/optionId=-1、label=contents[] 原文（提交 reason=原文）。 */
+    static final class FeedbackRow {
+        final int groupId;
+        final int optionId;
+        final String label;
+        /** 分组头文案（feed 的 type 优先、subTitle 兜底；live 为 ""）。 */
+        final String header;
+
+        FeedbackRow(int groupId, int optionId, String label, String header) {
+            this.groupId = groupId;
+            this.optionId = optionId;
+            this.label = label;
+            this.header = header == null ? "" : header;
+        }
+    }
+
+    /** 不感兴趣提交参数（纯数据，由 buildFeedFeedbackSubmitParams 派生）。 */
+    static final class FeedFeedbackSubmitParams {
+        long aid;
+        long cid;
+        long sid;
+        long epid;
+        int epType;
+        long upid;
+        int typeId;
+        String content;
+        int scene;
+        String fromSpmid;
+        String spmid;
+        int isAd;
+    }
+
+    /** 打开反馈面板时捕获的内容标识快照（不可变）：后续切集/自动连播改变
+     *  currentCid/seasonId/epId 时，拉取与提交仍以打开时内容为准，不串集。 */
+    static final class FeedFeedbackSnapshot {
+        final long aid;
+        final long cid;
+        final long sid;
+        final long epid;
+        final long upid;
+
+        FeedFeedbackSnapshot(long aid, long cid, long sid, long epid, long upid) {
+            this.aid = aid;
+            this.cid = cid;
+            this.sid = sid;
+            this.epid = epid;
+            this.upid = upid;
+        }
+    }
+
+    /** 捕获打开时内容标识（纯函数：返回值与后续可变字段变化无关）。 */
+    static FeedFeedbackSnapshot captureFeedFeedbackSnapshot(
+            long aid, long cid, long sid, long epid, long upid) {
+        return new FeedFeedbackSnapshot(aid, cid, sid, epid, upid);
+    }
+
+    /** 提交 typeId 校验：typeId<=0（无有效分组）不得发提交请求。 */
+    static boolean feedFeedbackTypeIdValid(int typeId) {
+        return typeId > 0;
+    }
+
+    /** 直播举报标题渲染（纯函数）：服务端 title 非空白时用原文，否则回退骨架标题。 */
+    static String liveFeedbackPanelTitle(String dataTitle, String fallback) {
+        String trimmed = feedbackTrimmed(dataTitle);
+        return trimmed.isEmpty() ? (fallback == null ? "" : fallback) : trimmed;
+    }
+
+    /** 直播举报副标题渲染（纯函数）：服务端 subTitle 去空白，缺失/空白为 ""。 */
+    static String liveFeedbackPanelSubtitle(String dataSubtitle) {
+        return feedbackTrimmed(dataSubtitle);
+    }
+
+    /** TRI-07 入口门控：不感兴趣（34）仅 VOD/PGC（官方 detail_common_v159* 行1）。 */
+    static boolean feedbackEntryVisible(boolean isLive) {
+        return !isLive;
+    }
+
+    /** TRI-06 入口门控：直播举报（47）仅直播且 roomId>0（无房间号无请求参数）。 */
+    static boolean liveReportEntryVisible(boolean isLive, long roomId) {
+        return isLive && roomId > 0;
+    }
+
+    /** 提交闸门：面板打开且无提交在途才可提交（防重复提交）。 */
+    static boolean canSubmitFeedback(boolean open, boolean submitting) {
+        return open && !submitting;
+    }
+
+    /** 代际守卫：回调捕获的代际须与当前代际一致才可更新面板。 */
+    static boolean isCurrentFeedbackGeneration(int captured, int current) {
+        return captured == current;
+    }
+
+    private static String feedbackTrimmed(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    /** feed 反馈列表 → 面板行（纯函数，单测覆盖）：跳过空分组/空选项/空白
+     *  选项文案；分组头取 type（优先）/subTitle（兜底），空白则无头。 */
+    static List<FeedbackRow> flattenFeedFeedback(FeedbackModels.FeedFeedbackData data) {
+        List<FeedbackRow> rows = new ArrayList<>();
+        if (data == null || data.list == null) {
+            return rows;
+        }
+        for (FeedbackModels.FeedFeedbackGroup group : data.list) {
+            if (group == null || group.content == null) {
+                continue;
+            }
+            String header = feedbackTrimmed(group.type);
+            if (header.isEmpty()) {
+                header = feedbackTrimmed(group.subTitle);
+            }
+            for (FeedbackModels.FeedFeedbackContent option : group.content) {
+                if (option == null || feedbackTrimmed(option.content).isEmpty()) {
+                    continue;
+                }
+                rows.add(new FeedbackRow(group.id, option.id, option.content, header));
+            }
+        }
+        return rows;
+    }
+
+    /** 直播举报列表 → 面板行（纯函数）：跳过 null/空白原因，原文保留（提交 reason）。 */
+    static List<FeedbackRow> liveFeedbackRows(FeedbackModels.LiveFeedbackData data) {
+        List<FeedbackRow> rows = new ArrayList<>();
+        if (data == null || data.contents == null) {
+            return rows;
+        }
+        for (String reason : data.contents) {
+            if (feedbackTrimmed(reason).isEmpty()) {
+                continue;
+            }
+            rows.add(new FeedbackRow(-1, -1, reason, ""));
+        }
+        return rows;
+    }
+
+    /** 构造不感兴趣提交参数（纯函数）：epType/scene/isAd 经 BiliClient 官方
+     *  派生 helpers（f0/g0/m0）；upid 缺省 0；content=String.valueOf(optionId)；
+     *  spmid/fromSpmid 无现有存储时以空串（官方 b0 缺省 "" 口径）下发。 */
+    static FeedFeedbackSubmitParams buildFeedFeedbackSubmitParams(
+            long aid, long cid, long sid, long epid, long upid,
+            int groupId, int optionId, Integer rawEpType, String spmid, boolean isAd) {
+        FeedFeedbackSubmitParams p = new FeedFeedbackSubmitParams();
+        p.aid = aid;
+        p.cid = cid;
+        p.sid = sid;
+        p.epid = epid;
+        p.epType = BiliClient.deriveFeedEpType(rawEpType);
+        p.upid = upid > 0 ? upid : 0;
+        p.typeId = groupId;
+        p.content = String.valueOf(optionId);
+        p.scene = BiliClient.deriveFeedScene(spmid);
+        p.fromSpmid = "";
+        p.spmid = spmid == null ? "" : spmid;
+        p.isAd = BiliClient.deriveFeedIsAd(isAd);
+        return p;
+    }
+
+    private long currentFeedbackAid() {
+        if (resolvedAid > 0) {
+            return resolvedAid;
+        }
+        long extra = longExtra(getIntent(), EXTRA_AID);
+        return extra > 0 ? extra : 0;
+    }
+
+    private long currentFeedbackCid() {
+        if (currentCid > 0) {
+            return currentCid;
+        }
+        long extra = longExtra(getIntent(), EXTRA_CID);
+        return extra > 0 ? extra : 0;
+    }
+
+    /** TRI-07：打开不感兴趣反馈面板（行1 34）。无可用标识时提示不发请求。 */
+    private void openFeedFeedbackPanel() {
+        if (isLive) {
+            return; // 直播形态按钮 GONE，防御直调
+        }
+        if (currentFeedbackAid() <= 0 && seasonId <= 0 && epId <= 0) {
+            showHint(getString(R.string.player_feedback_missing_video));
+            return;
+        }
+        // 打开时快照内容标识：切集/自动连播后拉取与提交仍以本集为准，不串集。
+        feedbackFeedSnapshot = captureFeedFeedbackSnapshot(
+                currentFeedbackAid(), currentFeedbackCid(), seasonId, epId,
+                resolvedUpperMid > 0 ? resolvedUpperMid : 0);
+        openFeedbackPanelSkeleton(FEEDBACK_KIND_FEED,
+                getString(R.string.player_feedback_title), btnMenuDisliked);
+        loadFeedFeedback();
+    }
+
+    /** TRI-06：打开直播举报面板（行2 末尾 47）。无房间号时提示不发请求。 */
+    private void openLiveFeedbackPanel() {
+        if (!isLive || roomId <= 0) {
+            showHint(getString(R.string.player_report_missing_room));
+            return;
+        }
+        feedbackLiveRoomId = roomId;
+        feedbackLiveUpMid = liveRoomUid > 0 ? String.valueOf(liveRoomUid) : "";
+        feedbackFeedSnapshot = null; // 直播举报不复用上次 feed 快照
+        openFeedbackPanelSkeleton(FEEDBACK_KIND_LIVE,
+                getString(R.string.player_report_title), btnMenuReport);
+        loadLiveFeedback();
+    }
+
+    /** 反馈面板骨架：收菜单、记录来源焦点、清空列表、进入加载态。 */
+    private void openFeedbackPanelSkeleton(int kind, String title, View source) {
+        if (feedbackPanelOverlay == null || feedbackPanelList == null) {
+            return;
+        }
+        feedbackOpenedFromMenu = menuVisible;
+        feedbackReturnFocus = menuVisible && source != null && source.isShown()
+                ? source : null;
+        if (menuVisible) {
+            hideMenu();
+        }
+        feedbackKind = kind;
+        feedbackSubmitting = false;
+        feedbackPanelOpen = true;
+        feedbackGen++;
+        if (tvFeedbackPanelTitle != null) {
+            tvFeedbackPanelTitle.setText(title);
+        }
+        if (tvFeedbackPanelSubtitle != null) {
+            tvFeedbackPanelSubtitle.setText("");
+        }
+        feedbackPanelList.removeAllViews();
+        setFeedbackStatus(kind == FEEDBACK_KIND_LIVE
+                ? getString(R.string.player_report_loading)
+                : getString(R.string.player_feedback_loading));
+        setFeedbackRetryVisible(false);
+        feedbackPanelOverlay.setVisibility(View.VISIBLE);
+        feedbackPanelOverlay.bringToFront();
+        if (btnFeedbackRetry != null) {
+            btnFeedbackRetry.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    retryFeedbackFetch();
+                }
+            });
+        }
+        clearActivityFocus();
+    }
+
+    private void loadFeedFeedback() {
+        if (!feedbackPanelOpen || feedbackKind != FEEDBACK_KIND_FEED) {
+            return;
+        }
+        setFeedbackStatus(getString(R.string.player_feedback_loading));
+        setFeedbackRetryVisible(false);
+        if (feedbackPanelList != null) {
+            feedbackPanelList.removeAllViews();
+        }
+        final int gen = feedbackGen;
+        FeedFeedbackSnapshot snapshot = feedbackFeedSnapshot;
+        if (snapshot == null) {
+            return; // 无打开时快照不发请求（面板已静默关闭时 load 不应复活请求）
+        }
+        BiliClient.fetchTvFeedFeedbackList(
+                snapshot.aid > 0 ? Long.valueOf(snapshot.aid) : null,
+                snapshot.sid > 0 ? Long.valueOf(snapshot.sid) : null,
+                snapshot.epid > 0 ? Long.valueOf(snapshot.epid) : null,
+                null, // business 取值未证实：不猜，省略（数据层 @Nullable 口径）
+                new BiliClient.Callback<FeedbackModels.FeedFeedbackData>() {
+                    @Override
+                    public void onSuccess(FeedbackModels.FeedFeedbackData data) {
+                        if (!isCurrentFeedbackGeneration(gen, feedbackGen)
+                                || !feedbackPanelOpen
+                                || feedbackKind != FEEDBACK_KIND_FEED || isFinishing()) {
+                            return;
+                        }
+                        List<FeedbackRow> rows = flattenFeedFeedback(data);
+                        if (rows.isEmpty()) {
+                            setFeedbackStatus(getString(R.string.player_feedback_empty));
+                            setFeedbackRetryVisible(true);
+                            focusFeedbackRetry();
+                            return;
+                        }
+                        buildFeedbackRows(rows);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        if (!isCurrentFeedbackGeneration(gen, feedbackGen)
+                                || !feedbackPanelOpen
+                                || feedbackKind != FEEDBACK_KIND_FEED || isFinishing()) {
+                            return;
+                        }
+                        setFeedbackStatus(feedbackTrimmed(reason).isEmpty()
+                                ? getString(R.string.player_feedback_load_fail) : reason);
+                        setFeedbackRetryVisible(true);
+                        focusFeedbackRetry();
+                    }
+                });
+    }
+
+    private void loadLiveFeedback() {
+        if (!feedbackPanelOpen || feedbackKind != FEEDBACK_KIND_LIVE) {
+            return;
+        }
+        setFeedbackStatus(getString(R.string.player_report_loading));
+        setFeedbackRetryVisible(false);
+        if (feedbackPanelList != null) {
+            feedbackPanelList.removeAllViews();
+        }
+        final int gen = feedbackGen;
+        final long roomId = feedbackLiveRoomId;
+        final String upMid = feedbackLiveUpMid;
+        if (roomId <= 0) {
+            setFeedbackStatus(getString(R.string.player_report_missing_room));
+            setFeedbackRetryVisible(true);
+            focusFeedbackRetry();
+            return;
+        }
+        BiliClient.fetchTvLiveFeedbackList(roomId, upMid,
+                new BiliClient.Callback<FeedbackModels.LiveFeedbackData>() {
+                    @Override
+                    public void onSuccess(FeedbackModels.LiveFeedbackData data) {
+                        if (!isCurrentFeedbackGeneration(gen, feedbackGen)
+                                || !feedbackPanelOpen
+                                || feedbackKind != FEEDBACK_KIND_LIVE || isFinishing()) {
+                            return;
+                        }
+                        if (tvFeedbackPanelTitle != null) {
+                            tvFeedbackPanelTitle.setText(liveFeedbackPanelTitle(
+                                    data != null ? data.title : null,
+                                    getString(R.string.player_report_title)));
+                        }
+                        if (tvFeedbackPanelSubtitle != null) {
+                            tvFeedbackPanelSubtitle.setText(liveFeedbackPanelSubtitle(
+                                    data != null ? data.subTitle : null));
+                        }
+                        List<FeedbackRow> rows = liveFeedbackRows(data);
+                        if (rows.isEmpty()) {
+                            setFeedbackStatus(getString(R.string.player_report_empty));
+                            setFeedbackRetryVisible(true);
+                            focusFeedbackRetry();
+                            return;
+                        }
+                        buildFeedbackRows(rows);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        if (!isCurrentFeedbackGeneration(gen, feedbackGen)
+                                || !feedbackPanelOpen
+                                || feedbackKind != FEEDBACK_KIND_LIVE || isFinishing()) {
+                            return;
+                        }
+                        setFeedbackStatus(feedbackTrimmed(reason).isEmpty()
+                                ? getString(R.string.player_report_load_fail) : reason);
+                        setFeedbackRetryVisible(true);
+                        focusFeedbackRetry();
+                    }
+                });
+    }
+
+    private void retryFeedbackFetch() {
+        if (!feedbackPanelOpen || feedbackSubmitting) {
+            return;
+        }
+        if (feedbackKind == FEEDBACK_KIND_FEED) {
+            loadFeedFeedback();
+        } else if (feedbackKind == FEEDBACK_KIND_LIVE) {
+            loadLiveFeedback();
+        }
+    }
+
+    private void buildFeedbackRows(List<FeedbackRow> rows) {
+        if (feedbackPanelList == null || rows == null) {
+            return;
+        }
+        feedbackPanelList.removeAllViews();
+        setFeedbackStatus("");
+        setFeedbackRetryVisible(false);
+        String lastHeader = null;
+        for (FeedbackRow row : rows) {
+            if (row == null || feedbackTrimmed(row.label).isEmpty()) {
+                continue;
+            }
+            if (!row.header.isEmpty() && !row.header.equals(lastHeader)) {
+                TextView header = new TextView(this);
+                header.setText(row.header);
+                header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                header.setTextColor(0x99FFFFFF);
+                header.setFocusable(false);
+                header.setPadding(0, canvasPx(8f), 0, canvasPx(4f));
+                feedbackPanelList.addView(header, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+                lastHeader = row.header;
+            }
+            feedbackPanelList.addView(buildFeedbackOptionRow(row),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+        focusFirstFeedbackRow();
+    }
+
+    private View buildFeedbackOptionRow(final FeedbackRow row) {
+        LinearLayout option = new LinearLayout(this);
+        option.setOrientation(LinearLayout.HORIZONTAL);
+        option.setGravity(Gravity.CENTER_VERTICAL);
+        option.setFocusable(true);
+        option.setFocusableInTouchMode(true);
+        option.setBackgroundResource(R.drawable.player_bg_menu_key);
+        int padH = canvasPx(12f);
+        int padV = canvasPx(7f);
+        option.setPadding(padH, padV, padH, padV);
+        TextView label = new TextView(this);
+        label.setText(row.label);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        label.setTextColor(0xFFFFFFFF);
+        option.addView(label, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        option.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (feedbackKind == FEEDBACK_KIND_LIVE) {
+                    submitLiveFeedback(row.label);
+                } else if (feedbackKind == FEEDBACK_KIND_FEED) {
+                    submitFeedFeedback(row);
+                }
+            }
+        });
+        return option;
+    }
+
+    private void submitFeedFeedback(FeedbackRow row) {
+        if (!canSubmitFeedback(feedbackPanelOpen, feedbackSubmitting)) {
+            return;
+        }
+        if (row == null) {
+            return;
+        }
+        FeedFeedbackSnapshot snapshot = feedbackFeedSnapshot;
+        if (snapshot == null) {
+            // 无打开时快照（如面板已被静默关闭后迟到点击）不发请求。
+            Toast.makeText(this, getString(R.string.player_feedback_fail),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 提交参数取打开时快照，不现读 currentFeedbackAid/Cid/seasonId/epId——
+        // 切集/自动连播后旧原因行不得以新集标识提交。
+        FeedFeedbackSubmitParams p = buildFeedFeedbackSubmitParams(
+                snapshot.aid, snapshot.cid, snapshot.sid, snapshot.epid,
+                snapshot.upid,
+                row.groupId, row.optionId, null, "", false);
+        if (!feedFeedbackTypeIdValid(p.typeId)) {
+            // 数据层亦会拦截；UI 侧先行提示不发请求（与 BiliClient 校验同口径）。
+            Toast.makeText(this, getString(R.string.player_feedback_fail),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        feedbackSubmitting = true;
+        setFeedbackStatus(getString(R.string.player_feedback_submit_pending));
+        final int gen = feedbackGen;
+        BiliClient.submitTvFeedFeedback(p.aid, p.cid, p.sid, p.epid, p.epType, p.upid,
+                p.typeId, p.content, p.scene, p.fromSpmid, p.spmid, p.isAd,
+                new BiliClient.Callback<com.google.gson.JsonElement>() {
+                    @Override
+                    public void onSuccess(com.google.gson.JsonElement data) {
+                        if (!isCurrentFeedbackGeneration(gen, feedbackGen)
+                                || !feedbackPanelOpen || isFinishing()) {
+                            return;
+                        }
+                        feedbackSubmitting = false;
+                        closeFeedbackPanel();
+                        Toast.makeText(PlayerActivity.this,
+                                getString(R.string.player_feedback_success),
+                                Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        if (!isCurrentFeedbackGeneration(gen, feedbackGen)
+                                || !feedbackPanelOpen || isFinishing()) {
+                            return;
+                        }
+                        feedbackSubmitting = false;
+                        setFeedbackStatus(feedbackTrimmed(reason).isEmpty()
+                                ? getString(R.string.player_feedback_fail) : reason);
+                        Toast.makeText(PlayerActivity.this,
+                                getString(R.string.player_feedback_fail),
+                                Toast.LENGTH_SHORT).show();
+                        focusFirstFeedbackRow();
+                    }
+                });
+    }
+
+    private void submitLiveFeedback(String reason) {
+        if (!canSubmitFeedback(feedbackPanelOpen, feedbackSubmitting)) {
+            return;
+        }
+        if (feedbackTrimmed(reason).isEmpty() || feedbackLiveRoomId <= 0) {
+            Toast.makeText(this, getString(R.string.player_report_fail),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        feedbackSubmitting = true;
+        setFeedbackStatus(getString(R.string.player_report_submit_pending));
+        final int gen = feedbackGen;
+        final long roomId = feedbackLiveRoomId;
+        final String upMid = feedbackLiveUpMid;
+        BiliClient.submitTvLiveFeedback(roomId, upMid, reason,
+                new BiliClient.Callback<com.google.gson.JsonElement>() {
+                    @Override
+                    public void onSuccess(com.google.gson.JsonElement data) {
+                        if (!isCurrentFeedbackGeneration(gen, feedbackGen)
+                                || !feedbackPanelOpen || isFinishing()) {
+                            return;
+                        }
+                        feedbackSubmitting = false;
+                        closeFeedbackPanel();
+                        Toast.makeText(PlayerActivity.this,
+                                getString(R.string.player_report_success),
+                                Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(String errorReason) {
+                        if (!isCurrentFeedbackGeneration(gen, feedbackGen)
+                                || !feedbackPanelOpen || isFinishing()) {
+                            return;
+                        }
+                        feedbackSubmitting = false;
+                        setFeedbackStatus(feedbackTrimmed(errorReason).isEmpty()
+                                ? getString(R.string.player_report_fail) : errorReason);
+                        Toast.makeText(PlayerActivity.this,
+                                getString(R.string.player_report_fail),
+                                Toast.LENGTH_SHORT).show();
+                        focusFirstFeedbackRow();
+                    }
+                });
+    }
+
+    /**
+     * 静默关闭反馈面板（终态/换内容收口专用）：隐藏面板 + 作废代际
+     * （feedbackGen++ 使在途拉取/提交回调丢弃）+ 复位提交闸门/种类/快照/焦点，
+     * 但不 showMenu、不恢复焦点——调用方（直播结束页、自动连播、切集）随后
+     * 自行收敛焦点/终态，复活菜单会盖住结束页或新集起播态。面板未打开时
+     * no-op（无在途反馈请求可作废）。
+     */
+    private void closeFeedbackPanelSilently() {
+        if (!feedbackPanelOpen) {
+            return;
+        }
+        feedbackPanelOpen = false;
+        feedbackSubmitting = false;
+        feedbackKind = 0;
+        feedbackGen++;
+        feedbackFeedSnapshot = null;
+        feedbackLiveRoomId = 0;
+        feedbackLiveUpMid = null;
+        feedbackReturnFocus = null;
+        feedbackOpenedFromMenu = false;
+        if (feedbackPanelOverlay != null) {
+            feedbackPanelOverlay.setVisibility(View.GONE);
+        }
+        if (feedbackPanelList != null) {
+            feedbackPanelList.removeAllViews();
+        }
+        clearActivityFocus();
+    }
+
+    private void closeFeedbackPanel() {
+        if (!feedbackPanelOpen) {
+            return;
+        }
+        feedbackPanelOpen = false;
+        feedbackSubmitting = false;
+        feedbackKind = 0;
+        feedbackGen++;
+        feedbackFeedSnapshot = null;
+        feedbackLiveRoomId = 0;
+        feedbackLiveUpMid = null;
+        if (feedbackPanelOverlay != null) {
+            feedbackPanelOverlay.setVisibility(View.GONE);
+        }
+        if (feedbackPanelList != null) {
+            feedbackPanelList.removeAllViews();
+        }
+        View returnFocus = feedbackReturnFocus;
+        feedbackReturnFocus = null;
+        boolean fromMenu = feedbackOpenedFromMenu;
+        feedbackOpenedFromMenu = false;
+        clearActivityFocus();
+        if (fromMenu) {
+            showMenu();
+            if (returnFocus != null && returnFocus.isShown()) {
+                returnFocus.requestFocus();
+            }
+        }
+    }
+
+    /** 面板内 ↑↓←→ 焦点移动：仅在可聚焦原因行/重试钮间环绕（分组头不可聚焦）。 */
+    private void moveFeedbackFocus(int direction) {
+        if (feedbackPanelList == null) {
+            return;
+        }
+        List<View> focusable = new ArrayList<>();
+        for (int i = 0; i < feedbackPanelList.getChildCount(); i++) {
+            View child = feedbackPanelList.getChildAt(i);
+            if (child != null && child.isFocusable() && child.isShown()) {
+                focusable.add(child);
+            }
+        }
+        if (btnFeedbackRetry != null && btnFeedbackRetry.getVisibility() == View.VISIBLE
+                && btnFeedbackRetry.isFocusable()) {
+            focusable.add(btnFeedbackRetry);
+        }
+        if (focusable.isEmpty()) {
+            return;
+        }
+        int idx = -1;
+        View focused = getCurrentFocus();
+        for (int i = 0; i < focusable.size(); i++) {
+            if (focusable.get(i) == focused) {
+                idx = i;
+                break;
+            }
+        }
+        focusable.get(optionWrapIndex(idx, direction, focusable.size())).requestFocus();
+    }
+
+    private void focusFirstFeedbackRow() {
+        if (feedbackPanelList == null) {
+            return;
+        }
+        for (int i = 0; i < feedbackPanelList.getChildCount(); i++) {
+            View child = feedbackPanelList.getChildAt(i);
+            if (child != null && child.isFocusable() && child.isShown()) {
+                child.requestFocus();
+                return;
+            }
+        }
+    }
+
+    private void focusFeedbackRetry() {
+        if (btnFeedbackRetry != null && btnFeedbackRetry.getVisibility() == View.VISIBLE) {
+            btnFeedbackRetry.requestFocus();
+        }
+    }
+
+    private void setFeedbackStatus(String text) {
+        if (tvFeedbackPanelStatus != null) {
+            tvFeedbackPanelStatus.setText(text == null ? "" : text);
+        }
+    }
+
+    private void setFeedbackRetryVisible(boolean visible) {
+        if (btnFeedbackRetry != null) {
+            btnFeedbackRetry.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
     }
 
     /** 居中提示（1.6s 后自动淡出）。 */
@@ -12259,8 +13672,8 @@ public class PlayerActivity extends ScaledActivityBase {
                     if (!menuVisible) {
                         bottomBar.setVisibility(View.GONE);
                         bottomBar.clearFocus();
-                        // impl-live-info-block：底栏淡出收起 = 叠层隐藏态达成 →
-                        // 直播形态信息块恢复可见（选项 B；VOD/PGC 恒 GONE 无感）
+                        // impl-live-info-persistent：底栏淡出后幂等同步（persistent
+                        // 信息块不依赖底栏显隐；VOD/PGC 恒 GONE）
                         syncLiveInfoBlockVisibility();
                     }
                 }
@@ -12269,14 +13682,13 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * fix-overlay-auto-hide：排定控制条自动隐藏（幂等重排）。菜单不可见或关态落地
-     * （pausedLanding && userPaused，控制层常显至起播）时仅移除待执行回调。
+     * fix-overlay-auto-hide：排定控制条自动隐藏（幂等重排）。菜单不可见时仅移除待执行回调。
      * 模态打开时照常排定——{@link #menuHideRunnable} 内部周期重排保持显示，关闭后
      * 自然恢复隐藏（各关闭路径无需逐一重排）。
      */
     private void scheduleMenuAutoHide() {
         handler.removeCallbacks(menuHideRunnable);
-        if (!menuVisible || (pausedLanding && userPaused)) {
+        if (!menuVisible) {
             return;
         }
         handler.postDelayed(menuHideRunnable, MENU_AUTO_HIDE_DELAY_MS);
@@ -12285,7 +13697,7 @@ public class PlayerActivity extends ScaledActivityBase {
     /**
      * fix-overlay-auto-hide：控制条自动隐藏的模态判定——仅计与菜单可见态共存的模态：
      * 设置面板（打开时控制条保留可见）、弹幕设置 overlay（设置面板的模态子层）、
-     * 选集面板（菜单 tab 展开的子层）。选项/简介/分享/用手机看/TV 登录/评论面板
+     * 选集面板（菜单 tab 展开的子层）。选项/分享/用手机看/TV 登录/评论面板
      * 打开前均先 hideMenu()、关闭时 showMenu() 重排，不在此列。
      */
     private boolean isMenuModalOpen() {
@@ -12341,17 +13753,26 @@ public class PlayerActivity extends ScaledActivityBase {
                                 tvLiveArea.setVisibility(View.GONE);
                             }
                         }
-                        if (info.online > 0) {
+                        // 官方链路：popularity_text / chat_title 仅来自入口卡片
+                        // live_ext 透传（serverPopularityText / serverChatTitle），
+                        // Room/get_info 无此二字段；online 计数仍取 get_info。
+                        boolean hasServerPopularity = serverPopularityText != null
+                                && !serverPopularityText.trim().isEmpty();
+                        if (info.online > 0 || hasServerPopularity) {
                             // impl-live-info-block：移除原 qualityView 直播写入
                             // （top_bar 直播恒 GONE；人气改投信息块 tvLiveHot，
                             // REPORT §5.1C；VOD qualityLabel 路径不受影响）
-                            updateLiveOnline(info.online);
+                            updateLiveOnline(info.online, serverPopularityText);
                         }
                         syncLiveInfoSubRow();
-                        // impl-live-info-block：房间信息到达 → 允许信息块展示（选项 B
-                        // 显隐终判在 syncLiveInfoBlockVisibility；此刻加载态菜单关 →
-                        // bottomBar GONE → 块可见，叠加载/错误黑底上 = 官方
-                        // persistent 装饰语义；未开播 early-return 亦已拿到有效标题/分区）
+                        // impl-live-chat-title：官方 liveChatTitle 由服务端
+                        // LiveExt.chat_title 驱动（卡片 live_ext 透传），非空优先，
+                        // 空/空白由 helper 回退「聊天」。
+                        applyLiveChatTitle(serverChatTitle);
+                        // impl-live-info-persistent：房间信息到达 → liveInfoLoaded=true
+                        // 后 persistent 信息块常驻（不再等菜单/叠层隐藏态；装饰层在
+                        // loading_scrim/bottom_bar 之下，遮挡关系与官方一致；未开播
+                        // early-return 亦已拿到有效标题/分区）。
                         liveInfoLoaded = true;
                         syncLiveInfoBlockVisibility();
                         // impl-live-booking：主播 uid + 直播中确认回填——开播提醒项
@@ -12365,6 +13786,9 @@ public class PlayerActivity extends ScaledActivityBase {
                         liveStreamingConfirmed = info.live_status == 1;
                         setMenuButtonVisible(btnMenuLiveBooking,
                                 isLive && liveStreamingConfirmed);
+                        // 开播提醒显隐随房间信息确认变化 → 行2 可见序变了，重写
+                        // nextFocus 闭环（直播行2 与 VOD/PGC 恢复同口径）。
+                        syncMenuNextFocus();
                         updateLiveBookingLabels();
                         if (info.live_status == 2) {
                             // impl-live-end-page：轮播/已结束（LiveRoomInfo 注释「2=轮播」；

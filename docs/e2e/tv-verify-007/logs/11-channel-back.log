@@ -1,0 +1,7 @@
+=== 2026-12-20 03:45:30 channel chips<->list<->BACK ===
+UI_DUMP_OK: 节点总数=129  可见文案=50 条
+焦点控件:
+  text='' class=LinearLayout bounds=[557,908][1206,1080]
+UI_DUMP_OK: 节点总数=9  可见文案=3 条
+焦点控件:
+  text='确定' class=TextView bounds=[619,552][939,642]

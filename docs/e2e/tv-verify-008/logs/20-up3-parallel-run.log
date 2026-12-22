@@ -1,0 +1,43 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+echo "== DOWNx5 (single shell) =="
+s=$(date +%s%N); adb -s $S shell "input keyevent 20; input keyevent 20; input keyevent 20; input keyevent 20; input keyevent 20"; e=$(date +%s%N); echo "DOWNx5 elapsed_ms=$(( (e-s)/1000000 ))"
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/20-pre-up3-parallel.xml > docs/e2e/tv-verify-008/logs/20-pre-up3-parallel.log 2>&1; grep -E "焦点控件|UI_DUMP_OK" -A1 docs/e2e/tv-verify-008/logs/20-pre-up3-parallel.log | head -5
+echo "== PARALLEL UPx3 in ONE adb shell + immediate toast probe =="
+s=$(date +%s%N)
+adb -s $S shell "t0=\$(date +%s%N); input keyevent 19 & input keyevent 19 & input keyevent 19; wait; t1=\$(date +%s%N); echo parallel_wall_ms=\$(( (t1-t0)/1000000 )) > /sdcard/up3_timing.txt; sleep 0.15; dumpsys window windows > /sdcard/up3_windows.txt 2>&1; screencap -p /sdcard/up3_parallel.png; date +%s%N >> /sdcard/up3_timing.txt"
+e=$(date +%s%N); echo "host_wall_ms=$(( (e-s)/1000000 ))"
+adb -s $S shell cat /sdcard/up3_timing.txt; echo "--- toast grep in windows dump ---"
+adb -s $S shell "grep -in -E \"toast|按.*返回|回到顶部\" /sdcard/up3_windows.txt | head -20; echo grep_rc=\$?"
+adb -s $S exec-out cat /sdcard/up3_parallel.png > /tmp/up3_parallel_raw.png 2>/dev/null
+python3 -c "
+d=open(\"/tmp/up3_parallel_raw.png\",\"rb\").read(); i=d.find(b\"\\x89PNG\\r\\n\\x1a\\n\"); print(\"png_offset\",i,\"total\",len(d))
+if i>=0: open(\"docs/e2e/tv-verify-008/shots/20-up3-parallel.png\",\"wb\").write(d[i:])"
+adb -s $S shell rm -f /sdcard/up3_timing.txt /sdcard/up3_windows.txt /sdcard/up3_parallel.png
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/20-up3-parallel.xml > docs/e2e/tv-verify-008/logs/20-up3-parallel.log 2>&1; grep -E "焦点控件|UI_DUMP_OK|回到顶部" -A1 docs/e2e/tv-verify-008/logs/20-up3-parallel.log | head -8; grep -c "回到顶部" docs/e2e/tv-verify-008/dumps/20-up3-parallel.xml || true
+
+== DOWNx5 (single shell) ==
+DOWNx5 elapsed_ms=3510
+UI_DUMP_OK: 节点总数=118  可见文案=44 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,864][729,1035]
+== PARALLEL UPx3 in ONE adb shell + immediate toast probe ==
+host_wall_ms=3975
+parallel_wall_ms=793
+1797849596257550764
+--- toast grep in windows dump ---
+57:  Window #2 Window{5026274 u0 Toast}:
+59:    mOwnerUid=10076 mShowToOwnerOnly=true package=com.wintersold1er.bilitv appop=TOAST_WINDOW
+60:    mAttrs={(0,36)(wrapxwrap) gr=BOTTOM CENTER sim={adjust=pan} ty=TOAST fmt=TRANSLUCENT wanim=0x1030004
+80:      mLeash=Surface(name=Surface(name=5026274 Toast)/@0x5bb739d - animation-leash)/@0x6784012
+83:    WindowStateAnimator{1e0ac99 Toast}:
+84:       mAnimationIsEntrance=true      mSurface=Surface(name=Toast)/@0x8964b5e
+191:  mLastWakeLockHoldingWindow=Window{5026274 u0 Toast} mLastWakeLockObscuringWindow=null
+195:  mHoldScreenWindow=Window{5026274 u0 Toast}
+grep_rc=0
+png_offset 0 total 1638541
+UI_DUMP_OK: 节点总数=118  可见文案=44 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,324][729,495]
+0
+[tvlock] 命令结束（rc=0），释放设备锁

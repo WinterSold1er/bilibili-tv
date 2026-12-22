@@ -1,0 +1,24 @@
+=== 2026-12-20 03:55:22 final state ===
+--- package
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-20 03:40:25
+--- device base.apk path + sha
+path=/data/app/com.wintersold1er.bilitv-alz8kbFsIlPnGmOUZgEJOA==/base.apk
+efa154dfc9cbddde5a04c20f432243e0511d3852014aac63f5ab392e42e72d90  /data/app/com.wintersold1er.bilitv-alz8kbFsIlPnGmOUZgEJOA==/base.apk
+--- local sha
+efa154dfc9cbddde5a04c20f432243e0511d3852014aac63f5ab392e42e72d90  app/build/outputs/apk/release/app-release.apk
+--- remote temp apk
+GONE
+--- dropbox entries
+Drop box contents: 1 entries
+Max entries: 1000
+
+2026-12-17 20:34:47 data_app_native_crash (compressed text, 1197 bytes)
+    SoftwareVersion: V8-T652T01-LF1V446/Process: com.douyu.xl.douyutv/PID: ...
+
+Usage: dumpsys dropbox [--print|--file] [YYYY-mm-dd] [HH:MM:SS] [tag]
+--- resumed
+    mResumedActivity: ActivityRecord{f43136c u0 com.wintersold1er.bilitv/.MainActivity t4367}
+  mCurrentFocus=Window{4d86dff u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}

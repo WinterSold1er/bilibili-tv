@@ -1,0 +1,3 @@
+[tvlock] 已持有设备锁，执行: tools/tv-e2e/tvscreen.sh docs/e2e/tv-verify-008/shots/49-settings-panel.png
+FRAME_BLACK: 截图 10595 字节 -> docs/e2e/tv-verify-008/shots/49-settings-panel.png（已剥离 45 字节 banner），但画面近全黑 mean=0.00/255 (<2.0)。播放中 screencap 受 HWC 限制常全黑——此截图不构成界面证据；界面取证改用 tvdump.sh（View 层文案）/ tvmetrics.sh（解码指标）
+[tvlock] 命令结束（rc=2），释放设备锁

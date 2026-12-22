@@ -1,0 +1,54 @@
+[tvlock] 已持有设备锁，执行: tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/01-up3-multiarg-dump.xml
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-008/dumps/01-up3-multiarg-dump.xml（44008 字节）
+UI_DUMP_OK: 节点总数=118  可见文案=44 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,324][729,495]
+可见文案清单:
+  [90,210][362,306] id=iv_cover focused=false '视频封面'
+  [386,210][696,255] id=tv_title focused=false '王楚钦VS小勒布伦:被逆天赛制毁掉的比赛！'
+  [386,263][696,283] id=tv_source focused=false '摆专龙 · 4.1万播放'
+  [90,334][362,486] id=iv_cover focused=false '视频封面'
+  [261,343][362,383] id=iv_marker focused=false '17:22'
+  [386,354][696,435] id=tv_title focused=false '【LEV Lukxo】探究卢克肖强大且稳定的秘诀 尚博勒 隐世修所 无畏契约职业选手打法解析 POV'
+  [386,443][407,463] id=lv_play focused=false '视频封面'
+  [407,443][716,463] id=tv_source focused=false '按【OK】键，全屏播放'
+  [90,514][362,666] id=iv_cover focused=false '视频封面'
+  [261,523][362,563] id=iv_marker focused=false '02:35'
+  [386,534][696,615] id=tv_title focused=false '《复仇者联盟：毁灭日》出场角色及其戏份时长统计'
+  [386,623][696,643] id=tv_source focused=false '_阿龍 · 6.7万播放'
+  [90,694][362,846] id=iv_cover focused=false '视频封面'
+  [261,703][362,743] id=iv_marker focused=false '08:04'
+  [386,714][696,795] id=tv_title focused=false '新手宝宝必看的幻影黑红榜'
+  [386,803][696,823] id=tv_source focused=false '章鱼哥的早晨 · 8.3万播放'
+  [90,874][362,1026] id=iv_cover focused=false '视频封面'
+  [261,883][362,923] id=iv_marker focused=false '16:55'
+  [386,894][696,975] id=tv_title focused=false '倾情解说嘎子版战狼《嘎狼》，华语影坛最被低估的一部神作！嘎子真不比吴京差！'
+  [386,983][696,1003] id=tv_source focused=false '文西与阿漆 · 88.7万播放'
+  [90,1054][362,1080] id=iv_cover focused=false '视频封面'
+  [261,1063][362,1080] id=iv_marker focused=false '03:21'
+  [386,1074][696,1080] id=tv_title focused=false '《复仇者联盟5：绷住日》| Avengers: Bonjour Day【AI全民制作人】'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '18:28'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-008/dumps/01-up3-multiarg-dump.xml
+[tvlock] 命令结束（rc=0），释放设备锁

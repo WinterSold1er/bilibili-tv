@@ -1,0 +1,24 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+date; adb devices | grep "^$S"
+adb -s $S shell dumpsys power | grep -E "mWakefulness|mHoldingDisplaySuspendBlocker" | head -5
+adb -s $S shell dumpsys window windows | grep -E "mCurrentFocus|mFocusedApp" | head -5
+adb -s $S shell dumpsys activity activities | grep -E "mResumedActivity|ResumedActivity" | head -3
+adb -s $S shell dumpsys activity top | grep -m1 -E "^ACTIVITY"
+echo "--- prefs lsCoco check via run-as? (no root) ---"
+adb -s $S shell dumpsys package com.wintersold1er.bilitv | grep -E "versionName|firstInstallTime|lastUpdateTime" | head -5
+
+2026年 12月 21日 星期一 18:39:15 CST
+127.0.0.1:15555	device
+  mWakefulness=Awake
+  mWakefulnessChanging=false
+  mHoldingDisplaySuspendBlocker=true
+  mCurrentFocus=Window{3dc9a78 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+  mFocusedApp=AppWindowToken{84b35c4 token=Token{f22c8d7 ActivityRecord{8ed4056 u0 com.wintersold1er.bilitv/.MainActivity t4393}}}
+    mResumedActivity: ActivityRecord{8ed4056 u0 com.wintersold1er.bilitv/.MainActivity t4393}
+  ResumedActivity: ActivityRecord{8ed4056 u0 com.wintersold1er.bilitv/.MainActivity t4393}
+--- prefs lsCoco check via run-as? (no root) ---
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-21 18:23:56
+[tvlock] 命令结束（rc=0），释放设备锁

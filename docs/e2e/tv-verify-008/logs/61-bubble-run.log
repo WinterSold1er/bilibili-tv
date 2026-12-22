@@ -1,0 +1,8 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "input keyevent 19; input keyevent 19; sleep 0.5; dumpsys activity top > /dev/null 2>&1"
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/61-bubble.xml > docs/e2e/tv-verify-008/logs/61-bubble.log 2>&1; grep -A1 "焦点控件" docs/e2e/tv-verify-008/logs/61-bubble.log
+
+焦点控件:
+  text='购买超大' class=FrameLayout bounds=[461,36][654,96]
+[tvlock] 命令结束（rc=0），释放设备锁

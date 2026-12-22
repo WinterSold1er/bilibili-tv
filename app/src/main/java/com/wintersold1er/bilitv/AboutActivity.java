@@ -5,7 +5,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
@@ -13,7 +12,7 @@ import androidx.annotation.Nullable;
  * 关于页（官方 AboutActivity / activity_about=0x7f0c001c 独立全屏 Activity 惯例，
  * 结构与尺寸复刻，reviewer-8 核实）：标题「关于我们」25.6px→17.07sp、logo 位
  * （文字占位——官方 logo 素材不得使用，版权风险）、正文 14.93px→9.95sp +
- * lineSpacingExtra 5.33px→3.55dp + 左右 margin 160px→106.67dp、4 个信息/协议
+ * lineSpacingExtra 5.33px→3.55dp + 左右 margin 160px→106.67dp、3 个信息/协议
  * 按钮 128x42.67px→85.33x28.44dp + 14.93px→9.95sp、版本号行。
  *
  * <p>官方口径约束：官方文案主体含「广东南方新媒体/哔哩哔哩」等主体性表述，
@@ -22,9 +21,7 @@ import androidx.annotation.Nullable;
  * about_body）。</p>
  *
  * <p>入口：账号页「常用设置」→ 关于我们（MainActivity.buildMinePage 接线）。
- * 4 钮：用户协议/隐私政策/未成年人保护 → {@link LegalTextActivity}；
- * 第 4 钮「检查更新」——本客户端未接入在线更新服务，仅 Toast 告知，
- * 不伪造「已是最新版本」（与资产/权益说明对话框同「不造数据」口径）。
+ * 3 钮：用户协议/隐私政策/未成年人保护 → {@link LegalTextActivity}。
  * D-pad 初始焦点落首钮（显式 requestFocus + post 兜底，同 LiveSquareActivity/
  * ExitConfirmDialog 口径）；BACK 退出回账号页（默认 finish）。</p>
  */
@@ -53,8 +50,6 @@ public class AboutActivity extends ScaledActivityBase {
         findViewById(R.id.btn_about_minor).setOnClickListener(v ->
                 LegalTextActivity.open(this,
                         R.string.legal_minor_title, R.string.legal_minor_body));
-        findViewById(R.id.btn_about_update).setOnClickListener(v ->
-                Toast.makeText(this, R.string.about_update_toast, Toast.LENGTH_SHORT).show());
 
         // 初始焦点落首钮（不依赖默认焦点搜索）。5556 实测 onCreate 单次
         // requestFocus 不生效（窗口焦点未就绪）→ 同 LiveSquareActivity.

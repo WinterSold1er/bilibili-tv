@@ -1,0 +1,8 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "input keyevent 20; input keyevent 19; input keyevent 22; input keyevent 22; input keyevent 22; input keyevent 22; input keyevent 23; sleep 0.3; dumpsys activity top > /sdcard/p.txt 2>&1"
+adb -s $S exec-out cat /sdcard/p.txt > docs/e2e/tv-verify-008/dumps/48-settings-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/p.txt
+grep -n "\.F\.\.\.\.\.\." docs/e2e/tv-verify-008/dumps/48-settings-top.txt | grep -v "0,0-1920" | head -3
+
+1304:                        android.widget.FrameLayout{a283fc6 VFE...C.. .F...... 216,0-254,38 #7f0b007d app:id/btn_icon_settings}
+[tvlock] 命令结束（rc=0），释放设备锁

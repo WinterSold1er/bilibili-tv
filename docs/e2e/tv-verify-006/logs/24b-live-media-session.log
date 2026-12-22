@@ -1,0 +1,17 @@
+=== 2026-12-20 01:49:26 live playback supplementary ===
+    package=com.android.server.telecom
+    state=null
+      package=com.android.bluetooth
+      state=null
+      package=com.tcl.MultiScreenInteraction_TV
+      state=PlaybackState {state=3, position=0, buffered position=0, speed=1.0, updated=711650074, actions=6554039, custom actions=[Action:mName='tcl.ai.action.FAST_FORWARD, mIcon=17301591, mExtras=null, Action:mName='tcl.ai.action.REWIND, mIcon=17301591, mExtras=null, Action:mName='tcl.ai.action.SKIP_BEGINNING_ENDING, mIcon=17301591, mExtras=null, Action:mName='tcl.ai.action.FULLSCREEN, mIcon=17301591, mExtras=null, Action:mName='tcl.ai.action.RESOLUTION, mIcon=17301591, mExtras=null], active item id=-1, error=服务不可用}
+  uid=10076 packages=com.wintersold1er.bilitv 
+AppWindowToken{fa488e8 token=Token{1b6a20b ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}}}#0
+fdb0065 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity#0
+AppWindowToken{811bc89 token=Token{89cb90 ActivityRecord{bc22653 u0 com.wintersold1er.bilitv/.LiveSquareActivity t4361}}}#0
+2837ca8 com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity#0
+AppWindowToken{243c8d9 token=Token{d661720 ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}}}#0
+4cb369b com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity#0
+Background for -SurfaceView - com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity#0
+SurfaceView - com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity#0
+com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity#0

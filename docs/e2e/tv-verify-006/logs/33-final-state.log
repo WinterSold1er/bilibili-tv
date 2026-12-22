@@ -1,0 +1,11 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell dumpsys package com.wintersold1er.bilitv | grep -E "versionCode|versionName|firstInstallTime|lastUpdateTime"
+adb -s $S shell "dumpsys activity activities | grep -m1 mResumedActivity"
+
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-20 01:32:54
+    mResumedActivity: ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}
+[tvlock] 命令结束（rc=0），释放设备锁

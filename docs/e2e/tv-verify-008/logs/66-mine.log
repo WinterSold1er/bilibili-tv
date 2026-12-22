@@ -1,0 +1,43 @@
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-008/dumps/66-mine.xml（41199 字节）
+UI_DUMP_OK: 节点总数=111  可见文案=35 条
+焦点控件:
+  text='开通超级大会员' class=TextView bounds=[120,379][469,439]
+可见文案清单:
+  [251,266][338,306] id=vip_name focused=false 'lsCoco'
+  [176,315][413,343] id=vip_tip focused=false '年度大会员 至 2027-04-28'
+  [120,379][469,439] id=login focused=true '开通超级大会员'
+  [120,461][279,521] id=vip_header_coupon_bt focused=false '我的资产'
+  [308,461][467,521] id=vip_header_privilege_bt focused=false '权益中心'
+  [120,574][279,634] id=live_square_entry focused=false '直播广场'
+  [551,673][1369,713] id=title_big focused=false '复联5前传：蜘蛛侠大战死侍＆金刚狼【复联5平行宇宙】'
+  [1440,407][1813,446] id=title1 focused=false '我们拍到了蓝鲸！'
+  [1440,673][1813,713] id=title2 focused=false '终于从中国走到欧洲了！拉在路上正式完结'
+  [109,939][482,979] id=title3 focused=false '“再来一次”'
+  [553,939][926,979] id=title4 focused=false '【全网首发!】一个猜想 颠覆你对复联五的认知！'
+  [998,939][1371,979] id=title5 focused=false '执意独自登顶结果酿成悲剧，926川西贡嘎金银山登山事故'
+  [1442,939][1815,979] id=title6 focused=false '做了把会飞的锤子...'
+  [90,1052][810,1080] id=title focused=false '会员影视榜奉上~精彩一键直达'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1569,36][1622,69] id=tv_time focused=false '18:51'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-008/dumps/66-mine.xml

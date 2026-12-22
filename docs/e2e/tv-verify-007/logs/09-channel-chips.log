@@ -1,0 +1,42 @@
+=== 2026-12-20 03:44:21 channel chips nav ===
+UI_DUMP_OK: 节点总数=126  可见文案=48 条
+焦点控件:
+  text='' class=LinearLayout bounds=[0,456][364,546]
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-007/dumps/15-channel-chips-scrolled.xml（33613 字节）
+UI_DUMP_OK: 节点总数=91  可见文案=30 条
+焦点控件:
+  text='' class=LinearLayout bounds=[0,969][364,1059]
+可见文案清单:
+  [0,234][336,285] id=tv_chip_name focused=false '播客'
+  [0,306][336,396] id=tv_chip_name focused=false '体育运动'
+  [0,416][336,506] id=tv_chip_name focused=false '知识'
+  [0,527][336,617] id=tv_chip_name focused=false '美妆穿搭'
+  [0,638][336,728] id=tv_chip_name focused=false 'Vlog'
+  [0,748][336,838] id=tv_chip_name focused=false '动物星球'
+  [0,859][336,949] id=tv_chip_name focused=false '家庭生活'
+  [0,969][336,1059] id=tv_chip_name focused=false '美食'
+  [1172,688][1275,728] id=state_text focused=false '加载中…'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1562,36][1622,69] id=tv_time focused=false '03:44'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-007/dumps/15-channel-chips-scrolled.xml

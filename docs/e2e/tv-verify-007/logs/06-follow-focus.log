@@ -1,0 +1,11 @@
+=== 2026-12-20 03:43:13 follow focus nav ===
+--- initial (should be 追更 tab)
+UI_DUMP_OK: 节点总数=113  可见文案=48 条
+焦点控件:
+  text='' class=FrameLayout bounds=[218,225][563,570]
+UI_DUMP_OK: 节点总数=113  可见文案=48 条
+焦点控件:
+  text='' class=FrameLayout bounds=[218,701][563,1076]
+UI_DUMP_OK: 节点总数=113  可见文案=48 条
+焦点控件:
+  text='' class=FrameLayout bounds=[643,701][988,1076]

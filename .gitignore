@@ -34,3 +34,7 @@ captures/
 /reg-suggest-before.txt
 /reg-suggest-after.txt
 /ui*.xml
+
+# Python 缓存
+__pycache__/
+*.pyc

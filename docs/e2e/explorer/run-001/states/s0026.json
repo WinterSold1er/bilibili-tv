@@ -1,0 +1,144 @@
+{
+ "activity": "MainActivity",
+ "activity_component": "com.wintersold1er.bilitv/.MainActivity",
+ "channel": "ui+hier",
+ "counts": {
+  "focusable_nodes": 2,
+  "hier_nodes": 235,
+  "texts": 3,
+  "ui_nodes": 9
+ },
+ "dialog": "exit",
+ "focus": {
+  "bounds": [
+   619,
+   552,
+   939,
+   642
+  ],
+  "clickable": true,
+  "cls": "TextView",
+  "desc": "",
+  "focusable": true,
+  "label": "确定",
+  "multi_focused_count": 1,
+  "rid": "exit_confirm",
+  "selected": false,
+  "source": "ui",
+  "text": "确定"
+ },
+ "focusable_nodes": [
+  {
+   "bounds": [
+    619,
+    552,
+    939,
+    642
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "确定",
+   "rid": "exit_confirm",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    979,
+    552,
+    1299,
+    642
+   ],
+   "clickable": true,
+   "cls": "TextView",
+   "label": "取消",
+   "rid": "exit_cancel",
+   "selected": false,
+   "source": "ui"
+  }
+ ],
+ "focused_app_component": "com.wintersold1er.bilitv/.MainActivity",
+ "hierarchy_activity": "MainActivity",
+ "hierarchy_package": "com.wintersold1er.bilitv",
+ "hierarchy_sha": "b76504338886",
+ "hits": 1,
+ "interactives": [
+  {
+   "bounds": [
+    619,
+    552,
+    939,
+    642
+   ],
+   "cls": "TextView",
+   "flags": "FCO",
+   "label": "确定",
+   "rid": "exit_confirm"
+  },
+  {
+   "bounds": [
+    979,
+    552,
+    1299,
+    642
+   ],
+   "cls": "TextView",
+   "flags": "FC",
+   "label": "取消",
+   "rid": "exit_cancel"
+  }
+ ],
+ "label": "back_after_scroll",
+ "package": "com.wintersold1er.bilitv",
+ "resumed_component": "com.wintersold1er.bilitv/.MainActivity",
+ "scenario": "home_focus_scroll",
+ "scrollables": [],
+ "sid": "s0026",
+ "sig": "f7ad23942b9de683",
+ "texts": [
+  {
+   "bounds": [
+    754,
+    437,
+    1166,
+    492
+   ],
+   "rid": "exit_title",
+   "selected": false,
+   "text": "确定退出云视听小电视?"
+  },
+  {
+   "bounds": [
+    619,
+    552,
+    939,
+    642
+   ],
+   "rid": "exit_confirm",
+   "selected": false,
+   "text": "确定"
+  },
+  {
+   "bounds": [
+    979,
+    552,
+    1299,
+    642
+   ],
+   "rid": "exit_cancel",
+   "selected": false,
+   "text": "取消"
+  }
+ ],
+ "ts": "2026-12-20T19:04:37.347+08:00",
+ "ui_ok": true,
+ "visible_ids": [
+  "android:content",
+  "exit_cancel",
+  "exit_confirm",
+  "exit_dialog_panel",
+  "exit_dialog_root",
+  "exit_title"
+ ],
+ "window_component": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity"
+}

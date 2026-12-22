@@ -99,21 +99,6 @@ public final class Prefs {
         return res + " " + name;
     }
 
-    // ------------------------------------------------------------ 播放（持久化）
-
-    /**
-     * feat-autoplay：自动播放开关（默认开）。开=点视频直进播放器并立即起播；
-     * 关=直进播放器但只准备首帧、暂停在续播点/0:00（用户按 OK 起播）。
-     * 读取点：PlayerActivity.startPlaybackFlow 落地路径（UGC landInPlayer / PGC 入口闸门）。
-     */
-    public static boolean getAutoplay() {
-        return prefs().getBoolean("autoplay", true);
-    }
-
-    public static void setAutoplay(boolean on) {
-        prefs().edit().putBoolean("autoplay", on).apply();
-    }
-
     // ------------------------------------------------------------ 投屏（DLNA）
 
     /**
@@ -180,6 +165,72 @@ public final class Prefs {
         prefs().edit().putInt("dm_type_mask", mask & 0xF).apply();
     }
 
+    // ------------------------------------------------------------ 弹幕开关记忆 / 底部防挡（官方 5205 / 5206）
+
+    /**
+     * 官方 5205「记忆弹幕开关状态」（键名同官方 {@code danmaku_switch_save}，
+     * DanmakuSettingView$b.smali:365/401、PlayerKVOService / videodirector/d.smali:3474）。
+     * 默认 false：官方无远程配置 {@code ott_danmaku_default_switch_save} 时
+     * DanmakuSettingView$b 以 {@code v6==1} 判定失败，缺省值传 false。
+     */
+    public static boolean getDanmakuSwitchSave() {
+        return prefs().getBoolean("danmaku_switch_save", false);
+    }
+
+    public static void setDanmakuSwitchSave(boolean save) {
+        prefs().edit().putBoolean("danmaku_switch_save", save).apply();
+    }
+
+    /**
+     * 上次弹幕开关状态（键名同官方 {@code danmaku_switch}，默认 true：
+     * videodirector/d.smali:3474 恢复时 {@code getBoolean("danmaku_switch", 1)}）。
+     * 仅当 {@link #getDanmakuSwitchSave()} 为 true 时被写入与读取。
+     */
+    public static boolean getDanmakuSwitchPersisted() {
+        return prefs().getBoolean("danmaku_switch", true);
+    }
+
+    public static void setDanmakuSwitchPersisted(boolean enabled) {
+        prefs().edit().putBoolean("danmaku_switch", enabled).apply();
+    }
+
+    /**
+     * 进入播放页时的弹幕初始开关（纯逻辑，单测覆盖）：
+     * 开记忆 → 恢复上次持久化状态；关记忆 → 恒默认开启（官方恢复路径取
+     * {@code danmaku_switch} 缺省 true，且不以历史会话状态为准）。
+     */
+    public static boolean resolveInitialDanmakuEnabled(boolean remember, boolean persisted) {
+        return remember ? persisted : true;
+    }
+
+    /**
+     * 官方 5206「底部字幕区域防挡」（键名同官方 {@code danmaku_bottom_blank}，
+     * DanmakuSettingView$b.smali:571/578、DanmakuProxyService a.smali:1734）。
+     * 默认 true：官方读取缺省值 {@code v6=1}。开启时滚动弹幕显示域按官方
+     * {@code transformDanmakuDomain}（1.00→0.85）留底部空白，防挡字幕/控制条。
+     */
+    public static boolean getDanmakuBottomBlank() {
+        return prefs().getBoolean("danmaku_bottom_blank", true);
+    }
+
+    public static void setDanmakuBottomBlank(boolean on) {
+        prefs().edit().putBoolean("danmaku_bottom_blank", on).apply();
+    }
+
+    /**
+     * 滚动弹幕有效显示域比例（纯逻辑，DanmakuView 与单测同源）：
+     * 基础区域 0=1/4 1=半屏 2=全屏；开启 5206 时按官方 transformDanmakuDomain
+     * 映射 1.00→0.85（仅全屏受影响，1/4 与半屏本就锚定上半屏、底部已空）。
+     * {@code bottomBlank} 关时原样返回基础比例。
+     */
+    public static float effectiveDanmakuAreaFraction(int displayArea, boolean bottomBlank) {
+        float base = displayArea == 0 ? 0.25f : (displayArea == 1 ? 0.5f : 1.0f);
+        if (bottomBlank && base > 0.85f) {
+            return 0.85f;
+        }
+        return base;
+    }
+
     /** 搜索接口风控要求 buvid3 Cookie：随机 UUID（去横线），持久化复用。 */
     public static String buvid3() {
         SharedPreferences sp = prefs();
@@ -209,6 +260,48 @@ public final class Prefs {
 
     public static void setRegionDisabledJson(String json) {
         prefs().edit().putString("region_disabled_json", json == null ? "" : json).apply();
+    }
+
+    // ------------------------------------------------------------ 播放器「更多」二级面板（官方 type=9）
+
+    /**
+     * 官方 906「进度显示」（menu_v2_default.json type=9 button 组）：进度条行
+     * （player_progress_row）与分段计时（player_time_group）显隐，默认开。
+     * 直播形态官方无进度行——直播由 applyLiveInfoBlockUi 恒收口，本开关仅
+     * VOD/PGC 生效（偏好仍持久化，切回 VOD 即恢复）。
+     */
+    public static boolean getProgressDisplay() {
+        return prefs().getBoolean("progress_display", true);
+    }
+
+    public static void setProgressDisplay(boolean show) {
+        prefs().edit().putBoolean("progress_display", show).apply();
+    }
+
+    /**
+     * 官方 911「在线人数显示」（键名同官方 TvPreferenceHelper 的
+     * {@code people_num_display}）：顶栏在线人数行（tv_player_online）与直播
+     * 信息块人气行（tvLiveHot）显隐，默认开。数据源复用既有拉取路径
+     * （scheduleVodOnlineFetch / updateLiveOnline），仅门控显隐不新增请求。
+     */
+    public static boolean getOnlineDisplay() {
+        return prefs().getBoolean("people_num_display", true);
+    }
+
+    public static void setOnlineDisplay(boolean show) {
+        prefs().edit().putBoolean("people_num_display", show).apply();
+    }
+
+    /**
+     * 官方 908「镜像播放」：渲染层水平翻转（PlayerView scaleX=-1），默认关。
+     * TextureView/SurfaceView 均走 View 变换层翻转，无独立镜像解码路径。
+     */
+    public static boolean getMirrorPlayback() {
+        return prefs().getBoolean("mirror_playback", false);
+    }
+
+    public static void setMirrorPlayback(boolean on) {
+        prefs().edit().putBoolean("mirror_playback", on).apply();
     }
 
     /** 分区管理：清除全部自定义（恢复默认配置）。 */

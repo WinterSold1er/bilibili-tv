@@ -94,30 +94,38 @@ public class PopularRankSectionTest {
 
     @Test
     public void shouldLoadMoreNoHeaderMatchesLegacyFormula() {
-        // 无 header（headerCount=0）与原式 last >= itemCount-1 逐点一致。
+        // TRI-26：无 header 判定 = 原式 last >= itemCount-1 提前 PREFETCH_MARGIN(2)
+        // 个位置；NO_POSITION(-1) 与空列表恒不触发。
         for (int itemCount = 1; itemCount <= 12; itemCount++) {
             for (int last = -1; last <= itemCount + 2; last++) {
                 assertEquals("itemCount=" + itemCount + " last=" + last,
-                        last >= itemCount - 1,
+                        itemCount > 0 && last >= 0
+                                && last >= itemCount - 1 - FeedPage.PREFETCH_MARGIN,
                         FeedPage.shouldLoadMore(last, 0, itemCount));
             }
         }
+        assertFalse(FeedPage.shouldLoadMore(-1, 0, 5));
+        assertFalse(FeedPage.shouldLoadMore(0, 0, 0));
     }
 
     @Test
     public void shouldLoadMoreWithHeaderShiftsByHeaderCount() {
         // 有 header：数据位置整体 +headerCount 偏移——全局位置 G 的触发判定
         // 等价于无 header 时数据位置 G-headerCount 的判定（逐点等价）。
+        // last>=1 限定：last=0 时 RHS 为 NO_POSITION(-1) 恒 false，
+        // 而短列表（count<=2）全局首项即进入预取窗口，LHS 可为 true。
         for (int itemCount = 1; itemCount <= 12; itemCount++) {
-            for (int last = 0; last <= itemCount + 3; last++) {
+            for (int last = 1; last <= itemCount + 3; last++) {
                 assertEquals("itemCount=" + itemCount + " last=" + last,
                         FeedPage.shouldLoadMore(last, 1, itemCount),
                         FeedPage.shouldLoadMore(last - 1, 0, itemCount));
             }
         }
-        // 定点：1 header + 5 数据项 → 全局末位 5 触发、4 不触发。
+        // 定点：1 header + 5 数据项，TRI-26 阈值 = 1+5-1-2 = 3 → 3/4/5 触发、2 不触发。
         assertTrue(FeedPage.shouldLoadMore(5, 1, 5));
-        assertFalse(FeedPage.shouldLoadMore(4, 1, 5));
+        assertTrue(FeedPage.shouldLoadMore(4, 1, 5));
+        assertTrue(FeedPage.shouldLoadMore(3, 1, 5));
+        assertFalse(FeedPage.shouldLoadMore(2, 1, 5));
         // header 自身可见（last=0）且已有数据时不触发（数据末位未到）。
         assertFalse(FeedPage.shouldLoadMore(0, 1, 5));
     }

@@ -1,0 +1,282 @@
+{
+  "channel": {
+    "back": {
+      "activity_after": "MainActivity",
+      "after_focus": {
+        "bounds": [
+          1517,
+          118,
+          1656,
+          188
+        ],
+        "label": "频道",
+        "rid": "tab_item",
+        "selected": true,
+        "source": "ui"
+      },
+      "after_sid": "s0074",
+      "after_titles": [
+        "街头采访，深更半夜在黄浦江边游荡的人是干嘛的？",
+        "【21世纪】现象级妖单",
+        "外国美女说现在男人不像男人？!【国际尬聊】",
+        "漫威：德拉克斯总是一本正经的搞笑！",
+        "提一台一年亏300W限量超跑？我居然没有丝毫悔意！"
+      ],
+      "baseline_top_titles": [
+        "街头采访，深更半夜在黄浦江边游荡的人是干嘛的？",
+        "【21世纪】现象级妖单",
+        "外国美女说现在男人不像男人？!【国际尬聊】",
+        "漫威：德拉克斯总是一本正经的搞笑！",
+        "提一台一年亏300W限量超跑？我居然没有丝毫悔意！"
+      ],
+      "before_focus": {
+        "bounds": [
+          557,
+          908,
+          1206,
+          1080
+        ],
+        "label": "请不要耗时60天乱剪动物世界",
+        "rid": "row_card_root",
+        "selected": false,
+        "source": "ui"
+      },
+      "before_sid": "s0073",
+      "before_titles": [
+        "外国美女说现在男人不像男人？!【国际尬聊】",
+        "漫威：德拉克斯总是一本正经的搞笑！",
+        "提一台一年亏300W限量超跑？我居然没有丝毫悔意！",
+        "91公里直达通麦！距离拉萨还有XXX公里？",
+        "请不要耗时60天乱剪动物世界"
+      ],
+      "dialog_after": "none",
+      "outcome": "scroll_or_focus_changed",
+      "overlap_with_baseline": 5,
+      "page": "频道页（ChannelPage，MainActivity 内 tab）",
+      "pass": true,
+      "prefix_match_with_baseline": 5,
+      "screens": {
+        "after": {
+          "name": "r2_channel_after_back",
+          "output": "OK: 截图 572091 字节 -> docs/e2e/explorer/run-002/screens/r2_channel_after_back.png（已剥离 45 字节 banner）\n画面检查: mean=15.01/255 stdev=44.85（正常帧，非黑屏判据 mean>=2 且 stdev>=1）\n前台焦点: Window{c0d2605 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity",
+          "path": "screens/r2_channel_after_back.png",
+          "rc": 0
+        },
+        "before": {
+          "name": "r2_channel_before_back",
+          "output": "OK: 截图 638606 字节 -> docs/e2e/explorer/run-002/screens/r2_channel_before_back.png（已剥离 45 字节 banner）\n画面检查: mean=17.06/255 stdev=47.34（正常帧，非黑屏判据 mean>=2 且 stdev>=1）\n前台焦点: Window{c0d2605 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity",
+          "path": "screens/r2_channel_before_back.png",
+          "rc": 0
+        }
+      },
+      "steps_executed": 8
+    },
+    "deep_focus": {
+      "bounds": [
+        557,
+        908,
+        1206,
+        1080
+      ],
+      "label": "请不要耗时60天乱剪动物世界",
+      "rid": "row_card_root",
+      "selected": false,
+      "source": "ui"
+    },
+    "deep_titles": [
+      "外国美女说现在男人不像男人？!【国际尬聊】",
+      "漫威：德拉克斯总是一本正经的搞笑！",
+      "提一台一年亏300W限量超跑？我居然没有丝毫悔意！",
+      "91公里直达通麦！距离拉萨还有XXX公里？",
+      "请不要耗时60天乱剪动物世界"
+    ],
+    "entered_focus": {
+      "bounds": [
+        557,
+        236,
+        1206,
+        409
+      ],
+      "label": "街头采访，深更半夜在黄浦江边游荡的人是干嘛的？",
+      "rid": "row_card_root",
+      "selected": false,
+      "source": "ui"
+    },
+    "focus_label_changes": 6,
+    "open_focus": {
+      "bounds": [
+        1517,
+        118,
+        1656,
+        188
+      ],
+      "label": "频道",
+      "rid": "tab_item",
+      "selected": true,
+      "source": "ui"
+    },
+    "open_sid": "s0064",
+    "screens": {
+      "open": {
+        "name": "r2_channel_open",
+        "output": "OK: 截图 571658 字节 -> docs/e2e/explorer/run-002/screens/r2_channel_open.png（已剥离 45 字节 banner）\n画面检查: mean=15.00/255 stdev=44.85（正常帧，非黑屏判据 mean>=2 且 stdev>=1）\n前台焦点: Window{c0d2605 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity",
+        "path": "screens/r2_channel_open.png",
+        "rc": 0
+      }
+    },
+    "steps_executed": 8,
+    "tab_selected": true,
+    "top_titles": [
+      "街头采访，深更半夜在黄浦江边游荡的人是干嘛的？",
+      "【21世纪】现象级妖单",
+      "外国美女说现在男人不像男人？!【国际尬聊】",
+      "漫威：德拉克斯总是一本正经的搞笑！",
+      "提一台一年亏300W限量超跑？我居然没有丝毫悔意！"
+    ],
+    "unique_titles_seen": 7
+  },
+  "end_sid": "s0080",
+  "follow": {
+    "back": {
+      "activity_after": "MainActivity",
+      "after_focus": {
+        "bounds": [
+          216,
+          118,
+          354,
+          188
+        ],
+        "label": "在追",
+        "rid": "tab_item",
+        "selected": true,
+        "source": "ui"
+      },
+      "after_sid": "s0080",
+      "after_titles": [
+        "我的常看",
+        "鬼灭之刃 柱训练篇",
+        "鬼灭之刃 刀匠村篇",
+        "鬼灭之刃 游郭篇",
+        "鬼灭之刃"
+      ],
+      "baseline_top_titles": [
+        "我的常看",
+        "鬼灭之刃 柱训练篇",
+        "鬼灭之刃 刀匠村篇",
+        "鬼灭之刃 游郭篇",
+        "鬼灭之刃"
+      ],
+      "before_focus": {
+        "bounds": [
+          1069,
+          705,
+          1414,
+          1080
+        ],
+        "label": "冰菓",
+        "rid": "rec_card_root",
+        "selected": false,
+        "source": "ui"
+      },
+      "before_sid": "s0086",
+      "before_titles": [
+        "紫罗兰永恒花园",
+        "辉夜大小姐想让我告白 剧场版",
+        "间谍过家家 第二季 中配版",
+        "辉夜大小姐想让我告白 -究极浪漫-",
+        "间谍过家家 中配版",
+        "关于我转生变成史莱姆这档事 第二季",
+        "冰菓",
+        "堀与宫村"
+      ],
+      "dialog_after": "none",
+      "outcome": "scroll_or_focus_changed",
+      "overlap_with_baseline": 5,
+      "page": "在追页（FollowPage，MainActivity 内 tab）",
+      "pass": true,
+      "prefix_match_with_baseline": 5,
+      "screens": {
+        "after": {
+          "name": "r2_follow_after_back",
+          "output": "OK: 截图 711318 字节 -> docs/e2e/explorer/run-002/screens/r2_follow_after_back.png（已剥离 45 字节 banner）\n画面检查: mean=24.13/255 stdev=50.91（正常帧，非黑屏判据 mean>=2 且 stdev>=1）\n前台焦点: Window{c0d2605 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity",
+          "path": "screens/r2_follow_after_back.png",
+          "rc": 0
+        },
+        "before": {
+          "name": "r2_follow_before_back",
+          "output": "OK: 截图 985827 字节 -> docs/e2e/explorer/run-002/screens/r2_follow_before_back.png（已剥离 45 字节 banner）\n画面检查: mean=50.16/255 stdev=72.19（正常帧，非黑屏判据 mean>=2 且 stdev>=1）\n前台焦点: Window{c0d2605 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity",
+          "path": "screens/r2_follow_before_back.png",
+          "rc": 0
+        }
+      },
+      "steps_executed": 5
+    },
+    "deep_focus": {
+      "bounds": [
+        1069,
+        705,
+        1414,
+        1080
+      ],
+      "label": "冰菓",
+      "rid": "rec_card_root",
+      "selected": false,
+      "source": "ui"
+    },
+    "deep_titles": [
+      "紫罗兰永恒花园",
+      "辉夜大小姐想让我告白 剧场版",
+      "间谍过家家 第二季 中配版",
+      "辉夜大小姐想让我告白 -究极浪漫-",
+      "间谍过家家 中配版",
+      "关于我转生变成史莱姆这档事 第二季",
+      "冰菓",
+      "堀与宫村"
+    ],
+    "entered_focus": {
+      "bounds": [
+        218,
+        225,
+        563,
+        570
+      ],
+      "label": "我的常看",
+      "rid": "follow_entry_root",
+      "selected": false,
+      "source": "ui"
+    },
+    "focus_label_changes": 5,
+    "open_focus": {
+      "bounds": [
+        216,
+        118,
+        354,
+        188
+      ],
+      "label": "在追",
+      "rid": "tab_item",
+      "selected": true,
+      "source": "ui"
+    },
+    "open_sid": "s0080",
+    "screens": {
+      "open": {
+        "name": "r2_follow_open",
+        "output": "OK: 截图 711266 字节 -> docs/e2e/explorer/run-002/screens/r2_follow_open.png（已剥离 45 字节 banner）\n画面检查: mean=24.13/255 stdev=50.91（正常帧，非黑屏判据 mean>=2 且 stdev>=1）\n前台焦点: Window{c0d2605 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}；mResumedActivity: com.wintersold1er.bilitv/.MainActivity",
+        "path": "screens/r2_follow_open.png",
+        "rc": 0
+      }
+    },
+    "steps_executed": 5,
+    "tab_selected": true,
+    "top_titles": [
+      "我的常看",
+      "鬼灭之刃 柱训练篇",
+      "鬼灭之刃 刀匠村篇",
+      "鬼灭之刃 游郭篇",
+      "鬼灭之刃"
+    ],
+    "unique_titles_seen": 21
+  },
+  "scenario": "round2_cross_pages"
+}

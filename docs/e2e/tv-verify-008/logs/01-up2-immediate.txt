@@ -1,0 +1,14 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+  echo "=== UPx2 start $(date +%s.%N) ==="
+  adb -s 127.0.0.1:15555 shell "t0=\$(date +%s%N); input keyevent 19 19; t1=\$(date +%s%N); echo device_elapsed_ms=\$(( (t1-t0)/1000000 )); screencap -p /sdcard/up2.png"
+  echo "shell done $(date +%s.%N)"
+  adb -s 127.0.0.1:15555 pull /sdcard/up2.png docs/e2e/tv-verify-008/shots/01-up2-raw.png
+  adb -s 127.0.0.1:15555 shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus
+
+=== UPx2 start 1797848916.331348268 ===
+device_elapsed_ms=740
+shell done 1797848919.785238701
+/sdcard/up2.png: 1 file pulled, 0 skipped. 9.6 MB/s (1574482 bytes in 0.156s)
+  mCurrentFocus=Window{3dc9a78 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+[tvlock] 命令结束（rc=0），释放设备锁
+UPx2 mean=61.29 stdev=44.51 size=(1920, 1080)

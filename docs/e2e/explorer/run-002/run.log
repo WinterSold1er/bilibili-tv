@@ -1,0 +1,124 @@
+[19:56:14] run start serial=127.0.0.1:15555 out=docs/e2e/explorer/run-002 budgets actions=300 states=240 seconds=1000
+[19:56:17] capture s0001 (new) act=MainActivity dialog=none focus=row_card_root
+[19:56:17] initial state sid=s0001 activity=MainActivity dialog=none focus=row_card_root
+[19:56:17] === scenario: round2_feed_pagination ===
+[19:56:36] capture s0002 (new) act=MainActivity dialog=none focus=bubble_server
+[19:56:40] capture s0003 (new) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:56:44] capture s0001 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:56:47] capture s0001 (seen) act=MainActivity dialog=none focus=row_card_root
+[19:56:50] screenshot r2_feed_start rc=0 ['OK: 截图 1666026 字节 -> docs/e2e/explorer/run-002/screens/r2_feed_start.png（已剥离 45 字节 banner）']
+[19:56:54] capture s0004 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:56:58] capture s0005 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:01] capture s0006 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:05] capture s0007 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:09] capture s0008 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:14] capture s0009 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:18] capture s0010 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:22] capture s0011 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:25] capture s0012 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:29] capture s0013 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:34] capture s0014 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:38] capture s0015 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:42] capture s0016 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:45] capture s0017 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:49] capture s0018 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:54] capture s0019 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:57:58] capture s0020 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:02] capture s0021 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:06] capture s0022 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:09] capture s0023 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:14] capture s0024 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:18] capture s0025 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:22] capture s0026 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:25] capture s0027 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:29] capture s0028 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:34] capture s0029 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:38] capture s0030 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:42] capture s0031 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:45] capture s0032 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:49] capture s0033 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:54] capture s0034 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:58:58] capture s0035 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:02] capture s0036 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:06] capture s0037 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:09] capture s0038 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:14] capture s0039 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:18] capture s0040 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:22] capture s0041 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:26] capture s0042 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:29] capture s0043 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:34] capture s0044 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:38] capture s0045 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:42] capture s0046 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:45] capture s0047 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:49] capture s0048 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:54] capture s0049 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:59:58] capture s0050 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:00:02] capture s0051 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:00:05] capture s0052 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:00:09] capture s0053 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:00:14] capture s0054 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:00:18] capture s0055 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:00:21] screenshot r2_feed_paginated_end rc=0 ['OK: 截图 1672590 字节 -> docs/e2e/explorer/run-002/screens/r2_feed_paginated_end.png（已剥离 45 字节 banner）']
+[20:00:24] capture s0055 (seen) act=MainActivity dialog=none focus=row_card_root
+[20:00:27] screenshot r2_back_deep_before rc=0 ['OK: 截图 1672590 字节 -> docs/e2e/explorer/run-002/screens/r2_back_deep_before.png（已剥离 45 字节 banner）']
+[20:00:32] capture s0056 (new) act=MainActivity dialog=none focus=tab_item note=after BACK
+[20:00:36] screenshot r2_back_deep_after rc=0 ['OK: 截图 1668421 字节 -> docs/e2e/explorer/run-002/screens/r2_back_deep_after.png（已剥离 45 字节 banner）']
+[20:00:38] capture s0056 (seen) act=MainActivity dialog=none focus=tab_item
+[20:00:41] screenshot r2_top_tab_before rc=0 ['OK: 截图 1668421 字节 -> docs/e2e/explorer/run-002/screens/r2_top_tab_before.png（已剥离 45 字节 banner）']
+[20:00:45] capture s0057 (new) act=MainActivity dialog=exit focus=exit_confirm note=after BACK
+[20:00:47] screenshot r2_exit_dialog_from_top_tab rc=0 ['OK: 截图 982112 字节 -> docs/e2e/explorer/run-002/screens/r2_exit_dialog_from_top_tab.png（已剥离 45 字节 banner）']
+[20:00:51] capture s0056 (seen) act=MainActivity dialog=none focus=tab_item note=after BACK
+[20:00:55] capture s0058 (new) act=MainActivity dialog=none focus=bubble_server note=after UP
+[20:00:59] capture s0057 (seen) act=MainActivity dialog=exit focus=exit_confirm note=after BACK
+[20:01:03] capture s0002 (seen) act=MainActivity dialog=none focus=bubble_server note=after BACK
+[20:01:03] === scenario: round2_cross_pages ===
+[20:01:07] capture s0003 (seen) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[20:01:11] capture s0059 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[20:01:16] capture s0060 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[20:01:20] capture s0061 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[20:01:24] capture s0062 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[20:01:30] capture s0063 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[20:01:34] capture s0064 (new) act=MainActivity dialog=none focus=tab_item
+[20:01:37] capture s0064 (seen) act=MainActivity dialog=none focus=tab_item
+[20:01:38] screenshot r2_channel_open rc=0 ['OK: 截图 571658 字节 -> docs/e2e/explorer/run-002/screens/r2_channel_open.png（已剥离 45 字节 banner）']
+[20:01:42] capture s0065 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:01:46] capture s0066 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:01:50] capture s0067 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:01:54] capture s0068 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:01:58] capture s0069 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:02:02] capture s0070 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:02:02] ANOMALY A001 FOCUS_SCROLL_RECENTER: DOWN kept focus on same item '提一台一年亏300W限量超跑？我居然没有丝毫悔意！' while scrolling viewport dx=0.0 dy=-182.0
+[20:02:05] capture s0071 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:02:09] capture s0072 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:02:09] ANOMALY A002 FOCUS_SCROLL_RECENTER: DOWN kept focus on same item '91公里直达通麦！距离拉萨还有XXX公里？' while scrolling viewport dx=0.0 dy=-182.0
+[20:02:14] capture s0073 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[20:02:17] capture s0073 (seen) act=MainActivity dialog=none focus=row_card_root
+[20:02:18] screenshot r2_channel_before_back rc=0 ['OK: 截图 638606 字节 -> docs/e2e/explorer/run-002/screens/r2_channel_before_back.png（已剥离 45 字节 banner）']
+[20:02:24] capture s0074 (new) act=MainActivity dialog=none focus=tab_item note=after BACK
+[20:02:26] screenshot r2_channel_after_back rc=0 ['OK: 截图 572091 字节 -> docs/e2e/explorer/run-002/screens/r2_channel_after_back.png（已剥离 45 字节 banner）']
+[20:02:30] capture s0075 (new) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[20:02:34] capture s0076 (new) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[20:02:38] capture s0077 (new) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[20:02:42] capture s0078 (new) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[20:02:46] capture s0056 (seen) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[20:02:51] capture s0079 (new) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[20:02:55] capture s0080 (new) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[20:02:58] capture s0080 (seen) act=MainActivity dialog=none focus=tab_item
+[20:03:00] screenshot r2_follow_open rc=0 ['OK: 截图 711266 字节 -> docs/e2e/explorer/run-002/screens/r2_follow_open.png（已剥离 45 字节 banner）']
+[20:03:04] capture s0081 (new) act=MainActivity dialog=none focus=follow_entry_root note=after DOWN
+[20:03:08] capture s0082 (new) act=MainActivity dialog=none focus=rec_card_root note=after DOWN
+[20:03:12] capture s0083 (new) act=MainActivity dialog=none focus=rec_card_root note=after DOWN
+[20:03:16] capture s0084 (new) act=MainActivity dialog=none focus=rec_card_root note=after DOWN
+[20:03:20] capture s0085 (new) act=MainActivity dialog=none focus=rec_card_root note=after DOWN
+[20:03:24] capture s0086 (new) act=MainActivity dialog=none focus=rec_card_root note=after DOWN
+[20:03:27] capture s0086 (seen) act=MainActivity dialog=none focus=rec_card_root
+[20:03:29] screenshot r2_follow_before_back rc=0 ['OK: 截图 985827 字节 -> docs/e2e/explorer/run-002/screens/r2_follow_before_back.png（已剥离 45 字节 banner）']
+[20:03:34] capture s0080 (seen) act=MainActivity dialog=none focus=tab_item note=after BACK
+[20:03:36] screenshot r2_follow_after_back rc=0 ['OK: 截图 711318 字节 -> docs/e2e/explorer/run-002/screens/r2_follow_after_back.png（已剥离 45 字节 banner）']
+[20:03:36] scenarios finished; stop_reason= states=86 actions=91
+[20:03:36] === scenario: final_restore ===
+[20:03:38] capture s0080 (seen) act=MainActivity dialog=none focus=tab_item
+[20:03:51] capture s0087 (new) act=MainActivity dialog=none focus=row_card_root
+[20:03:51] final restore verified=True method=tvlaunch.sh --cold
+[20:03:51] run finished elapsed=456.9s states=87 edges=91 anomalies=2 findings=10 restore=True new_crash=0

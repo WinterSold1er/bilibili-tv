@@ -1,0 +1,4 @@
+[tvlock] 已持有设备锁，执行: bash -c S=127.0.0.1:15555; adb -s $S shell "run-as com.wintersold1er.bilitv ls shared_prefs/ 2>&1; run-as com.wintersold1er.bilitv cat shared_prefs/player_settings.xml 2>&1 | head -20"
+run-as: package not debuggable: com.wintersold1er.bilitv
+run-as: package not debuggable: com.wintersold1er.bilitv
+[tvlock] 命令结束（rc=0），释放设备锁

@@ -40,7 +40,7 @@ import okhttp3.ResponseBody;
  * - ts 无防重放时间窗、UA 无要求、二维码会话不绑 appkey（报告 §3 消融实测）；
  * - 轮询建议 ≥3s 一次（由调用方 LoginActivity 控制间隔），二维码有效期 ≥7 分钟；
  * - 纯签名/解析函数不触碰 Android API / 网络 / SharedPreferences，
- *   可在 JVM 单元测试中直接验证（与 SmsAuthClient 同约定）。
+ *   可在 JVM 单元测试中直接验证。
  *
  * 安全：appkey/appsec 为 B 站 TV 客户端公开常量（构造标准客户端签名用，
  * 非个人凭据）；access_key 等同账号凭据——绝不打日志、绝不进 UI，

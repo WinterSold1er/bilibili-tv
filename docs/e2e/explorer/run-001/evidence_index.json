@@ -1,0 +1,636 @@
+{
+  "anomalies": [
+    {
+      "evidence": [
+        "artifacts/s0073.top.txt",
+        "artifacts/s0073.window.txt",
+        "artifacts/s0073.activities.txt",
+        "artifacts/s0073.ui.xml",
+        "artifacts/s0074.top.txt",
+        "artifacts/s0074.window.txt",
+        "artifacts/s0074.activities.txt",
+        "artifacts/s0074.ui.xml"
+      ],
+      "id": "A001",
+      "type": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "evidence": [
+        "artifacts/s0075.top.txt",
+        "artifacts/s0075.window.txt",
+        "artifacts/s0075.activities.txt",
+        "artifacts/s0075.ui.xml",
+        "artifacts/s0076.top.txt",
+        "artifacts/s0076.window.txt",
+        "artifacts/s0076.activities.txt",
+        "artifacts/s0076.ui.xml"
+      ],
+      "id": "A002",
+      "type": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "evidence": [
+        "artifacts/s0077.top.txt",
+        "artifacts/s0077.window.txt",
+        "artifacts/s0077.activities.txt",
+        "artifacts/s0077.ui.xml",
+        "artifacts/s0078.top.txt",
+        "artifacts/s0078.window.txt",
+        "artifacts/s0078.activities.txt",
+        "artifacts/s0078.ui.xml"
+      ],
+      "id": "A003",
+      "type": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "evidence": [
+        "artifacts/s0079.top.txt",
+        "artifacts/s0079.window.txt",
+        "artifacts/s0079.activities.txt",
+        "artifacts/s0079.ui.xml",
+        "artifacts/s0080.top.txt",
+        "artifacts/s0080.window.txt",
+        "artifacts/s0080.activities.txt",
+        "artifacts/s0080.ui.xml"
+      ],
+      "id": "A004",
+      "type": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "evidence": [
+        "artifacts/s0081.top.txt",
+        "artifacts/s0081.window.txt",
+        "artifacts/s0081.activities.txt",
+        "artifacts/s0081.ui.xml",
+        "artifacts/s0082.top.txt",
+        "artifacts/s0082.window.txt",
+        "artifacts/s0082.activities.txt",
+        "artifacts/s0082.ui.xml"
+      ],
+      "id": "A005",
+      "type": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "evidence": [
+        "artifacts/s0083.top.txt",
+        "artifacts/s0083.window.txt",
+        "artifacts/s0083.activities.txt",
+        "artifacts/s0083.ui.xml",
+        "artifacts/s0084.top.txt",
+        "artifacts/s0084.window.txt",
+        "artifacts/s0084.activities.txt",
+        "artifacts/s0084.ui.xml"
+      ],
+      "id": "A006",
+      "type": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "evidence": [
+        "artifacts/s0085.top.txt",
+        "artifacts/s0085.window.txt",
+        "artifacts/s0085.activities.txt",
+        "artifacts/s0085.ui.xml",
+        "artifacts/s0086.top.txt",
+        "artifacts/s0086.window.txt",
+        "artifacts/s0086.activities.txt",
+        "artifacts/s0086.ui.xml"
+      ],
+      "id": "A007",
+      "type": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "evidence": [
+        "artifacts/s0088.top.txt",
+        "artifacts/s0088.window.txt",
+        "artifacts/s0088.activities.txt",
+        "artifacts/s0088.ui.xml",
+        "artifacts/s0089.top.txt",
+        "artifacts/s0089.window.txt",
+        "artifacts/s0089.activities.txt",
+        "artifacts/s0089.ui.xml"
+      ],
+      "id": "A008",
+      "type": "FOCUS_LARGE_JUMP"
+    },
+    {
+      "evidence": [
+        "artifacts/s0091.top.txt",
+        "artifacts/s0091.window.txt",
+        "artifacts/s0091.activities.txt",
+        "artifacts/s0091.ui.xml",
+        "artifacts/s0092.top.txt",
+        "artifacts/s0092.window.txt",
+        "artifacts/s0092.activities.txt",
+        "artifacts/s0092.ui.xml"
+      ],
+      "id": "A009",
+      "type": "FOCUS_DIRECTION_REVERSAL"
+    }
+  ],
+  "files": {
+    "anomalies": "anomalies.jsonl",
+    "anomalies_md": "anomalies.md",
+    "artifacts": "artifacts/",
+    "findings": "findings.jsonl",
+    "scroll_traces": "scroll_traces.jsonl",
+    "state_graph": "state_graph.jsonl",
+    "states": "states/",
+    "summary": "summary.md",
+    "summary_json": "summary.json"
+  },
+  "findings_with_evidence": [
+    {
+      "evidence": [
+        "artifacts/s0006.top.txt",
+        "artifacts/s0006.window.txt",
+        "artifacts/s0006.activities.txt",
+        "artifacts/s0006.ui.xml"
+      ],
+      "id": "F004",
+      "kind": "FOCUS_BOUNDARY_PROBES"
+    },
+    {
+      "evidence": [
+        "artifacts/s0006.top.txt",
+        "artifacts/s0006.window.txt",
+        "artifacts/s0006.activities.txt",
+        "artifacts/s0006.ui.xml",
+        "artifacts/s0025.top.txt",
+        "artifacts/s0025.window.txt",
+        "artifacts/s0025.activities.txt",
+        "artifacts/s0025.ui.xml"
+      ],
+      "id": "F007",
+      "kind": "SCROLL_END_EVIDENCE"
+    },
+    {
+      "evidence": [
+        "artifacts/s0025.top.txt",
+        "artifacts/s0025.window.txt",
+        "artifacts/s0025.activities.txt",
+        "artifacts/s0025.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F008",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml",
+        "artifacts/s0025.top.txt",
+        "artifacts/s0025.window.txt",
+        "artifacts/s0025.activities.txt",
+        "artifacts/s0025.ui.xml"
+      ],
+      "id": "F010",
+      "kind": "BACK_DIALOG_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0030.top.txt",
+        "artifacts/s0030.window.txt",
+        "artifacts/s0030.activities.txt",
+        "artifacts/s0030.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F017",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0032.top.txt",
+        "artifacts/s0032.window.txt",
+        "artifacts/s0032.activities.txt",
+        "artifacts/s0032.ui.xml"
+      ],
+      "id": "F020",
+      "kind": "PROFILE_OVERLAY_OPEN"
+    },
+    {
+      "evidence": [
+        "artifacts/s0038.top.txt",
+        "artifacts/s0038.window.txt",
+        "artifacts/s0038.activities.txt",
+        "artifacts/s0038.ui.xml",
+        "artifacts/s0039.top.txt",
+        "artifacts/s0039.window.txt",
+        "artifacts/s0039.activities.txt",
+        "artifacts/s0039.ui.xml"
+      ],
+      "id": "F022",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0039.top.txt",
+        "artifacts/s0039.window.txt",
+        "artifacts/s0039.activities.txt",
+        "artifacts/s0039.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F023",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0046.top.txt",
+        "artifacts/s0046.window.txt",
+        "artifacts/s0046.activities.txt",
+        "artifacts/s0046.ui.xml",
+        "artifacts/s0047.top.txt",
+        "artifacts/s0047.window.txt",
+        "artifacts/s0047.activities.txt",
+        "artifacts/s0047.ui.xml"
+      ],
+      "id": "F025",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0048.top.txt",
+        "artifacts/s0048.window.txt",
+        "artifacts/s0048.activities.txt"
+      ],
+      "id": "F026",
+      "kind": "PLAYER_ENTER"
+    },
+    {
+      "evidence": [
+        "artifacts/s0048.top.txt",
+        "artifacts/s0048.window.txt",
+        "artifacts/s0048.activities.txt",
+        "artifacts/s0029.top.txt",
+        "artifacts/s0029.window.txt",
+        "artifacts/s0029.activities.txt",
+        "artifacts/s0029.ui.xml"
+      ],
+      "id": "F027",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0050.top.txt",
+        "artifacts/s0050.window.txt",
+        "artifacts/s0050.activities.txt",
+        "artifacts/s0050.ui.xml"
+      ],
+      "id": "F028",
+      "kind": "FOLLOW_PAGE_OPEN"
+    },
+    {
+      "evidence": [
+        "artifacts/s0056.top.txt",
+        "artifacts/s0056.window.txt",
+        "artifacts/s0056.activities.txt",
+        "artifacts/s0056.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F030",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0066.top.txt",
+        "artifacts/s0066.window.txt",
+        "artifacts/s0066.activities.txt",
+        "artifacts/s0066.ui.xml"
+      ],
+      "id": "F031",
+      "kind": "CHANNEL_PAGE_OPEN"
+    },
+    {
+      "evidence": [
+        "artifacts/s0070.top.txt",
+        "artifacts/s0070.window.txt",
+        "artifacts/s0070.activities.txt",
+        "artifacts/s0070.ui.xml",
+        "artifacts/s0086.top.txt",
+        "artifacts/s0086.window.txt",
+        "artifacts/s0086.activities.txt",
+        "artifacts/s0086.ui.xml"
+      ],
+      "id": "F032",
+      "kind": "SCROLL_END_EVIDENCE"
+    },
+    {
+      "evidence": [
+        "artifacts/s0087.top.txt",
+        "artifacts/s0087.window.txt",
+        "artifacts/s0087.activities.txt",
+        "artifacts/s0087.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F033",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0095.top.txt",
+        "artifacts/s0095.window.txt",
+        "artifacts/s0095.activities.txt",
+        "artifacts/s0095.ui.xml"
+      ],
+      "id": "F034",
+      "kind": "REGION_MANAGE_OPEN"
+    },
+    {
+      "evidence": [
+        "artifacts/s0096.top.txt",
+        "artifacts/s0096.window.txt",
+        "artifacts/s0096.activities.txt",
+        "artifacts/s0096.ui.xml",
+        "artifacts/s0099.top.txt",
+        "artifacts/s0099.window.txt",
+        "artifacts/s0099.activities.txt",
+        "artifacts/s0099.ui.xml"
+      ],
+      "id": "F037",
+      "kind": "BACK_BEHAVIOR"
+    },
+    {
+      "evidence": [
+        "artifacts/s0099.top.txt",
+        "artifacts/s0099.window.txt",
+        "artifacts/s0099.activities.txt",
+        "artifacts/s0099.ui.xml",
+        "artifacts/s0100.top.txt",
+        "artifacts/s0100.window.txt",
+        "artifacts/s0100.activities.txt",
+        "artifacts/s0100.ui.xml"
+      ],
+      "id": "F038",
+      "kind": "FINAL_RESTORE"
+    }
+  ],
+  "states_with_artifacts": {
+    "s0001": [
+      "artifacts/s0001.top.txt",
+      "artifacts/s0001.window.txt",
+      "artifacts/s0001.activities.txt",
+      "artifacts/s0001.ui.xml"
+    ],
+    "s0006": [
+      "artifacts/s0006.top.txt",
+      "artifacts/s0006.window.txt",
+      "artifacts/s0006.activities.txt",
+      "artifacts/s0006.ui.xml"
+    ],
+    "s0025": [
+      "artifacts/s0025.top.txt",
+      "artifacts/s0025.window.txt",
+      "artifacts/s0025.activities.txt",
+      "artifacts/s0025.ui.xml"
+    ],
+    "s0026": [
+      "artifacts/s0026.top.txt",
+      "artifacts/s0026.window.txt",
+      "artifacts/s0026.activities.txt",
+      "artifacts/s0026.ui.xml"
+    ],
+    "s0029": [
+      "artifacts/s0029.top.txt",
+      "artifacts/s0029.window.txt",
+      "artifacts/s0029.activities.txt",
+      "artifacts/s0029.ui.xml"
+    ],
+    "s0030": [
+      "artifacts/s0030.top.txt",
+      "artifacts/s0030.window.txt",
+      "artifacts/s0030.activities.txt",
+      "artifacts/s0030.ui.xml"
+    ],
+    "s0031": [
+      "artifacts/s0031.top.txt",
+      "artifacts/s0031.window.txt",
+      "artifacts/s0031.activities.txt",
+      "artifacts/s0031.ui.xml"
+    ],
+    "s0032": [
+      "artifacts/s0032.top.txt",
+      "artifacts/s0032.window.txt",
+      "artifacts/s0032.activities.txt",
+      "artifacts/s0032.ui.xml"
+    ],
+    "s0038": [
+      "artifacts/s0038.top.txt",
+      "artifacts/s0038.window.txt",
+      "artifacts/s0038.activities.txt",
+      "artifacts/s0038.ui.xml"
+    ],
+    "s0039": [
+      "artifacts/s0039.top.txt",
+      "artifacts/s0039.window.txt",
+      "artifacts/s0039.activities.txt",
+      "artifacts/s0039.ui.xml"
+    ],
+    "s0041": [
+      "artifacts/s0041.top.txt",
+      "artifacts/s0041.window.txt",
+      "artifacts/s0041.activities.txt",
+      "artifacts/s0041.ui.xml"
+    ],
+    "s0046": [
+      "artifacts/s0046.top.txt",
+      "artifacts/s0046.window.txt",
+      "artifacts/s0046.activities.txt",
+      "artifacts/s0046.ui.xml"
+    ],
+    "s0047": [
+      "artifacts/s0047.top.txt",
+      "artifacts/s0047.window.txt",
+      "artifacts/s0047.activities.txt",
+      "artifacts/s0047.ui.xml"
+    ],
+    "s0048": [
+      "artifacts/s0048.top.txt",
+      "artifacts/s0048.window.txt",
+      "artifacts/s0048.activities.txt"
+    ],
+    "s0050": [
+      "artifacts/s0050.top.txt",
+      "artifacts/s0050.window.txt",
+      "artifacts/s0050.activities.txt",
+      "artifacts/s0050.ui.xml"
+    ],
+    "s0056": [
+      "artifacts/s0056.top.txt",
+      "artifacts/s0056.window.txt",
+      "artifacts/s0056.activities.txt",
+      "artifacts/s0056.ui.xml"
+    ],
+    "s0066": [
+      "artifacts/s0066.top.txt",
+      "artifacts/s0066.window.txt",
+      "artifacts/s0066.activities.txt",
+      "artifacts/s0066.ui.xml"
+    ],
+    "s0070": [
+      "artifacts/s0070.top.txt",
+      "artifacts/s0070.window.txt",
+      "artifacts/s0070.activities.txt",
+      "artifacts/s0070.ui.xml"
+    ],
+    "s0073": [
+      "artifacts/s0073.top.txt",
+      "artifacts/s0073.window.txt",
+      "artifacts/s0073.activities.txt",
+      "artifacts/s0073.ui.xml"
+    ],
+    "s0074": [
+      "artifacts/s0074.top.txt",
+      "artifacts/s0074.window.txt",
+      "artifacts/s0074.activities.txt",
+      "artifacts/s0074.ui.xml"
+    ],
+    "s0075": [
+      "artifacts/s0075.top.txt",
+      "artifacts/s0075.window.txt",
+      "artifacts/s0075.activities.txt",
+      "artifacts/s0075.ui.xml"
+    ],
+    "s0076": [
+      "artifacts/s0076.top.txt",
+      "artifacts/s0076.window.txt",
+      "artifacts/s0076.activities.txt",
+      "artifacts/s0076.ui.xml"
+    ],
+    "s0077": [
+      "artifacts/s0077.top.txt",
+      "artifacts/s0077.window.txt",
+      "artifacts/s0077.activities.txt",
+      "artifacts/s0077.ui.xml"
+    ],
+    "s0078": [
+      "artifacts/s0078.top.txt",
+      "artifacts/s0078.window.txt",
+      "artifacts/s0078.activities.txt",
+      "artifacts/s0078.ui.xml"
+    ],
+    "s0079": [
+      "artifacts/s0079.top.txt",
+      "artifacts/s0079.window.txt",
+      "artifacts/s0079.activities.txt",
+      "artifacts/s0079.ui.xml"
+    ],
+    "s0080": [
+      "artifacts/s0080.top.txt",
+      "artifacts/s0080.window.txt",
+      "artifacts/s0080.activities.txt",
+      "artifacts/s0080.ui.xml"
+    ],
+    "s0081": [
+      "artifacts/s0081.top.txt",
+      "artifacts/s0081.window.txt",
+      "artifacts/s0081.activities.txt",
+      "artifacts/s0081.ui.xml"
+    ],
+    "s0082": [
+      "artifacts/s0082.top.txt",
+      "artifacts/s0082.window.txt",
+      "artifacts/s0082.activities.txt",
+      "artifacts/s0082.ui.xml"
+    ],
+    "s0083": [
+      "artifacts/s0083.top.txt",
+      "artifacts/s0083.window.txt",
+      "artifacts/s0083.activities.txt",
+      "artifacts/s0083.ui.xml"
+    ],
+    "s0084": [
+      "artifacts/s0084.top.txt",
+      "artifacts/s0084.window.txt",
+      "artifacts/s0084.activities.txt",
+      "artifacts/s0084.ui.xml"
+    ],
+    "s0085": [
+      "artifacts/s0085.top.txt",
+      "artifacts/s0085.window.txt",
+      "artifacts/s0085.activities.txt",
+      "artifacts/s0085.ui.xml"
+    ],
+    "s0086": [
+      "artifacts/s0086.top.txt",
+      "artifacts/s0086.window.txt",
+      "artifacts/s0086.activities.txt",
+      "artifacts/s0086.ui.xml"
+    ],
+    "s0087": [
+      "artifacts/s0087.top.txt",
+      "artifacts/s0087.window.txt",
+      "artifacts/s0087.activities.txt",
+      "artifacts/s0087.ui.xml"
+    ],
+    "s0088": [
+      "artifacts/s0088.top.txt",
+      "artifacts/s0088.window.txt",
+      "artifacts/s0088.activities.txt",
+      "artifacts/s0088.ui.xml"
+    ],
+    "s0089": [
+      "artifacts/s0089.top.txt",
+      "artifacts/s0089.window.txt",
+      "artifacts/s0089.activities.txt",
+      "artifacts/s0089.ui.xml"
+    ],
+    "s0091": [
+      "artifacts/s0091.top.txt",
+      "artifacts/s0091.window.txt",
+      "artifacts/s0091.activities.txt",
+      "artifacts/s0091.ui.xml"
+    ],
+    "s0092": [
+      "artifacts/s0092.top.txt",
+      "artifacts/s0092.window.txt",
+      "artifacts/s0092.activities.txt",
+      "artifacts/s0092.ui.xml"
+    ],
+    "s0094": [
+      "artifacts/s0094.top.txt",
+      "artifacts/s0094.window.txt",
+      "artifacts/s0094.activities.txt",
+      "artifacts/s0094.ui.xml"
+    ],
+    "s0095": [
+      "artifacts/s0095.top.txt",
+      "artifacts/s0095.window.txt",
+      "artifacts/s0095.activities.txt",
+      "artifacts/s0095.ui.xml"
+    ],
+    "s0096": [
+      "artifacts/s0096.top.txt",
+      "artifacts/s0096.window.txt",
+      "artifacts/s0096.activities.txt",
+      "artifacts/s0096.ui.xml"
+    ],
+    "s0099": [
+      "artifacts/s0099.top.txt",
+      "artifacts/s0099.window.txt",
+      "artifacts/s0099.activities.txt",
+      "artifacts/s0099.ui.xml"
+    ],
+    "s0100": [
+      "artifacts/s0100.top.txt",
+      "artifacts/s0100.window.txt",
+      "artifacts/s0100.activities.txt",
+      "artifacts/s0100.ui.xml"
+    ]
+  }
+}

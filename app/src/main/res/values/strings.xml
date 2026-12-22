@@ -15,7 +15,6 @@
     <!-- 气泡快捷入口 -->
     <string name="bubble_search">搜索</string>
     <string name="bubble_account">账号</string>
-    <string name="bubble_live">直播</string>
 
     <!-- 收藏 / 观看历史（fav-history 功能） -->
     <string name="fav_folder_count_fmt">%1$d 个内容</string>
@@ -31,6 +30,7 @@
     <string name="loading">加载中…</string>
     <string name="empty">暂无内容</string>
     <string name="retry">重试</string>
+    <string name="unknown_error">未知错误</string>
     <string name="load_failed">加载失败：%1$s</string>
     <string name="load_more_failed">加载更多失败：%1$s</string>
     <string name="search_empty">没有找到相关视频</string>
@@ -79,11 +79,8 @@
     <string name="region_manage">分区管理</string>
     <string name="image_tab_desc">图片标签</string>
     <!-- regionpage-p1：分区管理页（官方 setting_custom_tab → HomeCategorySettingsFragment 复刻） -->
-    <string name="region_mode_normal">点击【OK键】进入调整状态，按返回保存并退出状态</string>
-    <string name="region_mode_adjusting">调整状态：上下键移动分区 · OK 启停 · 右键置顶 · 返回保存退出</string>
     <string name="region_state_enabled">已启用</string>
     <string name="region_state_disabled">已停用</string>
-    <string name="region_restore_default">恢复默认配置</string>
     <string name="region_empty">暂无可管理分区</string>
 
     <!-- fix-home P0：服务端样式 tab 行（官方 CategoryMeta 下发，接口不可用时保持官方
@@ -132,13 +129,6 @@
     <string name="acct_notice_privilege_msg">电视端权益页由 B 站服务端下发（官方为 H5 页面），本客户端未接入该接口。</string>
     <string name="acct_notice_account_fmt">当前账号：%1$s\n会员状态：%2$s</string>
     <string name="acct_notice_confirm">确定</string>
-    <!-- 常用功能区块（对齐官方「常用功能」：官方 usual_settings=常用功能，
-         0x7f0c00eb settings_title；四入口见 MainActivity.buildMinePage 接线） -->
-    <string name="common_settings_title">常用功能</string>
-    <string name="setting_about">关于我们</string>
-    <string name="setting_agreement">用户协议</string>
-    <string name="setting_privacy">隐私政策</string>
-    <string name="setting_minor">未成年人保护</string>
     <!-- AboutActivity（官方 activity_about=0x7f0c001c 结构复刻；正文自撰——官方主体含
          「广东南方新媒体/哔哩哔哩」主体性表述，禁止原样搬运（冒用主体+版权风险）；
          首屏必须含「非官方第三方客户端」声明；logo 用文字占位，不用官方素材） -->
@@ -147,8 +137,6 @@
     <string name="about_btn_agreement">用户协议</string>
     <string name="about_btn_privacy">隐私政策</string>
     <string name="about_btn_minor">未成年人保护</string>
-    <string name="about_btn_update">检查更新</string>
-    <string name="about_update_toast">本客户端未接入在线更新。</string>
     <string name="about_version_fmt">版本 %1$s</string>
     <!-- LegalTextActivity（官方 UserAgreementActivity/UserPrivacyActivity/儿童模式族
          独立全屏 Activity 惯例，结构复刻 0x7f0c0063；三篇摘要自撰，无主体性表述、
@@ -202,18 +190,29 @@
     <string name="search_system_tab">系统搜索</string>
     <string name="search_phone_tab">手机搜索</string>
     <string name="search_guess_title">猜你想搜</string>
-    <string name="search_hot_title">热门搜索</string>
     <string name="search_tab_overall">综合</string>
     <string name="search_tab_video">视频</string>
     <string name="search_sort_default">默认排序</string>
     <string name="search_sort_new">新发布</string>
     <string name="search_sort_play">播放多</string>
-    <!-- G-10：猜你想搜/热搜接口不可用时隐藏说明行（原 search_suggest_hint/
-         search_hot_loading/search_hot_empty 常驻文案已移除，空态仅保留列头） -->
-    <string name="search_phone_hint">手机搜索暂未开放，请使用系统搜索输入</string>
-    <!-- GM-032 官方极简状态层（#loading 5x26 竖条指示；空/错误沿用同层） -->
-    <string name="search_state_empty">暂无内容</string>
-    <string name="search_state_error">加载失败，按确定重试</string>
+    <!-- P1-4 官方 strings.xml 原文迁入（decoded/res/values/strings.xml）：
+         title_search_history(1070) / title_hot_search(1068) / title_hot_search_up(1069) /
+         search_none_word(713) / search_result_noting(720) /
+         search_phone_*(714-718) / tv_assistant_qr_*(1110-1112) / loading_error(421)。 -->
+    <string name="title_search_history">搜索历史</string>
+    <string name="title_hot_search">大家都在搜</string>
+    <string name="title_hot_search_up">热搜UP主</string>
+    <string name="search_none_word">什么都没输入哦</string>
+    <string name="search_result_noting">什么都没有呢~换个词试试吧 （内容通过审核才可检索出）</string>
+    <string name="search_phone_bound_prefix">绑定账号：</string>
+    <string name="search_phone_bound_title">扫码前往手机快捷搜索</string>
+    <string name="search_phone_unbound_title">扫码绑定TV助手快捷搜索</string>
+    <string name="search_phone_unbound_subtitle">即刻解锁更多快捷互动功能</string>
+    <string name="tv_assistant_qr_error_tips">二维码已失效</string>
+    <string name="tv_assistant_qr_load_failed_tips">二维码加载失败</string>
+    <string name="tv_assistant_qr_retry_tips">按【OK】键重试</string>
+    <string name="tv_assistant_qr_caption_second">在小程序中绑定当前电视（双端账号需一致）</string>
+    <string name="loading_error">加载失败，请检查网络连接</string>
 
     <!-- P0⑧ 历史/收藏极简空态文案（GM-032 同层；官方无对应 dump 文案，最小化自拟） -->
     <string name="histfav_empty_history">暂无历史记录</string>
@@ -261,27 +260,16 @@
     <!-- fix-live-square-visuals P2-5：官方 strings secondary_press_back_key_to_exit_management / secondary_filter -->
     <string name="booking_exit_remind">按【返回键】退出预约管理</string>
     <string name="booking_filter">筛选</string>
-    <!-- 频道页 chips（官方 dump 实证频道名；服务端 CategoryManager 配置，无可用拉取 API） -->
-    <string name="channel_chip_comedy">搞笑</string>
-    <string name="channel_chip_game">游戏</string>
-    <string name="channel_chip_clip">影视集锦</string>
-    <string name="channel_chip_tech">科技数码</string>
-    <string name="channel_chip_music">音乐</string>
-    <string name="channel_chip_star">明星娱乐</string>
-    <string name="channel_chip_farm">三农</string>
-    <string name="channel_chip_podcast">播客</string>
-    <string name="channel_chip_sport">体育运动</string>
-    <string name="channel_chip_knowledge">知识</string>
-    <string name="channel_chip_beauty">美妆穿搭</string>
     <!-- R-05 服务端驱动气泡 TopBar：营销位/未知入口 yst:// URI 无处理时的提示 -->
     <string name="topbar_uri_unsupported">该入口暂不支持</string>
     <string name="topbar_uri_unsupported_fmt">营销入口暂不支持：%1$s</string>
+
+    <!-- TRI-01：官方 main_scroll_to_top（decoded/res/values/strings.xml:478）——
+         首页内容区连按 UP 达阈值时提示按返回键回顶。 -->
+    <string name="main_scroll_to_top">按【返回键】回到顶部</string>
 
     <!-- DLNA 投屏接收端（云视听小电视 MediaRenderer） -->
     <string name="dlna_channel_name">投屏服务</string>
     <string name="dlna_notification_title">投屏服务已开启</string>
     <string name="dlna_notification_text">同一局域网内的手机可向本设备投屏视频</string>
-    <string name="mine_dlna_label">手机投屏</string>
-    <string name="mine_dlna_on">已开启</string>
-    <string name="mine_dlna_off">已关闭</string>
 </resources>

@@ -13,9 +13,12 @@
      48px→32dp、pitch 59px→39.33dp、首 chip 页面 y 13px→8.67dp；与资源值冲突记录
      于 dimens.xml）。官方 dump（mGroupRv 宽 162 / mCardListRv x=147）与资源值冲突
      → 横向按资源、垂直按 dump，不混用（reviewer-31 B1）。
-     replica：右侧复用 item_home_row 行卡（346x91，与官方 346x92 差 1px，记录对照表）；
-     数据源 = popular feed（现有接口）。官方频道内容按 CategoryManager 服务端分区下发，
-     无可用拉取 API → chips 承载结构/焦点/选中态 1:1，切换不过滤内容（记录对照表）。 -->
+     replica：左 chips 数据 = 官方 GET /x/tv/channel/v2/list（channel_list[].id/title，
+     ChannelPage 动态注入）；右侧频道内容 = 官方 GET /x/tv/channel/v2/content
+     （channel_id=选中分组 id、pn/ps=10、pos=分组位置+1，has_more 翻页）。
+     行卡使用频道专用 item_channel_row.xml（官方 346x92 设计 px；封面 145x82、
+     文本列 190x82，px÷1.5=dp；ChannelPage.ChannelRowAdapter 按 240dpi 基线精确覆写
+     根/内层尺寸，ScaledLayout 负责运行时等比缩放；不改共享布局/dimens）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/channel_page_root"
     android:layout_width="match_parent"

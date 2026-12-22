@@ -1,0 +1,13 @@
+[18:18:04] dump 06-exitdlg OK (41852B -> docs/e2e/rounds/round-008/dumps/06-exitdlg.xml)
+[18:18:09] dump 06-home OK (41852B -> docs/e2e/rounds/round-008/dumps/06-home.xml)
+[18:18:09] tap 190,101
+[18:18:15] dump 06-follow OK (41852B -> docs/e2e/rounds/round-008/dumps/06-follow.xml)
+[18:18:15] tap 260,247
+[18:18:22] dump 06-histfav-pre OK (15933B -> docs/e2e/rounds/round-008/dumps/06-histfav-pre.xml)
+[18:18:22] key DPAD_DOWN(20)
+[18:18:27] dump 06-focus OK (15933B -> docs/e2e/rounds/round-008/dumps/06-focus.xml)
+[18:18:27] key DPAD_CENTER(23)
+[18:18:33] dump 06-fav-mode OK (18354B -> docs/e2e/rounds/round-008/dumps/06-fav-mode.xml)
+[18:18:33] screenshot 06-fav-page -> OK (docs/e2e/rounds/round-008/screenshots/06-fav-page.png)
+[18:18:33] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity
+[18:18:33] key BACK(4)

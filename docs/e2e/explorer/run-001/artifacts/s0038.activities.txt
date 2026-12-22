@@ -1,0 +1,2 @@
+
+    mResumedActivity: ActivityRecord{b01b490 u0 com.wintersold1er.bilitv/.MainActivity t4376}

@@ -1,0 +1,189 @@
+{
+ "round": "round-005-step14-rerun",
+ "serial": "emulator-5556",
+ "device_lock": "/tmp/emulator-e2e-emulator-5556.lock",
+ "pkg": "com.wintersold1er.bilitv",
+ "app_version": "0.10.0-beta",
+ "version_code": "10010",
+ "started_at": "2026-12-19T23:50:40",
+ "finished_at": "2026-12-19T23:52:52",
+ "geometry": {
+  "width": 1280,
+  "height": 720,
+  "scale": 1.25,
+  "design_canvas": [
+   1024,
+   576
+  ]
+ },
+ "channels": {
+  "logcat": "OK",
+  "dropbox": "OK",
+  "media_metrics": "OK",
+  "screencap": "OK",
+  "uiautomator": "OK"
+ },
+ "steps": [
+  {
+   "step": "00",
+   "slug": "setup",
+   "name": "轮次准备：冷启动+体检+构建洁净+通道基线+崩溃基线",
+   "page": "设备/App 状态",
+   "expect_activity": null,
+   "verdict": "PASS",
+   "asserts_pass": 11,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 12,
+   "screenshot": "",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "device_online",
+     "verdict": "PASS",
+     "detail": "adb devices: emulator-5556 state=device",
+     "expected": "",
+     "actual": "adb devices: emulator-5556 state=device",
+     "category": "environment"
+    },
+    {
+     "id": "geometry",
+     "verdict": "PASS",
+     "detail": "1280x720 density=Physical density: 240 scale=1.2500（画布 1024x576）",
+     "expected": "1280x720",
+     "actual": "1280x720 density=Physical density: 240 scale=1.2500（画布 1024x576）",
+     "category": "app"
+    },
+    {
+     "id": "cold_launch",
+     "verdict": "PASS",
+     "detail": "force-stop + am start -W 稳定到前台 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "expected": "",
+     "actual": "force-stop + am start -W 稳定到前台 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "category": "environment"
+    },
+    {
+     "id": "app_version",
+     "verdict": "PASS",
+     "detail": "versionName=0.10.0-beta",
+     "expected": "",
+     "actual": "versionName=0.10.0-beta",
+     "category": "tool"
+    },
+    {
+     "id": "build_clean",
+     "verdict": "PASS",
+     "detail": "CLEAN: 扫描 3 个 dex + 0 个 so + resources.arsc（成功读取 4 个目标），关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 无命中（sha256=01bedc7f43a10795…，留档 docs/e2e/rounds/round-005-step14-rerun/evidence/app-base.apk）",
+     "expected": "",
+     "actual": "CLEAN: 扫描 3 个 dex + 0 个 so + resources.arsc（成功读取 4 个目标），关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 无命中（sha256=01bedc7f43a10795…，留档 docs/e2e/rounds/round-005-step14-rerun/evidence/app-base.apk）",
+     "category": "app"
+    },
+    {
+     "id": "logcat_probe",
+     "verdict": "PASS",
+     "detail": "注入日志 EMU_E2E_PROBE_425664 读回成功，写入→读取路径贯通",
+     "expected": "",
+     "actual": "注入日志 EMU_E2E_PROBE_425664 读回成功，写入→读取路径贯通",
+     "category": "tool"
+    },
+    {
+     "id": "crash_baseline",
+     "verdict": "PASS",
+     "detail": "dropbox 目标包条目基线 N=0（rc=0+有效头校验，本地计数；本轮只判增量）",
+     "expected": "",
+     "actual": "dropbox 目标包条目基线 N=0（rc=0+有效头校验，本地计数；本轮只判增量）",
+     "category": "tool"
+    },
+    {
+     "id": "metrics_channel",
+     "verdict": "PASS",
+     "detail": "dumpsys media.metrics 可读（有效头命中；Dump of the media.metrics process:）",
+     "expected": "",
+     "actual": "dumpsys media.metrics 可读（有效头命中；Dump of the media.metrics process:）",
+     "category": "tool"
+    },
+    {
+     "id": "screen_channel",
+     "verdict": "PASS",
+     "detail": "screencap 可拍（00-screen-probe.png 906717B）",
+     "expected": "",
+     "actual": "screencap 可拍（00-screen-probe.png 906717B）",
+     "category": "tool"
+    },
+    {
+     "id": "dump_channel",
+     "verdict": "PASS",
+     "detail": "uiautomator dump 可用（116 节点）",
+     "expected": "",
+     "actual": "uiautomator dump 可用（116 节点）",
+     "category": "tool"
+    },
+    {
+     "id": "network_reachability",
+     "verdict": "PASS",
+     "detail": "api.bilibili.com ping 0 丢包",
+     "expected": "",
+     "actual": "api.bilibili.com ping 0 丢包",
+     "category": "environment"
+    }
+   ]
+  },
+  {
+   "step": "14",
+   "slug": "player-settings-panel",
+   "name": "播放器设置面板",
+   "page": "PlayerActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.PlayerActivity",
+   "verdict": "UNVERIFIED",
+   "asserts_pass": 2,
+   "asserts_fail": 0,
+   "asserts_unverified": 2,
+   "duration_s": 116,
+   "screenshot": "",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）",
+     "expected": "com.wintersold1er.bilitv/.PlayerActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity",
+     "category": "app"
+    },
+    {
+     "id": "settings_panel",
+     "verdict": "UNVERIFIED",
+     "detail": "菜单 dump 通道不可用",
+     "expected": "",
+     "actual": "菜单 dump 通道不可用",
+     "category": "app"
+    },
+    {
+     "id": "menu_vod_form",
+     "verdict": "UNVERIFIED",
+     "detail": "菜单 dump 通道不可用，VOD/直播形态未判别",
+     "expected": "",
+     "actual": "菜单 dump 通道不可用，VOD/直播形态未判别",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "PASS": 1,
+  "FAIL": 0,
+  "UNVERIFIED": 1
+ },
+ "overall": "UNVERIFIED",
+ "exit_code": 0,
+ "dirty_keywords": "INSTRUMENT|instrLog|instrument4003|FAULT-INJECT",
+ "defects": []
+}

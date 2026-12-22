@@ -1,0 +1,46 @@
+=== 2026-12-20 01:37:41 enter RegionManageActivity via focused region_tab ===
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+    mResumedActivity: ActivityRecord{7acbb6e u0 com.wintersold1er.bilitv/.RegionManageActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+OK: 截图 78865 字节 -> docs/e2e/tv-verify-006/shots/10-region.png（已剥离 45 字节 banner）
+画面检查: mean=5.60/255 stdev=25.43（正常帧，非黑屏判据 mean>=2 且 stdev>=1）
+前台焦点: Window{d87a407 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.RegionManageActivity}；mResumedActivity: com.wintersold1er.bilitv/.RegionManageActivity
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/10-region.xml（16914 字节）
+UI_DUMP_OK: 节点总数=45  可见文案=27 条
+焦点控件:
+  text='' class=LinearLayout bounds=[83,15][1838,128]
+可见文案清单:
+  [111,49][178,92] id=tv_region_order focused=false '1'
+  [201,43][1714,98] id=tv_region_name focused=false '在追'
+  [1714,49][1809,92] id=tv_region_state focused=false '已启用'
+  [111,173][178,216] id=tv_region_order focused=false '2'
+  [201,167][1714,221] id=tv_region_name focused=false '精选'
+  [1714,173][1809,216] id=tv_region_state focused=false '已启用'
+  [111,296][178,339] id=tv_region_order focused=false '3'
+  [201,291][1714,345] id=tv_region_name focused=false '推荐'
+  [1714,296][1809,339] id=tv_region_state focused=false '已启用'
+  [111,420][178,463] id=tv_region_order focused=false '4'
+  [201,414][1714,469] id=tv_region_name focused=false '影视'
+  [1714,420][1809,463] id=tv_region_state focused=false '已启用'
+  [111,544][178,587] id=tv_region_order focused=false '5'
+  [201,538][1714,593] id=tv_region_name focused=false '动画'
+  [1714,544][1809,587] id=tv_region_state focused=false '已启用'
+  [111,668][178,711] id=tv_region_order focused=false '6'
+  [201,662][1714,716] id=tv_region_name focused=false 'TV专享'
+  [1714,668][1809,711] id=tv_region_state focused=false '已启用'
+  [111,791][178,834] id=tv_region_order focused=false '7'
+  [201,786][1714,840] id=tv_region_name focused=false '蓝色星球3'
+  [1714,791][1809,834] id=tv_region_state focused=false '已启用'
+  [111,915][178,958] id=tv_region_order focused=false '8'
+  [201,909][1714,964] id=tv_region_name focused=false '频道'
+  [1714,915][1809,958] id=tv_region_state focused=false '已启用'
+  [111,1039][178,1080] id=tv_region_order focused=false '9'
+  [201,1033][1714,1080] id=tv_region_name focused=false '番剧'
+  [1714,1039][1809,1080] id=tv_region_state focused=false '已启用'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/10-region.xml
+--- BACK to home ---
+OK: 已发送 BACK(keycode=4)，settle=0.8s
+    mResumedActivity: ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}
+Failed to write while dumping service activity: Broken pipe

@@ -1,0 +1,17 @@
+=== 2026-12-20 03:49:51 live square via mine VIP card ===
+OK: 已 tap (344,66)，settle=0.8s
+UI_DUMP_OK: 节点总数=128  可见文案=43 条
+OK: 已 tap (199,604)，settle=0.8s
+    mResumedActivity: ActivityRecord{3dbc9ac u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+FRAME_BLACK: 截图 10595 字节 -> docs/e2e/tv-verify-007/shots/07-livesquare.png（已剥离 45 字节 banner），但画面近全黑 mean=0.00/255 (<2.0)。播放中 screencap 受 HWC 限制常全黑——此截图不构成界面证据；界面取证改用 tvdump.sh（View 层文案）/ tvmetrics.sh（解码指标）
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-007/dumps/32-livesquare.xml（5374 字节）
+UI_DUMP_OK: 节点总数=15  可见文案=0 条
+焦点控件: <无 focused=true 节点>
+注意: dump 成功但 0 条可见文案——播放画面可能无文本节点（Surface 渲染）；
+      这不等于界面异常，也不等于界面正常，仅表示 View 层无文案证据。
+[dump] 完成: docs/e2e/tv-verify-007/dumps/32-livesquare.xml
+=== 2026-12-20 03:50:08 enter live room via focused first card ===
+    mResumedActivity: ActivityRecord{3dbc9ac u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+  mCurrentFocus=Window{e9ba244 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}

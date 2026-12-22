@@ -21,7 +21,7 @@ import java.util.Locale;
  * <p>布局规格（off_h3/off_03_home_back 实测）：封面 145x81 @offset(5,5) + 右上
  * iv_marker 54x21；文本列 191x81 @x=193（tv_title 165 宽 maxLines=2 行高 22.5 +
  * tv_source 165x18 @title底+4）。行距 5（pitch 96）。焦点态：白描边
- * （bg_card_focus selector）+ 封面瞬时 1.05（官方 VideoVH$b 无动画）+ 副标替换为
+ * （bg_card_focus selector，官方无缩放动画）+ 副标替换为
  * 「按ok键，全屏播放」并显示 lv_play 11x11。</p>
  *
  * <p>数据源与网格卡一致（BiliClient rcmd/popular 的 Models.VideoCard），仅布局不同；
@@ -116,13 +116,11 @@ public class HomeRowAdapter extends FeedAdapter<Models.VideoCard> {
         int radius = context.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         PgcAdapter.loadCover(row, cover, PgcAdapter.normalizeCoverUrl(card.pic), radius);
 
-        // 焦点态：封面瞬时 1.05（官方无 animator）+ 副标替换提示文案 + lv_play 显示
+        // 焦点态：官方仅用 bg_card_focus selector 高亮，无缩放动画；
+        // 此处只做副标替换提示文案 + lv_play 显示。
         row.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
             public void onFocusChange(View v, boolean hasFocus) {
-                float scale = hasFocus ? 1.05f : 1.0f;
-                cover.setScaleX(scale);
-                cover.setScaleY(scale);
                 playIcon.setVisibility(hasFocus ? View.VISIBLE : View.GONE);
                 Models.VideoCard tagged = source.getTag() instanceof Models.VideoCard
                         ? (Models.VideoCard) source.getTag() : card;

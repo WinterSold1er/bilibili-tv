@@ -1,0 +1,18 @@
+=== 2026-12-20 01:53:12 exit live player (two quick BACKs) ===
+after 2 BACKs:     mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+after LiveSquare BACK:     mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+  mCurrentFocus=Window{4cb369b u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/28-home-after-live.xml（18346 字节）
+UI_DUMP_OK: 节点总数=51  可见文案=30 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [90,816][960,870] id=tvLiveTitle focused=false '我  吃  好  了'
+  [90,881][203,921] id=tvLiveArea focused=false '主机游戏'
+  [219,881][381,921] id=tvLiveHot focused=false '75.1万+ 人气'
+  [1425,39][1489,83] id=liveChatTitle focused=false '聊天'
+  [1425,122][1881,135] id=- focused=false '月***：fw'
+  [1425,135][1881,169] id=- focused=false 'Y***：一锤砸死'

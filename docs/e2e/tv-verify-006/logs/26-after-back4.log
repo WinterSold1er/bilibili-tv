@@ -1,0 +1,37 @@
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/26-live-after-back4.xml（18282 字节）
+UI_DUMP_OK: 节点总数=51  可见文案=30 条
+焦点控件: <无 focused=true 节点>
+可见文案清单:
+  [90,816][960,870] id=tvLiveTitle focused=false '我  吃  好  了'
+  [90,881][203,921] id=tvLiveArea focused=false '主机游戏'
+  [219,881][381,921] id=tvLiveHot focused=false '75.1万+ 人气'
+  [1425,39][1489,83] id=liveChatTitle focused=false '聊天'
+  [1425,122][1881,135] id=- focused=false '暮***：笑死'
+  [1425,135][1881,169] id=- focused=false '绘***：好刺激'
+  [1425,169][1881,244] id=- focused=false '华***：吃一垫不长一治吃一垫不长一治吃一垫不长一治吃一垫不长一治'
+  [1425,244][1881,278] id=- focused=false '帅***：？？？？'
+  [1425,278][1881,311] id=- focused=false '扒***：？'
+  [1425,311][1881,345] id=- focused=false '大***：nsbm'
+  [1425,345][1881,379] id=- focused=false '集***：sb'
+  [1425,379][1881,413] id=- focused=false '考***：笑死'
+  [1425,413][1881,446] id=- focused=false '奖***：？'
+  [1425,446][1881,480] id=- focused=false '泠***：？'
+  [1425,480][1881,514] id=- focused=false '白***：sb'
+  [1425,514][1881,548] id=- focused=false '白***：烂头有感觉吗'
+  [1425,548][1881,581] id=- focused=false '小***：乐'
+  [1425,581][1881,615] id=- focused=false 'b***：？'
+  [1425,615][1881,649] id=- focused=false '鱼***：？'
+  [1425,649][1881,683] id=- focused=false '恩***：沃金叔叔'
+  [1425,683][1881,716] id=- focused=false '绘***：臭了'
+  [1425,716][1881,750] id=- focused=false '椎***：笑死'
+  [1425,750][1881,784] id=- focused=false '7***：游戏名：gggkg'
+  [1425,784][1881,818] id=- focused=false '宫***：笑死'
+  [1425,818][1881,851] id=- focused=false '银***：我按的'
+  [1425,851][1881,885] id=- focused=false '君***：还没看懂怎么塌的很爽'
+  [1425,885][1881,919] id=- focused=false '玄***：86'
+  [1425,919][1881,953] id=- focused=false '月***：fw'
+  [1425,953][1881,986] id=- focused=false 'Y***：一锤砸死'
+  [1425,986][1881,1020] id=- focused=false '隔***：yjts'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/26-live-after-back4.xml

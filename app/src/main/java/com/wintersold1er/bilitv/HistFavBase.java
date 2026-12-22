@@ -2,7 +2,6 @@ package com.wintersold1er.bilitv;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
@@ -18,7 +17,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,15 +24,35 @@ import java.util.Set;
 /**
  * P0⑧ 历史/收藏两级导航基类（GM-034/035，HistoryActivity/FavActivity 共用）。
  *
- * <p>官方结构（off_histfav.xml）：左 rail1「历史记录/我的收藏」+ 左 rail2 子 tab
- * 「全部/连载/影视/视频/课堂」+ 右侧内容区（历史=横向卡片流；收藏=夹列表→夹内网格）
+ * <p>官方结构（off_histfav.xml）：左 rail1「历史记录/我的收藏」+ 历史态左 rail2 子 tab
+ * 「全部/连载/影视/视频/课堂」（收藏态官方 rail2 为收藏夹列表）+ 右侧内容区（历史=横向卡片流；收藏=夹列表→夹内网格）
  * + 未登录右侧浮层三段式（标题/副标题/立即登录）。本基类在原位切换两模式
  * （对应官方 vp_right_page 双 ViewPager 页），子 tab 切换不重建页面。
  *
  * <p>数据：历史走 {@link BiliClient#fetchHistory}（gatedGet ≥2s 门控，cursor 分页，
  * 5 分钟首屏缓存）；收藏走 {@link BiliClient#fetchFavFolders}/{@link BiliClient#fetchFavList}。
- * 子 tab 过滤为客户端按 history.business 启发式映射（API 无分类过滤参数，见 REPORT）；
- * 收藏模式子 tab 仅展示选中态（资源接口不支持分类过滤）。
+ *
+ * <p>官方对齐（ibili-spec decoded 一手证据）：
+ * <ul>
+ *   <li>官方 off_histfav 无搜索入口：lib_activity_tab_layout（0x7f0c01d5）仅有标题
+ *       tv_page_title / rv_left_tab / vp_right_page / fake_view，历史/收藏子布局
+ *       （0x7f0c02b8/02ba/02bb）与登录提示（0x7f0c0365）亦无搜索气泡或药丸；</li>
+ *   <li>官方历史子 tab 由 {@code GET /x/tv/history/businesses} 返回的 Business
+ *       （name/business）动态生成；选中 tab 建独立 HistoryFeedFragment 并把 business
+ *       传给 PlayerHistoryStorage.readFirstAsync，由服务端按 business 过滤。
+ *       Business 常量：HISTORY_ALL="" / HISTORY_SERIES="series" / HISTORY_PGC="pgc" /
+     *       HISTORY_UGC="archive"；课堂对应 PlayHistory 的 cheese（cardType 10）。本应用
+     *       BiliClient 仅暴露 {@code /x/web-interface/history/cursor?type=archive}（首屏无
+     *       business 参数），故在已拉取列表上按同一 business 码做客户端等价筛选；
+     *       播放分流对连载系（series/pgc/bangumi，统一由
+     *       {@link HistCardAdapter#isSerialBusiness} 判定）走 PGC/剧集路径；</li>
+ *   <li>官方收藏态左 rail2 是收藏夹/系统夹列表（FavoriteFragment 把 FolderInfo 列表
+ *       直接设为 TabData），不是内容分类筛选。本应用收藏仍走内容区夹列表→夹内网格，
+ *       故收藏态隐藏历史分类子 tab，不保留无功能的伪装筛选；</li>
+ *   <li>官方空态：历史/收藏夹列表空 = PageStateFragment.showNothing 默认
+ *       "什么都还没有呢 (￣▽￣)"；夹内网格空 = nothing_show "什么都没有呢~"。
+ *       共享 strings.xml 不在本轮写范围，暂以官方原文常量落地（后续建议入资源）。</li>
+ * </ul>
  */
 public abstract class HistFavBase extends ScaledActivityBase {
 
@@ -49,18 +67,28 @@ public abstract class HistFavBase extends ScaledActivityBase {
     static final int FAV_ACTION_VOD = 0;     // 原 VOD 路径（bvid/title）
     static final int FAV_ACTION_TOAST = 2;   // 不可播 → toast（禁止静默 return）
 
-    /** 子 tab business 映射（客户端启发式，官方子 tab 无服务端过滤参数）。 */
-    private static final Set<String> SERIAL_BUSINESS =
-            new HashSet<>(Arrays.asList("bangumi", "pgc"));
-    private static final Set<String> MOVIE_BUSINESS =
-            new HashSet<>(Arrays.asList("movie", "teleplay", "film", "cinema", "tvseries"));
-    private static final Set<String> CLASS_BUSINESS =
-            new HashSet<>(Arrays.asList("kid", "class", "course", "classroom"));
+    /** 历史子 tab 下标（官方 off_histfav 顺序：全部/连载/影视/视频/课堂）。 */
+    static final int HISTORY_TAB_ALL = 0;
+    static final int HISTORY_TAB_SERIES = 1;
+    static final int HISTORY_TAB_PGC = 2;
+    static final int HISTORY_TAB_ARCHIVE = 3;
+    static final int HISTORY_TAB_CHEESE = 4;
+
+    /** 官方历史 Business 码（decoded Business.HISTORY_* + PlayHistory cheese）。 */
+    static final String BUSINESS_SERIES = "series";
+    static final String BUSINESS_PGC = "pgc";
+    static final String BUSINESS_ARCHIVE = "archive";
+    static final String BUSINESS_CHEESE = "cheese";
+
+    /** 官方空态原文（PageStateFragment.showNothing 默认 / nothing_show）。 */
+    static final String EMPTY_DEFAULT_OFFICIAL = "什么都还没有呢 (￣▽￣)";
+    static final String EMPTY_FAV_MEDIA_OFFICIAL = "什么都没有呢~";
 
     // ---------------------------------------------------------------- 视图引用
 
     private TextView[] railTabs;   // [0]历史记录 [1]我的收藏
     private TextView[] subTabs;    // 全部/连载/影视/视频/课堂
+    private ViewGroup subRail;     // 左 rail2 容器（收藏态无官方分类子 tab → 隐藏）
     private RecyclerView rvCards;  // 历史横向卡片流（官方 rv_cards）
     private FrameLayout favHost;   // 收藏内容宿主
     private View loginOverlay;
@@ -84,6 +112,8 @@ public abstract class HistFavBase extends ScaledActivityBase {
     private boolean historyLoading;
     private long historyCachedAt;
     private boolean historyCacheValid;
+    /** 历史分页跨页去重键集合（bvid / epid / oid）。 */
+    private final Set<String> historySeenKeys = new HashSet<>();
 
     private long cachedMid;
     private long favCachedAt;
@@ -94,7 +124,13 @@ public abstract class HistFavBase extends ScaledActivityBase {
     private final List<Models.FavMedia> mediaItems = new ArrayList<>();
     private int mediaPage;
     private boolean mediaLoading;
+    /** 收藏夹内加载代际：openFolder/closeFolder/switchMode 与每次 loadMediaPage 递增；
+     *  回调捕获发出时的代际与 folderId，过期（seq/folderId 不一致）一律丢弃——
+     *  防夹 A 在途回调污染已切换的夹 B 列表/页码/去重集（reviewer-r5a2 #1）。 */
+    private int mediaLoadSeq;
     private boolean mediaHasMore;
+    /** 收藏夹内分页跨页去重键集合（bvid / 标题+收藏时间）。 */
+    private final Set<String> mediaSeenKeys = new HashSet<>();
 
     /** 入口模式：HistoryActivity→MODE_HISTORY，FavActivity→MODE_FAV；intent extra 可覆盖。 */
     protected abstract int initialMode();
@@ -112,18 +148,6 @@ public abstract class HistFavBase extends ScaledActivityBase {
         bindContent();
         bindOverlay();
         buildFavHost();
-
-        // 集成修复（integrator10 Round4）：官方 4 气泡行移除搜索气泡后的主搜索入口
-        // （历史/收藏页头部右缘药丸）。入口缺失会使 SearchActivity 不可达（回归）。
-        View searchEntry = findViewById(R.id.btn_histfav_search);
-        if (searchEntry != null) {
-            searchEntry.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    startActivity(new Intent(HistFavBase.this, SearchActivity.class));
-                }
-            });
-        }
 
         int extraMode = getIntent() == null ? -1 : getIntent().getIntExtra(EXTRA_MODE, -1);
         mode = extraMode >= 0 ? extraMode : initialMode();
@@ -223,7 +247,8 @@ public abstract class HistFavBase extends ScaledActivityBase {
             throw new IllegalStateException("activity_histfav 需要两个 rv_left_tab rail");
         }
         railTabs = textViewsOf(rails.get(0));
-        subTabs = textViewsOf(rails.get(1));
+        subRail = (ViewGroup) rails.get(1);
+        subTabs = textViewsOf(subRail);
         for (int i = 0; i < railTabs.length; i++) {
             final int idx = i;
             railTabs[i].setOnClickListener(v -> switchMode(idx == 0 ? MODE_HISTORY : MODE_FAV));
@@ -312,38 +337,46 @@ public abstract class HistFavBase extends ScaledActivityBase {
         }
         mode = newMode;
         inMediaLevel = false;
+        // 离开夹内层：作废在途夹内请求并复位 loading，避免旧回调污染新模式/新夹。
+        mediaLoadSeq++;
+        mediaLoading = false;
         mediaRv.setVisibility(View.GONE);
         folderRv.setVisibility(View.VISIBLE);
         applyMode(true);
     }
 
     private void selectSub(int idx) {
-        if (idx == subIndex) {
+        if (mode != MODE_HISTORY || idx == subIndex) {
             return;
         }
         subIndex = idx;
         updateTabStates();
         if (mode == MODE_HISTORY) {
             if (AuthSession.isLogin()) {
-                renderHistory(); // 客户端按 business 重过滤
+                renderHistory(); // 按官方 business 码重过滤
             } else {
-                // H-1：未登录子 tab 同样过滤本地历史（business 启发式同口径）。
+                // H-1：未登录子 tab 同样按官方 business 码过滤本地历史。
                 renderLocalHistory();
             }
         }
-        // 收藏模式：API 无分类过滤，仅更新选中态（REPORT 记录）。
     }
 
     private void updateTabStates() {
+        boolean historyMode = mode == MODE_HISTORY;
         for (int i = 0; i < railTabs.length; i++) {
-            railTabs[i].setSelected(i == (mode == MODE_HISTORY ? 0 : 1));
+            railTabs[i].setSelected(i == (historyMode ? 0 : 1));
         }
         for (int i = 0; i < subTabs.length; i++) {
-            subTabs[i].setSelected(i == subIndex);
+            subTabs[i].setSelected(historyMode && i == subIndex);
         }
     }
 
     private void applyMode(boolean focusContent) {
+        // 官方收藏态 rail2 是收藏夹列表而非分类筛选；本应用收藏走内容区夹列表→夹内网格，
+        // 因此收藏态隐藏历史分类子 tab，避免保留无功能的伪装筛选。
+        if (subRail != null) {
+            subRail.setVisibility(mode == MODE_HISTORY ? View.VISIBLE : View.GONE);
+        }
         updateTabStates();
         boolean logged = AuthSession.isLogin();
         if (!logged) {
@@ -461,14 +494,17 @@ public abstract class HistFavBase extends ScaledActivityBase {
                         ? new ArrayList<Models.HistoryItem>() : data.list;
                 if (firstPage) {
                     allHistory.clear();
+                    historySeenKeys.clear();
                     historyCachedAt = System.currentTimeMillis();
                     historyCacheValid = true;
                 }
-                allHistory.addAll(list);
+                List<Models.HistoryItem> fresh = filterUniqueHistory(list, historySeenKeys);
+                allHistory.addAll(fresh);
                 historyCursor = data == null ? null : data.cursor;
-                renderHistory();
-                if (firstPage && list.isEmpty()) {
-                    showState(getString(R.string.histfav_empty_history));
+                if (firstPage) {
+                    renderHistory();
+                } else {
+                    appendHistory(fresh);
                 }
             }
 
@@ -498,9 +534,57 @@ public abstract class HistFavBase extends ScaledActivityBase {
         histAdapter.setItems(filtered);
         hideState();
         if (filtered.isEmpty() && !historyLoading) {
-            showState(subIndex == 0 ? getString(R.string.histfav_empty_history)
-                    : getString(R.string.histfav_empty_sub));
+            showState(EMPTY_DEFAULT_OFFICIAL);
         }
+    }
+
+    /**
+     * 历史翻页追加（notifyItemRangeInserted）：仅把命中当前子 tab 的新条目插入尾部，
+     * 保持已有卡片焦点/滚动位置；列表仍为空时显示官方空态。
+     */
+    private void appendHistory(List<Models.HistoryItem> fresh) {
+        List<Models.HistoryItem> matching = new ArrayList<>();
+        if (fresh != null) {
+            for (Models.HistoryItem item : fresh) {
+                if (item != null && matchSub(item)) {
+                    matching.add(item);
+                }
+            }
+        }
+        if (!matching.isEmpty()) {
+            histAdapter.addItems(matching);
+            hideState();
+        } else if (histAdapter.getItemCount() == 0) {
+            showState(EMPTY_DEFAULT_OFFICIAL);
+        }
+    }
+
+    /** 历史条目跨页去重（纯逻辑，JVM 单测可断言）：bvid → epid+kid → oid；无键保留。 */
+    static List<Models.HistoryItem> filterUniqueHistory(@Nullable List<Models.HistoryItem> items,
+                                                        Set<String> seen) {
+        List<Models.HistoryItem> out = new ArrayList<>();
+        if (items == null) {
+            return out;
+        }
+        for (Models.HistoryItem item : items) {
+            if (item == null) {
+                continue;
+            }
+            String key = null;
+            if (item.history != null) {
+                if (isNotEmpty(item.history.bvid)) {
+                    key = "bvid:" + item.history.bvid;
+                } else if (item.history.epid > 0) {
+                    key = "ep:" + item.history.epid + ":" + item.kid;
+                } else if (item.history.oid > 0) {
+                    key = "oid:" + item.history.oid;
+                }
+            }
+            if (key == null || seen.add(key)) {
+                out.add(item);
+            }
+        }
+        return out;
     }
 
     /**
@@ -524,26 +608,42 @@ public abstract class HistFavBase extends ScaledActivityBase {
         hideState();
     }
 
-    /** 子 tab 客户端过滤（business 启发式；不匹配者在非「全部」tab 隐藏）。 */
+    /** 子 tab 过滤（官方历史 business 码精确映射；见 {@link #matchesHistoryTab}）。 */
     private boolean matchSub(Models.HistoryItem item) {
-        if (subIndex == 0) {
-            return true;
+        return matchesHistoryTab(item, subIndex);
+    }
+
+    /**
+     * 历史子 tab business 匹配（纯逻辑，JVM 单测可断言）。
+     *
+     * <p>官方 HistorySubPagerAdapter/HistoryFeedViewModel 将每个 tab 对应的
+     * Business.business 传给 PlayerHistoryStorage.readFirstAsync（服务端按该 business
+     * 过滤）；本应用受 BiliClient 接口限制，在已拉取列表上使用同一 business 码做等价
+     * 筛选。精确映射：全部=全部、连载=series、影视=pgc、视频=archive、课堂=cheese；
+     * 不做跨业务猜测（未知 business 仅出现在「全部」）。
+     */
+    static boolean matchesHistoryTab(@Nullable Models.HistoryItem item, int tabIndex) {
+        if (tabIndex == HISTORY_TAB_ALL) {
+            return item != null;
         }
-        String business = item.history == null ? null : item.history.business;
-        if (TextUtils.isEmpty(business)) {
+        if (item == null || item.history == null) {
             return false;
         }
-        switch (subIndex) {
-            case 1:
-                return SERIAL_BUSINESS.contains(business);
-            case 2:
-                return MOVIE_BUSINESS.contains(business);
-            case 3:
-                return "archive".equals(business);
-            case 4:
-                return CLASS_BUSINESS.contains(business);
+        String business = item.history.business;
+        if (!isNotEmpty(business)) {
+            return false;
+        }
+        switch (tabIndex) {
+            case HISTORY_TAB_SERIES:
+                return BUSINESS_SERIES.equals(business);
+            case HISTORY_TAB_PGC:
+                return BUSINESS_PGC.equals(business);
+            case HISTORY_TAB_ARCHIVE:
+                return BUSINESS_ARCHIVE.equals(business);
+            case HISTORY_TAB_CHEESE:
+                return BUSINESS_CHEESE.equals(business);
             default:
-                return true;
+                return false;
         }
     }
 
@@ -555,7 +655,8 @@ public abstract class HistFavBase extends ScaledActivityBase {
     /**
      * 历史条目分流判定（纯函数：不触碰 Android 类型，JVM 单测可断言）。
      *
-     * <p>PGC（business=bangumi/pgc）→ {@link #HIST_ACTION_PGC}：播放引用是
+     * <p>PGC/连载（business=series/pgc/bangumi，统一由
+     * {@link HistCardAdapter#isSerialBusiness} 判定）→ {@link #HIST_ACTION_PGC}：播放引用是
      * {@code history.epid}（bilibili-API-collect 实测 PGC 条目 bvid 恒空，
      * epid 唯一），season_id 取条目顶层 {@code kid}（pgc 时=ssid）；epid<=0 →
      * toast（不得回退 VOD 降级路径——那正是本修复要消除的「进了播放器没有
@@ -691,7 +792,7 @@ public abstract class HistFavBase extends ScaledActivityBase {
                 folderAdapter.setFolders(folders);
                 keepGridFocus(folderRv);
                 if (folders.isEmpty()) {
-                    showState(getString(R.string.histfav_empty_fav));
+                    showState(EMPTY_DEFAULT_OFFICIAL);
                 }
             }
 
@@ -719,12 +820,23 @@ public abstract class HistFavBase extends ScaledActivityBase {
         mediaPage = 0;
         mediaHasMore = false;
         mediaItems.clear();
+        mediaSeenKeys.clear();
         mediaAdapter.setItems(new ArrayList<>(mediaItems));
+        // 作废上一夹的在途请求并复位 loading：否则旧夹回调会把数据写入新夹，
+        // 且新夹 page1 请求会被残留的 mediaLoading 门控直接丢弃。
+        mediaLoadSeq++;
+        mediaLoading = false;
         loadMediaPage(1);
     }
 
     private void closeFolder() {
         inMediaLevel = false;
+        // BACK 离开夹内层：作废在途请求并复位 loading/page，防旧回调在
+        // 2 秒内重进另一夹时污染其列表，且使重进时 page1 请求能正常发出。
+        mediaLoadSeq++;
+        mediaLoading = false;
+        mediaPage = 0;
+        mediaHasMore = false;
         mediaRv.setVisibility(View.GONE);
         folderRv.setVisibility(View.VISIBLE);
         keepGridFocusRestore(folderRv);
@@ -735,33 +847,110 @@ public abstract class HistFavBase extends ScaledActivityBase {
             return;
         }
         mediaLoading = true;
-        BiliClient.fetchFavList(currentFolderId, page, new BiliClient.Callback<Models.FavListData>() {
-            @Override
-            public void onSuccess(Models.FavListData data) {
-                mediaLoading = false;
-                mediaPage = page;
-                List<Models.FavMedia> medias = data == null || data.medias == null
-                        ? new ArrayList<Models.FavMedia>() : data.medias;
-                mediaHasMore = data != null && data.has_more;
-                mediaItems.addAll(medias);
-                mediaAdapter.setItems(new ArrayList<>(mediaItems));
-                keepGridFocusRestore(mediaRv);
-                if (page == 1 && medias.isEmpty()) {
-                    showState(getString(R.string.histfav_empty_fav));
+        final int seq = ++mediaLoadSeq;
+        final long folderId = currentFolderId;
+        try {
+            BiliClient.fetchFavList(folderId, page, new BiliClient.Callback<Models.FavListData>() {
+                @Override
+                public void onSuccess(Models.FavListData data) {
+                    if (isStaleMediaCallback(seq, mediaLoadSeq, folderId, currentFolderId)) {
+                        return; // 过期回调（已关夹/已切夹）：丢弃，不复位新请求的 loading
+                    }
+                    mediaLoading = false;
+                    mediaPage = page;
+                    List<Models.FavMedia> medias = data == null || data.medias == null
+                            ? new ArrayList<Models.FavMedia>() : data.medias;
+                    mediaHasMore = data != null && data.has_more;
+                    if (page == 1) {
+                        mediaItems.clear();
+                        mediaSeenKeys.clear();
+                    }
+                    List<Models.FavMedia> fresh = filterUniqueFavMedia(medias, mediaSeenKeys);
+                    hideState();
+                    if (page == 1) {
+                        mediaItems.addAll(fresh);
+                        mediaAdapter.setItems(new ArrayList<>(mediaItems));
+                        keepGridFocusRestore(mediaRv);
+                        if (fresh.isEmpty()) {
+                            showState(EMPTY_FAV_MEDIA_OFFICIAL);
+                        }
+                    } else if (!fresh.isEmpty()) {
+                        // 追加页：仅插入新尾部，不重置焦点到首项。
+                        mediaItems.addAll(fresh);
+                        mediaAdapter.addItems(fresh);
+                    }
                 }
-            }
 
-            @Override
-            public void onError(String reason) {
-                mediaLoading = false;
-                if (isAuthError(reason)) {
-                    lastLoginState = false;
-                    applyMode(false);
-                } else {
-                    showState(friendlyApiError(reason));
+                @Override
+                public void onError(String reason) {
+                    mediaLoadError(seq, folderId, reason);
                 }
+            });
+        } catch (RuntimeException e) {
+            // 同步异常（如 fetchFavList 入口抛错）：复位 loading 并走 onError 等价处理，
+            // 否则 mediaLoading 永久 true、夹内分页无重试入口。
+            mediaLoadError(seq, folderId,
+                    e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+        }
+    }
+
+    /** 夹内加载失败处理（异步 onError 与同步异常共用）：过期回调不触碰新请求状态。 */
+    private void mediaLoadError(final int seq, final long folderId, String reason) {
+        if (isStaleMediaCallback(seq, mediaLoadSeq, folderId, currentFolderId)) {
+            return;
+        }
+        mediaLoading = false;
+        if (isAuthError(reason)) {
+            lastLoginState = false;
+            applyMode(false);
+        } else {
+            showState(friendlyApiError(reason));
+        }
+    }
+
+    /** 夹内回调是否过期（纯逻辑，JVM 单测可断言）：代际或 folderId 任一不一致即过期。 */
+    static boolean isStaleMediaCallback(int capturedSeq, int currentSeq,
+                                        long capturedFolderId, long currentFolderId) {
+        return capturedSeq != currentSeq || capturedFolderId != currentFolderId;
+    }
+
+    /**
+     * 收藏条目去重键（纯逻辑，JVM 单测可断言）：bvid 优先；bvid 空时退化为
+     * 标题+收藏时间；bvid、标题与 fav_time 全部为空（且 FavMedia 无 cid/oid
+     * 等其他可用 id）时返回 null 表示无键、保留条目——与历史去重同口径，
+     * 避免所有全空条目塌缩为同一 {@code "t:@0"} 键只留首条。
+     */
+    @Nullable
+    static String favMediaKey(@Nullable Models.FavMedia media) {
+        if (media == null) {
+            return null;
+        }
+        if (isNotEmpty(media.bvid)) {
+            return "bvid:" + media.bvid;
+        }
+        if (!isNotEmpty(media.title) && media.fav_time == 0) {
+            return null;
+        }
+        return "t:" + (media.title == null ? "" : media.title) + "@" + media.fav_time;
+    }
+
+    /** 收藏内容跨页去重（纯逻辑，JVM 单测可断言）：键由 {@link #favMediaKey} 决定；无键保留。 */
+    static List<Models.FavMedia> filterUniqueFavMedia(@Nullable List<Models.FavMedia> items,
+                                                      Set<String> seen) {
+        List<Models.FavMedia> out = new ArrayList<>();
+        if (items == null) {
+            return out;
+        }
+        for (Models.FavMedia media : items) {
+            if (media == null) {
+                continue;
             }
-        });
+            String key = favMediaKey(media);
+            if (key == null || seen.add(key)) {
+                out.add(media);
+            }
+        }
+        return out;
     }
 
     /** 收藏条目分流判定（纯函数：不触碰 Android 类型，JVM 单测可断言）。

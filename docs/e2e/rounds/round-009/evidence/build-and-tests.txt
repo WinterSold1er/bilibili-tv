@@ -1,0 +1,46 @@
+=== round-009 build-and-tests ===
+设备：redroid14 模拟器 emulator-5556（ANDROID_ADB_SERVER_PORT=5041）
+预检：ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 shell id => uid=0(root)（无需 root 提升）
+docs/e2e/rounds/round-009 预检时不存在；无并发 run_round 进程；/tmp/emulator-e2e-emulator-5556.lock 为残留 PID 3562355（进程已不存在）。
+未修改任何源码/测试/工具链文件，未 git commit/push。
+
+--- 工具链自测 ---
+1) 2026-12-22 18:36:35 ~ 18:36:48 CST
+   命令：python3 tools/emulator-e2e/run_round.py --selftest
+   结果：SELFTEST: 357/357 通过（exit 0）
+2) 2026-12-22 18:36:52 ~ 18:36:53 CST
+   命令：python3 tools/emulator-e2e/pngstat.py --selftest
+   结果：SELFTEST: 12/12 通过（exit 0）
+
+--- 全量单测 ---
+1) 2026-12-22 18:36:56 ~ 18:36:57 CST（首次）
+   命令：./gradlew :app:processDebugResources :app:testDebugUnitTest --offline
+   结果：BUILD SUCCESSFUL in 846ms（21 actionable tasks: 21 up-to-date）
+   XML 汇总（app/build/test-results/testDebugUnitTest/*.xml，50 个文件）：tests=617 failures=0 errors=0 skipped=0
+   注：首次为 UP-TO-DATE，XML 时间戳为 2026-12-22 18:32:41（前一轮执行），故追加强制重跑。
+2) 2026-12-22 18:37:06 ~ 18:37:10 CST（强制重跑，实跑）
+   命令：./gradlew :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache
+   结果：BUILD SUCCESSFUL in 3s（22 actionable tasks: 2 executed, 20 up-to-date；:app:testDebugUnitTest 为实跑）
+   XML 汇总：xml_files=50 tests=617 failures=0 errors=0 skipped=0
+   结论：617/0/0/0，与预期一致。
+
+--- Release 构建 ---
+2026-12-22 18:37:14 ~ 18:37:53 CST
+命令：./gradlew :app:assembleRelease
+结果：BUILD SUCCESSFUL in 38s（44 actionable tasks: 8 executed, 36 up-to-date）
+APK：app/build/outputs/apk/release/app-release.apk
+大小：7709582 bytes（mtime 2026-12-22 18:37:23 +0800）
+sha256：945872d68992cad9d3973ab79b568349a811d13821e95ab9780df5f50f9ab8c0
+versionCode=10010 versionName=0.10.0-beta（dumpsys package，见 00-pre/post-install-login.txt）
+
+--- 保数据安装 ---
+安装前：docs/e2e/rounds/round-009/evidence/00-pre-install-login.txt
+  设备 base.apk sha256=5826491064d3ff4c6d28bdb127610089018d08926d522fc5a9e9c816badd9cbf（7709521 bytes，lastUpdateTime=2026-12-22 10:15:06）
+  firstInstallTime=2026-12-18 04:02:31；uname_count=1 uname_value=lsCoco
+安装：2026-12-22 18:38:20 CST
+  ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk
+  结果：Performing Streamed Install / Success（INSTALL_EXIT=0）
+安装后：docs/e2e/rounds/round-009/evidence/00-post-install-login.txt
+  设备 base.apk sha256=945872d68992cad9d3973ab79b568349a811d13821e95ab9780df5f50f9ab8c0（与本地一致，7709582 bytes）
+  lastUpdateTime=2026-12-22 10:38:20；firstInstallTime=2026-12-18 04:02:31（不变）；uname_count=1 uname_value=lsCoco（保留）
+  未卸载、未 pm clear、未清数据、未点退出登录、未发 KEYCODE_POWER(26)。

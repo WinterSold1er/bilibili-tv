@@ -1,0 +1,6 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "input keyevent 23; sleep 0.3; dumpsys activity top > /sdcard/o3.txt 2>&1"
+adb -s $S exec-out cat /sdcard/o3.txt > docs/e2e/tv-verify-008/dumps/55-dm-5206-restored-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/o3.txt
+
+[tvlock] 命令结束（rc=0），释放设备锁

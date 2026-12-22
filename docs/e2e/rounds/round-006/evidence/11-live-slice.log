@@ -1,0 +1,300 @@
+12-19 16:28:11.994 I/AndroidRuntime(38227): Using default boot image
+12-19 16:28:11.994 I/AndroidRuntime(38227): Leaving lock profiling enabled
+12-19 16:28:12.085 D/AndroidRuntime(38227): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 16:28:14.935 D/AndroidRuntime(38227): Shutting down VM
+12-19 16:28:23.854 I/BiliTV.Player(37414): onIsPlayingChanged: false
+12-19 16:28:23.856 D/BiliTV.Api(37414): GET https://api.bilibili.com/x/web-interface/archive/relation?aid=117699787097504
+12-19 16:28:23.857 I/BiliTV.Player(37414): menu shown
+12-19 16:28:25.551 D/AndroidRuntime(39496): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 16:28:25.553 I/AndroidRuntime(39496): Using default boot image
+12-19 16:28:25.553 I/AndroidRuntime(39496): Leaving lock profiling enabled
+12-19 16:28:25.639 D/AndroidRuntime(39496): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 16:28:26.704 D/AndroidRuntime(39496): Shutting down VM
+12-19 16:28:27.728 I/BiliTV.Player(37414): settings panel opened (menu kept visible for layered BACK)
+12-19 16:28:30.078 D/AndroidRuntime(39659): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 16:28:30.081 I/AndroidRuntime(39659): Using default boot image
+12-19 16:28:30.081 I/AndroidRuntime(39659): Leaving lock profiling enabled
+12-19 16:28:30.167 D/AndroidRuntime(39659): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 16:28:31.248 D/AndroidRuntime(39659): Shutting down VM
+12-19 16:28:32.314 I/BiliTV.Player(37414): settings panel close: focus fell back to menu default target
+12-19 16:28:33.147 I/BiliTV.Player(37414): menu hidden
+12-19 16:28:33.994 D/BiliTV.Api(37414): POST https://api.bilibili.com/x/v2/history/report
+12-19 16:28:34.123 I/BiliTV.Player(37414): history report: aid=117699787097504 cid=44026563886 progress=16s ok
+12-19 16:28:34.745 I/MediaCodec(37414): [OMX.google.h264.decoder] setting surface generation to 38311938
+12-19 16:28:34.747 D/MediaCodec(37414): keep callback message for reclaim
+12-19 16:28:34.749 D/MediaCodec(37414): keep callback message for reclaim
+12-19 16:28:34.749 I/MediaCodec(37414): [OMX.google.h264.decoder] setting surface generation to 38311939
+12-19 16:28:34.752 D/MediaCodec(37414): flushMediametrics
+12-19 16:28:34.752 D/MediaCodec(37414): flushMediametrics
+12-19 16:28:34.752 W/MediaCodec(37414): no metrics handle found
+12-19 16:28:34.761 D/MediaCodec(37414): flushMediametrics
+12-19 16:28:34.761 D/MediaCodec(37414): flushMediametrics
+12-19 16:28:34.761 W/MediaCodec(37414): no metrics handle found
+12-19 16:28:34.909 D/AndroidRuntime(39830): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 16:28:34.912 I/AndroidRuntime(39830): Using default boot image
+12-19 16:28:34.912 I/AndroidRuntime(39830): Leaving lock profiling enabled
+12-19 16:28:35.002 D/AndroidRuntime(39830): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 16:28:36.089 D/AndroidRuntime(39830): Shutting down VM
+12-19 16:28:37.092 D/AndroidRuntime(39933): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 16:28:37.095 I/AndroidRuntime(39933): Using default boot image
+12-19 16:28:37.095 I/AndroidRuntime(39933): Leaving lock profiling enabled
+12-19 16:28:37.181 D/AndroidRuntime(39933): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 16:28:38.264 D/AndroidRuntime(39933): Shutting down VM
+12-19 17:19:36.892 D/AndroidRuntime(55896): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:19:36.895 I/AndroidRuntime(55896): Using default boot image
+12-19 17:19:36.895 I/AndroidRuntime(55896): Leaving lock profiling enabled
+12-19 17:19:36.980 D/AndroidRuntime(55896): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:19:38.060 D/AndroidRuntime(55896): Shutting down VM
+12-19 17:20:29.811 D/AndroidRuntime(57311): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:20:29.814 I/AndroidRuntime(57311): Using default boot image
+12-19 17:20:29.814 I/AndroidRuntime(57311): Leaving lock profiling enabled
+12-19 17:20:29.902 D/AndroidRuntime(57311): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:20:30.972 D/AndroidRuntime(57311): Shutting down VM
+12-19 17:21:06.238 D/BiliTV.Api(58437): GET https://api.bilibili.com/x/web-interface/index/top/feed/rcmd?ps=20&fresh_idx=1&fresh_type=4&feed_version=V8
+12-19 17:21:08.258 D/BiliTV.Api(58437): GET(tv) https://api.bilibili.com/x/tv/region/list?access_key=
+12-19 17:21:10.233 D/BiliTV.Api(58437): GET(tv) https://api.bilibili.com/x/tv/topbar/combine?access_key=
+12-19 17:21:15.531 D/AndroidRuntime(58846): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:21:15.534 I/AndroidRuntime(58846): Using default boot image
+12-19 17:21:15.534 I/AndroidRuntime(58846): Leaving lock profiling enabled
+12-19 17:21:15.621 D/AndroidRuntime(58846): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:21:16.727 D/AndroidRuntime(58846): Shutting down VM
+12-19 17:21:26.774 D/AndroidRuntime(59186): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:21:26.777 I/AndroidRuntime(59186): Using default boot image
+12-19 17:21:26.777 I/AndroidRuntime(59186): Leaving lock profiling enabled
+12-19 17:21:26.864 D/AndroidRuntime(59186): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:21:27.959 D/AndroidRuntime(59186): Shutting down VM
+12-19 17:21:30.076 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/index/top/feed/rcmd?ps=20&fresh_idx=1&fresh_type=4&feed_version=V8
+12-19 17:21:32.075 D/BiliTV.Api(59314): GET(tv) https://api.bilibili.com/x/tv/region/list?access_key=
+12-19 17:21:34.076 D/BiliTV.Api(59314): GET(tv) https://api.bilibili.com/x/tv/topbar/combine?access_key=
+12-19 17:21:37.581 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/popular?ps=20&pn=1
+12-19 17:21:39.581 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/rank/list?season_type=2
+12-19 17:21:41.581 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/index/result?season_type=1&st=1&sort=0&page=1&pagesize=20&type=1&area=-1&year=-1&style=-1
+12-19 17:21:41.909 D/AndroidRuntime(59787): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:21:41.911 I/AndroidRuntime(59787): Using default boot image
+12-19 17:21:41.911 I/AndroidRuntime(59787): Leaving lock profiling enabled
+12-19 17:21:41.999 D/AndroidRuntime(59787): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:21:43.096 D/AndroidRuntime(59787): Shutting down VM
+12-19 17:21:43.582 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/view/web/season?season_id=47836
+12-19 17:21:45.583 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/rank/list?season_type=1
+12-19 17:21:46.060 D/AndroidRuntime(59920): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:21:46.062 I/AndroidRuntime(59920): Using default boot image
+12-19 17:21:46.062 I/AndroidRuntime(59920): Leaving lock profiling enabled
+12-19 17:21:46.148 D/AndroidRuntime(59920): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:21:47.246 D/AndroidRuntime(59920): Shutting down VM
+12-19 17:21:48.411 D/AndroidRuntime(60040): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:21:48.414 I/AndroidRuntime(60040): Using default boot image
+12-19 17:21:48.414 I/AndroidRuntime(60040): Leaving lock profiling enabled
+12-19 17:21:48.503 D/AndroidRuntime(60040): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:21:49.587 D/AndroidRuntime(60040): Shutting down VM
+12-19 17:21:52.541 D/AndroidRuntime(60173): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:21:52.544 I/AndroidRuntime(60173): Using default boot image
+12-19 17:21:52.544 I/AndroidRuntime(60173): Leaving lock profiling enabled
+12-19 17:21:52.634 D/AndroidRuntime(60173): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:21:53.735 D/AndroidRuntime(60173): Shutting down VM
+12-19 17:21:54.677 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/nav
+12-19 17:21:54.678 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/popular?ps=20&pn=1
+12-19 17:21:59.411 D/AndroidRuntime(60398): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:21:59.414 I/AndroidRuntime(60398): Using default boot image
+12-19 17:21:59.414 I/AndroidRuntime(60398): Leaving lock profiling enabled
+12-19 17:21:59.502 D/AndroidRuntime(60398): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:01.254 D/AndroidRuntime(60398): Shutting down VM
+12-19 17:22:08.221 D/AndroidRuntime(60712): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:08.224 I/AndroidRuntime(60712): Using default boot image
+12-19 17:22:08.224 I/AndroidRuntime(60712): Leaving lock profiling enabled
+12-19 17:22:08.313 D/AndroidRuntime(60712): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:09.415 D/AndroidRuntime(60712): Shutting down VM
+12-19 17:22:11.359 D/AndroidRuntime(60841): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:11.361 I/AndroidRuntime(60841): Using default boot image
+12-19 17:22:11.361 I/AndroidRuntime(60841): Leaving lock profiling enabled
+12-19 17:22:11.449 D/AndroidRuntime(60841): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:12.546 D/AndroidRuntime(60841): Shutting down VM
+12-19 17:22:16.506 D/AndroidRuntime(60999): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:16.509 I/AndroidRuntime(60999): Using default boot image
+12-19 17:22:16.509 I/AndroidRuntime(60999): Leaving lock profiling enabled
+12-19 17:22:16.595 D/AndroidRuntime(60999): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:17.682 D/AndroidRuntime(60999): Shutting down VM
+12-19 17:22:18.671 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/index/result?season_type=1&st=1&sort=0&page=1&pagesize=20&type=1&area=-1&year=-1&style=-1
+12-19 17:22:22.677 D/AndroidRuntime(61190): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:22.680 I/AndroidRuntime(61190): Using default boot image
+12-19 17:22:22.680 I/AndroidRuntime(61190): Leaving lock profiling enabled
+12-19 17:22:22.770 D/AndroidRuntime(61190): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:23.843 D/AndroidRuntime(61190): Shutting down VM
+12-19 17:22:24.777 D/BiliTV.Api(59314): gated GET [history] https://api.bilibili.com/x/web-interface/history/cursor?ps=20&type=archive
+12-19 17:22:24.778 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/history/cursor?ps=20&type=archive
+12-19 17:22:30.208 D/AndroidRuntime(61430): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:30.211 I/AndroidRuntime(61430): Using default boot image
+12-19 17:22:30.211 I/AndroidRuntime(61430): Leaving lock profiling enabled
+12-19 17:22:30.299 D/AndroidRuntime(61430): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:31.333 D/AndroidRuntime(61430): Shutting down VM
+12-19 17:22:33.192 D/AndroidRuntime(61553): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:33.195 I/AndroidRuntime(61553): Using default boot image
+12-19 17:22:33.195 I/AndroidRuntime(61553): Leaving lock profiling enabled
+12-19 17:22:33.282 D/AndroidRuntime(61553): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:34.365 D/AndroidRuntime(61553): Shutting down VM
+12-19 17:22:38.323 D/AndroidRuntime(61718): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:38.325 I/AndroidRuntime(61718): Using default boot image
+12-19 17:22:38.325 I/AndroidRuntime(61718): Leaving lock profiling enabled
+12-19 17:22:38.411 D/AndroidRuntime(61718): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:39.500 D/AndroidRuntime(61718): Shutting down VM
+12-19 17:22:40.403 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/index/result?season_type=1&st=1&sort=0&page=1&pagesize=20&type=1&area=-1&year=-1&style=-1
+12-19 17:22:44.482 D/AndroidRuntime(61909): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:44.485 I/AndroidRuntime(61909): Using default boot image
+12-19 17:22:44.485 I/AndroidRuntime(61909): Leaving lock profiling enabled
+12-19 17:22:44.571 D/AndroidRuntime(61909): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:45.653 D/AndroidRuntime(61909): Shutting down VM
+12-19 17:22:46.563 D/BiliTV.Api(59314): gated GET [history] https://api.bilibili.com/x/web-interface/history/cursor?ps=20&type=archive
+12-19 17:22:46.563 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/history/cursor?ps=20&type=archive
+12-19 17:22:51.622 D/AndroidRuntime(62123): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:51.625 I/AndroidRuntime(62123): Using default boot image
+12-19 17:22:51.625 I/AndroidRuntime(62123): Leaving lock profiling enabled
+12-19 17:22:51.713 D/AndroidRuntime(62123): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:52.754 D/AndroidRuntime(62123): Shutting down VM
+12-19 17:22:56.050 D/AndroidRuntime(62269): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:22:56.053 I/AndroidRuntime(62269): Using default boot image
+12-19 17:22:56.053 I/AndroidRuntime(62269): Leaving lock profiling enabled
+12-19 17:22:56.144 D/AndroidRuntime(62269): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:22:57.179 D/AndroidRuntime(62269): Shutting down VM
+12-19 17:22:58.090 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/nav
+12-19 17:22:58.125 D/BiliTV.Api(59314): gated GET [fav/folders] https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=9261535&web_location=333.1387
+12-19 17:22:58.126 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=9261535&web_location=333.1387
+12-19 17:23:01.974 D/AndroidRuntime(62456): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:01.977 I/AndroidRuntime(62456): Using default boot image
+12-19 17:23:01.977 I/AndroidRuntime(62456): Leaving lock profiling enabled
+12-19 17:23:02.065 D/AndroidRuntime(62456): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:23:03.100 D/AndroidRuntime(62456): Shutting down VM
+12-19 17:23:05.270 D/AndroidRuntime(62598): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:05.273 I/AndroidRuntime(62598): Using default boot image
+12-19 17:23:05.273 I/AndroidRuntime(62598): Leaving lock profiling enabled
+12-19 17:23:05.362 D/AndroidRuntime(62598): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:23:06.456 D/AndroidRuntime(62598): Shutting down VM
+12-19 17:23:09.423 D/AndroidRuntime(62728): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:09.426 I/AndroidRuntime(62728): Using default boot image
+12-19 17:23:09.426 I/AndroidRuntime(62728): Leaving lock profiling enabled
+12-19 17:23:09.515 D/AndroidRuntime(62728): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:23:10.599 D/AndroidRuntime(62728): Shutting down VM
+12-19 17:23:11.619 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/search/square?limit=10
+12-19 17:23:15.893 D/AndroidRuntime(62949): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:15.896 I/AndroidRuntime(62949): Using default boot image
+12-19 17:23:15.896 I/AndroidRuntime(62949): Leaving lock profiling enabled
+12-19 17:23:15.983 D/AndroidRuntime(62949): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:23:17.046 D/AndroidRuntime(62949): Shutting down VM
+12-19 17:23:19.118 D/AndroidRuntime(63084): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:19.121 I/AndroidRuntime(63084): Using default boot image
+12-19 17:23:19.121 I/AndroidRuntime(63084): Leaving lock profiling enabled
+12-19 17:23:19.208 D/AndroidRuntime(63084): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:23:20.284 D/AndroidRuntime(63084): Shutting down VM
+12-19 17:23:23.249 D/AndroidRuntime(63215): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:23.251 I/AndroidRuntime(63215): Using default boot image
+12-19 17:23:23.251 I/AndroidRuntime(63215): Leaving lock profiling enabled
+12-19 17:23:23.338 D/AndroidRuntime(63215): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:23:24.409 D/AndroidRuntime(63215): Shutting down VM
+12-19 17:23:31.166 D/BiliTV.Api(59314): GET https://s.search.bilibili.com/main/suggest?term=mv&main_ver=v1&highlight=
+12-19 17:23:31.646 D/AndroidRuntime(63484): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:31.649 I/AndroidRuntime(63484): Using default boot image
+12-19 17:23:31.649 I/AndroidRuntime(63484): Leaving lock profiling enabled
+12-19 17:23:31.736 D/AndroidRuntime(63484): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:23:32.796 D/AndroidRuntime(63484): Shutting down VM
+12-19 17:23:46.124 D/AndroidRuntime(63939): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:46.127 I/AndroidRuntime(63939): Using default boot image
+12-19 17:23:46.127 I/AndroidRuntime(63939): Leaving lock profiling enabled
+12-19 17:23:46.214 D/AndroidRuntime(63939): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:23:47.288 D/AndroidRuntime(63939): Shutting down VM
+12-19 17:23:51.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/popular?ps=20&pn=1
+12-19 17:23:53.036 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/index/top/feed/rcmd?ps=20&fresh_idx=1&fresh_type=4&feed_version=V8
+12-19 17:23:55.034 D/BiliTV.Api(59314): gated GET [history] https://api.bilibili.com/x/web-interface/history/cursor?ps=20&type=archive
+12-19 17:23:55.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/history/cursor?ps=20&type=archive
+12-19 17:23:57.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/index/result?season_type=2&st=1&sort=0&page=1&pagesize=20&type=1&area=-1&year=-1&style=-1
+12-19 17:23:59.036 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/index/top/feed/rcmd?ps=20&fresh_idx=1&fresh_type=4&feed_version=V8
+12-19 17:23:59.338 D/AndroidRuntime(64368): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:23:59.341 I/AndroidRuntime(64368): Using default boot image
+12-19 17:23:59.341 I/AndroidRuntime(64368): Leaving lock profiling enabled
+12-19 17:23:59.430 D/AndroidRuntime(64368): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:00.491 D/AndroidRuntime(64368): Shutting down VM
+12-19 17:24:01.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/popular?ps=20&pn=1
+12-19 17:24:03.036 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/index/result?season_type=1&st=1&sort=0&page=1&pagesize=20&type=1&area=-1&year=-1&style=-1
+12-19 17:24:05.037 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/index/result?season_type=4&st=1&sort=0&page=1&pagesize=20&type=1&area=-1&year=-1&style=-1
+12-19 17:24:06.699 D/AndroidRuntime(64601): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:06.702 I/AndroidRuntime(64601): Using default boot image
+12-19 17:24:06.702 I/AndroidRuntime(64601): Leaving lock profiling enabled
+12-19 17:24:06.789 D/AndroidRuntime(64601): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:07.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/index/result?season_type=2&st=1&sort=0&page=1&pagesize=20&type=1&area=-1&year=-1&style=-1
+12-19 17:24:07.822 D/AndroidRuntime(64601): Shutting down VM
+12-19 17:24:09.036 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/index/result?season_type=3&st=1&sort=0&page=1&pagesize=20&type=1&area=-1&year=-1&style=-1
+12-19 17:24:09.690 D/AndroidRuntime(64724): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:09.693 I/AndroidRuntime(64724): Using default boot image
+12-19 17:24:09.693 I/AndroidRuntime(64724): Leaving lock profiling enabled
+12-19 17:24:09.777 D/AndroidRuntime(64724): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:10.866 D/AndroidRuntime(64724): Shutting down VM
+12-19 17:24:11.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/view/web/season?season_id=41937
+12-19 17:24:13.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/rank/list?season_type=2
+12-19 17:24:13.823 D/AndroidRuntime(64855): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:13.826 I/AndroidRuntime(64855): Using default boot image
+12-19 17:24:13.826 I/AndroidRuntime(64855): Leaving lock profiling enabled
+12-19 17:24:13.912 D/AndroidRuntime(64855): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:14.993 D/AndroidRuntime(64855): Shutting down VM
+12-19 17:24:15.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/view/web/season?season_id=47836
+12-19 17:24:15.925 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/nav
+12-19 17:24:17.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/rank/list?season_type=1
+12-19 17:24:19.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/view/web/season?season_id=28747
+12-19 17:24:19.985 D/AndroidRuntime(65045): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:19.988 I/AndroidRuntime(65045): Using default boot image
+12-19 17:24:19.988 I/AndroidRuntime(65045): Leaving lock profiling enabled
+12-19 17:24:20.074 D/AndroidRuntime(65045): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:21.036 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/rank/list?season_type=4
+12-19 17:24:21.173 D/AndroidRuntime(65045): Shutting down VM
+12-19 17:24:22.101 D/BiliTV.Api(59314): GET https://api.live.bilibili.com/room/v1/area/getRoomList?parent_area_id=0&area_id=0&cate_id=0&small_cate_id=0&tag_id=0&sort_type=online&page=1
+12-19 17:24:23.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/view/web/season?season_id=41937
+12-19 17:24:25.035 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/rank/list?season_type=2
+12-19 17:24:27.036 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/view/web/season?season_id=40509
+12-19 17:24:29.037 D/BiliTV.Api(59314): GET https://api.bilibili.com/pgc/season/rank/list?season_type=3
+12-19 17:24:29.587 D/AndroidRuntime(65354): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:29.590 I/AndroidRuntime(65354): Using default boot image
+12-19 17:24:29.590 I/AndroidRuntime(65354): Leaving lock profiling enabled
+12-19 17:24:29.678 D/AndroidRuntime(65354): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:30.747 D/AndroidRuntime(65354): Shutting down VM
+12-19 17:24:32.613 D/AndroidRuntime(65477): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:32.615 I/AndroidRuntime(65477): Using default boot image
+12-19 17:24:32.615 I/AndroidRuntime(65477): Leaving lock profiling enabled
+12-19 17:24:32.705 D/AndroidRuntime(65477): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:33.798 D/AndroidRuntime(65477): Shutting down VM
+12-19 17:24:36.763 D/AndroidRuntime(  422): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:36.766 I/AndroidRuntime(  422): Using default boot image
+12-19 17:24:36.766 I/AndroidRuntime(  422): Leaving lock profiling enabled
+12-19 17:24:36.850 D/AndroidRuntime(  422): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:37.940 D/AndroidRuntime(  422): Shutting down VM
+12-19 17:24:38.860 D/BiliTV.Api(59314): GET https://api.bilibili.com/x/web-interface/nav
+12-19 17:24:42.935 D/AndroidRuntime(  742): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:42.938 I/AndroidRuntime(  742): Using default boot image
+12-19 17:24:42.938 I/AndroidRuntime(  742): Leaving lock profiling enabled
+12-19 17:24:43.026 D/AndroidRuntime(  742): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:44.121 D/AndroidRuntime(  742): Shutting down VM
+12-19 17:24:45.048 D/BiliTV.Api(59314): GET https://api.live.bilibili.com/room/v1/area/getRoomList?parent_area_id=0&area_id=0&cate_id=0&small_cate_id=0&tag_id=0&sort_type=online&page=1
+12-19 17:24:54.116 D/AndroidRuntime( 1544): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:24:54.118 I/AndroidRuntime( 1544): Using default boot image
+12-19 17:24:54.118 I/AndroidRuntime( 1544): Leaving lock profiling enabled
+12-19 17:24:54.204 D/AndroidRuntime( 1544): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:24:55.271 D/AndroidRuntime( 1544): Shutting down VM
+12-19 17:25:04.604 D/AndroidRuntime( 2063): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-19 17:25:04.607 I/AndroidRuntime( 2063): Using default boot image
+12-19 17:25:04.607 I/AndroidRuntime( 2063): Leaving lock profiling enabled
+12-19 17:25:04.692 D/AndroidRuntime( 2063): Calling main entry com.android.commands.uiautomator.Launcher
+12-19 17:25:05.766 D/AndroidRuntime( 2063): Shutting down VM
+12-19 17:25:06.733 I/BiliTV.Player(59314): follow-trace: wire follow wired=true hasListener=true
+12-19 17:25:06.772 I/BiliTV.Player(59314): live flow: room=1943671106
+12-19 17:25:06.773 D/BiliTV.Api(59314): GET https://api.live.bilibili.com/room/v1/Room/get_info?room_id=1943671106
+12-19 17:25:06.776 I/BiliTV.Player(59314): requestAudioFocus result=1 (granted=true)
+12-19 17:25:06.858 D/BiliTV.Api(59314): GET https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id=1943671106&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web&ptype=8
+12-19 17:25:06.927 I/BiliTV.Player(59314): live stream: format=flv, qn=10000, codec=avc
+12-19 17:25:06.927 I/BiliTV.Player(59314): prepare url=https://d1--cn-gotcha04.bilivideo.com/live-bvc/478905/live_10ccq6knv0g_SPWjafP_e2i.flv?expires=1797704703&len=0&oi=989200694&pt=web&qn=10000&trid=1000781e87fe38142c6d699241b1246b26bd&bmt=2&sigparams=cdn,expires,len,oi,pt,qn,trid,bmt&cdn=cn-gotcha04&sign=072ca934e50120e6be2faf549fba4930&site=0a78016b2cfdfdc4dff1b62f2a0db17b&free_type=0&mid=9261535&sche=ban&trace=32&isp=cu&rg=East&pv=Shanghai&sl=1&codec=0&source=puv3_onetier&strategy_ids=35&hot_cdn=0&info_source=cache&cid=1943671106&media_type=0&deploy_env=prod&p2p_type=1&pp=&strategy_types=1&hdr_type=0&score=1&sk=5baf495e372268790b16be985a8b3462&origin_bitrate=3275&suffix=origin&vd=bc&src=puv3&order=1 (backup available)
+12-19 17:25:06.930 I/BiliTV.Player(59314): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=0, duration=-9223372036854775807
+12-19 17:25:09.239 I/MediaCodec(59314): MediaCodec will operate in async mode
+12-19 17:25:09.239 D/MediaCodec(59314): flushMediametrics
+12-19 17:25:09.239 I/MediaCodec(59314): [OMX.google.h264.decoder] setting surface generation to 60737537
+12-19 17:25:09.241 D/MediaCodec(59314): keep callback message for reclaim
+12-19 17:25:09.258 I/MediaCodec(59314): MediaCodec will operate in async mode
+12-19 17:25:09.258 D/MediaCodec(59314): flushMediametrics
+12-19 17:25:09.259 D/MediaCodec(59314): keep callback message for reclaim
+12-19 17:25:09.346 D/MediaCodec(59314): [OMX.google.h264.decoder] setting dataspace on output surface to 0x104
+12-19 17:25:09.391 I/BiliTV.Player(59314): onPlaybackStateChanged: READY, playWhenReady=true, buffered=7890, duration=-9223372036854775807
+12-19 17:25:09.392 I/BiliTV.Player(59314): onIsPlayingChanged: true
+12-19 17:25:09.599 I/BiliTV.Player(59314): live danmaku connected room=1943671106

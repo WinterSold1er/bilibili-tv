@@ -24,7 +24,12 @@
 #     分支发现残留 ExitConfirmDialog（独立窗口，Activity 检查看不见，独占 dump、
 #     吞按键）→ tap「取消」关闭；双 resource-id exit_cancel+exit_confirm 判据，
 #     绝不 tap「确定」。
-#   - 绝不点「退出登录」（我的覆盖页 btn_mine_logout）与退出弹窗「确定」。
+#   - 覆盖页守卫 (fix-sweep-step10-overlay-clean, 2026-12-20): 官方直播链路
+#     home→我的覆盖页(MainActivity)→LiveSquareActivity，单 BACK 只回覆盖页而非
+#     首页；ensure_home / enter_live_square_official / step10 收尾识别
+#     mine_scroll/live_square_entry 并受检 BACK 关闭（仅在覆盖页在场时发 BACK，
+#     防干净首页 BACK 误触退出弹窗），step10 收尾断言 dump 无覆盖页/退出弹窗。
+#   - 绝不点「退出登录」（首页用户卡 btn_logout）与退出弹窗「确定」。
 #   - 构建洁净性硬前提: 00 步拉取 APK 扫描验证插桩关键字（SWEEP_DIRTY_KEYWORDS），
 #     命中 → FAIL(DIRTY_BUILD) 中止本轮——绝不在插桩构建上出巡检结论。
 #   - 通道形态（tcl_m7642 实测，见 tv-e2e/README）: logcat 被固件阻断（阳性对照
@@ -54,7 +59,7 @@
 # 环境变量（均有默认值）:
 #   TV_ADB_SERIAL=127.0.0.1:15555  SWEEP_ROUNDS_ROOT=/tmp/e2e-sweep
 #   TV_LOCK_TIMEOUT=180  SWEEP_HOME_WAIT=6  SWEEP_SEARCH_WAIT=6  SWEEP_PLAYER_WAIT=25
-#   SWEEP_DIFF_PAGE=2.0  SWEEP_REGION_STD_MIN=1.5
+#   SWEEP_LIVE_READY_WAIT=30  SWEEP_DIFF_PAGE=2.0  SWEEP_REGION_STD_MIN=1.5
 #   SWEEP_DIRTY_KEYWORDS='INSTRUMENT|instrLog|instrument4003'
 
 set -uo pipefail
@@ -70,6 +75,7 @@ ROUNDS_ROOT="${SWEEP_ROUNDS_ROOT:-/tmp/e2e-sweep}"
 HOME_WAIT="${SWEEP_HOME_WAIT:-6}"
 SEARCH_WAIT="${SWEEP_SEARCH_WAIT:-6}"
 PLAYER_WAIT="${SWEEP_PLAYER_WAIT:-25}"
+LIVE_READY_WAIT="${SWEEP_LIVE_READY_WAIT:-30}"
 DIFF_PAGE="${SWEEP_DIFF_PAGE:-2.0}"
 REGION_STD_MIN="${SWEEP_REGION_STD_MIN:-1.5}"
 # 构建洁净性关键字（验证插桩标记）：00 步拉取 APK 解压扫描 dex/arsc/so；
@@ -85,19 +91,19 @@ STEPS=(
 "01|首页默认页（推荐）|首页 tab=推荐|MainActivity|冷启动默认页，等待数据（≥2s 风控闸门+网络）|"
 "02|首页 tab 遍历（推荐→影视→动画）|首页 tab 行|MainActivity|UP(内容→tab 行)+RIGHT×2（焦点选中即切页；图片 tab 不可聚焦自动跳过）|"
 "03|气泡行「历史/收藏」入口|HistoryActivity|HistoryActivity|dump 锚点「历史/收藏」tap（存在才 tap；缺失→UNVERIFIED，入口不存在≠入口坏）|"
-"04|气泡行「账号」入口→我的覆盖页|MainActivity(覆盖页)|MainActivity|dump 锚点「个人中心」(顶栏) tap 进入；锚点缺失→UNVERIFIED；⚠️进入后禁止任何 OK（登出钮风险）|high"
+"04|气泡行「账号」入口→我的覆盖页|MainActivity(覆盖页)|MainActivity|dump 锚点「个人中心」(顶栏) tap 进入；锚点缺失→UNVERIFIED；顶部断言直播广场（VIP 卡区）→下滚断言会员影视榜（官方 VIP 中心底部）；⚠️覆盖页只读，禁盲发 OK/CENTER|high"
 "05|历史页|HistoryActivity|HistoryActivity|dump 锚点导航：首页「在追」tab→「我的常看」入口卡→HistoryActivity（子页 exported=false，am start 必拒）|"
 "06|收藏页(收藏模式)|历史收藏页(histfav)|HistoryActivity|05 路径进 histfav 页→pre 校验初始选中态→DPAD_DOWN 落焦「我的收藏」（未落焦回退 tap 聚焦）→DPAD_CENTER 触发 rail 切换→断言 rail selected 反转+收藏夹结构标记+历史时间戳不残留+计数文本在屏内（fix-sweep-step06-dpad：tap rail 只移焦点不触发 click；FavActivity 无调用点=代码事实，UI 永不可达）|"
 "07|搜索页初始态|SearchActivity|SearchActivity|顶栏「搜索」锚点 tap（缺失回退 SEARCH 键 84）；含软键盘区域像素启发式断言|"
 "08|搜索页关键词搜索|SearchActivity|SearchActivity|顶栏「搜索」锚点 tap（回退 SEARCH 键）+ input text 'mv' + ENTER（硬件键盘字符路径）|"
-"09|分区管理页|RegionManageActivity|RegionManageActivity|tab 行移焦右滚到端→「分区管理」锚点 CENTER；⚠️只读禁 OK（启停 tab 会破坏幂等）|high"
-"10|直播广场页|LiveSquareActivity|LiveSquareActivity|顶栏「直播」锚点 tap（y≤110 防误点含「直播」文案的内容卡）|"
-"11|直播广场→直播间进入|PlayerActivity(直播分支)|PlayerActivity|顶栏「直播」锚点→dump 引导 tap 首个直播卡片（不可用回退盲键 DOWN×3+CENTER）；播放证据=metrics 新增解码记录；未达 PlayerActivity 判 UNVERIFIED|high"
+"09|分区管理页|RegionManageActivity|RegionManageActivity|tab 行移焦右滚到端→「分区管理」锚点 CENTER；官方列表锚点断言（region_manage_root/region_list_container/rv_region_manage + ≥1 tv_region_name 行 + 无 tv_page_title 页标题）；⚠️只读禁 OK（启停 tab 会破坏幂等）|high"
+"10|直播广场页|LiveSquareActivity|LiveSquareActivity|官方路径：首页顶栏「个人中心」气泡(bubble_server)→我的覆盖页 VIP 卡「直播广场」live_square_entry（rid 优先、顶栏/页内文案兜底）→LiveSquareActivity；dump 页面专属锚点断言（live_square_title 标题/live_group_rv 分组含「全部推荐」/live_square_body 内 card_root 直播卡）：结构锚点缺失=FAIL，dump 不可用/解析失败/0 卡=UNVERIFIED；收尾退出 LiveSquare 并受检关闭我的覆盖页回干净首页（断言 dump 无 mine_scroll/live_square_entry）|"
+"11|直播广场→直播间进入|PlayerActivity(直播分支)|PlayerActivity|官方路径同 10（个人中心气泡→live_square_entry）→到达双确认（fg=LiveSquareActivity 或页面专属锚点 live_square_title/live_square_body，未确认不选卡防误开 VOD）→dump 定位 live_square_body 内首个 card_root 直播卡 tap（未达重选重试一次；不可用回退盲键 DOWN×3+CENTER）；播放证据=metrics 新增解码记录 + view-hierarchy 直播播放态（有界重试等待起播；仍 loading/缓冲→UNVERIFIED，不判假 FAIL）与官方直播底栏断言（PASS 要求 bottom_bar 及 btn_menu_live_square/btn_menu_danmaku/btn_menu_quality/btn_menu_watch_phone 可见、btn_menu_settings/btn_icon_settings 不可见）；未达 PlayerActivity 判 UNVERIFIED|high"
 "12|VOD 播放（首页首卡）|PlayerActivity|PlayerActivity|冷启动首页→CENTER（初始焦点=内容区首卡）→playVideo；播放证据=media.metrics 新增记录（播放中截图恒黑不作断言）；首页空态/风控致首卡缺失时如实 FAIL|high"
-"13|播放器控制条唤出|PlayerActivity|PlayerActivity|进播放器→DOWN 唤出底栏；硬断言=dump 文案含 清晰度/倍速/设置（View 层）；dump 0 可见文本=通道失明→UNVERIFIED 不判 FAIL，仅 dump 有可见文本而菜单缺席才 FAIL（fix-sweep-player-dump-blind）|high"
-"14|播放器设置面板|PlayerActivity|PlayerActivity|dump 引导 tap「设置」项→断言面板行（播放方式/弹幕设置/自动播放）；dump 通道不可用判 UNVERIFIED|high"
-"15|关于页|AboutActivity|AboutActivity|顶栏「个人中心」锚点→覆盖页下滚→「关于我们」锚点 tap；含版本号文案断言|"
-"16|用户协议页|LegalTextActivity|LegalTextActivity|顶栏「个人中心」锚点→覆盖页下滚→「用户协议」锚点 tap（⚠️禁 OK）|"
+"13|播放器控制条唤出|PlayerActivity|PlayerActivity|进播放器→DOWN 唤出底栏；优先 view-hierarchy 断言 bottom_bar + btn_menu_quality/btn_menu_speed/btn_menu_settings 可见；回退 dump 文案含 清晰度/倍速/设置（dump 0 可见文本→UNVERIFIED，仅 dump 有可见文本而菜单缺席才 FAIL，fix-sweep-player-dump-blind）|high"
+"14|播放器设置面板|PlayerActivity|PlayerActivity|优先 view-hierarchy 解析 row2 可见项→RIGHT×N→CENTER 设置→panel-settings 校验；回退 dump 引导 tap「设置」项→断言官方 5 行（播放方式/弹幕设置/线路/全屏长按【OK】效果/更多，且不含自动播放）；通道不可用判 UNVERIFIED|high"
+"15|关于页|AboutActivity|AboutActivity|官方 VIP 中心页无「常用功能」区块与「关于我们」入口——AboutActivity 无官方 UI 导航路径；显式 UNVERIFIED（不伪造导航/断言；旧「检查更新」按钮已剥离）|"
+"16|用户协议页|LegalTextActivity|LegalTextActivity|官方 VIP 中心页无「常用功能」区块与「用户协议」入口——LegalTextActivity 无官方 UI 导航路径；显式 UNVERIFIED（不伪造导航/断言）|"
 "17|首页 BACK 退出确认弹窗|MainActivity(弹窗)|MainActivity|冷启动首页→BACK→ExitConfirmDialog；⚠️禁 OK（确定=退出 App）；BACK 取消关闭|"
 )
 
@@ -277,6 +283,256 @@ for n in re.findall(r'<node[^>]*/?>', xml):
 sys.exit(1)
 PY
 }
+
+# ---- fix-sweep-live-official (2026-12-20)：直播入口官方化 ----
+# 官方路径（与 tools/emulator-e2e/run_round.py `_enter_live_square` 同口径）：
+#   首页顶栏气泡「个人中心/账号」(bubble_server，服务端 topbar/combine 动态下发)
+#   → 我的覆盖页（官方 VIP 中心 page_account.xml）
+#   → VIP 卡「直播广场」live_square_entry → LiveSquareActivity → 直播卡片 → 直播间。
+# P0 已移除本地硬编码顶栏「直播」气泡；旧 tap「直播」文案（y≤110）在服务端气泡
+# 变化时会误点/缺失。本组辅助函数一律 rid 优先、文案兜底，且失败如实返回原因。
+find_rid_label_center() { # $1=resource-id 末段 $2=xml [$3=文案过滤(可空, text/content-desc 包含)] [$4=y1 上限(可空)] → stdout "x y"
+  python3 - "$1" "$2" "${3:-}" "${4:-}" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+rid, path, want, maxy = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+try:
+    root = ET.parse(path).getroot()
+except Exception:
+    sys.exit(1)
+for n in root.iter('node'):
+    r = n.get('resource-id') or ''
+    if not (r == rid or r.endswith('/' + rid)):
+        continue
+    if want:
+        label = (n.get('text') or '') + '\n' + (n.get('content-desc') or '')
+        if want not in label:
+            continue
+    m = re.match(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]', n.get('bounds') or '')
+    if not m:
+        continue
+    x1, y1, x2, y2 = (int(g) for g in m.groups())
+    if maxy and y1 > int(maxy):
+        continue
+    if x2 > x1 and y2 > y1:
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        sys.exit(0)
+sys.exit(1)
+PY
+}
+
+_live_square_state() { # $1=xml → stdout "ok|title|group_rv|body|groups|has_all|cards"；rc 0=解析成功
+  local xml_path="$1"
+  [[ -n "$xml_path" && -f "$xml_path" ]] || { printf 'unavailable\n'; return 1; }
+  python3 - "$xml_path" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+
+path = sys.argv[1]
+try:
+    root = ET.parse(path).getroot()
+except Exception:
+    print("parse_err")
+    sys.exit(1)
+tails = set()
+groups = []
+body = None
+for n in root.iter('node'):
+    rid = (n.get('resource-id') or '').rsplit('/', 1)[-1]
+    if rid:
+        tails.add(rid)
+    if rid == 'tv_group_name':
+        lbl = (n.get('text') or n.get('content-desc') or '').strip()
+        if lbl and lbl not in groups:
+            groups.append(lbl)
+    if rid == 'live_square_body' and body is None:
+        body = n
+cards = 0
+if body is not None:
+    for n in body.iter('node'):
+        if n.get('clickable') != 'true':
+            continue
+        if not (n.get('resource-id') or '').endswith('/card_root'):
+            continue
+        m = re.match(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]', n.get('bounds') or '')
+        if not m:
+            continue
+        x1, y1, x2, y2 = (int(g) for g in m.groups())
+        if x2 > x1 and y2 > y1:
+            cards += 1
+print("ok|%d|%d|%d|%d|%d|%d" % (
+    int('live_square_title' in tails),
+    int('live_group_rv' in tails),
+    int(body is not None),
+    len(groups),
+    int('全部推荐' in groups),
+    cards))
+PY
+}
+
+_live_square_first_card_center() { # $1=xml → stdout "x y"（live_square_body 子树内首个 clickable card_root 中心）
+  python3 - "$1" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(1)
+body = None
+for n in root.iter('node'):
+    if (n.get('resource-id') or '').endswith('/live_square_body'):
+        body = n
+        break
+if body is None:
+    sys.exit(1)
+for n in body.iter('node'):
+    if n.get('clickable') != 'true':
+        continue
+    if not (n.get('resource-id') or '').endswith('/card_root'):
+        continue
+    m = re.match(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]', n.get('bounds') or '')
+    if not m:
+        continue
+    x1, y1, x2, y2 = (int(g) for g in m.groups())
+    if x2 > x1 and y2 > y1:
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        sys.exit(0)
+sys.exit(1)
+PY
+}
+
+_tvhier_live_state() { # $1=viewtree → stdout "ok|info|title|loading|center|paused|bottom_bar|menu_settings|icon_settings|menu_live_square|menu_danmaku|menu_quality|menu_watch_phone|state_err"
+  local tree="$1"
+  [[ -n "$tree" && -f "$tree" ]] || { printf 'unavailable\n'; return 1; }
+  python3 - "$tree" "$TVE" <<'PY'
+import sys
+tree_path, tve = sys.argv[1], sys.argv[2]
+sys.path.insert(0, tve)
+try:
+    import tvhier
+    nodes = tvhier.parse_player_tree(tree_path)
+except Exception:
+    print("parse_error")
+    sys.exit(1)
+if not nodes:
+    print("no_player_tree")
+    sys.exit(1)
+by_id = {}
+for n in nodes:
+    rid = n.get('id') or ''
+    if rid and rid not in by_id:
+        by_id[rid] = n
+def vis(rid):
+    n = by_id.get(rid)
+    return int(bool(n and n['eff_vis'] and tvhier.nonzero(n)))
+state_err = int(bool(vis('tv_player_state') or vis('btn_player_retry') or vis('btn_vip_login')))
+print("ok|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % (
+    vis('live_info_block'), vis('tvLiveTitle'), vis('loading_scrim'),
+    vis('center_state'), vis('iv_pause_center'), vis('bottom_bar'),
+    vis('btn_menu_settings'), vis('btn_icon_settings'),
+    vis('btn_menu_live_square'), vis('btn_menu_danmaku'),
+    vis('btn_menu_quality'), vis('btn_menu_watch_phone'), state_err))
+PY
+}
+
+wait_player_activity() { # $1=超时秒(默认 8) → 0=PlayerActivity 已在前台
+  local deadline=$(( $(date +%s) + ${1:-8} )) cur=""
+  while :; do
+    cur="$(fg_activity)"
+    if [[ "$cur" == "$PKG/.PlayerActivity"* ]]; then
+      return 0
+    fi
+    (( $(date +%s) >= deadline )) && return 1
+    sleep 1
+  done
+}
+
+NAV_REASON=""
+enter_live_square_official() { # $1=步骤标签(10|11) → 0=已沿官方路径 tap live_square_entry（进入直播广场）；1=失败（原因写入 NAV_REASON）
+  local tag="$1" xy="" mine_visible=0
+  local xml_home="$ROUND_DIR/deep/${tag}-home.xml"
+  local xml_mine="$ROUND_DIR/deep/${tag}-mine.xml"
+  NAV_REASON=""
+  if ! dump_channel "$xml_home"; then
+    NAV_REASON="home dump 通道不可用（dump: ${xml_home:-none}）"
+    return 1
+  fi
+  # 退出弹窗污染判据（与 emulator-e2e _enter_live_square 同口径）：弹窗独占 dump
+  if grep -q 'id/exit_cancel' "$xml_home" 2>/dev/null && grep -q 'id/exit_confirm' "$xml_home" 2>/dev/null; then
+    NAV_REASON="home dump 为退出弹窗（exit_cancel/exit_confirm 在场）——判弹窗污染，非顶栏「个人中心」气泡缺失"
+    return 1
+  fi
+  # 覆盖页守卫（fix-sweep-step10-overlay-clean）：官方链路 home→我的覆盖页
+  # (MainActivity)→LiveSquareActivity，单 BACK 只回覆盖页；若入口 dump 实为
+  # 我的覆盖页（mine_scroll/live_square_entry 在场），先受检 BACK 关闭并重取
+  # 干净首页 dump，再走顶栏气泡官方路径——不依赖覆盖页残留时顶栏气泡仍可见的
+  # 偶然重入（也不让 tag-home.xml / 后续证据文件命名失真）。
+  local ov_rc=0
+  close_mine_overlay_if_open "$tag-home" "$xml_home" || ov_rc=$?
+  if (( ov_rc == 1 )); then
+    NAV_REASON="我的覆盖页清理后 dump 通道不可用（dump: ${xml_home:-none}）"
+    return 1
+  elif (( ov_rc == 2 )); then
+    NAV_REASON="我的覆盖页残留无法关闭（BACK×2 后 mine_scroll/live_square_entry 仍在；dump: ${xml_home:-none}）"
+    return 1
+  fi
+  if grep -q 'id/exit_cancel' "$xml_home" 2>/dev/null && grep -q 'id/exit_confirm' "$xml_home" 2>/dev/null; then
+    NAV_REASON="home 清理后 dump 为退出弹窗（exit_cancel/exit_confirm 在场）——非干净首页（dump: $xml_home）"
+    return 1
+  fi
+  local cur_home
+  cur_home="$(fg_activity)"
+  if [[ "$cur_home" != "$PKG/.MainActivity"* ]]; then
+    NAV_REASON="首页确认失败：fg=${cur_home:-<未知>}（期望 MainActivity；dump: ${xml_home:-none}）"
+    return 1
+  fi
+  # 顶栏气泡：bubble_server rid + 文案优先（服务端 topbar/combine 动态下发，
+  # 无本地硬编码「直播」气泡）；rid 缺失时才按顶栏文案兜底（y1<=110 防误点内容卡）。
+  xy="$(find_rid_label_center bubble_server "$xml_home" "个人中心" 110 || true)"
+  if [[ -z "$xy" ]]; then
+    xy="$(find_rid_label_center bubble_server "$xml_home" "账号" 110 || true)"
+  fi
+  if [[ -z "$xy" ]]; then
+    xy="$(find_text_center "个人中心" "$xml_home" 110 || true)"
+  fi
+  if [[ -z "$xy" ]]; then
+    xy="$(find_text_center "账号" "$xml_home" 110 || true)"
+  fi
+  if [[ -z "$xy" ]]; then
+    NAV_REASON="home dump 无顶栏「个人中心」气泡锚点（bubble_server/「个人中心」，dump: ${xml_home:-none}）"
+    return 1
+  fi
+  log "导航: 顶栏气泡「个人中心」tap（$xy）"
+  # shellcheck disable=SC2086
+  tap $xy
+  sleep 4
+  if ! dump_channel "$xml_mine"; then
+    NAV_REASON="我的覆盖页 dump 通道不可用（dump: ${xml_mine:-none}）"
+    return 1
+  fi
+  if _mine_overlay_in_xml "$xml_mine"; then mine_visible=1; fi
+  if (( ! mine_visible )); then
+    NAV_REASON="tap 顶栏「个人中心」后未进入我的覆盖页（dump 无 mine_scroll/live_square_entry；dump: ${xml_mine:-none}）"
+    return 1
+  fi
+  # 我的覆盖页（官方 VIP 中心 page_account.xml）入口：live_square_entry rid 优先，
+  # 文案「直播广场」兜底（覆盖页文案；不再使用已移除的顶栏「直播」气泡）。
+  xy="$(find_rid_label_center live_square_entry "$xml_mine" "直播广场" || true)"
+  if [[ -z "$xy" ]]; then
+    xy="$(find_text_center "直播广场" "$xml_mine" || true)"
+  fi
+  if [[ -z "$xy" ]]; then
+    key BACK   # 清理：关闭残留覆盖页，避免污染下一步 home dump
+    NAV_REASON="我的覆盖页 dump 无 VIP 卡「直播广场」live_square_entry 入口锚点（dump: ${xml_mine:-none}）"
+    return 1
+  fi
+  log "导航: VIP 卡「直播广场」live_square_entry tap（$xy）"
+  # shellcheck disable=SC2086
+  tap $xy
+  sleep 7   # 网络 + 开页落焦兜底 1.8s
+  return 0
+}
 # fix-sweep-tvlock-noise (2026-12-15, r3): tvlock.sh 的持锁/释放两条通知走 stdout，
 # 混进 adb_shell_out 的命令替换捕获——实证（/tmp/e2e-sweep-pre/round-1 summary.json）：
 # ① step00 versionName 捕获值=锁通知本身（断言"非空即 PASS"空转，证据被污染）；
@@ -406,6 +662,25 @@ dump_channel() { # $1=xml 输出路径 → rc 0=成功（含 0 条文案，tvdum
   deep_dump "$1"
 }
 
+# fix-sweep-viewtree (2026-12-18)：播放期间 uiautomator dump 对本固件播放器 View 层
+# 结构性失明（0 文本），但 `dumpsys activity top` 的 PlayerActivity View Hierarchy
+# 仍含 View class / resource-id / 可见性(V/G/I) / bounds。此通道用于 step13（控制条
+# 显隐）与 step14（设置面板）替代验证，不改变任何事实判据。
+tvhier_player_dump() { # $1=输出文件 → rc 0=含 PlayerActivity 视图树（经 tvlock；滤除 [tvlock] 通知行）
+  local try out
+  for try in 1 2; do
+    # 硬约定（sweep.sh:14 / ACCEPTANCE.md:83）：所有设备操作经 tvlock 串行化。
+    # fix-sweep-tvlock-noise：tvlock.sh 的持锁/释放通知走 stdout，必须滤除，
+    # 否则混入视图树文件污染 tvhier 解析（同 adb_shell_out 口径）。
+    out="$(locked "timeout 40 adb -s '$SERIAL' shell dumpsys activity top" 2>/dev/null \
+      | grep -v '^\[tvlock\]' || true)"
+    printf '%s\n' "$out" > "$1"
+    grep -q 'ACTIVITY com.wintersold1er.bilitv/.PlayerActivity' "$1" 2>/dev/null && return 0
+    sleep 1
+  done
+  return 1
+}
+
 # 构建洁净性检查（硬前提）：拉取已安装 APK，解压扫描 dex/arsc/so 中验证插桩关键字。
 # 发现插桩 → FAIL(DIRTY_BUILD) → 中止本轮；绝不在插桩构建上出巡检结论。
 # APK 是 zip：dex 通常 deflate 压缩，直接 grep APK 二进体会漏——必须 zipfile.read 解压后搜。
@@ -533,16 +808,61 @@ dismiss_exit_dialog() { # $1=调用方标签 → rc 0=无弹窗或已关闭；1=
   return 0
 }
 
-ensure_home() { # 前台不是 MainActivity 时冷启动回首页；已是 MainActivity 时查杀残留退出弹窗
+_mine_overlay_in_xml() { # $1=xml → 0=我的覆盖页在场（官方 page_account.xml 静态锚点）
+  grep -qE 'resource-id="[^"]*/(mine_scroll|live_square_entry)"' "$1" 2>/dev/null
+}
+
+close_mine_overlay_if_open() { # $1=调用方标签 $2=当前页 dump → 0=无覆盖页或已关闭；1=关闭后 dump 不可用（状态未确认）；2=BACK×2 后仍残留
+  local tag="$1" xml="$2" try
+  _mine_overlay_in_xml "$xml" || return 0
+  for try in 1 2; do
+    log "[$tag] 覆盖页守卫: 检测到残留我的覆盖页（mine_scroll/live_square_entry；dump: $xml）—— BACK 关闭（$try/2）"
+    key BACK
+    sleep 1
+    if ! dump_channel "$xml"; then
+      log "WARN: [$tag] 覆盖页 BACK 后 dump 通道不可用 —— 无法确认是否回到首页"
+      return 1
+    fi
+    _mine_overlay_in_xml "$xml" || return 0
+  done
+  return 2
+}
+
+ensure_home() { # 前台不是 MainActivity 时冷启动回首页；已是 MainActivity 时查杀残留退出弹窗/我的覆盖页
   local cur; cur="$(fg_activity)"
   if [[ "$cur" != "$PKG/.MainActivity"* ]]; then
     locked "$TVE/tvlaunch.sh --cold" >> "$STEP_LOG" 2>&1 || true
     sleep "$HOME_WAIT"
     # 冷启动分支无需弹窗守卫：tvlaunch --cold = force-stop，弹窗随进程灭。
+    # 覆盖页随进程灭，同样无需额外清理。
+    return
+  fi
+  # fix-sweep-dialog-guard: 弹窗是独立窗口，fg_activity=MainActivity ≠ 首页干净；
+  # 残留弹窗独占 dump 并吞按键（step07 假 FAIL 实锤），必查杀。
+  local dlg_xml="$ROUND_DIR/deep/ensure_home-exitdlg.xml" dlg_rc=0
+  dismiss_exit_dialog "ensure_home" || dlg_rc=$?
+  # fix-sweep-step10-overlay-clean: 同为 MainActivity，残留的我的覆盖页（mine_scroll/
+  # live_square_entry 覆盖视图）也不等于首页——旧实现只查弹窗不清理，step10 单 BACK
+  # 后覆盖页残留污染后续 home dump。优先复用 dismiss_exit_dialog 的无弹窗 dump；
+  # 若弹窗刚被取消（其 dump 仍是弹窗节点）或 dump 失败则重取当前页再判。
+  local xml="$dlg_xml" have=0 ov_rc=0
+  if (( dlg_rc == 0 )) && [[ -s "$dlg_xml" ]] && ! grep -q 'id/exit_cancel' "$dlg_xml" 2>/dev/null; then
+    have=1
   else
-    # fix-sweep-dialog-guard: 弹窗是独立窗口，fg_activity=MainActivity ≠ 首页干净；
-    # 残留弹窗独占 dump 并吞按键（step07 假 FAIL 实锤），必查杀。
-    dismiss_exit_dialog "ensure_home" || true
+    xml="$ROUND_DIR/deep/ensure_home-overlay.xml"
+    if dump_channel "$xml"; then have=1; fi
+  fi
+  if (( ! have )); then
+    log "WARN: [ensure_home] 覆盖页守卫 dump 通道不可用 —— 无法核对我的覆盖页残留，放行交步骤断言裁决"
+    return 0
+  fi
+  close_mine_overlay_if_open "ensure_home" "$xml" || ov_rc=$?
+  if (( ov_rc != 0 )); then
+    # 覆盖页清理未能确认关闭 → 冷启动回干净首页（force-stop 清空 MainActivity
+    # 覆盖视图状态），不把残留状态带入下一步。
+    log "[ensure_home] 我的覆盖页清理未确认（rc=$ov_rc）—— 冷启动回干净首页"
+    locked "$TVE/tvlaunch.sh --cold" >> "$STEP_LOG" 2>&1 || true
+    sleep "$HOME_WAIT"
   fi
 }
 
@@ -670,6 +990,42 @@ f_sel, f_foc = fmt(targets["我的收藏"])
 print(
     f"{h_sel}|{h_foc}|{f_sel}|{f_foc}|{has_fav_marker}|{has_hist_time}|{has_login_prompt}|{fav_cnt_in}|{fav_cnt_out}"
 )
+PY
+}
+
+# ---- fix-sweep-region-official (2026-12-20)：分区管理页官方化锚点状态提取 ----
+# 官方页（activity_region_manage.xml）仅列表内容区：无页标题（tv_page_title 已剥离）、
+# 无模式提示条/底部操作条；锚点 = region_manage_root / region_list_container /
+# rv_region_manage + 行内 tv_region_name。输出状态串；rc 0=解析成功 1=不可用。
+_region_manage_state() { # $1=xml 路径 → stdout "root=..|container=..|list=..|title=..|rows=N"
+  local xml_path="$1"
+  [[ -n "$xml_path" && -f "$xml_path" ]] || { printf 'unavailable\n'; return 1; }
+  python3 - "$xml_path" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+path = sys.argv[1]
+try:
+    root = ET.parse(path).getroot()
+except Exception:
+    print("parse_err")
+    sys.exit(1)
+tails = set()
+rows = []
+for elem in root.iter():
+    rid = (elem.attrib.get("resource-id") or "").rsplit("/", 1)[-1]
+    if rid:
+        tails.add(rid)
+    if rid == "tv_region_name":
+        lbl = (elem.attrib.get("text") or elem.attrib.get("content-desc") or "").strip()
+        if lbl and lbl not in rows:
+            rows.append(lbl)
+print("root=%d|container=%d|list=%d|title=%d|rows=%d" % (
+    int("region_manage_root" in tails),
+    int("region_list_container" in tails),
+    int("rv_region_manage" in tails),
+    int("tv_page_title" in tails),
+    len(rows)))
 PY
 }
 
@@ -863,7 +1219,10 @@ step_00() {
   local t0=$SECS_START
   begin_step 00-setup
   # 设备在线
-  if adb devices | grep -q "^${SERIAL}[[:space:]]*device$"; then
+  # fix-sweep-adbdevices-lock：`adb devices` 同样经 tvlock 串行（滤除 [tvlock] 通知行）
+  local dev_list
+  dev_list="$(locked "adb devices" 2>/dev/null | grep -v '^\[tvlock\]' || true)"
+  if grep -q "^${SERIAL}[[:space:]]*device$" <<< "$dev_list"; then
     record_assert "device_online" "PASS" "adb devices: $SERIAL state=device"
   else
     record_assert "device_online" "FAIL" "adb devices 无 $SERIAL device 状态（隧道断？见 tv-e2e/README 恢复步骤）"
@@ -989,7 +1348,7 @@ step_04() {
   # +CENTER）在该结论下自相矛盾——气泡序一变就 tap 错目标，CENTER 激活不可预期
   # 目标更危险。改 dump 锚点「个人中心」tap（与 15/16 同路径）；锚点缺失 →
   # UNVERIFIED（入口不存在≠入口坏）。
-  # ⚠️ 进入覆盖页后绝不发 OK/CENTER（btn_mine_logout 登出钮红线），只 DOWN/锚点 tap。
+  # ⚠️ 覆盖页只读：只 DOWN/锚点 tap，绝不盲发 OK/CENTER。
   local xml="$ROUND_DIR/deep/04-home.xml"
   if ! (dump_channel "$xml" && tap_text "个人中心" "$xml" 110); then
     record_assert "nav_mine_overlay" "UNVERIFIED" "home dump 无顶栏「个人中心」气泡锚点（dump: ${xml:-none}）"
@@ -1005,23 +1364,19 @@ step_04() {
     assert_pixel_diff "$ROUND_DIR/01-home-default.png" "$SHOT_PATH" "$DIFF_PAGE" "覆盖页视觉变化" FAIL
   fi
   assert_no_new_crash
-  # fix-sweep-deep-scroll (2026-12-15, r2): 旧断言把「直播广场」与底部区块文案在
-  # 单次 dump 里 AND——直播广场是 VIP 卡内按钮（页顶），常用功能区块在折叠线以下，
-  # 而 uiautomator dump 排除屏外节点（实测 12×DOWN 后 deep/04.xml 命中
-  # 关于我们/用户协议/隐私政策、直播广场已出屏 0 命中，acceptance-20261215-164546）
-  # ——单次 dump 同时满足两组在逻辑上不可能，断言本身判错（假 FAIL），非 App 缺陷。
-  # 改分步滚动采集：顶部 dump 断言 VIP 卡区，下滚后底部 dump 断言常用功能区。
-  # 比「任一位置命中即算」更严：每个文案必须在归属滚动位置出现，直播广场从页顶
-  # 消失这类真回归仍会 FAIL。
-  # ⚠️ 全程只发 DOWN 与坐标 tap，绝不发 OK/CENTER（btn_mine_logout 登出钮红线，
-  # 直播广场按钮右侧紧邻登出钮）。
+  # fix-sweep-deep-scroll (2026-12-15, r2) + 官方化对齐 (2026-12-20)：覆盖页 = 官方 VIP
+  # 中心（page_account.xml）——顶部 VIP 卡区含「直播广场」live_square_entry，下滚后底部
+  # 为「会员影视榜」区块（旧自研「常用功能」区块已剥离，不再断言关于我们/用户协议/隐私政策）。
+  # uiautomator dump 排除屏外节点，故分步滚动采集：顶部 dump 断言 VIP 卡区，下滚后底部
+  # dump 断言会员影视榜区。
+  # ⚠️ 全程只发 DOWN 与坐标 tap，绝不盲发 OK/CENTER（覆盖页只读防误触）。
   local xml_top="$ROUND_DIR/deep/04-overlay-top.xml"
   local xml_bot="$ROUND_DIR/deep/04-overlay-bottom.xml" i
   deep_text_assert "直播广场" "$xml_top" "覆盖页顶部VIP卡"
   for i in $(seq 1 12); do key DPAD_DOWN; done
   sleep 1
-  deep_text_assert "关于我们|用户协议|隐私政策" "$xml_bot" "覆盖页底部常用功能"
-  # ⚠️ 到此为止绝不发送 OK/CENTER（btn_mine_logout 登出钮风险）
+  deep_text_assert "会员影视榜" "$xml_bot" "覆盖页底部会员影视榜"
+  # ⚠️ 到此为止仅发 BACK 关闭覆盖页，全程不发送 OK/CENTER
   key BACK                        # 清理：关闭覆盖页
   end_step "$t0"
 }
@@ -1267,14 +1622,37 @@ step_09() {
   local i xml="$ROUND_DIR/deep/09-tabrow.xml"
   for i in $(seq 1 14); do key DPAD_RIGHT; done
   sleep 2
-  if dump_channel "$xml" && grep -qE "分区管理|tv_region_title" "$xml"; then
+  if dump_channel "$xml" && grep -q "分区管理" "$xml"; then
     key DPAD_CENTER
     sleep 4
     shot "$SHOT_PATH"
     assert_activity "$PKG/.RegionManageActivity"
     assert_not_blank "$SHOT_PATH"
     assert_no_new_crash
-    deep_text_assert "分区管理"
+    # 官方化口径（与 emulator-e2e step_09 同判据）：列表锚点在场 + ≥1 个 tv_region_name
+    # 分类行 + 无 tv_page_title 页标题（官方页仅列表内容区）。旧「deep_text_assert 分区管理」
+    # 依赖已剥离的页标题，官方化后必假 FAIL，已替换。
+    local xml_reg="$ROUND_DIR/deep/09-region.xml" reg_rc=0 reg_state
+    if dump_channel "$xml_reg"; then
+      reg_state="$(_region_manage_state "$xml_reg")" || reg_rc=$?
+      if (( reg_rc != 0 )); then
+        record_assert "region_manage_list" "UNVERIFIED" "09-region dump 解析失败（state=${reg_state}；dump: $xml_reg）"
+      else
+        local r_root r_container r_list r_title r_rows
+        IFS='|' read -r r_root r_container r_list r_title r_rows <<<"$reg_state"
+        if [[ "$r_title" == "title=1" ]]; then
+          record_assert "region_manage_list" "FAIL" "分区管理页残留 tv_page_title 页标题（官方页无页标题；dump: $xml_reg）"
+        elif [[ "$r_root" != "root=1" || "$r_container" != "container=1" || "$r_list" != "list=1" ]]; then
+          record_assert "region_manage_list" "FAIL" "09-region dump 缺官方列表锚点（${reg_state}；dump: $xml_reg）"
+        elif [[ "$r_rows" == "rows=0" ]]; then
+          record_assert "region_manage_list" "FAIL" "rv_region_manage 列表内无 tv_region_name 分区行（${reg_state}；dump: $xml_reg）"
+        else
+          record_assert "region_manage_list" "PASS" "分区列表锚点命中: region_manage_root/region_list_container/rv_region_manage，${r_rows}（无 tv_page_title 页标题；dump: $xml_reg）"
+        fi
+      fi
+    else
+      record_assert "region_manage_list" "UNVERIFIED" "09-region dump 通道不可用，分区列表锚点断言未执行"
+    fi
     # ⚠️ 进入后只读：不发送任何 OK（启停/排序 tab 会持久改变首页配置，破坏幂等）
     key BACK
   else
@@ -1289,21 +1667,84 @@ step_10() {
   begin_step 10-live-square
   ensure_home
   sleep 2
-  # fix-sweep-nav：LiveSquareActivity exported=false；真入口 = 气泡行「直播」
-  # （insertLiveBubble onClick → LiveSquareActivity）。锚点限顶栏（y1<=110）
-  # 防误 tap 含「直播」文案的内容卡。
-  local xml="$ROUND_DIR/deep/10-home.xml"
-  if dump_channel "$xml" && tap_text "直播" "$xml" 110; then
-    sleep 7   # 网络 + 开页落焦兜底 1.8s
-    shot "$SHOT_PATH"
-    assert_activity "$PKG/.LiveSquareActivity"
-    assert_not_blank "$SHOT_PATH"
+  # 官方路径（fix-sweep-live-official，与 emulator-e2e _enter_live_square 同口径）：
+  # 首页顶栏「个人中心」气泡 → 我的覆盖页（官方 VIP 中心）→ VIP 卡「直播广场」
+  # live_square_entry → LiveSquareActivity；旧本地硬编码顶栏「直播」气泡 P0 已移除。
+  if ! enter_live_square_official 10; then
+    record_assert "nav_live_entry" "UNVERIFIED" "$NAV_REASON"
     assert_no_new_crash
-    deep_text_assert "全部推荐"
-    key BACK
+    end_step "$t0"
+    return
+  fi
+  shot "$SHOT_PATH"
+  assert_activity "$PKG/.LiveSquareActivity"
+  assert_not_blank "$SHOT_PATH"
+  assert_no_new_crash
+  # 官方页锚点硬断言（与 emulator-e2e step_10 / _live_square_confirmed /
+  # _live_card_center 同源码级判据，替代旧纯文案 deep_text_assert「全部推荐」）：
+  # 顶栏标题 live_square_title + 左侧分组 rail live_group_rv/tv_group_name（含首组
+  # 「全部推荐」）+ 右侧 live_square_body 内可点击直播卡片 card_root。
+  # 页面结构锚点缺失=FAIL；卡片 0 张（空态/接口数据未就绪）如实 UNVERIFIED，不判 PASS。
+  local xml="$ROUND_DIR/deep/10-livesquare.xml" ls_state="" ls_rc=0
+  if ! dump_channel "$xml"; then
+    record_assert "live_square_anchors" "UNVERIFIED" "直播广场 dump 通道不可用，页面锚点断言未执行"
   else
-    record_assert "nav_live_bubble" "UNVERIFIED" "home dump 无顶栏「直播」气泡锚点（dump: ${xml:-none}）"
-    assert_no_new_crash
+    ls_state="$(_live_square_state "$xml")" || ls_rc=$?
+    local ls_ok="" ls_title="" ls_grv="" ls_body="" ls_groups="" ls_all="" ls_cards=""
+    IFS='|' read -r ls_ok ls_title ls_grv ls_body ls_groups ls_all ls_cards <<< "$ls_state"
+    if (( ls_rc != 0 )) || [[ "$ls_ok" != "ok" ]]; then
+      record_assert "live_square_anchors" "UNVERIFIED" "10-livesquare dump 解析失败（state=${ls_state:-unavailable}；dump: $xml）"
+    elif [[ "$ls_title" != "1" ]]; then
+      record_assert "live_square_anchors" "FAIL" "直播广场缺少顶栏标题锚点 live_square_title（state=${ls_state}；dump: $xml）"
+    elif [[ "$ls_grv" != "1" || "$ls_groups" == "0" || "$ls_all" != "1" ]]; then
+      record_assert "live_square_anchors" "FAIL" "直播广场缺少分组 rail 锚点或「全部推荐」首组（live_group_rv=${ls_grv:-0} groups=${ls_groups:-0} has_all=${ls_all:-0}；dump: $xml）"
+    elif [[ "$ls_body" != "1" ]]; then
+      record_assert "live_square_anchors" "FAIL" "直播广场缺少卡片容器锚点 live_square_body（dump: $xml）"
+    elif [[ "$ls_cards" == "0" ]]; then
+      record_assert "live_square_anchors" "UNVERIFIED" "live_square_body 内无 card_root 直播卡片（空态/接口数据未就绪，不判 FAIL；dump: $xml）"
+    else
+      record_assert "live_square_anchors" "PASS" "直播广场官方锚点命中：live_square_title 标题 + live_group_rv 分组（${ls_groups} 组含「全部推荐」）+ live_square_body 内 ${ls_cards} 张 card_root 直播卡片（dump: $xml）"
+    fi
+  fi
+  # 收尾清理（fix-sweep-step10-overlay-clean）：官方链路 home→我的覆盖页(MainActivity)
+  # →LiveSquareActivity，单 BACK 只回到覆盖页而非首页（旧实现残留覆盖页，step11
+  # 的 11-home.xml 实为覆盖页 dump）。先 BACK 退出 LiveSquare；随后受检清理：
+  # 仅 dump 确认 mine_scroll/live_square_entry 覆盖页仍在时才补 BACK 关闭（避免
+  # 在已干净首页盲发 BACK 误触退出确认弹窗）；收尾断言干净首页、无覆盖页/弹窗。
+  key BACK
+  sleep 2
+  local xml_after="$ROUND_DIR/deep/10-home-after.xml" clean=0 try fg_now
+  for try in 1 2 3; do
+    if ! dump_channel "$xml_after"; then
+      log "收尾清理: dump 通道不可用（try $try/3），无法核对当前页"
+      sleep 1
+      continue
+    fi
+    if _mine_overlay_in_xml "$xml_after"; then
+      log "收尾清理: 检测到我的覆盖页残留（$xml_after）—— BACK 关闭回首页（try $try/3）"
+      key BACK
+      sleep 1
+      continue
+    fi
+    if grep -qE 'resource-id="[^"]*/live_square_(title|body)"' "$xml_after" 2>/dev/null; then
+      log "收尾清理: 仍在 LiveSquareActivity（$xml_after）—— BACK 退出（try $try/3）"
+      key BACK
+      sleep 1
+      continue
+    fi
+    fg_now="$(fg_activity)"
+    if [[ "$fg_now" == "$PKG/.MainActivity"* ]]; then
+      clean=1
+      break
+    fi
+    sleep 1
+  done
+  if (( ! clean )); then
+    record_assert "home_clean_after" "UNVERIFIED" "step10 收尾未能确认回到干净首页（dump/前台不可确认；dump: $xml_after）"
+  elif grep -q 'id/exit_cancel' "$xml_after" 2>/dev/null && grep -q 'id/exit_confirm' "$xml_after" 2>/dev/null; then
+    record_assert "home_clean_after" "FAIL" "step10 收尾误触发退出确认弹窗（期望停在干净首页；dump: $xml_after）"
+  else
+    record_assert "home_clean_after" "PASS" "step10 收尾回到干净首页：fg=MainActivity，dump 无 mine_scroll/live_square_entry、无退出弹窗（dump: $xml_after）"
   fi
   end_step "$t0"
 }
@@ -1313,68 +1754,171 @@ step_11() {
   begin_step 11-live-room
   ensure_home
   sleep 2
-  # fix-sweep-nav：同 10——气泡「直播」锚点 tap（am start 必 Permission Denial）。
-  local xml0="$ROUND_DIR/deep/11-home.xml"
-  if ! (dump_channel "$xml0" && tap_text "直播" "$xml0" 110); then
-    record_assert "nav_live_bubble" "UNVERIFIED" "home dump 无顶栏「直播」气泡锚点（dump: ${xml0:-none}）"
+  # 官方路径同 step10：个人中心气泡 → 我的覆盖页 live_square_entry → 直播广场
+  # （am start 必 Permission Denial；旧顶栏「直播」气泡已移除）。
+  if ! enter_live_square_official 11; then
+    record_assert "nav_live_entry" "UNVERIFIED" "$NAV_REASON"
     assert_no_new_crash
     end_step "$t0"
     return
   fi
-  sleep 8
-  # dump 引导优先：LiveSquare 卡片是 View 层（有标题文案），找右侧列表区首个可点击卡片 tap。
-  # dump 不可用/找不到卡片 → 回退盲键路径（DOWN×3+CENTER，焦点路径推测）。
-  local entered=0 xml="$ROUND_DIR/deep/11-livesquare.xml" b cx cy
-  if dump_channel "$xml"; then
-    b="$(python3 - "$xml" <<'PY'
-import re, sys
-import xml.etree.ElementTree as ET
-try:
-    root = ET.parse(sys.argv[1]).getroot()
-except Exception:
-    sys.exit(1)
-best = [None]
-def walk(n):
-    for c in n:
-        if best[0] is None and c.get('clickable') == 'true':
-            t = (c.get('text') or '').strip() or (c.get('content-desc') or '').strip()
-            m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', c.get('bounds', ''))
-            if t and m:
-                x1, y1, x2, y2 = (int(v) for v in m.groups())
-                cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
-                if cx > 500 and y1 > 150:   # 右侧卡片列表区（排除左侧 rail 与顶部）
-                    best[0] = f"{cx} {cy}"
-        walk(c)
-walk(root)
-if best[0]:
-    print(best[0]); sys.exit(0)
-sys.exit(1)
-PY
-)" || true
+  sleep 2
+  # 到达校验必须先行（与 emulator-e2e step_11 / _live_square_confirmed 同判据）：
+  # 双确认 = fg=LiveSquareActivity 或 dump 命中页面专属 resource-id
+  # live_square_title/live_square_body（activity_live_square.xml 源码级锚点）。
+  # 禁止用「直播广场/全部推荐」通用文案兜底——我的覆盖页/首页内容卡都可能含
+  # 同名文案，未达广场时 tap 首页卡会打开 VOD PlayerActivity 被记成假 PASS。
+  local xml="$ROUND_DIR/deep/11-livesquare.xml" dump_ok=0 fg_now="" confirmed=0 why=""
+  if dump_channel "$xml"; then dump_ok=1; fi
+  fg_now="$(fg_activity)"
+  if [[ "$fg_now" == "$PKG/.LiveSquareActivity"* ]]; then
+    confirmed=1; why="fg=LiveSquareActivity"
+  elif (( dump_ok )) && grep -qE 'resource-id="[^"]*/live_square_(title|body)"' "$xml"; then
+    confirmed=1; why="dump 页面专属锚点 live_square_title/live_square_body 命中"
+  fi
+  if (( ! confirmed )); then
+    record_assert "nav_live_square" "UNVERIFIED" "直播广场到达未证实: fg=${fg_now:-<未知>}，dump 无页面专属锚点 live_square_title/live_square_body（dump: ${xml:-none}）——入口点击可能未生效，拒绝选卡避免误开 VOD"
+    assert_no_new_crash
+    end_step "$t0"
+    return
+  fi
+  log "直播广场到达校验通过: $why"
+  # 播放前 metrics 基线必须在卡片 tap/盲键（播放触发）之前采集（与 emulator-e2e
+  # step_11 同序；修复旧实现把基线放在引导 tap 之后的不一致）。进入直播广场属导航
+  # 不算触发；基线失败原因已写入证据文件，播放解码证据将如实 UNVERIFIED。
+  local pre="$ROUND_DIR/evidence/11-metrics-pre.txt"
+  metrics_snapshot_to "$pre" || true
+  # dump 引导优先：live_square_body 子树内首个 clickable card_root（源码级锚点，
+  # 仅直播广场页存在该容器；旧全树「cx>500 且 y1>150 可点击文本节点」启发式会跳过
+  # 首卡且可能误选非卡节点）。不可用/找不到卡片 → 回退盲键 DOWN×3+CENTER。
+  local entered=0 b="" cx="" cy=""
+  if (( dump_ok )); then
+    b="$(_live_square_first_card_center "$xml" || true)"
     if [[ -n "$b" ]]; then
       read -r cx cy <<< "$b"
       log "引导 tap 直播卡片 ($cx,$cy)"
       tap "$cx" "$cy"
       entered=1
     else
-      log "dump 中未找到可点击卡片，回退盲键路径"
+      log "dump 中 live_square_body 无 card_root 可点击卡片，回退盲键路径"
     fi
   else
     log "dump 通道不可用，回退盲键路径"
   fi
-  local pre="$ROUND_DIR/evidence/11-metrics-pre.txt"
-  metrics_snapshot_to "$pre" || true   # 播放前基线（同一进程）
   if (( ! entered )); then
     key DPAD_DOWN; key DPAD_DOWN; key DPAD_DOWN
     key DPAD_CENTER
+  elif ! wait_player_activity 8; then
+    # 首次卡片 tap 未达 → re-dump 重选卡重试一次（与 emulator-e2e step_11 同语义；
+    # tap 直播卡只会打开播放器，无红线风险）
+    log "首次卡片 tap 后仍未达 PlayerActivity——re-dump 重选卡再试一次"
+    local xml_retry="$ROUND_DIR/deep/11-retry.xml" b2="" cx2="" cy2=""
+    if dump_channel "$xml_retry"; then
+      b2="$(_live_square_first_card_center "$xml_retry" || true)"
+      if [[ -n "$b2" ]]; then
+        read -r cx2 cy2 <<< "$b2"
+        log "重试 tap 直播卡片 ($cx2,$cy2)"
+        tap "$cx2" "$cy2"
+      else
+        log "重试 dump 未找到直播卡片，放弃重试"
+      fi
+    else
+      log "重试 dump 通道不可用，放弃重试"
+    fi
   fi
-  sleep 15   # room/player 接口 + HLS 起播
+  # 起播等待（fix-sweep-live-ready-wait）：旧实现固定 sleep 15 后单次抓树/判定，
+  # 慢网或起播未完成会把 loading 态误判 FAIL（emulator README H4：loading 态→
+  # UNVERIFIED/重试，FAIL 仅限已加载后的异常）。改为有界轮询（每 3s 抓一次
+  # PlayerActivity 视图树，总等待上限 SWEEP_LIVE_READY_WAIT 默认 30s）直到播放态
+  # 就绪；超时仍 loading/缓冲 → UNVERIFIED（文案记实际 elapsed），绝不假 PASS / 假 FAIL。
+  local vtree="$ROUND_DIR/deep/11-live-viewtree.txt" vtree_menu="$ROUND_DIR/deep/11-live-menu-viewtree.txt"
+  local vstate="unavailable" vrc=1
+  local st_ok="" st_info="" st_title="" st_loading="" st_center="" st_paused="" st_bottom="" st_mset="" st_iset="" st_lsq="" st_dmk="" st_mqual="" st_mphone="" st_lerr=""
+  local live_start live_deadline live_elapsed
+  live_start=$(date +%s)
+  live_deadline=$(( live_start + LIVE_READY_WAIT ))
+  while :; do
+    vstate="unavailable"; vrc=1; st_ok=""
+    if tvhier_player_dump "$vtree"; then
+      vrc=0
+      vstate="$(_tvhier_live_state "$vtree")" || vrc=$?
+      IFS='|' read -r st_ok st_info st_title st_loading st_center st_paused st_bottom st_mset st_iset st_lsq st_dmk st_mqual st_mphone st_lerr <<< "$vstate"
+    fi
+    if [[ "$st_ok" == "ok" && "$st_info" == "1" && "$st_title" == "1" && "$st_loading" == "0" && "$st_center" == "0" && "$st_paused" == "0" ]]; then
+      break
+    fi
+    # 早退仅限：显式错误/受限态；或已加载完成（loading/center 均不可见）后的异常/
+    # 暂停态。loading_scrim/center_state 仍可见时（即使 iv_pause_center 伴随为 1）
+    # 必须继续轮询到 deadline——初载期 paused 位可为 1，旧实现据此早退会漏掉随后
+    # 的起播就绪而被误记 UNVERIFIED。
+    if [[ "$st_ok" == "ok" && "$st_lerr" == "1" ]]; then
+      break
+    fi
+    if [[ "$st_ok" == "ok" && "$st_paused" == "1" && "$st_loading" == "0" && "$st_center" == "0" ]]; then
+      break
+    fi
+    (( $(date +%s) >= live_deadline )) && break
+    sleep 3
+  done
+  live_elapsed=$(( $(date +%s) - live_start ))
+  log "直播起播有界等待结束：已耗时 ${live_elapsed}s（上限 ${LIVE_READY_WAIT}s；state=${vstate:-unavailable}）"
   shot "$SHOT_PATH"   # 仅留档：播放中 screencap 全黑（HWC 保护面），不作断言
   assert_activity "$PKG/.PlayerActivity" "$PKG/.LiveSquareActivity" "直播间"
   # fix-sweep-metrics-settle (2026-12-15 验收轮)：旧顺序在播放器关闭前读 metrics，
   # 结构上早于结算（记录在会话关闭后才入 dumpsys）——改为清理退出后等待结算再读。
   local was_player=0
   if [[ "$(fg_activity)" == "$PKG/.PlayerActivity"* ]]; then was_player=1; fi
+  # 直播态官方 View 层断言（与 tv-verify-006 #11/#12 同口径；播放期 uiautomator
+  # 对 PlayerActivity View 层结构性失明，改用 dumpsys activity top 视图树）：
+  # ① 播放态：live_info_block/tvLiveTitle 可见（直播信息已加载）、loading_scrim/
+  #    center_state/iv_pause_center 均不可见（无加载/错误、未暂停=播放中）；
+  #    有界等待后仍 loading/缓冲（loading_scrim/center_state 可见且无显式错误）
+  #    → UNVERIFIED（H4 口径）；显式错误/受限态或已加载后的信息块异常 → FAIL。
+  # ② DPAD_DOWN 唤出底栏：bottom_bar 可见，官方直播底栏无设置项——
+  #    btn_menu_settings/btn_icon_settings 不可见（GONE/0 bounds）；PASS 必须包含
+  #    官方直播底栏必要可见项 btn_menu_live_square/btn_menu_danmaku/
+  #    btn_menu_quality/btn_menu_watch_phone。
+  #    （btn_icon_comment/btn_icon_chatlist 已从 activity_player.xml 彻底删除、
+  #    资源层无定义——不作为恒 0 空断言。）
+  if (( was_player )); then
+    if [[ "$st_ok" != "ok" ]]; then
+      record_assert "live_playback_state" "UNVERIFIED" "直播播放态视图树不可用（解析=${vstate:-unavailable}, rc=${vrc}，有界等待已耗时 ${live_elapsed}s（上限 ${LIVE_READY_WAIT}s）；树: $vtree）"
+    elif [[ "$st_lerr" == "1" ]]; then
+      record_assert "live_playback_state" "FAIL" "直播播放态异常：显式错误/受限态可见（state_err=${st_lerr:-?}；view-hierarchy: $vtree）"
+    elif [[ "$st_info" == "1" && "$st_title" == "1" && "$st_loading" == "0" && "$st_center" == "0" && "$st_paused" == "0" ]]; then
+      record_assert "live_playback_state" "PASS" "直播播放态正常：live_info_block/tvLiveTitle 可见（直播信息已加载），loading_scrim/center_state/iv_pause_center 均不可见（无加载/错误、未暂停=播放中；view-hierarchy: $vtree）"
+    elif [[ "$st_loading" == "1" || "$st_center" == "1" ]]; then
+      record_assert "live_playback_state" "UNVERIFIED" "有界等待已耗时 ${live_elapsed}s（上限 ${LIVE_READY_WAIT}s）后仍处于加载/缓冲态：loading_scrim=${st_loading:-?} center_state=${st_center:-?} iv_pause_center=${st_paused:-?}（H4：loading 态→UNVERIFIED，不判 FAIL；view-hierarchy: $vtree）"
+    else
+      record_assert "live_playback_state" "FAIL" "直播播放态异常：live_info_block=${st_info:-?} tvLiveTitle=${st_title:-?} loading_scrim=${st_loading:-?} center_state=${st_center:-?} iv_pause_center=${st_paused:-?}（期望信息块可见且 loading/center/pause 不可见；view-hierarchy: $vtree）"
+    fi
+    local mstate="unavailable" mrc=1 m_ok="" m_info="" m_title="" m_loading="" m_center="" m_paused="" m_bottom="" m_mset="" m_iset="" m_lsq="" m_dmk="" m_mqual="" m_mphone="" m_lerr="" attempt=0
+    for attempt in 1 2; do
+      mstate="unavailable"; mrc=1; m_ok=""; m_info=""; m_title=""; m_loading=""; m_center=""; m_paused=""
+      m_bottom=""; m_mset=""; m_iset=""; m_lsq=""; m_dmk=""; m_mqual=""; m_mphone=""; m_lerr=""
+      key DPAD_DOWN
+      if tvhier_player_dump "$vtree_menu"; then
+        mrc=0
+        mstate="$(_tvhier_live_state "$vtree_menu")" || mrc=$?
+        IFS='|' read -r m_ok m_info m_title m_loading m_center m_paused m_bottom m_mset m_iset m_lsq m_dmk m_mqual m_mphone m_lerr <<< "$mstate"
+      fi
+      if [[ "$m_ok" == "ok" && "$m_bottom" == "1" ]]; then break; fi
+    done
+    if [[ "$m_ok" != "ok" ]]; then
+      record_assert "live_bottom_bar_official" "UNVERIFIED" "直播底栏视图树不可用（解析=${mstate:-unavailable}, rc=${mrc}；树: $vtree_menu）"
+    elif [[ "$m_bottom" != "1" ]]; then
+      record_assert "live_bottom_bar_official" "UNVERIFIED" "DPAD_DOWN 后 bottom_bar 未捕获（2 次尝试，疑错过 3s 自动隐藏窗；树: $vtree_menu）"
+    elif [[ "$m_mset" == "1" || "$m_iset" == "1" ]]; then
+      record_assert "live_bottom_bar_official" "FAIL" "直播底栏残留点播/非官方项：btn_menu_settings=${m_mset} btn_icon_settings=${m_iset}（官方直播底栏无设置；树: $vtree_menu）"
+    elif [[ "$m_lsq" != "1" || "$m_dmk" != "1" || "$m_mqual" != "1" || "$m_mphone" != "1" ]]; then
+      record_assert "live_bottom_bar_official" "FAIL" "直播底栏缺少官方直播必要可见项：btn_menu_live_square=${m_lsq} btn_menu_danmaku=${m_dmk} btn_menu_quality=${m_mqual} btn_menu_watch_phone=${m_mphone}（期望均 VISIBLE；树: $vtree_menu）"
+    else
+      record_assert "live_bottom_bar_official" "PASS" "直播底栏官方化：bottom_bar=VISIBLE；btn_menu_settings/btn_icon_settings 不可见（GONE/0 bounds）；官方直播底栏可见项 btn_menu_live_square/btn_menu_danmaku/btn_menu_quality/btn_menu_watch_phone 均 VISIBLE（树: $vtree_menu）"
+    fi
+  else
+    record_assert "live_playback_state" "UNVERIFIED" "activity 门控未通过（未达 PlayerActivity）——直播播放态视图树未采集（避免非播放器页误判）"
+    record_assert "live_bottom_bar_official" "UNVERIFIED" "activity 门控未通过（未达 PlayerActivity）——直播底栏视图树未采集（避免非播放器页误判）"
+  fi
   if (( LOGCAT_OK == 1 )); then
     logcat_slice "$ROUND_DIR/evidence/11-live-slice.log" "BiliTV|ExoPlayer|MediaCodec|live" 200
   fi
@@ -1425,13 +1969,26 @@ step_13() {
   sleep 8
   key DPAD_CENTER
   sleep 20
-  key DPAD_DOWN        # 控制条隐藏时 DOWN 唤出底栏
-  sleep 2
-  shot "$SHOT_PATH"   # 仅留档：播放中 screencap 全黑，不作断言
   assert_activity "$PKG/.PlayerActivity"
+  # fix-sweep-viewtree：控制条隐藏时 DOWN 唤出底栏（3s 自动隐藏）；立即抓
+  # dumpsys activity top 视图树验证 bottom_bar 与菜单按钮可见（取两次机会，
+  # 仅当 dump 捕获恰好越过自动隐藏窗时补按一次 DOWN）。
+  local vtree="$ROUND_DIR/deep/13-viewtree.txt" hier_ok=0 attempt
+  for attempt in 1 2; do
+    key DPAD_DOWN
+    if tvhier_player_dump "$vtree" \
+       && python3 "$TVE/tvhier.py" "$vtree" player-visible \
+            bottom_bar btn_menu_quality btn_menu_speed btn_menu_settings >>"$STEP_LOG" 2>&1; then
+      hier_ok=1
+      break
+    fi
+  done
+  shot "$SHOT_PATH"   # 仅留档：播放中 screencap 全黑，不作断言
   # 硬断言（View 层，不依赖截图）：控制条唤出后 dump 文案必含菜单项
   local xml="$ROUND_DIR/deep/13-menu.xml" t miss=() ntext=0
-  if dump_channel "$xml"; then
+  if (( hier_ok == 1 )); then
+    record_assert "menu_items" "PASS" "view-hierarchy 替代通道（uiautomator 播放期失明；dumpsys activity top）：bottom_bar + btn_menu_quality/btn_menu_speed/btn_menu_settings 均 VISIBLE 非零 bounds（树: $vtree）"
+  elif dump_channel "$xml"; then
     for t in 清晰度 倍速 设置; do
       grep -q -- "$t" "$xml" || miss+=("$t")
     done
@@ -1465,10 +2022,36 @@ step_14() {
   sleep 8
   key DPAD_CENTER
   sleep 20
-  key DPAD_DOWN        # 唤出控制条
-  sleep 2
-  shot "$SHOT_PATH"   # 仅留档：播放中 screencap 全黑，不作断言
   assert_activity "$PKG/.PlayerActivity"
+  # fix-sweep-viewtree：菜单隐藏态先抓视图树，解析 row2 可见项中「设置」序号
+  # （btn_menu_follow 等 GONE 项按内容型自动跳过）；再单次 adb shell 连发
+  # DOWN(showMenu→焦点 seekBar) → DOWN(row1) → DOWN(row2 首项) → RIGHT×N →
+  # CENTER → 打开设置面板；最后用视图树断言 PlayerSettingsPanel 可见。全程
+  # 不依赖播放期失明的 uiautomator dump。
+  local pre_tree="$ROUND_DIR/deep/14-menu-pre-viewtree.txt" tree2="$ROUND_DIR/deep/14-panel-viewtree.txt" nright=-1 hier_done=0 ri seq
+  if tvhier_player_dump "$pre_tree"; then
+    nright="$(python3 "$TVE/tvhier.py" "$pre_tree" row2-right-count 2>/dev/null || echo -1)"
+  fi
+  if [[ "$nright" =~ ^[0-9]+$ ]] && (( nright >= 0 )); then
+    seq="input keyevent 20; sleep 0.15; input keyevent 20; sleep 0.15; input keyevent 20"
+    for ((ri = 0; ri < nright; ri++)); do
+      seq+="; sleep 0.15; input keyevent 22"
+    done
+    seq+="; sleep 0.15; input keyevent 23; sleep 1.5"
+    log "view-hierarchy 导航：showMenu→row1→row2 首项→RIGHT×${nright}→CENTER（设置）"
+    locked "adb -s '$SERIAL' shell '$seq'" >>"$STEP_LOG" 2>&1 || true
+    shot "$SHOT_PATH"   # 仅留档：播放中 screencap 全黑，不作断言
+    if tvhier_player_dump "$tree2" && hier_msg="$(python3 "$TVE/tvhier.py" "$tree2" panel-settings 2>&1)"; then
+      record_assert "settings_panel" "PASS" "view-hierarchy 替代通道（uiautomator 播放期失明；dumpsys activity top）：${hier_msg}（树: $tree2）"
+    else
+      record_assert "settings_panel" "FAIL" "view-hierarchy 导航（RIGHT×${nright}→CENTER）后 PlayerSettingsPanel 不可见（树: $tree2；pre: $pre_tree）"
+    fi
+    hier_done=1
+  fi
+  if (( hier_done == 0 )); then
+    key DPAD_DOWN        # 视图树解析失败时的旧路径：唤出控制条
+    sleep 2
+    shot "$SHOT_PATH"   # 仅留档：播放中 screencap 全黑，不作断言
   # dump 引导 tap「设置」菜单项 → 面板行硬断言（View 层文案，不依赖截图；
   # 菜单项焦点位置不确定，盲键路径不可靠，故必须走引导 tap）
   local xml="$ROUND_DIR/deep/14-menu.xml" bounds cx cy
@@ -1483,14 +2066,20 @@ step_14() {
       shot "$SHOT_PATH"
       local xml2="$ROUND_DIR/deep/14-panel.xml"
       if dump_channel "$xml2"; then
-        local t miss=()
-        for t in 播放方式 弹幕设置 自动播放; do
-          grep -q -- "$t" "$xml2" || miss+=("$t")
+        local t miss=() extra=()
+        # 官方 5 行（G-07，与 PlayerSettingsPanel 行序/文案同口径）：按 text 属性精确匹配，
+        # 避免值文案（主线路等）或标题整段文案里的同名子串造成假命中/假缺失。
+        for t in 播放方式 弹幕设置 线路 '全屏长按【OK】效果' 更多; do
+          grep -q -- "text=\"$t\"" "$xml2" || miss+=("$t")
         done
-        if (( ${#miss[@]} == 0 )); then
-          record_assert "settings_panel" "PASS" "设置面板三行命中（dump: $xml2）"
+        # P0 已移除的多余「自动播放」行：出现即 FAIL。
+        for t in 自动播放; do
+          grep -q -- "text=\"$t\"" "$xml2" && extra+=("$t")
+        done
+        if (( ${#miss[@]} == 0 && ${#extra[@]} == 0 )); then
+          record_assert "settings_panel" "PASS" "设置面板官方 5 行命中（播放方式/弹幕设置/线路/全屏长按【OK】效果/更多，无自动播放；dump: $xml2）"
         else
-          record_assert "settings_panel" "FAIL" "面板行缺失: ${miss[*]}（dump: $xml2）"
+          record_assert "settings_panel" "FAIL" "面板行不符（缺失: ${miss[*]:-无}；多余: ${extra[*]:-无}）（dump: $xml2）"
         fi
       else
         record_assert "settings_panel" "UNVERIFIED" "面板 dump 通道不可用"
@@ -1500,6 +2089,7 @@ step_14() {
     fi
   else
     record_assert "settings_panel" "UNVERIFIED" "菜单 dump 通道不可用"
+  fi
   fi
   assert_no_new_crash
   key BACK; key BACK; key BACK
@@ -1511,36 +2101,12 @@ step_15() {
   local t0=$SECS_START
   begin_step 15-about-page
   ensure_home
-  sleep 2
-  # fix-sweep-nav：AboutActivity exported=false；真入口 = 「我的」覆盖页
-  # 「常用设置」区块「关于我们」行。两个坑：① 覆盖页入口 = 气泡行「个人中心」
-  # （服务端气泡 type 103 → showMineOverlay）；② 常用设置区块在折叠线以下
-  # （dump 排除屏外节点），先 DPAD 下滚入视口再锚点 tap。
-  # ⚠️ 全程只发 DOWN/锚点坐标 tap，绝不发 OK/CENTER（btn_mine_logout 红线）。
-  local xml="$ROUND_DIR/deep/15-home.xml" xml2="$ROUND_DIR/deep/15-overlay.xml" i
-  if ! (dump_channel "$xml" && tap_text "个人中心" "$xml" 110); then
-    record_assert "nav_mine_overlay" "UNVERIFIED" "home dump 无顶栏「个人中心」气泡锚点（dump: ${xml:-none}）"
-    assert_no_new_crash
-    end_step "$t0"
-    return
-  fi
-  sleep 3
-  for i in $(seq 1 12); do key DPAD_DOWN; done
-  sleep 1
-  if ! (dump_channel "$xml2" && tap_text "关于我们" "$xml2"); then
-    record_assert "nav_about_row" "UNVERIFIED" "覆盖页下滚后 dump 无「关于我们」行锚点（dump: ${xml2:-none}）"
-    assert_no_new_crash
-    key BACK
-    end_step "$t0"
-    return
-  fi
-  sleep 3
-  shot "$SHOT_PATH"
-  assert_activity "$PKG/.AboutActivity"
-  assert_not_blank "$SHOT_PATH"
+  # 官方化口径（与 emulator-e2e step_15 同判据）：我的覆盖页 = 官方 VIP 中心（page_account.xml），
+  # 无「常用功能」区块与「关于我们」入口（自研入口已移除；AboutActivity 旧「检查更新」按钮
+  # btn_about_update 亦已随官方化剥离）→ AboutActivity 当前无官方 UI 导航路径。
+  # 显式 UNVERIFIED，不伪造导航/断言。
+  record_assert "nav_about_entry" "UNVERIFIED" "官方 VIP 中心页无「关于我们」入口（自研常用功能区块已移除）——AboutActivity 当前无官方 UI 导航路径（未执行页面断言）"
   assert_no_new_crash
-  deep_text_assert "关于我们|检查更新|用户协议"
-  key BACK
   end_step "$t0"
 }
 
@@ -1548,36 +2114,11 @@ step_16() {
   local t0=$SECS_START
   begin_step 16-legal-agreement
   ensure_home
-  sleep 2
-  # fix-sweep-nav：LegalTextActivity exported=false；真入口 = 覆盖页「常用设置」
-  # 「用户协议」行（btn_setting_agreement → LegalTextActivity.open 直达，无需经
-  # 关于页中转）。折叠线坑同 15：先下滚再锚点 tap。
-  # ⚠️ 只发 DOWN/锚点 tap，绝不发 OK/CENTER（登出钮红线）。
-  local xml="$ROUND_DIR/deep/16-home.xml" xml2="$ROUND_DIR/deep/16-overlay.xml" i
-  if ! (dump_channel "$xml" && tap_text "个人中心" "$xml" 110); then
-    record_assert "nav_mine_overlay" "UNVERIFIED" "home dump 无顶栏「个人中心」气泡锚点（dump: ${xml:-none}）"
-    assert_no_new_crash
-    end_step "$t0"
-    return
-  fi
-  sleep 3
-  for i in $(seq 1 12); do key DPAD_DOWN; done
-  sleep 1
-  if ! (dump_channel "$xml2" && tap_text "用户协议" "$xml2"); then
-    record_assert "nav_agreement_row" "UNVERIFIED" "覆盖页下滚后 dump 无「用户协议」行锚点（dump: ${xml2:-none}）"
-    assert_no_new_crash
-    key BACK
-    end_step "$t0"
-    return
-  fi
-  sleep 3
-  shot "$SHOT_PATH"
-  assert_activity "$PKG/.LegalTextActivity"
-  assert_not_blank "$SHOT_PATH"
+  # 官方化口径（与 emulator-e2e step_16 同判据）：我的覆盖页 = 官方 VIP 中心（page_account.xml），
+  # 无「常用功能」区块与「用户协议」入口（自研入口已移除）→ LegalTextActivity 当前无官方
+  # UI 导航路径。显式 UNVERIFIED，不伪造导航/断言。
+  record_assert "nav_agreement_entry" "UNVERIFIED" "官方 VIP 中心页无「用户协议」入口（自研常用功能区块已移除）——LegalTextActivity 当前无官方 UI 导航路径（未执行页面断言）"
   assert_no_new_crash
-  deep_text_assert "用户协议"
-  key BACK
-  ensure_home
   end_step "$t0"
 }
 

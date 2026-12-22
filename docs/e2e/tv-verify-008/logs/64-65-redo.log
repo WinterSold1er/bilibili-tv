@@ -1,0 +1,12 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell input keyevent 4; sleep 0.7
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/64-back-search.xml > docs/e2e/tv-verify-008/logs/64-back-search.log 2>&1; grep -A1 "焦点控件" docs/e2e/tv-verify-008/logs/64-back-search.log
+adb -s $S shell input keyevent 22; sleep 0.4
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/65-mine-bubble2.xml > docs/e2e/tv-verify-008/logs/65-mine-bubble2.log 2>&1; grep -A1 "焦点控件" docs/e2e/tv-verify-008/logs/65-mine-bubble2.log
+
+焦点控件:
+  text='搜索' class=FrameLayout bounds=[90,36][227,96]
+焦点控件:
+  text='个人中心' class=FrameLayout bounds=[248,36][441,96]
+[tvlock] 命令结束（rc=0），释放设备锁

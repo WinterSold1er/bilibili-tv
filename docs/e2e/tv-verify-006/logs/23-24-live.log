@@ -1,0 +1,21 @@
+=== 2026-12-20 01:48:45 enter live room via focused first card CENTER ===
+OK: 已发送 DPAD_CENTER(keycode=23)，settle=0.8s
+    mResumedActivity: ActivityRecord{3192623 u0 com.wintersold1er.bilitv/.PlayerActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+  mCurrentFocus=Window{4cb369b u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+--- live playback hierarchy (menu hidden)
+1238:                    android.view.View{c15d3f9 G.ED..... ......I. 0,0-1024,576 #7f0b01f6 app:id/loading_scrim}
+1239:                    android.widget.FrameLayout{c72474c G.E...... ......ID 0,0-1024,576 #7f0b006b app:id/bottom_bar}
+1296:                        androidx.appcompat.widget.AppCompatTextView{e2dbfd3 V.ED..... ......ID 0,0-65,15 #7f0b0350 app:id/tv_time_current}
+1316:                    android.widget.LinearLayout{4a9f5b4 V.E...... ........ 48,435-512,491 #7f0b01ee app:id/live_info_block}
+1317:                      androidx.appcompat.widget.AppCompatTextView{f25d287 V.ED..... ........ 0,0-464,29 #7f0b02f5 app:id/tvLiveTitle}
+1327:                    android.widget.LinearLayout{434a2c6 G.E...... ......I. 0,0-0,0 #7f0b02e9 app:id/top_bar}
+1339:                    android.widget.LinearLayout{ab2e2ec G.E...... ......ID 440,207-584,368 #7f0b00ac app:id/center_state}
+1370:                    com.wintersold1er.bilitv.PlayerSettingsPanel{2e72adc G.E...... ......I. 0,0-0,0}
+--- wake bottom bar with DPAD_DOWN and capture hierarchy fast
+1239:                    android.widget.FrameLayout{c72474c V.E...... ........ 0,0-1024,576 #7f0b006b app:id/bottom_bar}
+1256:                        android.widget.FrameLayout{7fd45ec GFE...C.. ......I. 0,0-0,0 #7f0b0080 app:id/btn_icon_settings}
+1266:                        android.widget.LinearLayout{b1da05b VFE...C.. ........ 77,0-181,38 #7f0b0092 app:id/btn_menu_watch_phone}
+1272:                        android.widget.LinearLayout{3919333 GFE...C.. ......I. 0,0-0,0 #7f0b008e app:id/btn_menu_settings}
+1275:                        android.widget.LinearLayout{9f449e VFE...C.. ........ 213,0-317,38 #7f0b008a app:id/btn_menu_live_booking}
+1277:                        android.widget.LinearLayout{50f99d1 VFE...C.. ........ 333,0-437,38 #7f0b008b app:id/btn_menu_live_square}

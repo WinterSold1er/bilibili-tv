@@ -17,8 +17,8 @@ import androidx.recyclerview.widget.RecyclerView;
  * 与首页行卡（HomeRowAdapter）差异：副标 = season.subTitle（tagline），
  * 无时长角标（官方 PGC 行卡 dump 无 iv_marker 节点）。
  *
- * 焦点态（官方 PGC 页 focus=选中语义）：封面 1.05 + lv_play 显示（沿用行卡约定），
- * 并经 {@link OnRowFocusListener} 回调右侧详情区更新（官方详情跟随选中项）。
+ * 焦点态（官方 PGC 页 focus=选中语义）：仅 bg_card_focus selector 高亮（官方无缩放），
+ * lv_play 显示，并经 {@link OnRowFocusListener} 回调右侧详情区更新（官方详情跟随选中项）。
  */
 public class PgcRowAdapter extends FeedAdapter<Season> {
 
@@ -93,13 +93,11 @@ public class PgcRowAdapter extends FeedAdapter<Season> {
         int radius = h.itemView.getResources().getDimensionPixelSize(R.dimen.cover_radius);
         PgcAdapter.loadCover(h.itemView, h.cover, url, radius);
 
-        // 焦点态：封面瞬时 1.05（官方无 animator）+ lv_play 显示 + 详情区联动
+        // 焦点态：官方仅用 bg_card_focus selector 高亮，无缩放动画；
+        // 此处只做 lv_play 显示 + 详情区联动。
         h.root.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
             public void onFocusChange(View v, boolean hasFocus) {
-                float scale = hasFocus ? 1.05f : 1.0f;
-                h.cover.setScaleX(scale);
-                h.cover.setScaleY(scale);
                 h.playIcon.setVisibility(hasFocus ? View.VISIBLE : View.GONE);
                 if (hasFocus && focusListener != null) {
                     int pos = h.getAdapterPosition();

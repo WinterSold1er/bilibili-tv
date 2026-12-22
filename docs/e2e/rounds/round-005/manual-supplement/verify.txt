@@ -1,0 +1,18 @@
+vod-menu: menu_visible= True vod_hit= ['btn_menu_next', 'btn_menu_speed'] live_hit= [] btn_menu_settings= True quality= 720P 高清
+vod-panel: official= ('播放方式', '弹幕设置', '线路', '全屏长按【OK】效果', '更多') miss= [] extra= [] verdict= PASS
+live-menu: menu_visible= True vod_hit= [] live_hit= ['btn_menu_live_square', 'btn_menu_live_booking', 'btn_menu_watch_phone']
+  forbidden btn_menu_settings present= False
+  forbidden btn_icon_settings present= False
+  forbidden btn_icon_comment present= False
+  forbidden btn_icon_chatlist present= False
+  forbidden btn_menu_next present= False
+  forbidden btn_menu_speed present= False
+  required bottom_bar present= True
+  required btn_menu_danmaku present= True
+  required btn_menu_quality present= True
+  required btn_menu_live_booking present= True
+  required btn_menu_live_square present= True
+  required btn_menu_watch_phone present= True
+summary: 2026-12-19T23:38:57 -> 2026-12-19T23:48:24 totals {'PASS': 14, 'FAIL': 0, 'UNVERIFIED': 4} overall UNVERIFIED exit_code 0
+asserts 80 0 5 sum 85 dur 555
+channels {'logcat': 'OK', 'dropbox': 'OK', 'media_metrics': 'OK', 'screencap': 'OK', 'uiautomator': 'OK'}

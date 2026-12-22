@@ -1,0 +1,5 @@
+[tvlock] 已持有设备锁，执行: bash -c for i in 1 2 3; do /usr/bin/time -f "keyevent_%d elapsed=%e rc=%x" adb -s 127.0.0.1:15555 shell input keyevent 20 2>&1 | tail -1; sleep 0.3; done; adb -s 127.0.0.1:15555 shell input keyevent 19
+bash: 行 1: /usr/bin/time: 没有那个文件或目录
+bash: 行 1: /usr/bin/time: 没有那个文件或目录
+bash: 行 1: /usr/bin/time: 没有那个文件或目录
+[tvlock] 命令结束（rc=0），释放设备锁

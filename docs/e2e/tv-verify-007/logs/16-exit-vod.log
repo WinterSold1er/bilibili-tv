@@ -1,0 +1,13 @@
+=== 2026-12-20 03:48:20 exit VOD player ===
+--- before BACK#1
+    mResumedActivity: ActivityRecord{658900 u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+--- before BACK#2
+    mResumedActivity: ActivityRecord{658900 u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+--- before BACK#3
+    mResumedActivity: ActivityRecord{658900 u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+--- before BACK#4
+    mResumedActivity: ActivityRecord{f43136c u0 com.wintersold1er.bilitv/.MainActivity t4367}
+ALREADY_MAIN
+--- after BACK
+    mResumedActivity: ActivityRecord{f43136c u0 com.wintersold1er.bilitv/.MainActivity t4367}
+  mCurrentFocus=Window{4d86dff u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}

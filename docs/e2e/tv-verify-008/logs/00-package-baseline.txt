@@ -1,0 +1,11 @@
+[tvlock] 已持有设备锁，执行: bash -c adb -s 127.0.0.1:15555 shell "dumpsys package com.wintersold1er.bilitv | grep -E \"versionCode|versionName|firstInstallTime|lastUpdateTime\""; adb -s 127.0.0.1:15555 shell "dumpsys power | grep -m3 -iE \"mWakefulness|Display Power\""; adb -s 127.0.0.1:15555 shell "ls -l /data/app/com.wintersold1er.bilitv-*/base.apk; sha256sum /data/app/com.wintersold1er.bilitv-*/base.apk" 2>&1 | head -20
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-21 18:23:56
+  mWakefulness=Awake
+  mWakefulnessChanging=false
+Display Power: state=ON
+ls: /data/app/com.wintersold1er.bilitv-*/base.apk: No such file or directory
+sha256sum: /data/app/com.wintersold1er.bilitv-*/base.apk: No such file or directory
+[tvlock] 命令结束（rc=0），释放设备锁

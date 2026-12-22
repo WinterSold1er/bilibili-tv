@@ -1,0 +1,11 @@
+=== 2026-12-20 03:50:42 exit player to MainActivity ===
+try1:     mResumedActivity: ActivityRecord{3dbc9ac u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+try2:     mResumedActivity: ActivityRecord{3dbc9ac u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+try3:     mResumedActivity: ActivityRecord{f43136c u0 com.wintersold1er.bilitv/.MainActivity t4367}
+--- tap 个人中心 bubble
+OK: 已 tap (344,66)，settle=0.8s
+UI_DUMP_OK: 节点总数=112  可见文案=35 条
+  [251,266][338,306] id=vip_name focused=false 'lsCoco'
+  [176,315][413,343] id=vip_tip focused=false '年度大会员 至 2027-04-28'
+  [120,379][469,439] id=login focused=true '开通超级大会员'
+  [120,574][279,634] id=live_square_entry focused=false '直播广场'

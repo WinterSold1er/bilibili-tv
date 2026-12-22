@@ -1,0 +1,28 @@
+=== 2026-12-20 03:40:21 pre-install ===
+List of devices attached
+127.0.0.1:15555	device
+emulator-5556	device
+
+--- wm size/density
+Physical size: 1920x1080
+Physical density: 240
+--- package
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-20 01:32:54
+--- resumed
+    mResumedActivity: ActivityRecord{304804c u0 com.wintersold1er.bilitv/.MainActivity t4366}
+--- focus
+  mCurrentFocus=Window{51e14ac u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+--- pid
+3968
+--- device base.apk path+sha
+path=/data/app/com.wintersold1er.bilitv-ypVJl6rjI-52VuXatCk_LQ==/base.apk
+ece50259e6a59cd84ed5497fc73438841b8c6802dab0689c4427908a664192ba  /data/app/com.wintersold1er.bilitv-ypVJl6rjI-52VuXatCk_LQ==/base.apk
+--- dropbox count pre
+Drop box contents: 1 entries
+Max entries: 1000
+
+2026-12-17 20:34:47 data_app_native_crash (compressed text, 1197 bytes)
+    SoftwareVersion: V8-T652T01-LF1V446/Process: com.douyu.xl.douyutv/PID: ...

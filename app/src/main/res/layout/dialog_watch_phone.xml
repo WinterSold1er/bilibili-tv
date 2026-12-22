@@ -17,8 +17,8 @@
      画布口径：1024x576@240 设计画布，dp = 官方 dump px ÷ 1.5（与
      activity_player.xml/dialog_share.xml 同口径）。
      交互：面板 focusableInTouchMode 持焦（无子可聚焦项）；BACK/MENU 关闭
-     （PlayerActivity.onKeyDown watchPhoneOpen 分支），关闭后焦点回「用手机看」
-     菜单项；其余键模态吞掉（不暂停播放、不 seek，同分享面板/OGV 浮层语义）。 -->
+      （PlayerActivity.onKeyDown watchPhoneOpen 分支），关闭后焦点回「用手机看」
+      菜单项；其余键模态吞掉（不暂停播放、不 seek，同分享面板语义）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/watch_phone_dialog_root"
     android:layout_width="match_parent"

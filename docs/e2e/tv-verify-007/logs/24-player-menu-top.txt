@@ -1,0 +1,1534 @@
+TASK com.tcl.tv id=3970 userId=0
+  ACTIVITY com.tcl.tv/.TVActivity a3412f4 pid=(not running)
+
+TASK com.tcl.cyberui id=4002 userId=0
+  ACTIVITY com.tcl.cyberui/.MainActivity ced0bdf pid=24322
+    Local Activity 1eb6ec4 State:
+      mResumed=false mStopped=true mToSleep=false mFinished=false
+      mChangingConfigurations=false
+      mCurrentConfig={1.0 ?mcc?mnc [zh_CN] ldltr sw720dp w1280dp h720dp 240dpi xlrg long hdr land television -touch qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 1080) mAppBounds=Rect(0, 0 - 1920, 1080) mWindowingMode=fullscreen mActivityType=home} s.4}
+      Current using DisplayInfo=Display id 0: DisplayInfo{"内置屏幕", uniqueId "local:0", app 1920 x 1080, real 1920 x 1080, largest app 1920 x 1920, smallest app 1080 x 1080, mode 49, defaultMode 45, modes [{id=49, width=1920, height=1080, fps=60.000004}], colorMode 0, supportedColorModes [0], hdrCapabilities android.view.Display$HdrCapabilities@4a3d456a, rotation 0, density 240 (240.0 x 240.0) dpi, layerStack 0, appVsyncOff 2000000, presDeadline 11666666, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, removeMode 0}, DisplayMetrics{density=1.5, width=1920, height=1080, scaledDensity=1.5, xdpi=240.0, ydpi=240.0}, isValid=true
+      mLoadersStarted=true
+      Active Fragments in 9053777:
+        #0: ReportFragment{2376ef3 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+          mFragmentId=#0 mContainerId=#0 mTag=androidx.lifecycle.LifecycleDispatcher.report_fragment_tag
+          mState=3 mIndex=0 mWho=android:fragment:0 mBackStackNesting=0
+          mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+          mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+          mRetainInstance=false mRetaining=false mUserVisibleHint=true
+          mFragmentManager=FragmentManager{9053777 in HostCallbacks{85a77b0}}
+          mHost=android.app.Activity$HostCallbacks@85a77b0
+          Child FragmentManager{11cc629 in ReportFragment{2376ef3}}:
+            FragmentManager misc state:
+              mHost=android.app.Activity$HostCallbacks@85a77b0
+              mContainer=android.app.Fragment$1@a570dae
+              mParent=ReportFragment{2376ef3 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+              mCurState=3 mStateSaved=true mDestroyed=false
+        #1: RequestManagerFragment{fd0074f #1 com.bumptech.glide.manager}{parent=null}
+          mFragmentId=#0 mContainerId=#0 mTag=com.bumptech.glide.manager
+          mState=3 mIndex=1 mWho=android:fragment:1 mBackStackNesting=0
+          mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+          mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+          mRetainInstance=false mRetaining=false mUserVisibleHint=true
+          mFragmentManager=FragmentManager{9053777 in HostCallbacks{85a77b0}}
+          mHost=android.app.Activity$HostCallbacks@85a77b0
+          Child FragmentManager{3e75edc in RequestManagerFragment{fd0074f}}:
+            FragmentManager misc state:
+              mHost=android.app.Activity$HostCallbacks@85a77b0
+              mContainer=android.app.Fragment$1@2929be5
+              mParent=RequestManagerFragment{fd0074f #1 com.bumptech.glide.manager}{parent=null}
+              mCurState=3 mStateSaved=true mDestroyed=false
+      Added Fragments:
+        #0: ReportFragment{2376ef3 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+        #1: RequestManagerFragment{fd0074f #1 com.bumptech.glide.manager}{parent=null}
+      FragmentManager misc state:
+        mHost=android.app.Activity$HostCallbacks@85a77b0
+        mContainer=android.app.Activity$HostCallbacks@85a77b0
+        mCurState=3 mStateSaved=true mDestroyed=false
+    ViewRoot:
+      mAdded=true mRemoved=false
+      mConsumeBatchedInputScheduled=false
+      mConsumeBatchedInputImmediatelyScheduled=false
+      mPendingInputEventCount=0
+      mProcessInputEventsScheduled=false
+      mTraversalScheduled=false      mIsAmbientMode=false
+      android.view.ViewRootImpl$NativePreImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$ImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$NativePostImeInputStage: mQueueLength=0
+    Choreographer:
+      mFrameScheduled=false
+      mLastFrameTime=379090699 (1655 ms ago)
+    View Hierarchy:
+      DecorView@e6e547b[MainActivity]
+        com.tcl.ui.wallpaper.widget.ImageWallpaperView{167fc06 V.ED..... ........ 0,0-1920,1080 #7f0b060c app:id/middleware_wallpaper}
+        android.widget.LinearLayout{d22b7ac V.E...... ......ID 0,0-1920,1080}
+          android.view.ViewStub{c0a56ba G.E...... ......I. 0,0-0,0 #1020191 android:id/action_mode_bar_stub}
+          android.widget.FrameLayout{4d9a298 V.E...... ......ID 0,0-1920,1080 #1020002 android:id/content}
+            android.view.ViewStub{4afc96b G.E...... ......I. 0,0-0,0 #7f0b041f app:id/immersive_anim_stub}
+            android.view.ViewStub{1f98cc8 G.E...... ......I. 0,0-0,0 #7f0b041c app:id/immersion_videostub}
+            android.widget.FrameLayout{1665fe V.E...... ......ID 0,0-1920,1080 #7f0b032e app:id/fragmentContainer}
+              android.widget.FrameLayout{a95abe9 V.E...... ......ID 0,0-1920,1080}
+                androidx.leanback.WrapperVerticalGridView{2f46159 V.E...... ......ID 0,0-1920,1080 #7f0b021a app:id/container_list}
+                  androidx.leanback.widget.RowContainerView{f13cf90 V.E...... ......ID 0,216-1920,574}
+                    androidx.leanback.widget.NonOverlappingLinearLayout{7565747 G.E...... ......I. 0,0-0,0 #7f0b0523 app:id/lb_row_container_header_dock}
+                      androidx.leanback.WrapperRowHeaderView{644fb74 G.ED..... ......ID 0,0-0,0}
+                    androidx.leanback.widget.HorizontalGridView{e0d7089 VFE...... .....AID 0,0-1920,358 #7f0b0737 app:id/row_content}
+                      com.tcl.cyberui.block.weight.BlockLayout{dfda417 VFE...... .....AID 0,0-1920,358}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{9829d8d VFED..C.. ......ID 120,0-940,318 #c80}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{2c6c98e V.E...... .......D 0,0-820,414}
+                            android.widget.ImageView{a06cdab V.ED..... ........ 0,0-820,318 #7f0b04d3 app:id/iv_poster_image}
+                            android.view.View{4d1dc08 V.ED..... ......ID 0,254-820,318}
+                            android.view.View{4954fa1 V.ED..... ......ID 0,206-820,318}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{2e4d852 V.ED..... ........ -6,-6-826,420}
+                            com.tcl.uicompat.poster.TCLTextViewExtension{95c25c6 V.ED..... ........ 0,254-820,318 #7f0b093f app:id/tv_element_poster_title}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{ce29987 V.ED..... ........ 0,0-820,414}
+                            com.tcl.uicompat.TCLTextView{cacb0b4 V.ED..... ......ID 720,8-812,40}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{e2baa8a VFED..C.. ......ID 980,0-1800,318 #cbe}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{c21e556 V.E...... ......ID 0,0-820,414}
+                            android.widget.ImageView{737f778 V.ED..... ......ID 0,0-820,318 #7f0b04d3 app:id/iv_poster_image}
+                            android.view.View{f0b1e51 V.ED..... ......ID 0,254-820,318}
+                            android.view.View{e9ec6b6 V.ED..... ......ID 0,206-820,318}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{bd92053 V.ED..... ......ID -6,-6-826,420}
+                            com.tcl.uicompat.poster.TCLTextViewExtension{ea3fb7 V.ED..... ......ID 0,254-820,318 #7f0b093f app:id/tv_element_poster_title}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{1b11324 V.ED..... ......ID 0,0-820,414}
+                            com.tcl.uicompat.TCLTextView{e124e8d V.ED..... ......ID 796,8-812,43}
+                  androidx.leanback.widget.RowContainerView{d118605 V.E...... ......ID 0,574-1920,860}
+                    androidx.leanback.widget.NonOverlappingLinearLayout{fb4989d G.E...... ......I. 0,0-0,0 #7f0b0523 app:id/lb_row_container_header_dock}
+                      androidx.leanback.WrapperRowHeaderView{cd30112 G.ED..... ......ID 0,0-0,0}
+                    androidx.leanback.widget.HorizontalGridView{429c65a VFE...... .....AID 0,0-1920,286 #7f0b0737 app:id/row_content}
+                      com.tcl.cyberui.block.weight.BlockLayout{75ee63 VFE...... .....AID 0,0-1920,286}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{7e24689 VFED..C.. ......ID 120,0-510,247 #cc0}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{194ed9a V.E...... ......ID 0,0-390,342}
+                            android.widget.ImageView{4b9d3ee V.ED..... ......ID 0,0-390,246 #7f0b04d3 app:id/iv_poster_image}
+                            android.view.View{9c5f08f V.ED..... ......ID 0,182-390,246}
+                            android.view.View{62d2f1c V.ED..... ......ID 0,134-390,246}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{f2472c6 V.ED..... ......ID -6,-6-396,348}
+                            com.tcl.uicompat.poster.TCLTextViewExtension{13fc725 V.ED..... ......ID 0,182-390,246 #7f0b093f app:id/tv_element_poster_title}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{27340fa V.ED..... ......ID 0,0-390,342}
+                            com.tcl.uicompat.TCLTextView{43b06ab V.ED..... ......ID 8,8-24,40}
+                            com.tcl.uicompat.TCLTextView{c6c2108 V.ED..... ......ID 366,8-382,43}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{42645b4 VFED..C.. ......ID 550,0-940,247 #cc2}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{3bc0920 V.E...... ......ID 0,0-390,342}
+                            android.widget.ImageView{a72b067 V.ED..... ......ID 0,0-390,246 #7f0b04d3 app:id/iv_poster_image}
+                            android.view.View{b3eae14 V.ED..... ......ID 0,182-390,246}
+                            android.view.View{a3266bd V.ED..... ......ID 0,134-390,246}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{f7b455f V.ED..... ......ID -6,-6-396,348}
+                            com.tcl.uicompat.poster.TCLTextViewExtension{5f184b2 V.ED..... ......ID 0,182-390,246 #7f0b093f app:id/tv_element_poster_title}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{1efec03 V.ED..... ......ID 0,0-390,342}
+                            com.tcl.uicompat.TCLTextView{a629780 V.ED..... ......ID 8,8-24,40}
+                            com.tcl.uicompat.TCLTextView{323b1b9 V.ED..... ......ID 366,8-382,43}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{944b075 VFED..C.. ......ID 980,0-1370,247 #cc4}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{3cdef1 V.E...... ......ID 0,0-390,342}
+                            android.widget.ImageView{5488099 V.ED..... ......ID 0,0-390,246 #7f0b04d3 app:id/iv_poster_image}
+                            android.view.View{6638f5e V.ED..... ......ID 0,182-390,246}
+                            android.view.View{ec6df3f V.ED..... ......ID 0,134-390,246}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{d7680f8 V.ED..... ......ID -6,-6-396,348}
+                            com.tcl.uicompat.poster.TCLTextViewExtension{c6c700c V.ED..... ......ID 0,182-390,246 #7f0b093f app:id/tv_element_poster_title}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{9978d55 V.ED..... ......ID 0,0-390,342}
+                            com.tcl.uicompat.TCLTextView{755436a V.ED..... ......ID 366,8-382,43}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{27ee3df VFED..C.. ......ID 1410,0-1800,247 #c8a}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{d17defb V.E...... .......D 0,0-390,342}
+                            android.widget.ImageView{5379e63 V.ED..... ........ 0,0-390,246 #7f0b04d3 app:id/iv_poster_image}
+                            android.view.View{e82ca60 V.ED..... ......ID 0,182-390,246}
+                            android.view.View{d999b19 V.ED..... ......ID 0,134-390,246}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{c9c93ea V.ED..... ........ -6,-6-396,348}
+                            com.tcl.uicompat.poster.TCLTextViewExtension{5fed7de V.ED..... ........ 0,182-390,246 #7f0b093f app:id/tv_element_poster_title}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{6fbbdbf V.ED..... ........ 0,0-390,342}
+                            com.tcl.uicompat.TCLTextView{dba2c8c V.ED..... ......ID 294,8-382,40}
+                  androidx.leanback.widget.RowContainerView{842c579 V.E...... ......ID 0,860-1920,1146}
+                    androidx.leanback.widget.NonOverlappingLinearLayout{61720e3 G.E...... ......I. 0,0-0,0 #7f0b0523 app:id/lb_row_container_header_dock}
+                      androidx.leanback.WrapperRowHeaderView{6705ae0 G.ED..... ......ID 0,0-0,0}
+                    androidx.leanback.widget.HorizontalGridView{12f22be VFE...... .....AID 0,0-1920,286 #7f0b0737 app:id/row_content}
+                      com.tcl.cyberui.block.weight.BlockLayout{4c669c3 VFE...... .....AID 0,0-1920,286}
+                        com.tcl.cyberui.displayblockview.block.NewRecentWatchBlockView{b294e3b VFED..C.. ......ID 120,0-510,247 #9da}
+                          android.widget.FrameLayout{15d1183 V.E...... .......D 0,0-390,246}
+                            com.tcl.cyberui.displayblockview.view.HistoryItemView{2c72199 GFE...C.. ......I. 0,0-0,0}
+                              com.tcl.uicompat.TCLTextView{5c1c5e V.ED..... ......ID 0,0-0,0 #7f0b03a1 app:id/home_history_item_progress}
+                              com.tcl.uicompat.TCLTextView{690e83f V.ED..... ......ID 0,0-0,0 #7f0b03a2 app:id/home_history_item_title}
+                            com.tcl.cyberui.displayblockview.view.HistoryItemView{6edd032 GFE...C.. ......ID 0,0-390,246}
+                              com.tcl.uicompat.TCLTextView{e488f00 V.ED..... ......ID 0,0-390,186 #7f0b03a2 app:id/home_history_item_title}
+                              com.tcl.uicompat.TCLTextView{a771339 V.ED..... ......ID 0,153-390,246 #7f0b03a1 app:id/home_history_item_progress}
+                            com.tcl.cyberui.displayblockview.view.HistoryItemView{7a3ccac VFE...C.. ......ID 0,0-390,76}
+                              com.tcl.uicompat.TCLTextView{c02810a V.ED..... ........ 335,0-372,76 #7f0b03a1 app:id/home_history_item_progress}
+                              com.tcl.uicompat.TCLTextView{222bd75 V.ED..... ........ 0,0-335,76 #7f0b03a2 app:id/home_history_item_title}
+                            com.tcl.cyberui.displayblockview.view.HistoryItemView{81e2d7b VFE...C.. ......ID 0,81-390,157}
+                              com.tcl.uicompat.TCLTextView{d6ebbf1 V.ED..... ........ 335,0-372,76 #7f0b03a1 app:id/home_history_item_progress}
+                              com.tcl.uicompat.TCLTextView{ed70798 V.ED..... ........ 0,0-335,76 #7f0b03a2 app:id/home_history_item_title}
+                            com.tcl.cyberui.displayblockview.view.HistoryItemView{2cfa3d6 VFE...C.. ......ID 0,153-390,246}
+                              com.tcl.uicompat.TCLTextView{7b79c37 V.ED..... ........ 0,0-390,93 #7f0b03a1 app:id/home_history_item_progress}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{ffc2c36 VFED..C.. ......ID 550,0-940,247 #cc6}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{d56d5c2 V.E...... ......ID 0,0-390,342}
+                            android.widget.ImageView{965fd96 V.ED..... ......ID 0,0-390,246 #7f0b04d3 app:id/iv_poster_image}
+                            android.view.View{bb4dd17 V.ED..... ......ID 0,182-390,246}
+                            android.view.View{e295504 V.ED..... ......ID 0,134-390,246}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{fa7296e V.ED..... ......ID -6,-6-396,348}
+                            com.tcl.uicompat.poster.TCLTextViewExtension{4989aed V.ED..... ......ID 0,182-390,246 #7f0b093f app:id/tv_element_poster_title}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{47c5d22 V.ED..... ......ID 0,0-390,342}
+                            com.tcl.uicompat.TCLTextView{7a033b3 V.ED..... ......ID 8,8-24,40}
+                            com.tcl.uicompat.TCLTextView{e68bd70 V.ED..... ......ID 366,8-382,43}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{1f4409c VFED..C.. ......ID 980,0-1370,247 #cc8}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{f52ca88 V.E...... ......ID 0,0-390,342}
+                            android.widget.ImageView{fdfb3d0 V.ED..... ......ID 0,0-390,246 #7f0b04d3 app:id/iv_poster_image}
+                            android.view.View{de91fc9 V.ED..... ......ID 0,182-390,246}
+                            android.view.View{267f6ce V.ED..... ......ID 0,134-390,246}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{f68560b V.ED..... ......ID -6,-6-396,348}
+                            com.tcl.uicompat.poster.TCLTextViewExtension{4cb09ef V.ED..... ......ID 0,182-390,246 #7f0b093f app:id/tv_element_poster_title}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{5543cfc V.ED..... ......ID 0,0-390,342}
+                            com.tcl.uicompat.TCLTextView{65aef85 V.ED..... ......ID 366,8-382,43}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{3df14f0 VFED..C.. ......I. 1410,0-1800,247 #9e1}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{138901c V.E...... ........ 0,0-390,342}
+                            android.widget.ImageView{7e6e5aa V.ED..... ........ 0,0-390,246 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{1ef6111 V.ED..... ........ -6,-6-396,252}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{2c5c59b V.ED..... ........ 0,0-390,246}
+                  androidx.leanback.widget.RowContainerView{51dc35a V.E...... ........ 0,1146-1920,1289}
+                    androidx.leanback.widget.NonOverlappingLinearLayout{230450c G.E...... ......I. 0,0-0,0 #7f0b0523 app:id/lb_row_container_header_dock}
+                      androidx.leanback.WrapperRowHeaderView{6df3e55 G.ED..... ......ID 0,0-0,0}
+                    androidx.leanback.widget.HorizontalGridView{cdc98b VFE...... .....A.. 0,0-1920,143 #7f0b0737 app:id/row_content}
+                      com.tcl.cyberui.block.weight.BlockLayout{717927c VFE...... .....A.. 0,0-1920,143}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{3775e81 VFED..C.. ........ 120,0-367,103 #9f7}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{dd163b2 V.E...... ........ 0,0-246,199}
+                            android.widget.ImageView{a8f17b0 V.ED..... ........ 0,0-246,103 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{485274f V.ED..... ........ -6,-6-252,109}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{a44e629 V.ED..... ........ 0,0-246,103}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{61cbbe5 VFED..C.. ........ 407,0-654,103 #9f9}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{ce23161 V.E...... ........ 0,0-246,199}
+                            android.widget.ImageView{a2a7a37 V.ED..... ........ 0,0-246,103 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{5a7f4c2 V.ED..... ........ -6,-6-252,109}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{2dcfba4 V.ED..... ........ 0,0-246,103}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{5c02e10 VFED..C.. ........ 694,0-941,103 #9fb}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{3621b3c V.E...... ........ 0,0-246,199}
+                            android.widget.ImageView{ee67dca V.ED..... ........ 0,0-246,103 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{ffd6fb1 V.ED..... ........ -6,-6-252,109}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{6b34b3b V.ED..... ........ 0,0-246,103}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{8016017 VFED..C.. ........ 981,0-1228,103 #9fd}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{fb1e6b3 V.E...... ........ 0,0-246,199}
+                            android.widget.ImageView{a9e1959 V.ED..... ........ 0,0-246,103 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{3de6fcc V.ED..... ........ -6,-6-252,109}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{4e0191e V.ED..... ........ 0,0-246,103}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{70a92a VFED..C.. ........ 1268,0-1515,103 #9ff}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{4c82df6 V.E...... ........ 0,0-246,199}
+                            android.widget.ImageView{ff23694 V.ED..... ........ 0,0-246,103 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{39d6e83 V.ED..... ........ -6,-6-252,109}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{13a853d V.ED..... ........ 0,0-246,103}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{32d034 VFED..C.. ........ 1555,0-1802,103 #ad9}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{846bba0 V.E...... ........ 0,0-246,199}
+                            android.widget.ImageView{9b76485 V.ED..... ........ 0,0-246,103 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{78ec401 V.ED..... ........ -6,-6-252,109}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{79482da V.ED..... ........ 0,0-246,103}
+                            com.tcl.uicompat.TCLTextView{8b6530b G.ED..... ......ID 146,8-238,40}
+                  androidx.leanback.widget.RowContainerView{cb18092 V.E...... .......D 0,1289-1920,1801}
+                    androidx.leanback.widget.NonOverlappingLinearLayout{fac6a63 V.E...... ........ 0,0-1920,130 #7f0b0523 app:id/lb_row_container_header_dock}
+                      androidx.leanback.WrapperRowHeaderView{1f149bf V.ED..... ........ 0,0-464,130}
+                    androidx.leanback.widget.HorizontalGridView{eec88c VFE...... .....A.D 0,130-1920,512 #7f0b0737 app:id/row_content}
+                      com.tcl.cyberui.block.weight.BlockLayout{2394719 VFE...... .....A.D 0,0-1920,382}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{8cf3839 VFED..C.. .......D 120,0-367,342 #a01}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{8621ef5 V.E...... .......D 0,0-246,438}
+                            android.widget.ImageView{e71c8eb V.ED..... ........ 0,0-246,342 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{7c2ca06 V.ED..... ........ -6,-6-252,348}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{26c5648 V.ED..... ........ 0,0-246,342}
+                            com.tcl.uicompat.TCLTextView{68e15e8 V.ED..... ......ID 146,8-238,40}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{435bc06 VFED..C.. .......D 407,0-654,342 #add}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{604801d V.E...... .......D 0,0-246,438}
+                            android.widget.ImageView{9b9e28e V.ED..... ........ 0,0-246,342 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{675999a V.ED..... ........ -6,-6-252,348}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{f00eaaf V.ED..... ........ 0,0-246,342}
+                            com.tcl.uicompat.TCLTextView{d3f6ebc V.ED..... ......ID 146,8-238,40}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{3568d12 VFED..C.. .......D 694,0-941,342 #b38}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{f49443f V.E...... .......D 0,0-246,438}
+                            android.widget.ImageView{8147e6 V.ED..... ........ 0,0-246,342 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{509fc72 V.ED..... ........ -6,-6-252,348}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{cd7e127 V.ED..... ........ 0,0-246,342}
+                            com.tcl.uicompat.TCLTextView{9aeefd4 V.ED..... ......ID 146,8-238,40}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{af53540 VFED..C.. .......D 981,0-1228,342 #b3a}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{598656c V.E...... .......D 0,0-246,438}
+                            android.widget.ImageView{b18d921 V.ED..... ........ 0,0-246,342 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{b88e65d V.ED..... ........ -6,-6-252,348}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{c42b146 V.ED..... ........ 0,0-246,342}
+                            com.tcl.uicompat.TCLTextView{c8cff07 V.ED..... ......ID 146,8-238,40}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{252fc6f VFED..C.. .......D 1268,0-1515,342 #aff}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{5bcf08b V.E...... .......D 0,0-246,438}
+                            android.widget.ImageView{e6f9644 V.ED..... ........ 0,0-246,342 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{4f1d2b0 V.ED..... ........ -6,-6-252,348}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{1e3e32d V.ED..... ........ 0,0-246,342}
+                            com.tcl.uicompat.TCLTextView{f0da062 V.ED..... ......ID 146,8-238,40}
+                        com.tcl.cyberui.displayblockview.block.TCLPosterBlockView{b36a47 VFED..C.. .......D 1555,0-1802,342 #ae5}
+                          com.tcl.cyberui.displayblockview.block.CustomTCLPoster{c957012 V.E...... .......D 0,0-246,438}
+                            android.widget.ImageView{469922f V.ED..... ........ 0,0-246,342 #7f0b04d3 app:id/iv_poster_image}
+                            com.tcl.ff.component.animer.glow.view.border.BorderRoundRect{7224b V.ED..... ........ -6,-6-252,348}
+                            com.tcl.ff.component.animer.shimmer.FocusShimmerLayer{ad7c03c V.ED..... ........ 0,0-246,342}
+                            com.tcl.uicompat.TCLTextView{4d751c5 V.ED..... ......ID 146,8-238,40}
+                android.widget.FrameLayout{cc9a06a G.E...... ......I. 0,0-0,0 #7f0b050b app:id/layout_load_error}
+                  android.widget.ImageView{cb5c95b V.ED..... ......I. 0,0-0,0 #7f0b04b1 app:id/iv_error_icon}
+                  com.tcl.uicompat.TCLTextView{422a5f8 V.ED..... ......ID 0,0-0,0 #7f0b0957 app:id/tv_error_tips}
+                  android.widget.LinearLayout{7226ad1 V.E...... ......I. 0,0-0,0}
+                    com.tcl.uicompat.TCLButton{4d95936 VFED..C.. ......I. 0,0-0,0 #7f0b019c app:id/btn_page_retry}
+                    com.tcl.uicompat.TCLButton{f7da037 VFED..C.. ......I. 0,0-0,0 #7f0b019f app:id/btn_setting_network}
+                com.tcl.uicompat.TCLLoading{7d4d109 G.ED..... ......I. 888,468-1032,612 #7f0b0593 app:id/loading}
+            android.widget.FrameLayout{6c6cc75 V.E...... ......ID 0,0-1920,214 #7f0b089b app:id/topview}
+              android.widget.LinearLayout{2592788 V.E...... ......ID 0,0-1920,96}
+                android.widget.LinearLayout{236172b V.E...... ......ID 0,20-856,76}
+                  com.tcl.cyberui.status.statusbar.impl.MemberReminderStatusbar{bad6015 V.E...... ......ID 64,0-488,56 #7f0b0603 app:id/member_reminder}
+                    com.tcl.cyberui.status.statusbar.impl.login.LoginViewStatusbar{a5eb9e4 V.E...C.. ......ID 12,0-92,56}
+                      android.widget.ImageView{fdd3fe4 V.ED..... ......ID 24,8-64,48}
+                      com.tcl.uicompat.TCLTextView{7695a37 G.ED..... ......ID 0,0-0,0}
+                    com.tcl.cyberui.status.statusbar.impl.MemberViewStatusbar{b252e8c V.E...... ......ID 94,0-424,56}
+                      com.tcl.cyberui.status.statusbar.impl.usercenter.AvatarImageView{ee25ba4 G.E...... ......I. 0,0-0,0 #7f0b04ea app:id/iv_user_head}
+                      android.widget.ImageView{150ce4d V.ED..... ........ -15,12-1,28 #7f0b04ec app:id/iv_user_login_type}
+                      com.tcl.uicompat.TCLTextView{f0987bf V.ED..... ......ID 12,8-274,48 #7f0b09f7 app:id/tv_vip_msg}
+                      android.widget.ImageView{ad17d02 V.ED..... ......ID 278,14-306,42 #7f0b04ed app:id/iv_user_vip_icon}
+                  com.tcl.cyberui.status.statusbar.impl.search.view.SearchStatusBar{1567f2a V.E...... ......ID 512,0-832,56 #7f0b07f8 app:id/status_search_bar}
+                    android.widget.TextSwitcher{da506da V.E...... ......ID 72,8-156,48}
+                      com.tcl.uicompat.TCLTextView{b677885 V.ED..... ......ID 0,0-168,40}
+                      com.tcl.uicompat.TCLTextView{1272846 G.ED..... ......ID 0,0-84,40}
+                  com.tcl.uicompat.TCLStatusBar{b26437a G.ED..... ......ID 0,0-0,0 #7f0b07fc app:id/statusbar_my_application}
+                    com.tcl.uicompat.TCLTextView{1ab43a5 V.ED..... ......ID 0,0-0,0 #7f0b09ce app:id/tv_text}
+                  com.tcl.uicompat.TCLStatusBar{451d46 G.ED..... ......ID 0,0-0,0 #7f0b07fa app:id/statusbar_application_center}
+                    com.tcl.uicompat.TCLTextView{5317521 V.ED..... ......ID 0,0-0,0 #7f0b09ce app:id/tv_text}
+                  com.tcl.cyberui.status.statusbar.impl.children.SpecialModelStatusBar{10f211b G.ED..... ......ID 0,0-0,0 #7f0b01de app:id/children_status_bar}
+                    com.tcl.uicompat.TCLTextView{3252d0d G.ED..... ......ID 0,0-0,0 #7f0b09ce app:id/tv_text}
+                  com.tcl.cyberui.status.statusbar.impl.children.ParentalControlStatusBar{56982b8 G.ED..... ......ID 0,0-0,0 #7f0b068f app:id/parent_control_status_bar}
+                    com.tcl.uicompat.TCLTextView{f9c54c2 G.ED..... ......ID 0,0-0,0 #7f0b09ce app:id/tv_text}
+                  com.tcl.cyberui.status.statusbar.function.StatusBarMoreFunctionLayout{63f4977 V.E...... ........ 856,0-856,0 #7f0b061e app:id/more_function_status_bar}
+                com.tcl.cyberui.status.statusbar.StatusBarLayout{992c639 V.E...... ......ID 856,0-1741,96 #7f0b07f6 app:id/status_bar_layout}
+                  com.tcl.cyberui.status.statusbar.StatusbarParentView{c872e00 V.E...... ......ID 0,0-885,96 #7f0b07f9 app:id/statusbar}
+                    com.tcl.uicompat.TCLTextView{306cc83 V.ED..... ........ 504,28-636,68}
+                    com.tcl.cyberui.status.statusbar.impl.eth.EthWifiStatusBar{d50613 V.ED..... ........ 648,34-676,62}
+                    com.tcl.cyberui.status.statusbar.impl.weather.WeatherViewStatusbar{83f9050 V.ED..... ........ 700,34-728,62}
+                    com.tcl.cyberui.status.statusbar.impl.weather.WeatherTextStatusbar{ee90249 V.ED..... ........ 752,34-788,62 #14}
+                    com.tcl.cyberui.status.statusbar.impl.time.TimeStatusbar{5fc7966 V.ED..... ......ID 812,34-873,62}
+                  android.view.ViewStub{903dc4d G.E...... ......I. 885,-96-885,-96 #7f0b0802 app:id/stub_rotate_message}
+                com.tcl.cyberui.status.statusbar.logo.LogoView{4dedf76 V.ED..... ........ 1769,35-1856,61 #7f0b07fb app:id/statusbar_logo}
+              com.tcl.cyberui.tab.TabView{d7c0db9 VFED..... .......D 0,74-1920,214 #7f0b0838 app:id/tabsView}
+                com.tcl.cyberui.tab.view.TabTextView{737464 VFE...C.. .......D 76,38-236,102}
+                  android.view.View{7f736cd V.ED..... ......ID 0,0-160,64 #7f0b0157 app:id/bg_view}
+                  com.tcl.uicompat.TCLTextView{682fb82 V.ED..... ........ 8,8-152,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                com.tcl.cyberui.tab.view.TabImageView{31a0aa3 VFE...C.. ........ 236,26-396,114}
+                  android.widget.ImageView{1253b9f V.ED..... ........ 0,0-160,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{386c422 GFE...... ......I. 0,0-160,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{e6661a0 V.ED..... ......ID 0,0-160,0 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{5168159 V.ED..... ........ 0,8-160,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{76f62d3 G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabTextView{346d7b1 VFE...C.. .......D 396,38-636,102}
+                  android.view.View{ec7f496 V.ED..... ......ID 0,0-240,64 #7f0b0157 app:id/bg_view}
+                  com.tcl.uicompat.TCLTextView{9ad0817 V.ED..... ........ 8,8-232,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                com.tcl.cyberui.tab.view.TabImageView{a5d1dd4 VFE...C.. ........ 636,26-796,114}
+                  android.widget.ImageView{a9d30b5 V.ED..... ........ 0,0-160,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{6e22237 GFE...... ......I. 0,0-240,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{eb47b7d V.ED..... ......ID 0,0-240,0 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{26da72 V.ED..... ........ 0,8-240,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{cbb8e10 G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabTextView{e99b468 VFE...C.. .F.....D 796,38-956,102}
+                  android.view.View{6df4b8b V.ED..... ......ID 0,0-160,64 #7f0b0157 app:id/bg_view}
+                  com.tcl.uicompat.TCLTextView{f51567 V.ED..... ........ 8,8-152,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                com.tcl.cyberui.tab.view.TabImageView{c13e224 VFE...C.. ........ 956,26-1196,114}
+                  android.widget.ImageView{3d2331 V.ED..... ........ 0,0-240,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{4b631eb GFE...... ......I. 0,0-160,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{f36718d V.ED..... ......ID 0,0-160,0 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{d57f42 V.ED..... ........ 0,8-160,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{1848d09 G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabImageView{b9b09b5 VFE...C.. ........ 1196,26-1384,114}
+                  android.widget.ImageView{66cf5f0 V.ED..... ........ 0,0-188,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{aa59989 GFE...... ......I. 0,0-160,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{4f6784a V.ED..... ......ID 0,0-160,0 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{8d3f3bb V.ED..... ........ 0,8-160,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{65efb0e G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabImageView{8591c52 VFE...C.. ........ 1384,26-1544,114}
+                  android.widget.ImageView{af2c1a2 V.ED..... ........ 0,0-160,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{e2bcf16 GFE...... ......I. 0,0-160,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{dfe3b23 V.ED..... ......ID 0,0-160,0 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{b560820 V.ED..... ........ 0,8-160,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{1c3592f G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabImageView{cf18b VFE...C.. ........ 1544,26-1744,114}
+                  android.widget.ImageView{45f55ee V.ED..... ........ 0,0-200,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{6f667f GFE...... ......I. 0,0-200,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{39d6268 V.ED..... ......ID 0,0-200,0 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{26ec681 V.ED..... ........ 0,8-200,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{eb37b3c G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabImageView{56e1fb0 VFE...C.. ........ 1744,26-1932,114}
+                  android.widget.ImageView{7030584 V.ED..... ........ 0,0-188,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{f300703 GFE...... ......ID 0,0-160,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{fab4e29 V.ED..... ......ID 9,0-151,64 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{a76f5ae V.ED..... ........ 9,8-151,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{e5ff0c5 G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabImageView{aa64a6a VFE...C.. ........ 1932,26-2092,114}
+                  android.widget.ImageView{a2bf2bb V.ED..... ........ 0,0-160,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{f81a3e5 GFE...... ......I. 0,0-160,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{b762b5b V.ED..... ......ID 0,0-160,0 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{5e85ff8 V.ED..... ........ 0,8-160,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{793ba1a G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabImageView{8abcfd8 VFE...C.. ........ 2092,26-2272,114}
+                  android.widget.ImageView{b5f7074 V.ED..... ........ 0,0-180,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{8a63ccb GFE...... ......ID 0,0-160,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{38b7f31 V.ED..... ......ID 0,0-160,64 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{40c4616 V.ED..... ........ 0,8-160,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{6b6594b G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabTextView{34996a1 VFE...C.. .......D 2272,38-2512,102}
+                  android.view.View{3c060c6 V.ED..... ......ID 0,0-240,64 #7f0b0157 app:id/bg_view}
+                  com.tcl.uicompat.TCLTextView{589b887 V.ED..... ........ 8,8-232,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                com.tcl.cyberui.tab.view.TabImageView{b9bf850 VFE...C.. ........ 2512,26-2741,114}
+                  android.widget.ImageView{ffd0299 V.ED..... ........ 0,0-229,88 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{c3f5623 GFE...... ......I. 0,0-240,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{4f14a49 V.ED..... ......ID 0,0-240,0 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{cd50f4e V.ED..... ........ 0,8-240,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{5db0f28 G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+                com.tcl.cyberui.tab.view.TabImageView{358860a VFE...C.. ........ 2741,34-2923,106}
+                  android.widget.ImageView{b7d9e3 V.ED..... ........ 0,0-182,72 #7f0b04e3 app:id/iv_tab_item}
+                  com.tcl.cyberui.tab.view.TabTextView{9fb4205 GFE...... ......ID 0,0-160,64 #7f0b0650 app:id/ni_tab_item}
+                    android.view.View{b444e7b V.ED..... ......ID 0,0-160,64 #7f0b0157 app:id/bg_view}
+                    com.tcl.uicompat.TCLTextView{a211498 V.ED..... ........ 0,8-160,55 #7f0b0939 app:id/tv_element_navigation_item_text}
+                  androidx.appcompat.widget.AppCompatImageView{dd3d441 G.ED..... ......I. 0,0-0,0 #7f0b03ae app:id/icon}
+              android.view.ViewStub{9235de6 G.E...... ......I. 0,0-0,0 #7f0b077c app:id/secondtab_viewstub}
+            com.tcl.cyberui.displayblockview.view.FullScreenVideoView{8f3f27 GFE...C.. ......I. 0,0-0,0 #7f0b0336 app:id/fullscreenvideoview}
+            android.widget.FrameLayout{c6ee40a V.E...... ........ 0,0-1920,304 #7f0b0687 app:id/panel_container}
+    Looper (main, tid 2) {165f5d4}
+      Message 0: { when=+3s328ms callback=com.tcl.cyberui.status.statusbar.impl.search.view.SearchStatusBar$2 target=android.os.Handler }
+      (Total messages: 1, polling=false, quitting=false)
+    Autofill Compat Mode: false
+    AutofillManager:
+      sessionId: -2147483648
+      state: UNKNOWN
+      context: com.tcl.cyberui.MainActivity@1eb6ec4
+      client: com.tcl.cyberui.MainActivity@1eb6ec4
+      enabled: false
+      hasService: true
+      hasCallback: false
+      onInvisibleCalled false
+      last autofilled data: null
+      tracked views: null
+      fillable ids: null
+      entered ids: null
+      save trigger id: null
+      save on finish(): false
+      compat mode enabled: false
+      debug: false verbose: false
+    ResourcesManager:
+      cached apks: total=3 created=0 evicted=86 hit=45 miss=89 max=3
+      total apks: 5
+      resources: 4
+      resource impls: 4
+    Local FragmentActivity 1eb6ec4 State:
+      mCreated=true mResumed=false mStopped=true    Active Fragments:    SupportRequestManagerFragment{f48737d} (6405a00f-672b-4b23-aaec-4434bb23c3fb) com.bumptech.glide.manager}{parent=null}
+        mFragmentId=#0 mContainerId=#0 mTag=com.bumptech.glide.manager
+        mState=2 mWho=6405a00f-672b-4b23-aaec-4434bb23c3fb mBackStackNesting=0
+        mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+        mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+        mRetainInstance=false mUserVisibleHint=true
+        mFragmentManager=FragmentManager{bb6d06b in HostCallbacks{4b77272}}}
+        mHost=androidx.fragment.app.FragmentActivity$HostCallbacks@4b77272
+        Child FragmentManager{d26a6c3 in SupportRequestManagerFragment{f48737d}}}:
+          Back Stack Index: 0
+          FragmentManager misc state:
+            mHost=androidx.fragment.app.FragmentActivity$HostCallbacks@4b77272
+            mContainer=androidx.fragment.app.Fragment$4@e169b40
+            mParent=SupportRequestManagerFragment{f48737d} (6405a00f-672b-4b23-aaec-4434bb23c3fb) com.bumptech.glide.manager}{parent=null}
+            mCurState=2 mStateSaved=true mStopped=true mDestroyed=false
+    MainFragment{19a8173} (a97c8144-3bd2-4f90-8490-2575bcb9a7a8) id=0x7f0b032e com.tcl.cyberui.fragment.MainFragment}
+        mFragmentId=#7f0b032e mContainerId=#7f0b032e mTag=com.tcl.cyberui.fragment.MainFragment
+        mState=2 mWho=a97c8144-3bd2-4f90-8490-2575bcb9a7a8 mBackStackNesting=0
+        mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+        mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+        mRetainInstance=false mUserVisibleHint=true
+        mFragmentManager=FragmentManager{bb6d06b in HostCallbacks{4b77272}}}
+        mHost=androidx.fragment.app.FragmentActivity$HostCallbacks@4b77272
+        mArguments=Bundle[{historyFragment=false}]
+        mSavedViewState={2131427740=android.view.AbsSavedState$1@30643be, 2131427743=android.view.AbsSavedState$1@30643be, 2131427866=androidx.recyclerview.widget.RecyclerView$SavedState@d71b5eb, 2131428529=android.view.AbsSavedState$1@30643be, 2131428619=android.view.AbsSavedState$1@30643be, 2131428755=com.airbnb.lottie.LottieAnimationView$SavedState@d9a3f48, 2131429719=android.view.AbsSavedState$1@30643be}
+        mContainer=android.widget.FrameLayout{1665fe V.E...... ......ID 0,0-1920,1080 #7f0b032e app:id/fragmentContainer}
+        mView=android.widget.FrameLayout{a95abe9 V.E...... ......ID 0,0-1920,1080}
+        Child FragmentManager{759d2c2 in MainFragment{19a8173}}}:
+          Back Stack Index: 0
+          FragmentManager misc state:
+            mHost=androidx.fragment.app.FragmentActivity$HostCallbacks@4b77272
+            mContainer=androidx.fragment.app.Fragment$4@38208d3
+            mParent=MainFragment{19a8173} (a97c8144-3bd2-4f90-8490-2575bcb9a7a8) id=0x7f0b032e com.tcl.cyberui.fragment.MainFragment}
+            mCurState=2 mStateSaved=true mStopped=true mDestroyed=false
+    Added Fragments:
+      #0: SupportRequestManagerFragment{f48737d} (6405a00f-672b-4b23-aaec-4434bb23c3fb) com.bumptech.glide.manager}{parent=null}
+      #1: MainFragment{19a8173} (a97c8144-3bd2-4f90-8490-2575bcb9a7a8) id=0x7f0b032e com.tcl.cyberui.fragment.MainFragment}
+    Back Stack Index: 0
+    FragmentManager misc state:
+      mHost=androidx.fragment.app.FragmentActivity$HostCallbacks@4b77272
+      mContainer=androidx.fragment.app.FragmentActivity$HostCallbacks@4b77272
+      mCurState=2 mStateSaved=true mStopped=true mDestroyed=false
+
+TASK app.orchard.tv id=3961 userId=0
+  ACTIVITY app.orchard.tv/.MainActivity a33884a pid=29867
+    Local Activity 6171ca6 State:
+      mResumed=false mStopped=true mToSleep=false mFinished=false
+      mChangingConfigurations=false
+      mCurrentConfig={1.0 ?mcc?mnc [zh_CN] ldltr sw720dp w1280dp h720dp 240dpi xlrg long hdr land television -touch qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 1080) mAppBounds=Rect(0, 0 - 1920, 1080) mWindowingMode=fullscreen mActivityType=standard} s.4}
+      Current using DisplayInfo=Display id 0: DisplayInfo{"内置屏幕", uniqueId "local:0", app 1920 x 1080, real 1920 x 1080, largest app 1920 x 1920, smallest app 1080 x 1080, mode 49, defaultMode 45, modes [{id=49, width=1920, height=1080, fps=60.000004}], colorMode 0, supportedColorModes [0], hdrCapabilities android.view.Display$HdrCapabilities@4a3d456a, rotation 0, density 240 (240.0 x 240.0) dpi, layerStack 0, appVsyncOff 2000000, presDeadline 11666666, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, removeMode 0}, DisplayMetrics{density=1.5, width=1920, height=1080, scaledDensity=1.5, xdpi=240.0, ydpi=240.0}, isValid=true
+      mLoadersStarted=true
+      Active Fragments in e99332e:
+        #0: F{866fecf #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+          mFragmentId=#0 mContainerId=#0 mTag=androidx.lifecycle.LifecycleDispatcher.report_fragment_tag
+          mState=3 mIndex=0 mWho=android:fragment:0 mBackStackNesting=0
+          mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+          mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+          mRetainInstance=false mRetaining=false mUserVisibleHint=true
+          mFragmentManager=FragmentManager{e99332e in HostCallbacks{897c05c}}
+          mHost=android.app.Activity$HostCallbacks@897c05c
+          Child FragmentManager{8611f65 in F{866fecf}}:
+            FragmentManager misc state:
+              mHost=android.app.Activity$HostCallbacks@897c05c
+              mContainer=android.app.Fragment$1@609543a
+              mParent=F{866fecf #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+              mCurState=3 mStateSaved=true mDestroyed=false
+      Added Fragments:
+        #0: F{866fecf #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+      FragmentManager misc state:
+        mHost=android.app.Activity$HostCallbacks@897c05c
+        mContainer=android.app.Activity$HostCallbacks@897c05c
+        mCurState=3 mStateSaved=true mDestroyed=false
+    ViewRoot:
+      mAdded=true mRemoved=false
+      mConsumeBatchedInputScheduled=false
+      mConsumeBatchedInputImmediatelyScheduled=false
+      mPendingInputEventCount=0
+      mProcessInputEventsScheduled=false
+      mTraversalScheduled=false      mIsAmbientMode=false
+      android.view.ViewRootImpl$NativePreImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$ImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$NativePostImeInputStage: mQueueLength=0
+    Choreographer:
+      mFrameScheduled=false
+      mLastFrameTime=379076953 (15420 ms ago)
+    View Hierarchy:
+      DecorView@6c374ca[MainActivity]
+        android.widget.LinearLayout{5c42835 V.E...... ........ 0,0-1920,1080}
+          android.view.ViewStub{87eb8eb G.E...... ......I. 0,0-0,0 #1020191 android:id/action_mode_bar_stub}
+          android.widget.FrameLayout{8112a6c V.E...... ........ 0,0-1920,1080 #1020002 android:id/content}
+            l0.k0{d3a871f V.E...... ........ 0,0-1920,1080}
+              l0.v{6b68243 VFED..... .F...... 0,0-1920,1080}
+                X.c{d0a763b V.E...... ........ 0,0-0,0}
+                l0.V{c6ee40a V.E...... ........ 0,0-1920,1080}
+    Looper (main, tid 2) {7e3e15}
+      Message 0: { when=+20m27s937ms callback=R0.a target=android.os.Handler }
+      (Total messages: 1, polling=false, quitting=false)
+    Autofill Compat Mode: false
+    AutofillManager:
+      sessionId: -2147483648
+      state: UNKNOWN
+      context: app.orchard.tv.MainActivity@6171ca6
+      client: app.orchard.tv.MainActivity@6171ca6
+      enabled: false
+      hasService: true
+      hasCallback: true
+      onInvisibleCalled false
+      last autofilled data: null
+      tracked views: null
+      fillable ids: null
+      entered ids: null
+      save trigger id: null
+      save on finish(): false
+      compat mode enabled: false
+      debug: false verbose: false
+    ResourcesManager:
+      cached apks: total=3 created=0 evicted=41 hit=1 miss=44 max=3
+      total apks: 4
+      resources: 3
+      resource impls: 3
+Home Guard bound=true resumed=false filter=true screenOff=false gamepad=true mouse=false stockAllowed=false front=null windowEvents=0 resolved=com.tcl.cyberui homes={com.tcl.cyberui=[com.tcl.cyberui.MainActivity]}
+Aerial log (TCL tcl_m7642 (tcl_m7642, m7642, tcl_m7642), Android 9 (SDK 28), tcl/tcl_m7642/tcl_m7642:9/PPR2.180905.006.A1/jenkins11272317:user/dev-keys, Aerial 1.76-guard (97)):
+  12-18 21:57:48.372 +307702511 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 21:57:48.377 +307702516 onResume; screensaver after 300 s
+  12-18 21:57:48.379 +307702518 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 21:57:48.429 +307702568 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 21:57:48.462 +307702601 window focus true
+  12-18 21:57:54.252 +307708391 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 21:57:54.252 +307708391 onPause
+  12-18 21:57:54.374 +307708513 window focus false
+  12-18 21:57:55.251 +307709390 onStop
+  12-18 21:59:27.335 +307801474 trim memory, level 80
+  12-18 22:02:50.772 +308004911 onStart
+  12-18 22:02:50.787 +308004925 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:02:50.793 +308004932 onResume; screensaver after 300 s
+  12-18 22:02:50.796 +308004935 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:02:50.995 +308005134 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:02:51.236 +308005375 window focus true
+  12-18 22:02:56.979 +308011118 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:02:56.979 +308011118 onPause
+  12-18 22:02:57.124 +308011263 window focus false
+  12-18 22:02:58.139 +308012278 onStop
+  12-18 22:03:58.845 +308072984 onStart
+  12-18 22:03:58.856 +308072994 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:03:58.862 +308073001 onResume; screensaver after 300 s
+  12-18 22:03:58.866 +308073005 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:03:58.940 +308073079 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:03:59.100 +308073240 window focus true
+  12-18 22:04:05.071 +308079210 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:04:05.071 +308079210 onPause
+  12-18 22:04:05.191 +308079330 window focus false
+  12-18 22:04:06.307 +308080446 onStop
+  12-18 22:04:08.501 +308082640 trim memory, level 80
+  12-18 22:04:14.317 +308088456 trim memory, level 80
+  12-18 22:04:23.001 +308097140 trim memory, level 80
+  12-18 22:04:29.384 +308103523 trim memory, level 80
+  12-18 22:04:46.335 +308120475 trim memory, level 80
+  12-18 22:04:49.917 +308124056 trim memory, level 80
+  12-18 22:04:53.282 +308127425 trim memory, level 80
+  12-18 22:04:56.867 +308131006 trim memory, level 80
+  12-18 22:05:00.006 +308134145 trim memory, level 80
+  12-18 22:05:04.024 +308138163 trim memory, level 80
+  12-18 22:05:38.927 +308173066 trim memory, level 80
+  12-18 22:05:43.182 +308177322 trim memory, level 80
+  12-18 22:05:47.696 +308181835 trim memory, level 80
+  12-18 22:05:52.048 +308186187 trim memory, level 80
+  12-18 22:05:56.418 +308190557 trim memory, level 80
+  12-18 22:06:00.023 +308194162 trim memory, level 80
+  12-18 22:06:05.398 +308199537 trim memory, level 80
+  12-18 22:06:12.150 +308206289 trim memory, level 80
+  12-18 22:06:16.065 +308210204 trim memory, level 80
+  12-18 22:06:25.065 +308219204 trim memory, level 80
+  12-18 22:06:33.823 +308227962 trim memory, level 80
+  12-18 22:06:42.515 +308236654 trim memory, level 80
+  12-18 22:06:51.303 +308245442 trim memory, level 80
+  12-18 22:07:00.015 +308254154 trim memory, level 80
+  12-18 22:07:08.799 +308262938 trim memory, level 80
+  12-18 22:07:17.548 +308271687 trim memory, level 80
+  12-18 22:07:26.758 +308280897 trim memory, level 80
+  12-18 22:07:35.473 +308289612 trim memory, level 80
+  12-18 22:07:44.232 +308298371 trim memory, level 80
+  12-18 22:07:53.446 +308307585 trim memory, level 80
+  12-18 22:08:02.399 +308316543 trim memory, level 80
+  12-18 22:08:11.523 +308325662 trim memory, level 80
+  12-18 22:08:18.015 +308332154 trim memory, level 80
+  12-18 22:13:18.183 +308632322 onStart
+  12-18 22:13:18.229 +308632368 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:13:18.248 +308632387 onResume; screensaver after 300 s
+  12-18 22:13:18.251 +308632390 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:13:18.290 +308632429 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:13:18.624 +308632763 window focus true
+  12-18 22:13:24.354 +308638493 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:13:24.354 +308638493 onPause
+  12-18 22:13:24.518 +308638657 window focus false
+  12-18 22:13:25.447 +308639586 onStop
+  12-18 22:13:38.763 +308652902 onNewIntent android.intent.action.MAIN
+  12-18 22:13:38.766 +308652905 onStart
+  12-18 22:13:38.773 +308652912 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:13:38.778 +308652917 onResume; screensaver after 300 s
+  12-18 22:13:38.781 +308652920 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:13:38.848 +308652987 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:13:38.858 +308652997 window focus true
+  12-18 22:13:44.587 +308658726 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:13:44.587 +308658726 onPause
+  12-18 22:13:44.708 +308658847 window focus false
+  12-18 22:13:45.601 +308659739 onStop
+  12-18 22:15:31.217 +308765356 trim memory, level 80
+  12-18 22:15:34.617 +308768756 trim memory, level 80
+  12-18 22:15:52.605 +308786744 onNewIntent android.intent.action.MAIN
+  12-18 22:15:52.606 +308786745 onStart
+  12-18 22:15:52.613 +308786752 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:15:52.618 +308786757 onResume; screensaver after 300 s
+  12-18 22:15:52.622 +308786761 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:15:52.663 +308786802 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:15:52.791 +308786930 window focus true
+  12-18 22:15:58.538 +308792677 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:15:58.538 +308792677 onPause
+  12-18 22:15:58.610 +308792749 window focus false
+  12-18 22:15:59.558 +308793697 onStop
+  12-18 22:16:18.331 +308812470 onNewIntent android.intent.action.MAIN
+  12-18 22:16:18.332 +308812471 onStart
+  12-18 22:16:18.342 +308812480 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:16:18.378 +308812517 onResume; screensaver after 300 s
+  12-18 22:16:18.380 +308812519 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:16:18.433 +308812572 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:16:18.472 +308812611 window focus true
+  12-18 22:16:24.283 +308818422 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:16:24.283 +308818422 onPause
+  12-18 22:16:24.410 +308818549 window focus false
+  12-18 22:16:25.330 +308819469 onStop
+  12-18 22:18:05.902 +308920041 trim memory, level 80
+  12-18 22:18:20.752 +308934891 trim memory, level 80
+  12-18 22:18:26.701 +308940840 trim memory, level 80
+  12-18 22:20:19.986 +309054125 onNewIntent android.intent.action.MAIN
+  12-18 22:20:19.991 +309054130 onStart
+  12-18 22:20:20.037 +309054176 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:20:20.046 +309054185 onResume; screensaver after 300 s
+  12-18 22:20:20.049 +309054188 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:20:20.093 +309054232 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:20:20.218 +309054357 window focus true
+  12-18 22:20:25.838 +309059977 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:20:25.839 +309059977 onPause
+  12-18 22:20:26.026 +309060165 window focus false
+  12-18 22:20:27.174 +309061313 onStop
+  12-18 22:20:43.527 +309077666 onNewIntent android.intent.action.MAIN
+  12-18 22:20:43.529 +309077668 onStart
+  12-18 22:20:43.537 +309077676 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:20:43.541 +309077680 onResume; screensaver after 300 s
+  12-18 22:20:43.545 +309077683 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:20:43.582 +309077721 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:20:43.615 +309077754 window focus true
+  12-18 22:20:49.447 +309083586 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:20:49.447 +309083586 onPause
+  12-18 22:20:49.604 +309083743 window focus false
+  12-18 22:20:50.760 +309084899 onStop
+  12-18 22:22:21.434 +309175573 trim memory, level 80
+  12-18 22:22:25.172 +309179311 trim memory, level 80
+  12-18 22:22:52.162 +309206301 onNewIntent android.intent.action.MAIN
+  12-18 22:22:52.168 +309206307 onStart
+  12-18 22:22:52.176 +309206315 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:22:52.212 +309206351 onResume; screensaver after 300 s
+  12-18 22:22:52.215 +309206353 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:22:52.259 +309206398 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:22:52.422 +309206561 window focus true
+  12-18 22:22:58.068 +309212207 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:22:58.068 +309212207 onPause
+  12-18 22:22:58.128 +309212267 window focus false
+  12-18 22:22:59.429 +309213568 onStop
+  12-18 22:24:05.851 +309279990 trim memory, level 80
+  12-18 22:24:08.432 +309282571 onNewIntent android.intent.action.MAIN
+  12-18 22:24:08.436 +309282575 onStart
+  12-18 22:24:08.444 +309282583 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:24:08.449 +309282588 onResume; screensaver after 300 s
+  12-18 22:24:08.452 +309282591 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:24:08.486 +309282625 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:24:08.610 +309282749 window focus true
+  12-18 22:24:14.236 +309288375 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:24:14.236 +309288375 onPause
+  12-18 22:24:14.316 +309288455 window focus false
+  12-18 22:24:15.613 +309289751 onStop
+  12-18 22:24:38.287 +309312426 onNewIntent android.intent.action.MAIN
+  12-18 22:24:38.288 +309312427 onStart
+  12-18 22:24:38.295 +309312434 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:24:38.344 +309312483 onResume; screensaver after 300 s
+  12-18 22:24:38.347 +309312486 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:24:38.384 +309312523 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:24:38.419 +309312558 window focus true
+  12-18 22:24:44.196 +309318335 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:24:44.196 +309318335 onPause
+  12-18 22:24:44.347 +309318486 window focus false
+  12-18 22:24:45.434 +309319573 onStop
+  12-18 22:24:55.146 +309329285 trim memory, level 80
+  12-18 22:24:58.702 +309332841 onNewIntent android.intent.action.MAIN
+  12-18 22:24:58.703 +309332842 onStart
+  12-18 22:24:58.711 +309332850 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:24:58.716 +309332855 onResume; screensaver after 300 s
+  12-18 22:24:58.719 +309332858 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:24:58.762 +309332901 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:24:58.895 +309333034 window focus true
+  12-18 22:25:04.595 +309338733 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:25:04.595 +309338733 onPause
+  12-18 22:25:04.679 +309338818 window focus false
+  12-18 22:25:05.955 +309340094 onStop
+  12-18 22:25:15.468 +309349607 trim memory, level 80
+  12-18 22:25:30.509 +309364648 trim memory, level 80
+  12-18 22:25:53.835 +309387974 trim memory, level 80
+  12-18 22:25:59.167 +309393306 trim memory, level 80
+  12-18 22:26:05.051 +309399190 trim memory, level 80
+  12-18 22:26:13.584 +309407723 trim memory, level 80
+  12-18 22:26:28.336 +309422475 trim memory, level 80
+  12-18 22:26:33.135 +309427274 trim memory, level 80
+  12-18 22:26:39.001 +309433140 trim memory, level 80
+  12-18 22:26:47.401 +309441540 trim memory, level 80
+  12-18 22:26:57.543 +309451682 trim memory, level 80
+  12-18 22:27:03.476 +309457615 trim memory, level 80
+  12-18 22:27:10.884 +309465023 trim memory, level 80
+  12-18 22:27:19.934 +309474073 trim memory, level 80
+  12-18 22:27:24.934 +309479073 trim memory, level 80
+  12-18 22:27:37.692 +309491831 trim memory, level 80
+  12-18 22:27:42.684 +309496823 trim memory, level 80
+  12-18 22:27:47.518 +309501657 trim memory, level 80
+  12-18 22:28:14.182 +309528321 onStart
+  12-18 22:28:14.195 +309528334 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:28:14.200 +309528339 onResume; screensaver after 300 s
+  12-18 22:28:14.204 +309528343 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:28:14.364 +309528502 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:28:14.549 +309528688 window focus true
+  12-18 22:28:20.312 +309534451 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:28:20.312 +309534451 onPause
+  12-18 22:28:20.432 +309534571 window focus false
+  12-18 22:28:21.403 +309535542 onStop
+  12-18 22:29:00.016 +309574155 trim memory, level 80
+  12-18 22:29:13.201 +309587340 trim memory, level 80
+  12-18 22:29:18.400 +309592539 trim memory, level 80
+  12-18 22:29:23.308 +309597447 trim memory, level 80
+  12-18 22:29:39.768 +309613907 trim memory, level 80
+  12-18 22:29:44.834 +309618973 trim memory, level 80
+  12-18 22:29:49.859 +309623998 trim memory, level 80
+  12-18 22:30:02.368 +309636507 trim memory, level 80
+  12-18 22:31:30.696 +309724835 onStart
+  12-18 22:31:30.713 +309724852 update check: home skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:31:30.719 +309724858 onResume; screensaver after 300 s
+  12-18 22:31:30.726 +309724865 update check: home resumed; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:31:30.860 +309724999 update check: network skipped: fresh; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:31:31.069 +309725208 window focus true
+  12-18 22:31:36.908 +309731047 update check: home paused; attempt=2026-12-18 19:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:31:36.908 +309731047 onPause
+  12-18 22:31:37.042 +309731181 window focus false
+  12-18 22:31:38.064 +309732203 onStop
+  12-18 22:31:45.921 +309740060 onNewIntent android.intent.action.MAIN
+  12-18 22:31:45.922 +309740061 onStart
+  12-18 22:31:45.929 +309740067 update check: home started; attempt=2026-12-18 22:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=true, retry=none, foreground=false
+  12-18 22:31:45.977 +309740116 onResume; screensaver after 300 s
+  12-18 22:31:45.979 +309740118 update check: home resumed; attempt=2026-12-18 22:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=true, retry=none, foreground=true
+  12-18 22:31:46.018 +309740157 update check: network skipped: in flight; attempt=2026-12-18 22:31:45, success=2026-12-18 19:31:45, result=success version=2.33, inFlight=true, retry=none, foreground=true
+  12-18 22:31:46.050 +309740189 window focus true
+  12-18 22:31:46.439 +309740577 update check: home finished: success version=2.33; attempt=2026-12-18 22:31:45, success=2026-12-18 22:31:46, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-18 22:31:51.868 +309746007 update check: home paused; attempt=2026-12-18 22:31:45, success=2026-12-18 22:31:46, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-18 22:31:51.868 +309746007 onPause
+  12-18 22:31:52.003 +309746142 window focus false
+  12-18 22:31:52.869 +309747008 onStop
+  12-19 14:03:08.796 +329658296 onNewIntent android.intent.action.MAIN
+  12-19 14:03:08.838 +329658339 onStart
+  12-19 14:03:08.867 +329658368 update check: home started; attempt=2026-12-19 14:03:08, success=2026-12-18 22:31:46, result=success version=2.33, inFlight=true, retry=none, foreground=false
+  12-19 14:03:08.876 +329658376 onResume; screensaver after 300 s
+  12-19 14:03:08.877 +329658378 update check: home resumed; attempt=2026-12-19 14:03:08, success=2026-12-18 22:31:46, result=success version=2.33, inFlight=true, retry=none, foreground=true
+  12-19 14:03:09.113 +329658613 window focus true
+  12-19 14:03:09.126 +329658627 update check: home finished: failed UnknownHostException/GaiException; attempt=2026-12-19 14:03:08, success=2026-12-18 22:31:46, result=failed UnknownHostException/GaiException, inFlight=false, retry=2026-12-19 14:03:39, foreground=true
+  12-19 14:03:09.676 +329659176 trim memory, level 15
+  12-19 14:03:13.653 +329663154 update check: network retry after network recovery; attempt=2026-12-19 14:03:08, success=2026-12-18 22:31:46, result=failed UnknownHostException/GaiException, inFlight=false, retry=2026-12-19 14:03:15, foreground=true
+  12-19 14:03:15.653 +329665154 update check: retry started; attempt=2026-12-19 14:03:15, success=2026-12-18 22:31:46, result=failed UnknownHostException/GaiException, inFlight=true, retry=none, foreground=true
+  12-19 14:03:15.661 +329665161 update check: retry finished: failed UnknownHostException/GaiException; attempt=2026-12-19 14:03:15, success=2026-12-18 22:31:46, result=failed UnknownHostException/GaiException, inFlight=false, retry=2026-12-19 14:05:15, foreground=true
+  12-19 14:03:56.666 +329704267 key KEYCODE_DPAD_DOWN down #0 at 329704251, view focused true
+  12-19 14:03:56.767 +329704368 key KEYCODE_DPAD_DOWN up #0 at 329704332, view focused true
+  12-19 14:03:56.950 +329704551 key KEYCODE_DPAD_DOWN down #0 at 329704523, view focused true
+  12-19 14:03:57.086 +329704687 key KEYCODE_DPAD_DOWN up #0 at 329704672, view focused true
+  12-19 14:03:57.171 +329704772 key KEYCODE_DPAD_DOWN down #0 at 329704751, view focused true
+  12-19 14:03:57.260 +329704861 key KEYCODE_DPAD_DOWN up #0 at 329704832, view focused true
+  12-19 14:03:57.515 +329705116 key KEYCODE_DPAD_DOWN down #0 at 329705102, view focused true
+  12-19 14:03:57.613 +329705214 key KEYCODE_DPAD_DOWN up #0 at 329705184, view focused true
+  12-19 14:03:57.826 +329705427 key KEYCODE_DPAD_DOWN down #0 at 329705414, view focused true
+  12-19 14:03:57.985 +329705586 key KEYCODE_DPAD_DOWN up #0 at 329705564, view focused true
+  12-19 14:03:58.148 +329705749 key KEYCODE_DPAD_DOWN down #0 at 329705731, view focused true
+  12-19 14:03:58.228 +329705829 key KEYCODE_DPAD_DOWN up #0 at 329705816, view focused true
+  12-19 14:03:58.950 +329706551 key KEYCODE_DPAD_UP down #0 at 329706535, view focused true
+  12-19 14:03:59.098 +329706699 key KEYCODE_DPAD_UP up #0 at 329706684, view focused true
+  12-19 14:03:59.830 +329707431 key KEYCODE_DPAD_CENTER down #0 at 329707420, view focused true
+  12-19 14:03:59.919 +329707520 key KEYCODE_DPAD_CENTER up #0 at 329707504, view focused true
+  12-19 14:03:59.976 +329707577 update check: home paused; attempt=2026-12-19 14:03:15, success=2026-12-18 22:31:46, result=failed UnknownHostException/GaiException, inFlight=false, retry=2026-12-19 14:05:17, foreground=false
+  12-19 14:03:59.976 +329707577 onPause
+  12-19 14:04:00.039 +329707640 window focus false
+  12-19 14:04:00.679 +329708280 onStop
+  12-19 14:07:24.965 +329912566 onStart
+  12-19 14:07:24.978 +329912579 update check: home started; attempt=2026-12-19 14:07:24, success=2026-12-18 22:31:46, result=failed UnknownHostException/GaiException, inFlight=true, retry=none, foreground=false
+  12-19 14:07:24.986 +329912587 onResume; screensaver after 300 s
+  12-19 14:07:24.990 +329912591 update check: home resumed; attempt=2026-12-19 14:07:24, success=2026-12-18 22:31:46, result=failed UnknownHostException/GaiException, inFlight=true, retry=none, foreground=true
+  12-19 14:07:25.022 +329912623 update check: network skipped: in flight; attempt=2026-12-19 14:07:24, success=2026-12-18 22:31:46, result=failed UnknownHostException/GaiException, inFlight=true, retry=none, foreground=true
+  12-19 14:07:25.069 +329912670 window focus true
+  12-19 14:07:25.149 +329912750 key KEYCODE_BACK up #0 at 329912716, view focused true
+  12-19 14:07:25.346 +329912947 update check: home finished: success version=2.33; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 14:07:26.888 +329914489 key KEYCODE_DPAD_UP down #0 at 329914475, view focused true
+  12-19 14:07:27.047 +329914648 key KEYCODE_DPAD_UP up #0 at 329914624, view focused true
+  12-19 14:07:27.132 +329914733 key KEYCODE_DPAD_UP down #0 at 329914718, view focused true
+  12-19 14:07:27.294 +329914895 key KEYCODE_DPAD_UP up #0 at 329914868, view focused true
+  12-19 14:07:27.321 +329914922 key KEYCODE_DPAD_UP down #0 at 329914908, view focused true
+  12-19 14:07:27.408 +329915009 key KEYCODE_DPAD_UP up #0 at 329914992, view focused true
+  12-19 14:07:27.720 +329915321 key KEYCODE_DPAD_UP down #0 at 329915304, view focused true
+  12-19 14:07:27.872 +329915473 key KEYCODE_DPAD_UP up #0 at 329915452, view focused true
+  12-19 14:07:28.040 +329915641 key KEYCODE_DPAD_UP down #0 at 329915623, view focused true
+  12-19 14:07:28.186 +329915787 key KEYCODE_DPAD_UP up #0 at 329915772, view focused true
+  12-19 14:07:28.629 +329916230 key KEYCODE_DPAD_DOWN down #0 at 329916216, view focused true
+  12-19 14:07:29.126 +329916727 key KEYCODE_DPAD_DOWN down #1 at 329916717, view focused true
+  12-19 14:07:29.187 +329916788 key KEYCODE_DPAD_DOWN down #2 at 329916767, view focused true
+  12-19 14:07:29.228 +329916829 key KEYCODE_DPAD_DOWN down #3 at 329916818, view focused true
+  12-19 14:07:29.292 +329916893 key KEYCODE_DPAD_DOWN down #4 at 329916869, view focused true
+  12-19 14:07:29.362 +329916963 key KEYCODE_DPAD_DOWN down #5 at 329916919, view focused true
+  12-19 14:07:29.411 +329917012 key KEYCODE_DPAD_DOWN down #6 at 329916970, view focused true
+  12-19 14:07:29.433 +329917034 key KEYCODE_DPAD_DOWN down #7 at 329917021, view focused true
+  12-19 14:07:29.479 +329917080 key KEYCODE_DPAD_DOWN down #8 at 329917072, view focused true
+  12-19 14:07:29.538 +329917139 key KEYCODE_DPAD_DOWN down #9 at 329917122, view focused true
+  12-19 14:07:29.582 +329917183 key KEYCODE_DPAD_DOWN down #10 at 329917173, view focused true
+  12-19 14:07:29.635 +329917236 key KEYCODE_DPAD_DOWN down #11 at 329917223, view focused true
+  12-19 14:07:29.682 +329917283 key KEYCODE_DPAD_DOWN down #12 at 329917273, view focused true
+  12-19 14:07:29.734 +329917335 key KEYCODE_DPAD_DOWN down #13 at 329917324, view focused true
+  12-19 14:07:29.784 +329917385 key KEYCODE_DPAD_DOWN down #14 at 329917374, view focused true
+  12-19 14:07:29.830 +329917431 key KEYCODE_DPAD_DOWN down #15 at 329917425, view focused true
+  12-19 14:07:29.880 +329917481 key KEYCODE_DPAD_DOWN down #16 at 329917475, view focused true
+  12-19 14:07:29.904 +329917505 key KEYCODE_DPAD_DOWN up #0 at 329917492, view focused true
+  12-19 14:07:30.208 +329917809 key KEYCODE_DPAD_RIGHT down #0 at 329917795, view focused true
+  12-19 14:07:30.289 +329917890 key KEYCODE_DPAD_RIGHT up #0 at 329917876, view focused true
+  12-19 14:07:30.739 +329918340 key KEYCODE_DPAD_CENTER down #0 at 329918332, view focused true
+  12-19 14:07:30.890 +329918491 key KEYCODE_DPAD_CENTER up #0 at 329918480, view focused true
+  12-19 14:07:30.951 +329918552 update check: home paused; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 14:07:30.951 +329918552 onPause
+  12-19 14:07:31.020 +329918621 window focus false
+  12-19 14:07:31.666 +329919267 onStop
+  12-19 14:17:59.774 +330547375 onStart
+  12-19 14:17:59.786 +330547387 update check: home skipped: fresh; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 14:17:59.797 +330547398 onResume; screensaver after 300 s
+  12-19 14:17:59.804 +330547405 update check: home resumed; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 14:17:59.850 +330547451 update check: network skipped: fresh; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 14:17:59.919 +330547520 window focus true
+  12-19 14:18:00.620 +330548221 key KEYCODE_DPAD_UP down #0 at 330548210, view focused true
+  12-19 14:18:00.793 +330548394 key KEYCODE_DPAD_UP up #0 at 330548356, view focused true
+  12-19 14:18:00.841 +330548442 key KEYCODE_DPAD_UP down #0 at 330548427, view focused true
+  12-19 14:18:00.949 +330548550 key KEYCODE_DPAD_UP up #0 at 330548508, view focused true
+  12-19 14:18:01.048 +330548649 key KEYCODE_DPAD_UP down #0 at 330548610, view focused true
+  12-19 14:18:01.209 +330548810 key KEYCODE_DPAD_UP up #0 at 330548760, view focused true
+  12-19 14:18:01.242 +330548843 key KEYCODE_DPAD_UP down #0 at 330548804, view focused true
+  12-19 14:18:01.328 +330548929 key KEYCODE_DPAD_UP up #0 at 330548888, view focused true
+  12-19 14:18:01.632 +330549233 key KEYCODE_DPAD_UP down #0 at 330549184, view focused true
+  12-19 14:18:01.786 +330549387 key KEYCODE_DPAD_UP up #0 at 330549332, view focused true
+  12-19 14:18:02.030 +330549631 key KEYCODE_DPAD_DOWN down #0 at 330549593, view focused true
+  12-19 14:18:02.103 +330549704 key KEYCODE_DPAD_DOWN up #0 at 330549676, view focused true
+  12-19 14:18:02.240 +330549841 key KEYCODE_DPAD_DOWN down #0 at 330549809, view focused true
+  12-19 14:18:02.436 +330550037 key KEYCODE_DPAD_DOWN up #0 at 330549960, view focused true
+  12-19 14:18:02.606 +330550207 key KEYCODE_DPAD_DOWN down #0 at 330550176, view focused true
+  12-19 14:18:02.790 +330550391 key KEYCODE_DPAD_DOWN up #0 at 330550324, view focused true
+  12-19 14:18:02.858 +330550460 key KEYCODE_DPAD_DOWN down #0 at 330550399, view focused true
+  12-19 14:18:02.953 +330550554 key KEYCODE_DPAD_DOWN up #0 at 330550484, view focused true
+  12-19 14:18:03.227 +330550828 key KEYCODE_DPAD_DOWN down #0 at 330550798, view focused true
+  12-19 14:18:03.383 +330550985 key KEYCODE_DPAD_DOWN up #0 at 330550948, view focused true
+  12-19 14:18:04.566 +330552167 key KEYCODE_DPAD_UP down #0 at 330552155, view focused true
+  12-19 14:18:04.721 +330552322 key KEYCODE_DPAD_UP up #0 at 330552304, view focused true
+  12-19 14:18:05.118 +330552719 key KEYCODE_DPAD_DOWN down #0 at 330552704, view focused true
+  12-19 14:18:05.287 +330552888 key KEYCODE_DPAD_DOWN up #0 at 330552852, view focused true
+  12-19 14:18:05.519 +330553120 key KEYCODE_DPAD_UP down #0 at 330553087, view focused true
+  12-19 14:18:05.628 +330553229 key KEYCODE_DPAD_UP up #0 at 330553172, view focused true
+  12-19 14:18:06.187 +330553788 key KEYCODE_DPAD_UP down #0 at 330553775, view focused true
+  12-19 14:18:06.366 +330553967 key KEYCODE_DPAD_UP up #0 at 330553924, view focused true
+  12-19 14:18:06.411 +330554012 key KEYCODE_DPAD_UP down #0 at 330553977, view focused true
+  12-19 14:18:06.565 +330554166 key KEYCODE_DPAD_UP up #0 at 330554120, view focused true
+  12-19 14:18:06.610 +330554211 key KEYCODE_DPAD_UP down #0 at 330554178, view focused true
+  12-19 14:18:06.692 +330554293 key KEYCODE_DPAD_UP up #0 at 330554260, view focused true
+  12-19 14:18:07.172 +330554773 key KEYCODE_DPAD_LEFT down #0 at 330554745, view focused true
+  12-19 14:18:07.265 +330554866 key KEYCODE_DPAD_LEFT up #0 at 330554828, view focused true
+  12-19 14:18:07.525 +330555126 key KEYCODE_DPAD_DOWN down #0 at 330555102, view focused true
+  12-19 14:18:07.695 +330555296 key KEYCODE_DPAD_DOWN up #0 at 330555252, view focused true
+  12-19 14:18:07.918 +330555519 key KEYCODE_DPAD_CENTER down #0 at 330555490, view focused true
+  12-19 14:18:08.002 +330555603 key KEYCODE_DPAD_CENTER up #0 at 330555580, view focused true
+  12-19 14:18:08.068 +330555669 update check: home paused; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 14:18:08.068 +330555669 onPause
+  12-19 14:18:08.198 +330555799 window focus false
+  12-19 14:18:08.757 +330556359 onStop
+  12-19 14:49:56.782 +332464383 onStart
+  12-19 14:49:56.791 +332464392 update check: home skipped: fresh; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 14:49:56.799 +332464400 onResume; screensaver after 300 s
+  12-19 14:49:56.803 +332464404 update check: home resumed; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 14:49:56.838 +332464439 window focus true
+  12-19 14:49:56.851 +332464452 update check: network skipped: fresh; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 14:49:56.851 +332464452 key KEYCODE_BACK up #0 at 332464396, view focused true
+  12-19 14:49:57.286 +332464887 key KEYCODE_DPAD_DOWN down #0 at 332464874, view focused true
+  12-19 14:49:57.379 +332464980 key KEYCODE_DPAD_DOWN up #0 at 332464956, view focused true
+  12-19 14:49:57.513 +332465114 key KEYCODE_DPAD_DOWN down #0 at 332465095, view focused true
+  12-19 14:49:57.603 +332465204 key KEYCODE_DPAD_DOWN up #0 at 332465176, view focused true
+  12-19 14:49:57.723 +332465324 key KEYCODE_DPAD_DOWN down #0 at 332465293, view focused true
+  12-19 14:49:57.874 +332465475 key KEYCODE_DPAD_DOWN up #0 at 332465440, view focused true
+  12-19 14:49:57.943 +332465544 key KEYCODE_DPAD_DOWN down #0 at 332465501, view focused true
+  12-19 14:49:58.108 +332465709 key KEYCODE_DPAD_DOWN up #0 at 332465592, view focused true
+  12-19 14:49:58.337 +332465938 key KEYCODE_DPAD_RIGHT down #0 at 332465926, view focused true
+  12-19 14:49:58.509 +332466110 key KEYCODE_DPAD_RIGHT up #0 at 332466076, view focused true
+  12-19 14:49:59.089 +332466690 key KEYCODE_DPAD_CENTER down #0 at 332466678, view focused true
+  12-19 14:49:59.174 +332466775 key KEYCODE_DPAD_CENTER up #0 at 332466760, view focused true
+  12-19 14:49:59.272 +332466873 update check: home paused; attempt=2026-12-19 14:07:24, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 14:49:59.272 +332466873 onPause
+  12-19 14:49:59.454 +332467055 window focus false
+  12-19 14:49:59.828 +332467429 onStop
+  12-19 19:58:01.471 +350948756 onStart
+  12-19 19:58:01.497 +350948782 update check: home started; attempt=2026-12-19 19:58:01, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=true, retry=none, foreground=false
+  12-19 19:58:01.516 +350948801 onResume; screensaver after 300 s
+  12-19 19:58:01.523 +350948808 update check: home resumed; attempt=2026-12-19 19:58:01, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=true, retry=none, foreground=true
+  12-19 19:58:01.606 +350948891 update check: network skipped: in flight; attempt=2026-12-19 19:58:01, success=2026-12-19 14:07:25, result=success version=2.33, inFlight=true, retry=none, foreground=true
+  12-19 19:58:01.747 +350949032 window focus true
+  12-19 19:58:02.036 +350949321 update check: home finished: success version=2.33; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 19:58:02.358 +350949643 key KEYCODE_DPAD_UP down #0 at 350949628, view focused true
+  12-19 19:58:02.452 +350949738 key KEYCODE_DPAD_UP up #0 at 350949712, view focused true
+  12-19 19:58:02.581 +350949866 key KEYCODE_DPAD_UP down #0 at 350949837, view focused true
+  12-19 19:58:02.665 +350949950 key KEYCODE_DPAD_UP up #0 at 350949920, view focused true
+  12-19 19:58:02.805 +350950091 key KEYCODE_DPAD_UP down #0 at 350950022, view focused true
+  12-19 19:58:02.915 +350950201 key KEYCODE_DPAD_UP up #0 at 350950172, view focused true
+  12-19 19:58:02.961 +350950246 key KEYCODE_DPAD_UP down #0 at 350950208, view focused true
+  12-19 19:58:03.047 +350950333 key KEYCODE_DPAD_UP up #0 at 350950292, view focused true
+  12-19 19:58:03.195 +350950480 key KEYCODE_DPAD_UP down #0 at 350950414, view focused true
+  12-19 19:58:03.277 +350950563 key KEYCODE_DPAD_UP up #0 at 350950496, view focused true
+  12-19 19:58:03.602 +350950887 key KEYCODE_DPAD_UP down #0 at 350950860, view focused true
+  12-19 19:58:03.749 +350951035 key KEYCODE_DPAD_UP up #0 at 350951008, view focused true
+  12-19 19:58:03.996 +350951282 key KEYCODE_DPAD_UP down #0 at 350951243, view focused true
+  12-19 19:58:04.105 +350951390 key KEYCODE_DPAD_UP up #0 at 350951332, view focused true
+  12-19 19:58:04.592 +350951877 key KEYCODE_DPAD_UP down #0 at 350951861, view focused true
+  12-19 19:58:04.791 +350952076 key KEYCODE_DPAD_UP up #0 at 350952012, view focused true
+  12-19 19:58:05.033 +350952318 key KEYCODE_DPAD_CENTER down #0 at 350952275, view focused true
+  12-19 19:58:05.292 +350952578 update check: home paused; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 19:58:05.293 +350952578 onPause
+  12-19 19:58:05.605 +350952890 window focus false
+  12-19 19:58:13.609 +350960904 onStop
+  12-19 19:58:19.182 +350966467 onStart
+  12-19 19:58:19.195 +350966480 update check: home skipped: fresh; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 19:58:19.207 +350966492 onResume; screensaver after 300 s
+  12-19 19:58:19.224 +350966509 update check: home resumed; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 19:58:19.331 +350966616 update check: network skipped: fresh; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 19:58:19.414 +350966700 window focus true
+  12-19 19:58:24.017 +350971302 update check: home paused; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 19:58:24.017 +350971302 onPause
+  12-19 19:58:24.184 +350971469 window focus false
+  12-19 19:58:24.734 +350972020 onStop
+  12-19 19:58:29.371 +350976657 trim memory, level 15
+  12-19 19:58:50.850 +350998136 onStart
+  12-19 19:58:50.867 +350998152 update check: home skipped: fresh; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 19:58:50.878 +350998164 onResume; screensaver after 300 s
+  12-19 19:58:50.883 +350998169 update check: home resumed; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 19:58:50.929 +350998215 update check: network skipped: fresh; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 19:58:50.992 +350998277 window focus true
+  12-19 19:58:54.402 +351001687 update check: home paused; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 19:58:54.402 +351001687 onPause
+  12-19 19:58:54.483 +351001768 window focus false
+  12-19 19:58:55.058 +351002343 onStop
+  12-19 20:01:31.496 +351158782 onStart
+  12-19 20:01:31.505 +351158791 update check: home skipped: fresh; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 20:01:31.511 +351158796 onResume; screensaver after 300 s
+  12-19 20:01:31.515 +351158800 update check: home resumed; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 20:01:31.547 +351158833 update check: network skipped: fresh; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-19 20:01:31.604 +351158889 window focus true
+  12-19 20:01:34.153 +351161438 update check: home paused; attempt=2026-12-19 19:58:01, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-19 20:01:34.153 +351161438 onPause
+  12-19 20:01:34.316 +351161602 window focus false
+  12-19 20:01:34.795 +351162080 onStop
+  12-19 21:41:36.144 +357163321 trim memory, level 80
+  12-20 01:32:53.688 +371040499 onStart
+  12-20 01:32:53.706 +371040517 update check: home started; attempt=2026-12-20 01:32:53, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=true, retry=none, foreground=false
+  12-20 01:32:53.830 +371040640 onResume; screensaver after 300 s
+  12-20 01:32:53.834 +371040644 update check: home resumed; attempt=2026-12-20 01:32:53, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=true, retry=none, foreground=true
+  12-20 01:32:53.862 +371040672 update check: network skipped: in flight; attempt=2026-12-20 01:32:53, success=2026-12-19 19:58:02, result=success version=2.33, inFlight=true, retry=none, foreground=true
+  12-20 01:32:54.308 +371041119 window focus true
+  12-20 01:32:54.313 +371041123 update check: home finished: success version=2.33; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 01:33:03.468 +371050279 42 apps in 149 ms (wait 4, queries 93, tiles 51, main 1)
+  12-20 01:33:03.520 +371050331 tile BiliTV drawn before its face, 338x190
+  12-20 01:33:03.557 +371050368 tile faces in 86 ms
+  12-20 01:34:06.536 +371113346 update check: home paused; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 01:34:06.536 +371113346 onPause
+  12-20 01:34:06.619 +371113430 window focus false
+  12-20 01:34:07.923 +371114734 onStop
+  12-20 01:34:17.481 +371124291 trim memory, level 80
+  12-20 01:35:32.527 +371199337 trim memory, level 80
+  12-20 01:35:48.889 +371215700 trim memory, level 80
+  12-20 01:36:18.543 +371245354 trim memory, level 80
+  12-20 01:36:30.427 +371257237 trim memory, level 80
+  12-20 01:36:51.073 +371277883 trim memory, level 80
+  12-20 01:37:01.989 +371288800 trim memory, level 80
+  12-20 01:37:22.810 +371309621 trim memory, level 80
+  12-20 01:37:46.831 +371333641 trim memory, level 80
+  12-20 01:39:05.972 +371412783 trim memory, level 80
+  12-20 01:39:30.810 +371437620 trim memory, level 80
+  12-20 01:39:41.027 +371447837 trim memory, level 80
+  12-20 01:39:54.027 +371460837 trim memory, level 80
+  12-20 01:40:15.813 +371482624 trim memory, level 80
+  12-20 01:41:39.632 +371566442 trim memory, level 80
+  12-20 01:42:00.010 +371586820 trim memory, level 80
+  12-20 01:42:20.710 +371607521 trim memory, level 80
+  12-20 01:42:33.748 +371620559 trim memory, level 80
+  12-20 01:43:00.020 +371646830 trim memory, level 80
+  12-20 01:43:53.020 +371699830 trim memory, level 80
+  12-20 01:45:00.018 +371766829 trim memory, level 80
+  12-20 01:45:21.027 +371787837 trim memory, level 80
+  12-20 01:45:33.075 +371799885 trim memory, level 80
+  12-20 01:45:45.077 +371811887 trim memory, level 80
+  12-20 01:45:57.114 +371823924 trim memory, level 80
+  12-20 01:46:24.140 +371850951 trim memory, level 80
+  12-20 01:46:39.600 +371866410 trim memory, level 80
+  12-20 01:47:33.939 +371920749 trim memory, level 80
+  12-20 01:48:15.556 +371962366 trim memory, level 80
+  12-20 01:48:33.621 +371980432 trim memory, level 80
+  12-20 01:51:32.957 +372159767 trim memory, level 80
+  12-20 01:51:41.175 +372167985 trim memory, level 80
+  12-20 01:54:03.160 +372309970 trim memory, level 80
+  12-20 01:54:17.210 +372324020 trim memory, level 80
+  12-20 02:52:54.205 +375840853 onNewIntent android.intent.action.MAIN
+  12-20 02:52:54.210 +375840858 onStart
+  12-20 02:52:54.226 +375840874 update check: home skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 02:52:54.239 +375840886 onResume; screensaver after 300 s
+  12-20 02:52:54.242 +375840889 update check: home resumed; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 02:52:54.309 +375840956 update check: network skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 02:52:54.520 +375841167 window focus true
+  12-20 02:52:59.657 +375846304 update check: home paused; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 02:52:59.657 +375846304 onPause
+  12-20 02:52:59.712 +375846360 window focus false
+  12-20 02:53:00.588 +375847236 onStop
+  12-20 02:53:15.393 +375862041 trim memory, level 80
+  12-20 02:53:20.039 +375866687 trim memory, level 80
+  12-20 02:53:28.273 +375874920 trim memory, level 80
+  12-20 02:53:43.489 +375890137 trim memory, level 80
+  12-20 02:53:49.718 +375896366 trim memory, level 80
+  12-20 02:53:54.919 +375901566 trim memory, level 80
+  12-20 02:53:57.906 +375904553 trim memory, level 80
+  12-20 02:54:07.806 +375914454 onNewIntent android.intent.action.MAIN
+  12-20 02:54:07.807 +375914455 onStart
+  12-20 02:54:07.815 +375914462 update check: home skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 02:54:07.819 +375914467 onResume; screensaver after 300 s
+  12-20 02:54:07.822 +375914470 update check: home resumed; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 02:54:07.860 +375914507 update check: network skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 02:54:07.973 +375914620 window focus true
+  12-20 02:54:13.655 +375920302 update check: home paused; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 02:54:13.655 +375920302 onPause
+  12-20 02:54:13.723 +375920370 window focus false
+  12-20 02:54:14.712 +375921359 onStop
+  12-20 02:54:29.540 +375936187 trim memory, level 80
+  12-20 02:54:34.256 +375940903 trim memory, level 80
+  12-20 02:54:42.773 +375949420 trim memory, level 80
+  12-20 02:54:55.939 +375962587 trim memory, level 80
+  12-20 02:56:10.504 +376037151 onStart
+  12-20 02:56:10.515 +376037163 update check: home skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 02:56:10.525 +376037172 onResume; screensaver after 300 s
+  12-20 02:56:10.529 +376037176 update check: home resumed; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 02:56:10.572 +376037220 update check: network skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 02:56:10.771 +376037419 window focus true
+  12-20 02:56:16.664 +376043311 update check: home paused; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 02:56:16.664 +376043311 onPause
+  12-20 02:56:16.749 +376043397 window focus false
+  12-20 02:56:17.544 +376044191 onStop
+  12-20 02:56:27.249 +376053897 trim memory, level 80
+  12-20 03:09:53.087 +376859734 trim memory, level 10
+  12-20 03:09:53.342 +376859989 onNewIntent android.intent.action.MAIN
+  12-20 03:09:53.346 +376859993 onStart
+  12-20 03:09:53.391 +376860038 update check: home skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 03:09:53.402 +376860050 onResume; screensaver after 300 s
+  12-20 03:09:53.406 +376860053 update check: home resumed; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 03:09:53.461 +376860109 update check: network skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 03:09:53.695 +376860343 window focus true
+  12-20 03:09:59.201 +376865849 update check: home paused; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 03:09:59.201 +376865849 onPause
+  12-20 03:09:59.273 +376865921 window focus false
+  12-20 03:10:00.158 +376866805 onStop
+  12-20 03:10:14.806 +376881454 trim memory, level 80
+  12-20 03:10:19.440 +376886088 trim memory, level 80
+  12-20 03:10:27.724 +376894371 trim memory, level 80
+  12-20 03:10:40.839 +376907487 trim memory, level 80
+  12-20 03:11:59.491 +376986139 onStart
+  12-20 03:11:59.512 +376986159 update check: home skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 03:11:59.522 +376986170 onResume; screensaver after 300 s
+  12-20 03:11:59.527 +376986174 update check: home resumed; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 03:11:59.753 +376986401 update check: network skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 03:11:59.763 +376986410 window focus true
+  12-20 03:12:05.618 +376992265 update check: home paused; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 03:12:05.618 +376992266 onPause
+  12-20 03:12:05.701 +376992348 window focus false
+  12-20 03:12:06.527 +376993174 onStop
+  12-20 03:12:16.229 +377002876 trim memory, level 80
+  12-20 03:40:25.095 +378691743 trim memory, level 10
+  12-20 03:40:25.681 +378692328 onNewIntent android.intent.action.MAIN
+  12-20 03:40:25.684 +378692332 onStart
+  12-20 03:40:25.719 +378692366 update check: home skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 03:40:25.738 +378692386 onResume; screensaver after 300 s
+  12-20 03:40:25.741 +378692388 update check: home resumed; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 03:40:25.801 +378692448 update check: network skipped: fresh; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=true
+  12-20 03:40:26.054 +378692701 window focus true
+  12-20 03:40:32.554 +378699202 42 apps in 192 ms (wait 1, queries 60, tiles 130, main 1)
+  12-20 03:40:32.582 +378699230 tile faces in 25 ms
+  12-20 03:41:58.658 +378785305 update check: home paused; attempt=2026-12-20 01:32:53, success=2026-12-20 01:32:54, result=success version=2.33, inFlight=false, retry=none, foreground=false
+  12-20 03:41:58.658 +378785306 onPause
+  12-20 03:41:58.740 +378785387 window focus false
+  12-20 03:41:59.729 +378786376 onStop
+  12-20 03:42:05.190 +378791838 trim memory, level 80
+  12-20 03:42:21.489 +378808137 trim memory, level 80
+  12-20 03:42:25.573 +378812221 trim memory, level 80
+  12-20 03:42:48.809 +378835456 trim memory, level 80
+  12-20 03:43:08.923 +378855571 trim memory, level 80
+  12-20 03:43:12.800 +378859448 trim memory, level 80
+  12-20 03:43:16.956 +378863604 trim memory, level 80
+  12-20 03:43:21.133 +378867781 trim memory, level 80
+  12-20 03:43:35.523 +378882170 trim memory, level 80
+  12-20 03:43:57.792 +378904439 trim memory, level 80
+  12-20 03:44:02.023 +378908671 trim memory, level 80
+  12-20 03:44:06.150 +378912797 trim memory, level 80
+  12-20 03:44:17.911 +378924558 trim memory, level 80
+  12-20 03:44:40.825 +378947473 trim memory, level 80
+  12-20 03:44:52.439 +378959087 trim memory, level 80
+  12-20 03:45:15.056 +378981704 trim memory, level 80
+  12-20 03:45:27.706 +378994354 trim memory, level 80
+  12-20 03:45:32.556 +378999204 trim memory, level 80
+  12-20 03:46:04.406 +379031053 trim memory, level 80
+  12-20 03:46:13.509 +379040157 trim memory, level 80
+  12-20 03:46:17.606 +379044253 trim memory, level 80
+  12-20 03:46:50.307 +379076954 trim memory, level 80
+
+TASK com.wintersold1er.bilitv id=4367 userId=0
+  ACTIVITY com.wintersold1er.bilitv/.PlayerActivity 658900 pid=10544
+    Local Activity 496c898 State:
+      mResumed=true mStopped=false mToSleep=false mFinished=false
+      mChangingConfigurations=false
+      mCurrentConfig={1.0 ?mcc?mnc [zh_CN] ldltr sw720dp w1280dp h720dp 240dpi xlrg long hdr land television -touch qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 1080) mAppBounds=Rect(0, 0 - 1920, 1080) mWindowingMode=fullscreen mActivityType=standard} s.4}
+      Current using DisplayInfo=Display id 0: DisplayInfo{"内置屏幕", uniqueId "local:0", app 1920 x 1080, real 1920 x 1080, largest app 1920 x 1920, smallest app 1080 x 1080, mode 49, defaultMode 45, modes [{id=49, width=1920, height=1080, fps=60.000004}], colorMode 0, supportedColorModes [0], hdrCapabilities android.view.Display$HdrCapabilities@4a3d456a, rotation 0, density 240 (240.0 x 240.0) dpi, layerStack 0, appVsyncOff 2000000, presDeadline 11666666, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, removeMode 0}, DisplayMetrics{density=1.5, width=1920, height=1080, scaledDensity=1.5, xdpi=240.0, ydpi=240.0}, isValid=true
+      mLoadersStarted=true
+      Active Fragments in 491c71c:
+        #0: ReportFragment{8647f25 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+          mFragmentId=#0 mContainerId=#0 mTag=androidx.lifecycle.LifecycleDispatcher.report_fragment_tag
+          mState=5 mIndex=0 mWho=android:fragment:0 mBackStackNesting=0
+          mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+          mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+          mRetainInstance=false mRetaining=false mUserVisibleHint=true
+          mFragmentManager=FragmentManager{491c71c in HostCallbacks{d2598fa}}
+          mHost=android.app.Activity$HostCallbacks@d2598fa
+          Child FragmentManager{8fa7eab in ReportFragment{8647f25}}:
+            FragmentManager misc state:
+              mHost=android.app.Activity$HostCallbacks@d2598fa
+              mContainer=android.app.Fragment$1@8823908
+              mParent=ReportFragment{8647f25 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+              mCurState=5 mStateSaved=false mDestroyed=false
+      Added Fragments:
+        #0: ReportFragment{8647f25 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+      FragmentManager misc state:
+        mHost=android.app.Activity$HostCallbacks@d2598fa
+        mContainer=android.app.Activity$HostCallbacks@d2598fa
+        mCurState=5 mStateSaved=false mDestroyed=false
+    ViewRoot:
+      mAdded=true mRemoved=false
+      mConsumeBatchedInputScheduled=false
+      mConsumeBatchedInputImmediatelyScheduled=false
+      mPendingInputEventCount=0
+      mProcessInputEventsScheduled=false
+      mTraversalScheduled=false      mIsAmbientMode=false
+      android.view.ViewRootImpl$NativePreImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$ImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$NativePostImeInputStage: mQueueLength=0
+    Choreographer:
+      mFrameScheduled=true
+      mLastFrameTime=379092379 (13 ms ago)
+    View Hierarchy:
+      DecorView@6f2415a[PlayerActivity]
+        android.widget.LinearLayout{f5f7967 V.E...... ........ 0,0-1920,1080}
+          android.view.ViewStub{102e8a1 G.E...... ......I. 0,0-0,0 #1020191 android:id/action_mode_bar_stub}
+          android.widget.FrameLayout{f031926 V.E...... ........ 0,0-1920,1080}
+            androidx.appcompat.widget.FitWindowsLinearLayout{13c7481 V.E...... ........ 0,0-1920,1080 #7f0b0037 app:id/action_bar_root}
+              androidx.appcompat.widget.ViewStubCompat{ea44ac6 G.E...... ......I. 0,0-0,0 #7f0b0045 app:id/action_mode_bar_stub}
+              androidx.appcompat.widget.ContentFrameLayout{77d0868 V.E...... ........ 0,0-1920,1080 #1020002 android:id/content}
+                androidx.media3.ui.PlayerView{aab6f8b V.E...... ........ 0,0-1920,1080}
+                  androidx.media3.ui.AspectRatioFrameLayout{23ad7bd V.E...... ........ 0,0-1920,1080 #7f0b00f9 app:id/exo_content_frame}
+                    android.view.SurfaceView{f4e4314 V.E...... ........ 0,0-1920,1080}
+                    android.view.View{9f7a1b2 I.ED..... ........ 0,0-1920,1080 #7f0b011a app:id/exo_shutter}
+                    androidx.appcompat.widget.AppCompatImageView{3604503 I.ED..... ......I. 0,0-1920,1080 #7f0b00f2 app:id/exo_artwork}
+                    androidx.media3.ui.SubtitleView{1c232b9 V.E...... ........ 0,0-1920,1080 #7f0b011d app:id/exo_subtitles}
+                      androidx.media3.ui.CanvasSubtitleOutput{8567c80 V.ED..... ........ 0,0-1920,1080}
+                    android.widget.ProgressBar{5e05a87 G.ED..... ......ID 0,0-0,0 #7f0b00f6 app:id/exo_buffering}
+                    androidx.appcompat.widget.AppCompatTextView{785ddb4 G.ED..... ......I. 0,0-0,0 #7f0b00fe app:id/exo_error_message}
+                  android.widget.FrameLayout{f3a26fe V.E...... ........ 0,0-1920,1080 #7f0b00f1 app:id/exo_ad_overlay}
+                  android.widget.FrameLayout{a182e5f V.E...... ........ 0,0-1920,1080 #7f0b010b app:id/exo_overlay}
+                  androidx.media3.ui.PlayerControlView{ac46ddd G.E...... ......I. 0,0-0,0 #7f0b00fa app:id/exo_controller}
+                    android.view.View{50a4d52 V.ED..... ......I. 0,0-0,0 #7f0b00fc app:id/exo_controls_background}
+                    android.widget.FrameLayout{85e1823 V.E...... ......I. 0,0-0,0 #7f0b00f5 app:id/exo_bottom_bar}
+                      android.widget.LinearLayout{97d2120 V.E...... ......I. 0,0-0,0 #7f0b011f app:id/exo_time}
+                        androidx.appcompat.widget.AppCompatTextView{91f0ad9 V.ED..... ......I. 0,0-0,0 #7f0b0110 app:id/exo_position}
+                        androidx.appcompat.widget.AppCompatTextView{45bec9e V.ED..... ......I. 0,0-0,0}
+                        androidx.appcompat.widget.AppCompatTextView{d70137f V.ED..... ......I. 0,0-0,0 #7f0b00fd app:id/exo_duration}
+                      android.widget.LinearLayout{1e32f4c V.E...... ......I. 0,0-0,0 #7f0b00f4 app:id/exo_basic_controls}
+                        androidx.appcompat.widget.AppCompatImageButton{6ec7b95 GF.D..C.. ......I. 0,0-0,0 #7f0b0121 app:id/exo_vr}
+                        androidx.appcompat.widget.AppCompatImageButton{a9634aa GFED..C.. ......I. 0,0-0,0 #7f0b0119 app:id/exo_shuffle}
+                        androidx.appcompat.widget.AppCompatImageButton{b7c689b GFED..C.. ......I. 0,0-0,0 #7f0b0114 app:id/exo_repeat_toggle}
+                        androidx.appcompat.widget.AppCompatImageButton{eb9f438 GF.D..C.. ......I. 0,0-0,0 #7f0b011c app:id/exo_subtitle}
+                        androidx.appcompat.widget.AppCompatImageButton{8e63c11 VF.D..C.. ......I. 0,0-0,0 #7f0b0117 app:id/exo_settings}
+                        androidx.appcompat.widget.AppCompatImageButton{67af176 GFED..C.. ......I. 0,0-0,0 #7f0b0103 app:id/exo_fullscreen}
+                        androidx.appcompat.widget.AppCompatImageButton{f2ef377 VFED..C.. ......I. 0,0-0,0 #7f0b010a app:id/exo_overflow_show}
+                      android.widget.HorizontalScrollView{a361be4 IFEDH.... ......I. 0,0-0,0 #7f0b0100 app:id/exo_extra_controls_scroll_view}
+                        android.widget.LinearLayout{be1884d V.E...... ......I. 0,0-0,0 #7f0b00ff app:id/exo_extra_controls}
+                          androidx.appcompat.widget.AppCompatImageButton{f1caf02 VFED..C.. ......I. 0,0-0,0 #7f0b0109 app:id/exo_overflow_hide}
+                    androidx.media3.ui.DefaultTimeBar{a155013 VFED..... ......I. 0,0-0,0 #7f0b0112 app:id/exo_progress}
+                    android.widget.LinearLayout{b2b1250 V.E...... ......I. 0,0-0,0 #7f0b0106 app:id/exo_minimal_controls}
+                      androidx.appcompat.widget.AppCompatImageButton{acb5c49 GFED..C.. ......I. 0,0-0,0 #7f0b0107 app:id/exo_minimal_fullscreen}
+                    android.widget.LinearLayout{82ab94e V.E...... ......I. 0,0-0,0 #7f0b00f7 app:id/exo_center_controls}
+                      androidx.appcompat.widget.AppCompatImageButton{efada6f VFED..C.. ......I. 0,0-0,0 #7f0b0111 app:id/exo_prev}
+                      androidx.appcompat.widget.AppCompatButton{37037c VFED..C.. ......I. 0,0-0,0 #7f0b0116 app:id/exo_rew_with_amount}
+                      androidx.appcompat.widget.AppCompatImageButton{8647405 VFED..C.. ......I. 0,0-0,0 #7f0b010e app:id/exo_play_pause}
+                      androidx.appcompat.widget.AppCompatButton{efd1c5a VFED..C.. ......I. 0,0-0,0 #7f0b0102 app:id/exo_ffwd_with_amount}
+                      androidx.appcompat.widget.AppCompatImageButton{804ae8b VFED..C.. ......I. 0,0-0,0 #7f0b0108 app:id/exo_next}
+                com.wintersold1er.bilitv.ScaledLayout{8db50a V.E...... ........ 0,0-1920,1080}
+                  android.widget.FrameLayout{9ca4175 V.E...... ........ 0,0-1024,576 #7f0b025a app:id/root_player}
+                    androidx.media3.ui.PlayerView{1aedb68 G.E...... ......I. 0,0-0,0 #7f0b023c app:id/player_view}
+                      androidx.media3.ui.AspectRatioFrameLayout{8bd4b81 V.E...... ......I. 0,0-0,0 #7f0b00f9 app:id/exo_content_frame}
+                        android.view.TextureView{c60a426 V.ED..... ......I. 0,0-0,0}
+                        android.view.View{28da867 V.ED..... ......ID 0,0-0,0 #7f0b011a app:id/exo_shutter}
+                        androidx.appcompat.widget.AppCompatImageView{64a4614 V.ED..... ......I. 0,0-0,0 #7f0b00f2 app:id/exo_artwork}
+                        androidx.media3.ui.SubtitleView{6721ebd V.E...... ......I. 0,0-0,0 #7f0b011d app:id/exo_subtitles}
+                          androidx.media3.ui.CanvasSubtitleOutput{722dcb2 V.ED..... ......I. 0,0-0,0}
+                        android.widget.ProgressBar{cc26403 G.ED..... ......ID 0,0-0,0 #7f0b00f6 app:id/exo_buffering}
+                        androidx.appcompat.widget.AppCompatTextView{68faf80 G.ED..... ......I. 0,0-0,0 #7f0b00fe app:id/exo_error_message}
+                      android.widget.FrameLayout{fa6e9b9 V.E...... ......I. 0,0-0,0 #7f0b00f1 app:id/exo_ad_overlay}
+                      android.widget.FrameLayout{35e11fe V.E...... ......I. 0,0-0,0 #7f0b010b app:id/exo_overlay}
+                      androidx.media3.ui.PlayerControlView{fd3d5f G.E...... ......I. 0,0-0,0 #7f0b00fa app:id/exo_controller}
+                        android.view.View{b0043ac V.ED..... ......I. 0,0-0,0 #7f0b00fc app:id/exo_controls_background}
+                        android.widget.FrameLayout{6c36875 V.E...... ......I. 0,0-0,0 #7f0b00f5 app:id/exo_bottom_bar}
+                          android.widget.LinearLayout{a85500a V.E...... ......I. 0,0-0,0 #7f0b011f app:id/exo_time}
+                            androidx.appcompat.widget.AppCompatTextView{ae2507b V.ED..... ......I. 0,0-0,0 #7f0b0110 app:id/exo_position}
+                            androidx.appcompat.widget.AppCompatTextView{103ee98 V.ED..... ......I. 0,0-0,0}
+                            androidx.appcompat.widget.AppCompatTextView{2ef16f1 V.ED..... ......I. 0,0-0,0 #7f0b00fd app:id/exo_duration}
+                          android.widget.LinearLayout{83062d6 V.E...... ......I. 0,0-0,0 #7f0b00f4 app:id/exo_basic_controls}
+                            androidx.appcompat.widget.AppCompatImageButton{23b7957 GF.D..C.. ......I. 0,0-0,0 #7f0b0121 app:id/exo_vr}
+                            androidx.appcompat.widget.AppCompatImageButton{2955c44 GFED..C.. ......I. 0,0-0,0 #7f0b0119 app:id/exo_shuffle}
+                            androidx.appcompat.widget.AppCompatImageButton{c4d312d GFED..C.. ......I. 0,0-0,0 #7f0b0114 app:id/exo_repeat_toggle}
+                            androidx.appcompat.widget.AppCompatImageButton{7a7d662 GF.D..C.. ......I. 0,0-0,0 #7f0b011c app:id/exo_subtitle}
+                            androidx.appcompat.widget.AppCompatImageButton{79453f3 VF.D..C.. ......I. 0,0-0,0 #7f0b0117 app:id/exo_settings}
+                            androidx.appcompat.widget.AppCompatImageButton{cadf8b0 GFED..C.. ......I. 0,0-0,0 #7f0b0103 app:id/exo_fullscreen}
+                            androidx.appcompat.widget.AppCompatImageButton{ff8b329 VFED..C.. ......I. 0,0-0,0 #7f0b010a app:id/exo_overflow_show}
+                          android.widget.HorizontalScrollView{e30f6ae IFEDH.... ......I. 0,0-0,0 #7f0b0100 app:id/exo_extra_controls_scroll_view}
+                            android.widget.LinearLayout{e963c4f V.E...... ......I. 0,0-0,0 #7f0b00ff app:id/exo_extra_controls}
+                              androidx.appcompat.widget.AppCompatImageButton{71efdc VFED..C.. ......I. 0,0-0,0 #7f0b0109 app:id/exo_overflow_hide}
+                        androidx.media3.ui.DefaultTimeBar{7c058e5 VFED..... ......I. 0,0-0,0 #7f0b0112 app:id/exo_progress}
+                        android.widget.LinearLayout{e19cfba V.E...... ......I. 0,0-0,0 #7f0b0106 app:id/exo_minimal_controls}
+                          androidx.appcompat.widget.AppCompatImageButton{2244e6b GFED..C.. ......I. 0,0-0,0 #7f0b0107 app:id/exo_minimal_fullscreen}
+                        android.widget.LinearLayout{b1c2dc8 V.E...... ......I. 0,0-0,0 #7f0b00f7 app:id/exo_center_controls}
+                          androidx.appcompat.widget.AppCompatImageButton{1a29e61 VFED..C.. ......I. 0,0-0,0 #7f0b0111 app:id/exo_prev}
+                          androidx.appcompat.widget.AppCompatButton{e852d86 VFED..C.. ......I. 0,0-0,0 #7f0b0116 app:id/exo_rew_with_amount}
+                          androidx.appcompat.widget.AppCompatImageButton{e376647 VFED..C.. ......I. 0,0-0,0 #7f0b010e app:id/exo_play_pause}
+                          androidx.appcompat.widget.AppCompatButton{aa5e74 VFED..C.. ......I. 0,0-0,0 #7f0b0102 app:id/exo_ffwd_with_amount}
+                          androidx.appcompat.widget.AppCompatImageButton{309bf9d VFED..C.. ......I. 0,0-0,0 #7f0b0108 app:id/exo_next}
+                    android.widget.LinearLayout{3f69c12 G.E...... ......I. 0,0-0,0 #7f0b01e3 app:id/live_chat_column}
+                      androidx.appcompat.widget.AppCompatTextView{b7a1fe3 V.ED..... ......ID 0,0-0,0 #7f0b01e2 app:id/liveChatTitle}
+                      androidx.recyclerview.widget.RecyclerView{548ede0 V.ED..... ......I. 0,0-0,0 #7f0b01e4 app:id/live_chat_list}
+                    com.wintersold1er.bilitv.DanmakuView{6e6e0ac V.ED..... ........ 0,0-1024,576 #7f0b00ce app:id/danmaku_view}
+                    com.wintersold1er.bilitv.LiveDanmakuOverlay{3c7b899 G.E...... ......I. 0,0-0,0 #7f0b01e5 app:id/live_danmaku_overlay}
+                    android.widget.FrameLayout{b821c10 G.E...... ......ID 0,0-1024,576 #7f0b0248 app:id/preview_overlay}
+                      androidx.appcompat.widget.AppCompatImageView{a6dbf2f V.ED..... ......ID 0,0-1024,576 #7f0b0245 app:id/preview_cover}
+                      android.view.View{ae42cc3 V.ED..... ......ID 0,416-1024,576}
+                      android.widget.LinearLayout{e1f68d3 V.E...... .......D 48,350-512,516}
+                        androidx.appcompat.widget.AppCompatTextView{e90b2c2 V.ED..... ........ 0,0-464,60 #7f0b0325 app:id/tv_preview_title}
+                        androidx.appcompat.widget.AppCompatTextView{f530309 V.ED..... ........ 0,68-464,89 #7f0b0321 app:id/tv_preview_desc}
+                        androidx.appcompat.widget.AppCompatTextView{59e675e G.ED..... ......I. 0,0-0,0 #7f0b0324 app:id/tv_preview_online}
+                        androidx.appcompat.widget.AppCompatTextView{33b390e V.ED..... ........ 0,97-91,118 #7f0b0326 app:id/tv_preview_up}
+                        android.widget.LinearLayout{a9ca940 V.E...... .......D 0,134-118,166}
+                          androidx.appcompat.widget.AppCompatTextView{7c5c079 VFED..C.. ......ID 0,0-118,32 #7f0b0091 app:id/btn_preview_play}
+                    android.view.View{93b517b G.ED..... ......I. 0,0-1024,576 #7f0b01f2 app:id/loading_scrim}
+                    android.widget.FrameLayout{ab84bed V.E...... ........ 0,0-1024,576 #7f0b0069 app:id/bottom_bar}
+                      android.view.View{c2c9eb6 V.ED..... ........ 0,229-1024,576}
+                      android.widget.LinearLayout{8a4d73f G.E...... ......I. 0,0-0,0 #7f0b0230 app:id/player_episode_panel}
+                        androidx.appcompat.widget.AppCompatTextView{17f080c G.ED..... ......I. 0,0-0,0 #7f0b02ee app:id/tv_episode_panel_title}
+                        android.widget.FrameLayout{cd24555 V.E...... ......I. 0,0-0,0}
+                          android.widget.HorizontalScrollView{b659b6a VFED..... ......I. 0,0-0,0 #7f0b0231 app:id/player_episode_scroll}
+                            android.widget.LinearLayout{d99a85b V.E...... ......I. 0,0-0,0 #7f0b022f app:id/player_episode_list}
+                          androidx.appcompat.widget.AppCompatTextView{d1a98f8 G.ED..... ......I. 0,0-0,0 #7f0b02ed app:id/tv_episode_empty}
+                      android.widget.LinearLayout{e1f37b7 V.E...... ........ 48,328-318,366 #7f0b0232 app:id/player_icon_row}
+                        android.widget.FrameLayout{3659853 VFE...C.. ........ 0,0-38,38 #7f0b007c app:id/btn_icon_next}
+                          androidx.appcompat.widget.AppCompatImageView{66c5131 V.ED..... ........ 9,9-28,28}
+                        android.widget.FrameLayout{9dd5590 VFE...C.. ........ 54,0-92,38 #7f0b007b app:id/btn_icon_danmaku}
+                          androidx.appcompat.widget.AppCompatImageView{9c1b016 V.ED..... ........ 10,10-28,28}
+                        android.widget.FrameLayout{af7e89 VFE...C.. ........ 108,0-146,38 #7f0b007d app:id/btn_icon_quality}
+                          androidx.appcompat.widget.AppCompatImageView{222dd97 V.ED..... ........ 9,9-28,28}
+                        android.widget.FrameLayout{a3cce8e VFE...C.. ........ 162,0-200,38 #7f0b007f app:id/btn_icon_speed}
+                          androidx.appcompat.widget.AppCompatImageView{2268b84 V.ED..... ........ 9,9-28,28}
+                        android.widget.FrameLayout{2a766af VFE...C.. ........ 216,0-254,38 #7f0b007e app:id/btn_icon_settings}
+                          androidx.appcompat.widget.AppCompatImageView{503cf6d V.ED..... ........ 9,9-28,28}
+                      android.widget.LinearLayout{4ceab24 V.E...... ........ 48,388-976,420 #7f0b0237 app:id/player_progress_row}
+                        androidx.appcompat.widget.AppCompatImageView{cea3abc V.ED..... ........ 0,7-19,24 #7f0b008f app:id/btn_play_state}
+                        androidx.appcompat.widget.AppCompatSeekBar{7087a45 VFED..... .F...... 35,0-928,32 #7f0b0238 app:id/player_seek_bar}
+                      android.widget.LinearLayout{bec1460 V.E...... ........ 48,490-495,528 #7f0b0235 app:id/player_menu_row2}
+                        android.widget.LinearLayout{a3b459a VFE...C.. ........ 0,0-89,38 #7f0b0089 app:id/btn_menu_next}
+                          androidx.appcompat.widget.AppCompatTextView{720b7a2 V.ED..... ........ 22,8-67,29}
+                        android.widget.LinearLayout{afd063 VFE...C.. ........ 105,0-216,38 #7f0b008a app:id/btn_menu_quality}
+                          androidx.appcompat.widget.AppCompatTextView{7aabe92 V.ED..... ........ 22,12-89,25 #7f0b0310 app:id/tv_menu_quality_label}
+                        android.widget.LinearLayout{6bee1d1 GFE...C.. ......I. 0,0-0,0 #7f0b008e app:id/btn_menu_watch_phone}
+                          androidx.appcompat.widget.AppCompatTextView{ba0436 V.ED..... ......ID 0,0-0,0}
+                        android.widget.LinearLayout{b231de VFE...C.. ........ 232,0-336,38 #7f0b008d app:id/btn_menu_speed}
+                          androidx.appcompat.widget.AppCompatTextView{3fa1d19 V.ED..... ........ 22,12-82,25 #7f0b0311 app:id/tv_menu_speed_label}
+                        android.widget.LinearLayout{4406f37 GFE...C.. ......I. 0,0-0,0 #7f0b0085 app:id/btn_menu_follow}
+                          androidx.appcompat.widget.AppCompatTextView{cdc4ca4 V.ED..... ......ID 0,0-0,0 #7f0b030d app:id/tv_menu_follow_label}
+                        android.widget.LinearLayout{98dbecb VFE...C.. ........ 352,0-447,38 #7f0b008b app:id/btn_menu_settings}
+                          androidx.appcompat.widget.AppCompatImageView{d7e46a8 V.ED..... ........ 16,9-35,28}
+                          androidx.appcompat.widget.AppCompatTextView{63b75c1 V.ED..... ........ 43,8-73,29}
+                        android.widget.LinearLayout{3feca0d GFE...C.. ......I. 0,0-0,0 #7f0b0087 app:id/btn_menu_live_booking}
+                          androidx.appcompat.widget.AppCompatTextView{81a2dc2 V.ED..... ......ID 0,0-0,0 #7f0b030f app:id/tv_menu_live_booking_label}
+                        android.widget.LinearLayout{322c7d3 GFE...C.. ......I. 0,0-0,0 #7f0b0088 app:id/btn_menu_live_square}
+                          androidx.appcompat.widget.AppCompatTextView{ee38f10 V.ED..... ......ID 0,0-0,0}
+                      android.widget.LinearLayout{346dc1d V.E...... ........ 48,436-502,474 #7f0b0234 app:id/player_menu_row}
+                        android.widget.LinearLayout{a701cf4 VFE...C.. ........ 0,0-94,38 #7f0b0083 app:id/btn_menu_danmaku}
+                          androidx.appcompat.widget.AppCompatImageView{a2dbc33 I.ED..... ......I. 16,10-34,28 #7f0b0187 app:id/iv_menu_dm_icon}
+                          androidx.appcompat.widget.AppCompatTextView{99b0ec7 V.ED..... ........ 42,8-72,29 #7f0b030b app:id/tv_menu_dm_label}
+                        android.widget.LinearLayout{96e168c VFE...C.. ........ 110,0-184,38 #7f0b0086 app:id/btn_menu_like}
+                          androidx.appcompat.widget.AppCompatTextView{6c50fbf V.ED..... ........ 22,8-52,29 #7f0b030e app:id/tv_menu_like_label}
+                        android.widget.LinearLayout{32c0f78 VFE...C.. ........ 200,0-274,38 #7f0b0084 app:id/btn_menu_fav}
+                          androidx.appcompat.widget.AppCompatTextView{cc4e8db V.ED..... ........ 22,8-52,29 #7f0b030c app:id/tv_menu_fav_label}
+                        android.widget.LinearLayout{82b8dea VFE...C.. ........ 290,0-364,38 #7f0b0082 app:id/btn_menu_coin}
+                          androidx.appcompat.widget.AppCompatTextView{b0671d5 V.ED..... ........ 22,8-52,29 #7f0b030a app:id/tv_menu_coin_label}
+                        android.widget.LinearLayout{9782166 VFE...C.. ........ 380,0-454,38 #7f0b008c app:id/btn_menu_share}
+                          androidx.appcompat.widget.AppCompatTextView{742dbf0 V.ED..... ........ 22,8-52,29}
+                      android.widget.LinearLayout{7e27f30 V.E...... ........ 877,504-976,519 #7f0b023b app:id/player_time_group}
+                        androidx.appcompat.widget.AppCompatTextView{d377ca7 V.ED..... ........ 0,0-43,15 #7f0b033b app:id/tv_time_current}
+                        androidx.appcompat.widget.AppCompatTextView{d44e473 V.ED..... ........ 47,0-99,15 #7f0b033c app:id/tv_time_total}
+                      android.widget.LinearLayout{5fc068d V.E...... ........ 467,542-556,563 #7f0b0233 app:id/player_key_hint}
+                        androidx.appcompat.widget.AppCompatTextView{8c52554 V.ED..... ........ 0,0-15,21}
+                        androidx.appcompat.widget.AppCompatImageView{48acfd V.ED..... ........ 19,2-40,18}
+                        androidx.appcompat.widget.AppCompatTextView{c54edf2 V.ED..... ........ 44,0-89,21}
+                      android.widget.LinearLayout{45bf042 V.E...... ........ 23,536-206,576 #7f0b023a app:id/player_tab_row}
+                        android.widget.FrameLayout{bd53c43 VFE...C.. ........ 0,0-61,40 #7f0b0092 app:id/btn_tab_episodes}
+                          android.widget.LinearLayout{21af569 V.E...... ........ 15,4-45,35}
+                            androidx.appcompat.widget.AppCompatImageView{9bff73e V.ED..... ........ 10,0-19,9}
+                            androidx.appcompat.widget.AppCompatTextView{c05599f V.ED..... ..S..... 0,10-30,31 #7f0b0336 app:id/tv_tab_episodes}
+                        android.widget.FrameLayout{f942c0 VFE...C.. ........ 61,0-122,40 #7f0b0094 app:id/btn_tab_series}
+                          android.widget.LinearLayout{476abee V.E...... ........ 15,3-45,36}
+                            androidx.appcompat.widget.AppCompatImageView{f8fcaec V.ED..... ........ 8,0-21,11}
+                            androidx.appcompat.widget.AppCompatTextView{e957eb5 V.ED..... ........ 0,12-30,33 #7f0b0339 app:id/tv_tab_series}
+                        android.widget.FrameLayout{cf81bf9 VFE...C.. ........ 122,0-183,40 #7f0b0093 app:id/btn_tab_extras}
+                          android.widget.LinearLayout{6fde88f V.E...... ........ 15,3-45,37}
+                            androidx.appcompat.widget.AppCompatImageView{740494a V.ED..... ........ 9,0-21,12}
+                            androidx.appcompat.widget.AppCompatTextView{5eff0bb V.ED..... ........ 0,13-30,34 #7f0b0337 app:id/tv_tab_extras}
+                    android.view.View{2dafa09 G.ED..... ......I. 0,0-0,0 #7f0b0348 app:id/vLiveTitleBg}
+                    android.widget.LinearLayout{b61640e G.E...... ......I. 0,0-0,0 #7f0b01ea app:id/live_info_block}
+                      androidx.appcompat.widget.AppCompatTextView{5c80e2f V.ED..... ......I. 0,0-0,0 #7f0b02e0 app:id/tvLiveTitle}
+                      android.widget.LinearLayout{1da8c3c V.E...... ......I. 0,0-0,0 #7f0b01eb app:id/live_info_sub_row}
+                        androidx.appcompat.widget.AppCompatTextView{3302dc5 G.ED..... ......I. 0,0-0,0 #7f0b02da app:id/tvLiveArea}
+                        android.view.View{4d3b31a G.ED..... ......I. 0,0-0,0 #7f0b0347 app:id/vLiveHotDivider}
+                        androidx.appcompat.widget.AppCompatTextView{ed15e4b G.ED..... ......I. 0,0-0,0 #7f0b02df app:id/tvLiveHot}
+                    android.widget.FrameLayout{2e23028 G.E...... ......I. 0,0-0,0 #7f0b035b app:id/vip_preview_overlay}
+                      android.view.View{beae141 V.ED..... ......I. 0,0-0,0 #7f0b0247 app:id/preview_ll}
+                      android.widget.LinearLayout{ce9e6e6 V.E...... ......I. 0,0-0,0 #7f0b01ef app:id/ll_guide_weak}
+                        androidx.appcompat.widget.AppCompatTextView{fd59427 V.ED..... ......ID 0,0-0,0 #7f0b02f4 app:id/tv_guide_weak}
+                        androidx.appcompat.widget.AppCompatTextView{e3e26d4 V.ED..... ......I. 0,0-0,0 #7f0b02f3 app:id/tv_guide_btn}
+                    android.widget.LinearLayout{9d8430d V.E...... ........ 0,0-1024,160 #7f0b02d4 app:id/top_bar}
+                      android.widget.LinearLayout{ebc09a4 V.E...... ........ 38,23-834,73}
+                        androidx.appcompat.widget.AppCompatTextView{9050037 V.ED..... ........ 0,0-464,29 #7f0b031d app:id/tv_player_title}
+                        android.widget.LinearLayout{7f5072 V.E...... ........ 0,29-143,50 #7f0b0239 app:id/player_sub_title}
+                          androidx.appcompat.widget.AppCompatTextView{c43507d G.ED..... ......I. 0,0-0,0 #7f0b0317 app:id/tv_player_episode}
+                          androidx.appcompat.widget.AppCompatTextView{8dd8b72 G.ED..... ......I. 0,0-0,0 #7f0b031b app:id/tv_player_score}
+                          android.view.View{2fd4bc3 G.ED..... ......I. 0,0-0,0 #7f0b034b app:id/v_info_divider}
+                          androidx.appcompat.widget.AppCompatTextView{fe5fa64 V.ED..... ........ 0,0-68,21 #7f0b031a app:id/tv_player_online}
+                          androidx.appcompat.widget.AppCompatTextView{bed097d V.ED..... ........ 79,0-143,21 #7f0b031e app:id/tv_player_up}
+                      androidx.appcompat.widget.AppCompatTextView{ec0dc40 G.ED..... ......I. 0,0-0,0 #7f0b0300 app:id/tv_live_badge}
+                      androidx.appcompat.widget.AppCompatImageView{e24a9d8 V.ED..... ........ 850,38-976,78 #7f0b018f app:id/iv_top_logo}
+                    androidx.appcompat.widget.AppCompatImageView{d50f7a9 V.ED..... ........ 476,252-548,324 #7f0b0188 app:id/iv_pause_center}
+                    android.widget.LinearLayout{20a7ff1 G.E...... ......ID 402,207-621,368 #7f0b00a8 app:id/center_state}
+                      android.widget.ProgressBar{1375b98 V.ED..... ......ID 73,24-145,96 #7f0b0236 app:id/player_progress}
+                      androidx.appcompat.widget.AppCompatTextView{6da17d6 G.ED..... ......ID 36,114-183,137 #7f0b0319 app:id/tv_player_loading}
+                      androidx.appcompat.widget.AppCompatTextView{4b97779 G.ED..... ......I. 0,0-0,0 #7f0b031c app:id/tv_player_state}
+                      androidx.appcompat.widget.AppCompatButton{5f4ecbe GFED..C.. ......I. 0,0-0,0 #7f0b0090 app:id/btn_player_retry}
+                      androidx.appcompat.widget.AppCompatButton{25ee11f GFED..C.. ......I. 0,0-0,0 #7f0b0096 app:id/btn_vip_login}
+                    android.widget.LinearLayout{7f77c6c G.E...C.. ......I. 0,0-0,0 #7f0b0246 app:id/preview_end_overlay}
+                      androidx.appcompat.widget.AppCompatTextView{3d11235 V.ED..... ......ID 0,0-0,0 #7f0b0323 app:id/tv_preview_end_title}
+                      androidx.appcompat.widget.AppCompatTextView{d8f16ca V.ED..... ......ID 0,0-0,0 #7f0b0322 app:id/tv_preview_end_hint}
+                    androidx.appcompat.widget.AppCompatTextView{a98ef59 G.ED..... ......I. 362,253-662,322 #7f0b0318 app:id/tv_player_hint}
+                    com.wintersold1er.bilitv.CommentPanel{91a703b G.E...... ......I. 0,0-0,0 #7f0b00b7 app:id/comment_panel}
+                      android.widget.LinearLayout{715f358 V.E...... ......I. 0,0-0,0}
+                        android.widget.TextView{28d9cb1 V.ED..... ......ID 0,0-0,0}
+                        android.widget.TextView{defd596 V.ED..... ......ID 0,0-0,0}
+                        android.view.View{a35d517 V.ED..... ......I. 0,0-0,0}
+                        androidx.recyclerview.widget.RecyclerView{6a2ed04 VFED..... ......I. 0,0-0,0}
+                    android.widget.FrameLayout{cae52ed G.E...C.. ......I. 0,0-0,0 #7f0b021d app:id/option_panel_overlay}
+                      android.widget.LinearLayout{3cbb522 V.E...... ......I. 0,0-0,0 #7f0b021b app:id/option_panel}
+                        androidx.appcompat.widget.AppCompatTextView{938abb3 V.ED..... ......ID 0,0-0,0 #7f0b0314 app:id/tv_option_panel_title}
+                        android.widget.LinearLayout{e3d570 V.E...... ......I. 0,0-0,0 #7f0b021c app:id/option_panel_list}
+                        androidx.appcompat.widget.AppCompatTextView{aa30e9 V.ED..... ......ID 0,0-0,0}
+                    android.widget.FrameLayout{94016e G.E...... ......I. 0,0-0,0 #7f0b01e7 app:id/live_end_page}
+                      android.widget.LinearLayout{88500f V.E...... ......I. 0,0-0,0}
+                        androidx.appcompat.widget.AppCompatTextView{d08d89c V.ED..... ......ID 0,0-0,0 #7f0b02de app:id/tvLiveEndTitle}
+                        android.widget.LinearLayout{36bf2a5 V.E...... ......I. 0,0-0,0 #7f0b01e6 app:id/live_end_actions}
+                          android.widget.LinearLayout{982c67a VFE...C.. ......I. 0,0-0,0 #7f0b0074 app:id/btnLiveEndBooking}
+                            androidx.appcompat.widget.AppCompatTextView{183de2b V.ED..... ......ID 0,0-0,0 #7f0b02db app:id/tvLiveEndBookingLabel}
+                          android.widget.LinearLayout{318e288 VFE...C.. ......I. 0,0-0,0 #7f0b0075 app:id/btnLiveEndSquare}
+                            androidx.appcompat.widget.AppCompatTextView{3ce1421 V.ED..... ......ID 0,0-0,0 #7f0b02dc app:id/tvLiveEndSquare}
+                        androidx.appcompat.widget.AppCompatTextView{b66d046 V.ED..... ......ID 0,0-0,0 #7f0b02dd app:id/tvLiveEndSubTitle}
+                        androidx.recyclerview.widget.RecyclerView{a603207 VFE...... ......I. 0,0-0,0 #7f0b01e8 app:id/live_end_recommend_list}
+                    com.wintersold1er.bilitv.PlayerSettingsPanel{29d9f34 G.E...... ......I. 0,0-0,0}
+                      android.widget.LinearLayout{9d6d15d V.E...... ......I. 0,0-0,0}
+                        android.widget.TextView{f2faad2 V.ED..... ......ID 0,0-0,0}
+                        android.widget.LinearLayout{dc3e7a3 V.E...... ......I. 0,0-0,0}
+                    android.widget.FrameLayout{80f7aa0 GFE...... ......I. 0,0-0,0 #7f0b028d app:id/share_dialog_root}
+                      android.widget.LinearLayout{db42659 V.E...... ......ID 0,0-0,0 #7f0b028c app:id/share_dialog_panel}
+                        androidx.appcompat.widget.AppCompatTextView{b39a21e V.ED..... ......ID 0,0-0,0 #7f0b028e app:id/share_dialog_title}
+                        android.widget.FrameLayout{8235aff V.E...... ......I. 0,0-0,0 #7f0b028f app:id/share_qr_frame}
+                          android.widget.LinearLayout{d01a0cc V.E...... ......I. 0,0-0,0 #7f0b028b app:id/share_content_container}
+                            androidx.appcompat.widget.AppCompatImageView{277cf15 V.ED..... ......I. 0,0-0,0 #7f0b0290 app:id/share_qr_image}
+                            androidx.appcompat.widget.AppCompatTextView{d59c22a V.ED..... ......ID 0,0-0,0}
+                    android.widget.FrameLayout{edca81b G.E...... ......I. 0,0-0,0 #7f0b0366 app:id/watch_phone_dialog_root}
+                      android.widget.LinearLayout{f0dfdb8 VFE...... ......I. 0,0-0,0 #7f0b0365 app:id/watch_phone_dialog_panel}
+                        androidx.appcompat.widget.AppCompatTextView{934791 V.ED..... ......ID 0,0-0,0 #7f0b0367 app:id/watch_phone_dialog_title}
+                        androidx.appcompat.widget.AppCompatImageView{9a9d6f6 V.ED..... ......ID 0,0-0,0 #7f0b0369 app:id/watch_phone_qr_image}
+                        androidx.appcompat.widget.AppCompatTextView{513aaf7 V.ED..... ......I. 0,0-0,0 #7f0b0368 app:id/watch_phone_dialog_url}
+                        androidx.appcompat.widget.AppCompatTextView{9813d64 V.ED..... ......ID 0,0-0,0 #7f0b0364 app:id/watch_phone_dialog_hint}
+                        androidx.appcompat.widget.AppCompatTextView{c13cbcd V.ED..... ......ID 0,0-0,0 #7f0b0363 app:id/watch_phone_dialog_close_hint}
+                    android.widget.FrameLayout{a146c82 G.E...... ......I. 0,0-0,0 #7f0b0304 app:id/tv_login_dialog_root}
+                      android.widget.LinearLayout{24dff93 VFE...... ......I. 0,0-0,0 #7f0b0303 app:id/tv_login_dialog_panel}
+                        androidx.appcompat.widget.AppCompatTextView{dc6cbd0 V.ED..... ......ID 0,0-0,0 #7f0b0305 app:id/tv_login_dialog_title}
+                        androidx.appcompat.widget.AppCompatTextView{29e57c9 V.ED..... ......ID 0,0-0,0 #7f0b0302 app:id/tv_login_dialog_desc}
+                        androidx.appcompat.widget.AppCompatTextView{aa0cece V.ED..... ......ID 0,0-0,0 #7f0b0301 app:id/tv_login_dialog_close_hint}
+                        android.widget.LinearLayout{6cf01ef V.E...... ......I. 0,0-0,0}
+                          androidx.appcompat.widget.AppCompatTextView{694d4fc VFED..C.. ......I. 0,0-0,0 #7f0b0306 app:id/tv_login_go}
+                          androidx.appcompat.widget.AppCompatTextView{d2ba785 VFED..C.. ......I. 0,0-0,0 #7f0b0307 app:id/tv_login_later}
+                    android.widget.FrameLayout{e7f09da GFE...... ......I. 0,0-0,0 #7f0b00e4 app:id/dm_settings_overlay}
+                      android.widget.LinearLayout{9b3ce0b V.E...... ......ID 0,0-0,0 #7f0b00e5 app:id/dm_settings_panel}
+                        android.widget.ScrollView{1d844e8 VFED..... ......I. 0,0-0,0 #7f0b00e6 app:id/dm_settings_scroll}
+                          android.widget.LinearLayout{1843701 V.E...... ......I. 0,0-0,0 #7f0b00e3 app:id/dm_settings_group_container}
+                            android.widget.TextView{9d3e9a6 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{ccf3fe7 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{d60c794 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{f7c423d V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{c44fa32 V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{245f383 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{24cc900 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{5efc539 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{844877e V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{fea44df V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{b35752c V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{b7e7bf5 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{31d9d8a V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{c584ffb V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{11ab818 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{707e271 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{9c00856 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{1d1f0d7 V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{b0f3dc4 V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{3e734ad V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{64c53e2 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{2dac373 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{ca47230 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{def6ea9 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{25fcc2e V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{c9423cf V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{f16815c V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{1274c65 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{2207d3a V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{2d92deb V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{1385748 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{94549e1 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{4093306 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{21abdc7 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{a1f9ff4 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{ceba31d V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{1757992 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{2fb6f63 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{a90c760 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{a45419 V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{bed9cde V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{bab9ebf V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{92af98c V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{d9d18d5 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{332a8ea V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{b0567db V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{5542278 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{8236d51 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{a69b6 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{968a6b7 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{ce4ee24 V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{1e08d8d V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{fcb6b42 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{b56f753 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{94c890 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{3d57589 V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{ca8f98e V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{1cfb5af V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{325ddbc V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{c16e145 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{ebf209a V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{46bfdcb V.ED..... ......ID 0,0-0,0}
+                            android.widget.LinearLayout{f5119a8 V.E...... ......I. 0,0-0,0}
+                              android.widget.ImageView{b494cc1 V.ED..... ......ID 0,0-0,0}
+                              android.widget.TextView{1deac66 V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{13aaba7 V.ED..... ......ID 0,0-0,0}
+                            android.widget.TextView{722854 V.ED..... ......ID 0,0-0,0}
+    Looper (main, tid 2) {4706bcc}
+      Message 0: { when=+477ms callback=com.wintersold1er.bilitv.PlayerActivity$9 target=android.os.Handler }
+      Message 1: { when=+2s529ms callback=com.wintersold1er.bilitv.PlayerActivity$5 target=android.os.Handler }
+      Message 2: { when=+5s548ms callback=com.wintersold1er.bilitv.PlayerActivity$10 target=android.os.Handler }
+      (Total messages: 3, polling=false, quitting=false)
+    Autofill Compat Mode: false
+    AutofillManager:
+      sessionId: -2147483648
+      state: UNKNOWN
+      context: android.app.ContextImpl@f80e99b
+      client: com.wintersold1er.bilitv.PlayerActivity@496c898
+      enabled: false
+      hasService: true
+      hasCallback: false
+      onInvisibleCalled false
+      last autofilled data: null
+      tracked views: null
+      fillable ids: null
+      entered ids: null
+      save trigger id: null
+      save on finish(): false
+      compat mode enabled: false
+      debug: false verbose: false
+    ResourcesManager:
+      cached apks: total=1 created=0 evicted=0 hit=3 miss=1 max=3
+      total apks: 1
+      resources: 4
+      resource impls: 3
+    Local FragmentActivity 496c898 State:
+      mCreated=true mResumed=true mStopped=false    Back Stack Index: 0
+    FragmentManager misc state:
+      mHost=androidx.fragment.app.FragmentActivity$HostCallbacks@ddcf3fd
+      mContainer=androidx.fragment.app.FragmentActivity$HostCallbacks@ddcf3fd
+      mCurState=7 mStateSaved=false mStopped=false mDestroyed=false

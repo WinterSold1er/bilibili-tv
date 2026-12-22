@@ -1,0 +1,9 @@
+=== 2026-12-20 01:35:27 home focus movement ===
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+UI_DUMP_OK: 节点总数=116  可见文案=43 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,390][729,561]
+OK: 已发送 DPAD_UP(keycode=19)，settle=0.8s
+UI_DUMP_OK: 节点总数=116  可见文案=43 条
+焦点控件:
+  text='' class=LinearLayout bounds=[81,210][729,381]

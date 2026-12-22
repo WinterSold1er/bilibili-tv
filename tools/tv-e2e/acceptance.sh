@@ -354,7 +354,9 @@ stage2_login() {
 #!/usr/bin/env bash
 # stage-02 登录态检查主体（由 acceptance.sh 写入，在 tvlock.sh 设备锁下执行）。
 # 硬规则：只允许 tap dump 找到的「个人中心/我的」入口 + 一次 BACK 退出；
-#         严禁向个人中心/覆盖页发 OK（btn_mine_logout 登出钮风险），严禁点「退出登录」。
+#         严禁向个人中心/覆盖页发 OK（覆盖页无登出钮，但含登录/我的资产/权益中心/
+#         直播广场等可交互入口，仅只读核验）；严禁点首页用户卡「退出登录」
+#         （btn_logout）或退出弹窗「确定」。
 set -uo pipefail
 O="${OUT_DIR:?}"; T="${TVE:?}"
 DETAIL="$O/logs/stage-02-detail.log"

@@ -1,0 +1,202 @@
+[19:01:44] run start serial=127.0.0.1:15555 out=docs/e2e/explorer/run-001 budgets actions=230 states=180 seconds=1100
+[19:01:47] capture s0001 (new) act=MainActivity dialog=none focus=row_card_root
+[19:01:47] initial state sid=s0001 activity=MainActivity dialog=none focus=row_card_root
+[19:01:47] === scenario: bounded_model_dfs ===
+[19:01:50] capture s0001 (seen) act=MainActivity dialog=none focus=row_card_root
+[19:01:50] model_explore start sid=s0001 states=1 budget(actions=230,1100s)
+[19:01:54] capture s0002 (new) act=MainActivity dialog=none focus=tab_item note=after UP
+[19:01:57] capture s0003 (new) act=MainActivity dialog=none focus=bubble_server note=after UP
+[19:02:01] capture s0003 (seen) act=MainActivity dialog=none focus=bubble_server note=after UP
+[19:02:05] capture s0002 (seen) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:02:05] navigate_to s0003 via UP
+[19:02:09] capture s0004 (new) act=MainActivity dialog=none focus=bubble_server note=after UP
+[19:02:09] navigate_to s0003 mismatch: ended at s0004
+[19:02:09] navigate_to s0003 via DOWN,UP
+[19:02:12] capture s0005 (new) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:02:17] capture s0004 (seen) act=MainActivity dialog=none focus=bubble_server note=after UP
+[19:02:17] navigate_to s0003 mismatch: ended at s0004
+[19:02:17] === scenario: home_focus_scroll ===
+[19:02:20] capture s0004 (seen) act=MainActivity dialog=none focus=bubble_server
+[19:02:23] capture s0005 (seen) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:02:27] capture s0006 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:02:31] capture s0005 (seen) act=MainActivity dialog=none focus=tab_item note=after UP
+[19:02:35] capture s0004 (seen) act=MainActivity dialog=none focus=bubble_server note=after UP
+[19:02:39] capture s0004 (seen) act=MainActivity dialog=none focus=bubble_server note=after UP
+[19:02:42] capture s0007 (new) act=MainActivity dialog=none focus=bubble_server note=after LEFT
+[19:02:46] capture s0008 (new) act=MainActivity dialog=none focus=bubble_server note=after LEFT
+[19:02:50] capture s0007 (seen) act=MainActivity dialog=none focus=bubble_server note=after RIGHT
+[19:02:54] capture s0004 (seen) act=MainActivity dialog=none focus=bubble_server note=after RIGHT
+[19:02:57] capture s0005 (seen) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:03:01] capture s0006 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:05] capture s0006 (seen) act=MainActivity dialog=none focus=row_card_root note=after LEFT
+[19:03:09] capture s0006 (seen) act=MainActivity dialog=none focus=row_card_root note=after RIGHT
+[19:03:13] capture s0009 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:17] capture s0010 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:21] capture s0011 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:25] capture s0012 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:28] capture s0013 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:32] capture s0014 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:37] capture s0015 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:41] capture s0016 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:45] capture s0017 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:48] capture s0018 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:52] capture s0019 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:03:57] capture s0020 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:04:01] capture s0021 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:04:05] capture s0022 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:04:09] capture s0023 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:04:13] capture s0024 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:04:17] capture s0025 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:04:21] capture s0025 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:04:25] capture s0025 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:04:29] capture s0025 (seen) act=MainActivity dialog=none focus=row_card_root
+[19:04:33] capture s0025 (seen) act=MainActivity dialog=none focus=row_card_root
+[19:04:37] capture s0026 (new) act=MainActivity dialog=exit focus=exit_confirm note=after BACK
+[19:04:40] capture s0026 (seen) act=MainActivity dialog=exit focus=exit_confirm note=after LEFT
+[19:04:44] capture s0027 (new) act=MainActivity dialog=exit focus=exit_cancel note=after RIGHT
+[19:04:44] CENTER blocked from s0027: exit confirm dialog: OK would quit app (only BACK/cancel allowed)
+[19:04:48] capture s0025 (seen) act=MainActivity dialog=none focus=row_card_root note=after BACK
+[19:04:48] === scenario: long_tail_probes ===
+[19:05:08] capture s0004 (seen) act=MainActivity dialog=none focus=bubble_server
+[19:05:12] capture s0005 (seen) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:05:16] capture s0006 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:05:20] capture s0009 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:05:24] capture s0010 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:05:27] capture s0009 (seen) act=MainActivity dialog=none focus=row_card_root note=after UP
+[19:05:31] capture s0009 (seen) act=MainActivity dialog=none focus=row_card_root note=after LEFT
+[19:05:35] capture s0009 (seen) act=MainActivity dialog=none focus=row_card_root note=after RIGHT
+[19:05:39] capture s0006 (seen) act=MainActivity dialog=none focus=row_card_root note=after UP
+[19:05:42] capture s0005 (seen) act=MainActivity dialog=none focus=tab_item note=after UP
+[19:05:46] capture s0006 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:05:50] capture s0006 (seen) act=MainActivity dialog=none focus=row_card_root note=after MENU
+[19:06:09] capture s0004 (seen) act=MainActivity dialog=none focus=bubble_server
+[19:06:13] capture s0005 (seen) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:06:17] capture s0028 (new) act=MainActivity dialog=none focus=tab_item
+[19:06:21] capture s0029 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:06:29] capture s0030 (new) act=MainActivity dialog=none focus=bubble_server
+[19:06:33] capture s0026 (seen) act=MainActivity dialog=exit focus=exit_confirm note=after BACK
+[19:06:33] CENTER blocked from s0026: exit confirm dialog: OK would quit app (only BACK/cancel allowed)
+[19:06:37] capture s0030 (seen) act=MainActivity dialog=none focus=bubble_server note=after BACK
+[19:06:37] === scenario: profile_overlay ===
+[19:06:41] capture s0031 (new) act=MainActivity dialog=none focus=bubble_server note=after LEFT
+[19:06:45] capture s0032 (new) act=MainActivity dialog=none focus=login note=after CENTER
+[19:06:48] capture s0032 (seen) act=MainActivity dialog=none focus=login
+[19:06:52] capture s0033 (new) act=MainActivity dialog=none focus=vip_header_privilege_bt note=after DOWN
+[19:06:56] capture s0034 (new) act=MainActivity dialog=none focus=live_square_entry note=after DOWN
+[19:06:59] capture s0035 (new) act=MainActivity dialog=none focus=image_layout3 note=after DOWN
+[19:07:03] capture s0036 (new) act=MainActivity dialog=none focus=rank_card_root note=after DOWN
+[19:07:07] capture s0037 (new) act=MainActivity dialog=none focus=rank_card_root note=after DOWN
+[19:07:11] capture s0037 (seen) act=MainActivity dialog=none focus=rank_card_root note=after DOWN
+[19:07:15] capture s0037 (seen) act=MainActivity dialog=none focus=rank_card_root note=after DOWN
+[19:07:19] capture s0037 (seen) act=MainActivity dialog=none focus=rank_card_root
+[19:07:23] capture s0037 (seen) act=MainActivity dialog=none focus=rank_card_root
+[19:07:27] capture s0037 (seen) act=MainActivity dialog=none focus=rank_card_root note=after LEFT
+[19:07:31] capture s0038 (new) act=MainActivity dialog=none focus=rank_card_root note=after RIGHT
+[19:07:31] CENTER blocked from s0038: read-only overlay (mine_scroll) visible
+[19:07:35] capture s0039 (new) act=MainActivity dialog=none focus=bubble_server note=after BACK
+[19:07:39] capture s0026 (seen) act=MainActivity dialog=exit focus=exit_confirm note=after BACK
+[19:07:43] capture s0040 (new) act=MainActivity dialog=none focus=bubble_server note=after BACK
+[19:07:43] === scenario: search_page ===
+[19:07:47] capture s0041 (new) act=MainActivity dialog=none focus=bubble_server note=after LEFT
+[19:07:52] capture s0042 (new) act=SearchActivity dialog=none focus=text_view note=after CENTER
+[19:07:55] capture s0042 (seen) act=SearchActivity dialog=none focus=text_view
+[19:07:59] capture s0043 (new) act=SearchActivity dialog=none focus=text_view note=after DOWN
+[19:08:02] capture s0044 (new) act=SearchActivity dialog=none focus=text_view note=after DOWN
+[19:08:06] capture s0043 (seen) act=SearchActivity dialog=none focus=text_view note=after UP
+[19:08:10] capture s0043 (seen) act=SearchActivity dialog=none focus=text_view note=after LEFT
+[19:08:14] capture s0045 (new) act=SearchActivity dialog=none focus=text_view note=after RIGHT
+[19:08:17] capture s0046 (new) act=SearchActivity dialog=none focus=text_view note=after UP
+[19:08:21] capture s0047 (new) act=MainActivity dialog=none focus=bubble_server note=after BACK
+[19:08:21] === scenario: player_safe ===
+[19:08:25] capture s0028 (seen) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:08:30] capture s0029 (seen) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:08:32] capture s0048 (new) act=PlayerActivity dialog=unknown focus=btn_preview_play note=after CENTER
+[19:08:33] capture s0048 (seen) act=PlayerActivity dialog=unknown focus=btn_preview_play
+[19:08:37] capture s0029 (seen) act=MainActivity dialog=none focus=row_card_root note=after BACK
+[19:08:37] === scenario: follow_page ===
+[19:08:56] capture s0030 (seen) act=MainActivity dialog=none focus=bubble_server
+[19:09:00] capture s0028 (seen) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:09:07] capture s0049 (new) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[19:09:11] capture s0050 (new) act=MainActivity dialog=none focus=tab_item note=after LEFT
+[19:09:13] capture s0050 (seen) act=MainActivity dialog=none focus=tab_item
+[19:09:17] capture s0051 (new) act=MainActivity dialog=none focus=follow_entry_root note=after DOWN
+[19:09:21] capture s0052 (new) act=MainActivity dialog=none focus=rec_card_root note=after DOWN
+[19:09:26] capture s0053 (new) act=MainActivity dialog=none focus=rec_card_root note=after RIGHT
+[19:09:30] capture s0054 (new) act=MainActivity dialog=none focus=rec_card_root note=after RIGHT
+[19:09:33] capture s0053 (seen) act=MainActivity dialog=none focus=rec_card_root note=after LEFT
+[19:09:37] capture s0052 (seen) act=MainActivity dialog=none focus=rec_card_root note=after LEFT
+[19:09:41] capture s0055 (new) act=MainActivity dialog=none focus=rec_card_root note=after DOWN
+[19:09:46] capture s0056 (new) act=MainActivity dialog=none focus=rec_card_root note=after UP
+[19:09:49] capture s0026 (seen) act=MainActivity dialog=exit focus=exit_confirm note=after BACK
+[19:09:53] capture s0056 (seen) act=MainActivity dialog=none focus=rec_card_root note=after BACK
+[19:09:53] === scenario: channel_page ===
+[19:10:13] capture s0057 (new) act=MainActivity dialog=none focus=bubble_server
+[19:10:17] capture s0058 (new) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:10:21] capture s0059 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:10:26] capture s0060 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:10:30] capture s0061 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:10:36] capture s0062 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:10:40] capture s0063 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:10:44] capture s0064 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:10:49] capture s0065 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:10:52] capture s0066 (new) act=MainActivity dialog=none focus=tab_item
+[19:10:56] capture s0066 (seen) act=MainActivity dialog=none focus=tab_item
+[19:10:59] capture s0067 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:03] capture s0068 (new) act=MainActivity dialog=none focus=channel_chip_root note=after LEFT
+[19:11:07] capture s0069 (new) act=MainActivity dialog=none focus=row_card_root note=after RIGHT
+[19:11:11] capture s0070 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:16] capture s0071 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:19] capture s0072 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:23] capture s0073 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:27] capture s0074 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:27] ANOMALY A001 FOCUS_DIRECTION_REVERSAL: DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)
+[19:11:31] capture s0075 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:36] capture s0076 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:36] ANOMALY A002 FOCUS_DIRECTION_REVERSAL: DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)
+[19:11:40] capture s0077 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:43] capture s0078 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:43] ANOMALY A003 FOCUS_DIRECTION_REVERSAL: DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)
+[19:11:47] capture s0079 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:51] capture s0080 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:51] ANOMALY A004 FOCUS_DIRECTION_REVERSAL: DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)
+[19:11:55] capture s0081 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:58] capture s0082 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:11:58] ANOMALY A005 FOCUS_DIRECTION_REVERSAL: DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)
+[19:12:02] capture s0083 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:12:06] capture s0084 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:12:06] ANOMALY A006 FOCUS_DIRECTION_REVERSAL: DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)
+[19:12:10] capture s0085 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:12:14] capture s0086 (new) act=MainActivity dialog=none focus=row_card_root note=after DOWN
+[19:12:14] ANOMALY A007 FOCUS_DIRECTION_REVERSAL: DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)
+[19:12:18] capture s0086 (seen) act=MainActivity dialog=none focus=row_card_root
+[19:12:22] capture s0086 (seen) act=MainActivity dialog=none focus=row_card_root
+[19:12:26] capture s0087 (new) act=MainActivity dialog=none focus=channel_chip_root note=after LEFT
+[19:12:30] capture s0026 (seen) act=MainActivity dialog=exit focus=exit_confirm note=after BACK
+[19:12:34] capture s0087 (seen) act=MainActivity dialog=none focus=channel_chip_root note=after BACK
+[19:12:34] === scenario: region_manage ===
+[19:12:53] capture s0088 (new) act=MainActivity dialog=none focus=bubble_server
+[19:12:57] capture s0089 (new) act=MainActivity dialog=none focus=tab_item note=after DOWN
+[19:12:57] ANOMALY A008 FOCUS_LARGE_JUMP: DOWN moved focus 1033px vertically (bubble_server -> tab_item)
+[19:13:01] capture s0090 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:13:06] capture s0091 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:13:10] capture s0092 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:13:10] ANOMALY A009 FOCUS_DIRECTION_REVERSAL: RIGHT moved focus opposite direction dx=-513.5 dy=0.0 (tab_item -> tab_item)
+[19:13:14] capture s0093 (new) act=MainActivity dialog=none focus=tab_item note=after RIGHT
+[19:13:18] capture s0094 (new) act=MainActivity dialog=none focus=region_tab note=after RIGHT
+[19:13:23] capture s0095 (new) act=RegionManageActivity dialog=none focus=region_row note=after CENTER
+[19:13:26] capture s0095 (seen) act=RegionManageActivity dialog=none focus=region_row
+[19:13:29] capture s0096 (new) act=RegionManageActivity dialog=none focus=region_row note=after DOWN
+[19:13:33] capture s0097 (new) act=RegionManageActivity dialog=none focus=region_row note=after DOWN
+[19:13:37] capture s0098 (new) act=RegionManageActivity dialog=none focus=region_row note=after DOWN
+[19:13:40] capture s0097 (seen) act=RegionManageActivity dialog=none focus=region_row note=after UP
+[19:13:44] capture s0096 (seen) act=RegionManageActivity dialog=none focus=region_row note=after UP
+[19:13:48] capture s0096 (seen) act=RegionManageActivity dialog=none focus=region_row note=after LEFT
+[19:13:51] capture s0096 (seen) act=RegionManageActivity dialog=none focus=region_row note=after RIGHT
+[19:13:51] CENTER blocked from s0096: default policy: non-MainActivity center disabled (RegionManageActivity)
+[19:13:55] capture s0099 (new) act=MainActivity dialog=none focus=region_tab note=after BACK
+[19:13:55] scenarios finished; stop_reason= states=99 actions=151
+[19:13:55] === scenario: final_restore ===
+[19:13:58] capture s0099 (seen) act=MainActivity dialog=none focus=region_tab
+[19:14:10] capture s0100 (new) act=MainActivity dialog=none focus=row_card_root
+[19:14:10] final restore verified=True method=tvlaunch.sh --cold
+[19:14:11] run finished elapsed=746.7s states=100 edges=155 anomalies=9 findings=38 restore=True new_crash=0

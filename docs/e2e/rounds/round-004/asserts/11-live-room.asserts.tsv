@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 直播间）
+playback_screens	PASS	播放画面非黑（两帧任一）: 11-live-room.png PASS VERDICT=PASS mean=45.951 stddev=48.754; 11-live-room-2.png PASS VERDICT=PASS mean=0.558 stddev=10.438
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+playback_metrics:直播解码会话	PASS	新增播放证据记录 20 条（解码类 2 / 播放会话类 17 / 其它 1；类型: audio.focus,audio.service.focus,audio.track.32,audiotrack,codec；codecs: OMX.google.aac.decoderx1 OMX.google.h264.decoderx1；第 1 读到；证据 docs/e2e/rounds/round-004/evidence/11-metrics.txt）

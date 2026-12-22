@@ -1,0 +1,8 @@
+=== 2026-12-20 01:42:55 try panel dump with animations disabled ===
+window_animation_scale old=1.0
+transition_animation_scale old=1.0
+animator_duration_scale old=null
+STILL FAILED:
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied ERROR: could not get idle state. 
+UI_DUMP_UNAVAILABLE: uiautomator 未生成非空文件 /sdcard/tv-e2e-uidump.xml（输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.）

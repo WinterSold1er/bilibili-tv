@@ -16,11 +16,11 @@ import org.junit.Test;
  * 无故重起播）。该纯函数是 dispatchKeyEvent 预路由与 onKeyDown settingsPanel 分支共用的
  * 唯一层序真相。
  *
- * <p>高层集合镜像 onKeyDown 分支序：ogvDetailOpen → shareOpen → watchPhoneOpen →
+ * <p>高层集合镜像 onKeyDown 分支序：shareOpen → watchPhoneOpen →
  * tvLoginDialogOpen → dmSettingsOpen → optionPanelOpen 均先于设置面板分支且全键吞掉；
  * 评论面板/封面预览页/直播结束页同为更高模态面。
  *
- * <p>参数位序（全部用例一致）：panelOpen, dmSettingsOpen, ogvDetailOpen, shareOpen,
+ * <p>参数位序（全部用例一致）：panelOpen, dmSettingsOpen, shareOpen,
  * watchPhoneOpen, tvLoginDialogOpen, optionPanelOpen, commentOpen, previewShowing,
  * liveEndedPageShowing。
  */
@@ -30,88 +30,81 @@ public class SettingsPanelKeyLayerTest {
     @Test
     public void panelAloneOwnsKeys() {
         assertTrue(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, false, false, false, false, false, false, false, false));
+                true, false, false, false, false, false, false, false, false));
     }
 
     /** D1 主缺陷路径：面板开 + 弹幕设置 overlay 开（面板视图 GONE 但旗标保留）→ 面板不拥有。 */
     @Test
     public void dmOverlayBlocksHiddenPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, true /*dmSettingsOpen*/, false, false, false, false, false, false, false, false));
+                true, true /*dmSettingsOpen*/, false, false, false, false, false, false, false));
     }
 
     /** 分享面板打开：面板不拥有按键（回归相对 HEAD 的抢键）。 */
     @Test
     public void sharePanelBlocksPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, false, true /*shareOpen*/, false, false, false, false, false, false));
+                true, false, true /*shareOpen*/, false, false, false, false, false, false));
     }
 
     /** 用手机看面板打开：面板不拥有按键。 */
     @Test
     public void watchPhonePanelBlocksPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, false, false, true /*watchPhoneOpen*/, false, false, false, false, false));
-    }
-
-    /** OGV「视频简介」浮层打开：面板不拥有按键。 */
-    @Test
-    public void ogvDetailBlocksPanel() {
-        assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, true /*ogvDetailOpen*/, false, false, false, false, false, false, false));
+                true, false, false, true /*watchPhoneOpen*/, false, false, false, false, false));
     }
 
     /** TV 登录引导面板打开：面板不拥有按键（镜像 dispatchKeyEvent dmSettingsOpen OK 分支既有守卫）。 */
     @Test
     public void tvLoginDialogBlocksPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, false, false, false, true /*tvLoginDialogOpen*/, false, false, false, false));
+                true, false, false, false, true /*tvLoginDialogOpen*/, false, false, false, false));
     }
 
     /** 选项/清晰度面板打开：面板不拥有按键。 */
     @Test
     public void optionPanelBlocksPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, false, false, false, false, true /*optionPanelOpen*/, false, false, false));
+                true, false, false, false, false, true /*optionPanelOpen*/, false, false, false));
     }
 
-    /** 评论面板打开：面板不拥有按键（touch 路径可致评论与设置面板共存——toggleCommentPanel 不清面板旗标）。 */
+    /** 评论面板打开：面板不拥有按键（更高模态层优先，面板视图/旗标不抢键）。 */
     @Test
     public void commentPanelBlocksPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, false, false, false, false, false, true /*commentOpen*/, false, false));
+                true, false, false, false, false, false, true /*commentOpen*/, false, false));
     }
 
     /** 封面预览页展示中：面板不拥有按键。 */
     @Test
     public void previewPageBlocksPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, false, false, false, false, false, false, true /*previewShowing*/, false));
+                true, false, false, false, false, false, false, true /*previewShowing*/, false));
     }
 
     /** 直播结束页终态展示中：面板不拥有按键。 */
     @Test
     public void liveEndedPageBlocksPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, false, false, false, false, false, false, false, false, true /*liveEndedPageShowing*/));
+                true, false, false, false, false, false, false, false, true /*liveEndedPageShowing*/));
     }
 
     /** 面板关闭：无论更高模态状态如何，永不拥有按键（panelOpen=false 一票否决）。 */
     @Test
     public void closedPanelNeverOwnsKeys() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                false, false, false, false, false, false, false, false, false, false));
+                false, false, false, false, false, false, false, false, false));
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                false, true, false, false, false, false, false, false, false, false));
+                false, true, false, false, false, false, false, false, false));
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                false, false, false, false, false, false, false, false, false, true));
+                false, false, false, false, false, false, false, false, true));
     }
 
     /** 多个更高模态同时打开：面板仍不拥有按键（归属唯一最高优先可见层）。 */
     @Test
     public void simultaneousHigherLayersBlockPanel() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, true /*dmSettingsOpen*/, false, false, false, false, false, false, false,
+                true, true /*dmSettingsOpen*/, false, false, false, false, false, false,
                 true /*liveEndedPageShowing*/));
     }
 
@@ -119,6 +112,6 @@ public class SettingsPanelKeyLayerTest {
     @Test
     public void allHigherLayersOpenPanelNeverWins() {
         assertFalse(PlayerActivity.settingsPanelOwnsKeyInput(
-                true, true, true, true, true, true, true, true, true, true));
+                true, true, true, true, true, true, true, true, true));
     }
 }

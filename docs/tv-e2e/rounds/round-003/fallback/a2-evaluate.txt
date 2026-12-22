@@ -1,0 +1,6 @@
+A2 源: repro:after:+5 repro:poll-0:+0 fb-window:+0
+A2 失败条目: pid=2606 codec=OMX.MS.HEVC.Decoder mime=video/hevc 3840x1920 rid=1418 ts=1797602676000000000
+A2 核心证据: 同档换编码 rid=1421 OMX.MS.HEVC.Decoder(video/hevc)→OMX.MS.AVC.Decoder(video/avc) pid=2606 ts=1797602677000000000
+A2 辅助证据: 音频重准备 rid=1422 pid=2606 ts=1797602677000000000
+A2=PASS
+A2_EVIDENCE=同档换编码 rid=1421 OMX.MS.HEVC.Decoder(video/hevc)→OMX.MS.AVC.Decoder(video/avc) pid=2606 ts=1797602677000000000 | 音频重准备 rid=1422 pid=2606 ts=1797602677000000000

@@ -13,12 +13,12 @@
     android:background="@color/root_black">
 
     <!-- 页标题（H-6，reviewer-42 #1084；worker-fix-t5-title 回退左对齐）：官方资源 0x7f0c01d5.xml
-         tv_page_title 为右锚（mr 22.4px → 14.93dp），但官方 dump（states/off_histfav.xml）记录标题
-         实为 x=61 左对齐，且右锚与自研搜索药丸 btn_histfav_search 水平重叠约 49.6dp；
-         我方结构/容器宽度与官方不同，不能直接搬右锚——按 dump 口径保留左对齐（待真机复核）。
+         tv_page_title 位于 LayeredConstraintLayout，dump（states/off_histfav.xml）实测标题
+         x=61 左对齐；官方布局无任何搜索入口（0x7f0c01d5 仅标题/左 rail/vp/fake_view，
+         子布局 0x7f0c02b8/02ba/02bb 与登录提示 0x7f0c0365 亦无搜索药丸）。
          保留本轮 17.07sp / bold / grey_40 / mt 29.15dp（43.73px）；尺寸 75.33x26dp 改 wrap_content
-         （B7：17.07sp 4 汉字+斜杠 ≈113.7px vs 定宽盒 113px 临界，wrap 避免折行/裁切；右侧搜索药丸 x≈849px 无碰撞）；
-         恢复 marginLeft 40.67dp（与搜索药丸 marginRight 对称）；内部文字 gravity=center 不变；
+         （B7：17.07sp 4 汉字+斜杠 ≈113.7px vs 定宽盒 113px 临界，wrap 避免折行/裁切）；
+         marginLeft 40.67dp（官方 dump x=61px）；内部文字 gravity=center 不变；
          id 不变（Java 零引用，结构保真保留）。 -->
     <TextView
         android:id="@id/tv_page_title"
@@ -31,24 +31,6 @@
         android:textColor="@color/grey_40"
         android:textSize="17.07sp"
         android:textStyle="bold" />
-
-    <!-- 集成修复（integrator10 Round4）：tabstart-p1 官方 4 气泡行（推荐位/历史收藏/账号/营销位）
-         移除搜索气泡后 SearchActivity 失去遥控入口。历史/收藏页头部右缘补可聚焦搜索药丸
-         （右锚定 1024 画布：marginRight 40.67dp 与标题 marginLeft 对称），不改动官方 4 气泡行。 -->
-    <TextView
-        android:id="@+id/btn_histfav_search"
-        android:layout_width="76dp"
-        android:layout_height="29dp"
-        android:layout_gravity="right|top"
-        android:layout_marginTop="29.33dp"
-        android:layout_marginRight="40.67dp"
-        android:background="@drawable/bg_histfav_tab"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        android:gravity="center"
-        android:text="@string/tab_search"
-        android:textColor="@color/histfav_tab_text"
-        android:textSize="12.5sp" />
 
     <!-- 左 rail1：历史记录/我的收藏（官方 rv_left_tab [0,0][196,720]，tab 76x29 @97,102/155）。
          H-7（reviewer-42 #1084）：官方 0x7f0c02bc.xml 行高 42.67px→28.44dp、文字 19.2px→12.8sp
@@ -98,7 +80,11 @@
             android:textSize="12.8sp" />
     </LinearLayout>
 
-    <!-- 左 rail2：子 tab 全部/连载/影视/视频/课堂（官方 rv_left_tab [196,0][392,720]，tab 38x29 @331,102..314 步进 53）。
+    <!-- 左 rail2：历史子 tab 全部/连载/影视/视频/课堂（官方 rv_left_tab [196,0][392,720]，tab 38x29 @331,102..314 步进 53）。
+         官方历史子 tab 来自 /x/tv/history/businesses（Business.name/business），选中后切换
+         对应 business 的 HistoryFeedFragment 服务端过滤；官方收藏态 rail2 则是收藏夹列表
+         （FavoriteFragment 将 FolderInfo 列表设为 TabData），并非分类筛选。本复刻收藏仍走
+         内容区夹列表→夹内网格，故收藏态由 HistFavBase 隐藏本 rail2，不伪装筛选。
          H-7 行规格同 rail1（见 rail1 注释：28.44dp 高 / 12.8sp grey_70 / 右锚 marginEnd 15.29dp / paddingTop 63.64dp；
          B3/B4：行步进 53px → marginTop 6.89dp / 宽 wrap_content，2 字 12.8sp ≈38.4px > 定宽盒 38px 会裁切）。 -->
     <LinearLayout
@@ -218,7 +204,10 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- GM-032 同层极简状态文案（空/错误；居中于内容区，禁大块占位） -->
+        <!-- GM-032 同层极简状态文案（空/错误；居中于内容区，禁大块占位）。
+             官方空态：历史/收藏夹列表空用 PageStateFragment.showNothing 默认
+             "什么都还没有呢 (￣▽￣)"，夹内网格空用 nothing_show "什么都没有呢~"
+             （文案在 HistFavBase 常量中与官方逐字对齐）。 -->
         <TextView
             android:id="@+id/histfav_state_text"
             android:layout_width="wrap_content"

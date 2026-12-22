@@ -1,0 +1,20 @@
+=== 2026-12-20 01:41:10 VOD menu via DPAD_UP (paused) + fast view hierarchy ===
+--- tvhier player-visible
+bottom_bar=VISIBLE btn_menu_next=VISIBLE btn_menu_speed=VISIBLE btn_menu_settings=VISIBLE btn_menu_quality=VISIBLE
+--- row2-right-count
+3
+--- grep key nodes
+1155:                    android.widget.FrameLayout{eff5fcf V.E...... ......I. 0,0-0,0 #7f0b00f9 app:id/exo_bottom_bar}
+1195:                        android.widget.FrameLayout{2d8a8c1 V.E...... ......I. 0,0-0,0 #7f0b00f9 app:id/exo_bottom_bar}
+1236:                    android.widget.FrameLayout{64ed026 V.E...... ........ 0,0-1024,576 #7f0b006b app:id/bottom_bar}
+1245:                        android.widget.FrameLayout{2c5ed5d VFE...C.. ........ 0,0-38,38 #7f0b007e app:id/btn_icon_next}
+1247:                        android.widget.FrameLayout{f8696d2 VFE...C.. ........ 54,0-92,38 #7f0b007d app:id/btn_icon_danmaku}
+1249:                        android.widget.FrameLayout{6ae63a3 VFE...C.. ........ 108,0-146,38 #7f0b007f app:id/btn_icon_quality}
+1251:                        android.widget.FrameLayout{dae46a0 VFE...C.. ........ 162,0-200,38 #7f0b0081 app:id/btn_icon_speed}
+1253:                        android.widget.FrameLayout{c790259 VFE...C.. ........ 216,0-254,38 #7f0b0080 app:id/btn_icon_settings}
+1258:                      android.widget.LinearLayout{54fa122 V.E...... ........ 48,490-495,528 #7f0b024a app:id/player_menu_row2}
+1259:                        android.widget.LinearLayout{bc12ccc VFE...C.. ........ 0,0-89,38 #7f0b008c app:id/btn_menu_next}
+1262:                          androidx.appcompat.widget.AppCompatTextView{7d1f904 V.ED..... ........ 22,12-89,25 #7f0b0325 app:id/tv_menu_quality_label}
+1265:                        android.widget.LinearLayout{3f7a170 VFE...C.. ........ 232,0-336,38 #7f0b0090 app:id/btn_menu_speed}
+1269:                        android.widget.LinearLayout{eae6b15 VFE...C.. ........ 352,0-447,38 #7f0b008e app:id/btn_menu_settings}
+1276:                      android.widget.LinearLayout{dc99117 V.E...... ........ 48,436-712,474 #7f0b0249 app:id/player_menu_row}

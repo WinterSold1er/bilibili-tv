@@ -1,0 +1,26 @@
+[01:27:24] cold start: Status: ok | TotalTime: 614
+[01:27:33] key DPAD_CENTER(23)
+[01:27:36] dump 14-preview-check OK (8681B -> docs/e2e/rounds/round-006/dumps/14-preview-check.xml)
+[01:27:36] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-006/dumps/14-preview-check.xml）
+[01:27:36] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[01:27:36] tap 134,625
+[01:27:42] dump 14-preview-wait1 OK (5406B -> docs/e2e/rounds/round-006/dumps/14-preview-wait1.xml)
+[01:27:42] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-006/dumps/14-preview-wait1.xml）
+[01:27:42] 封面预览适配: status=started（dump=docs/e2e/rounds/round-006/dumps/14-preview-wait1.xml; triggers=1; polls=1; anchors=root_player/player_view）
+[01:27:50] key DPAD_CENTER(23)
+[01:27:50] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：14
+[01:27:51] key DPAD_DOWN(20)
+[01:27:51] screenshot 14-menu-shot -> OK (docs/e2e/rounds/round-006/screenshots/14-menu-shot.png)
+[01:27:51] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[01:27:53] dump 14-menu OK (30622B -> docs/e2e/rounds/round-006/dumps/14-menu.xml)
+[01:27:54] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[01:27:54] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.6s)
+[01:27:54] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[01:27:54] 引导 tap 设置项（btn_menu_settings rid 锚点） (569,636)
+[01:27:54] tap 569,636
+[01:27:56] screenshot 14-player-settings-panel -> OK (docs/e2e/rounds/round-006/screenshots/14-player-settings-panel.png)
+[01:27:58] dump 14-panel OK (40008B -> docs/e2e/rounds/round-006/dumps/14-panel.xml)
+[01:27:58] key BACK(4)
+[01:27:59] key BACK(4)
+[01:28:00] key BACK(4)
+[01:28:03] dump 14-exitdlg OK (43007B -> docs/e2e/rounds/round-006/dumps/14-exitdlg.xml)

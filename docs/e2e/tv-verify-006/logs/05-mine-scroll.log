@@ -1,0 +1,53 @@
+=== 2026-12-20 01:36:06 mine overlay scroll down ===
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/05-mine-scrolled.xml（50856 字节）
+UI_DUMP_OK: 节点总数=136  可见文案=44 条
+焦点控件:
+  text='' class=FrameLayout bounds=[90,863][506,1080]
+可见文案清单:
+  [120,210][279,251] id=vip_header_coupon_bt focused=false '我的资产'
+  [308,210][467,251] id=vip_header_privilege_bt focused=false '权益中心'
+  [120,304][279,364] id=live_square_entry focused=false '直播广场'
+  [551,403][1369,443] id=title_big focused=false 'GPT6.3 Astra回答“人应该怎样度过一生？”竟然如此感性和通透！'
+  [1440,403][1813,443] id=title2 focused=false '2026年的3D打印，进化成什么样了？'
+  [109,669][482,709] id=title3 focused=false '聚众银乱？荣梓杉涉嫌强奸罪被刑拘！从朱朝阳到荣某某，荣梓杉经历了什么？'
+  [553,669][926,709] id=title4 focused=false '“这便是他在复联5中封神的原因！！！”'
+  [998,669][1371,709] id=title5 focused=false '【全网首发!】一个猜想 颠覆你对复联五的认知！'
+  [1442,669][1815,709] id=title6 focused=false '《复联5》剧透点评！漫威的绝望！哈哈！'
+  [90,782][810,836] id=title focused=false '会员影视榜奉上~精彩一键直达'
+  [90,872][263,1080] id=tv_rank_num focused=false '1'
+  [257,867][503,1080] id=iv_rank_card_cover focused=false '视频封面'
+  [430,877][503,918] id=iv_rank_card_corner_rt focused=false '热'
+  [536,872][709,1080] id=tv_rank_num focused=false '2'
+  [709,872][943,1080] id=iv_rank_card_cover focused=false '视频封面'
+  [874,881][943,921] id=iv_rank_card_corner_rt focused=false '热'
+  [983,872][1155,1080] id=tv_rank_num focused=false '3'
+  [1155,872][1389,1080] id=iv_rank_card_cover focused=false '视频封面'
+  [1320,881][1389,921] id=iv_rank_card_corner_rt focused=false '热'
+  [1429,872][1601,1080] id=tv_rank_num focused=false '4'
+  [1601,872][1836,1080] id=iv_rank_card_cover focused=false '视频封面'
+  [1766,881][1836,921] id=iv_rank_card_corner_rt focused=false '热'
+  [1875,872][1920,1080] id=tv_rank_num focused=false '5'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [69,118][216,188] id=iv_title focused=false '首页'
+  [216,126][354,180] id=tab_title focused=false '在追'
+  [354,118][534,188] id=iv_title focused=false '蓝色星球3'
+  [534,126][673,180] id=tab_title focused=false '精选'
+  [673,126][812,180] id=tab_title focused=false '推荐'
+  [812,126][951,180] id=tab_title focused=false '影视'
+  [951,126][1089,180] id=tab_title focused=false '动画'
+  [1089,126][1277,180] id=tab_title focused=false 'TV专享'
+  [1277,126][1517,180] id=tab_title focused=false '蓝色星球3'
+  [1517,126][1656,180] id=tab_title focused=false '频道'
+  [1656,126][1794,180] id=tab_title focused=false '番剧'
+  [1794,126][1920,180] id=tab_title focused=false '国创'
+  [1566,36][1622,69] id=tv_time focused=false '01:36'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/05-mine-scrolled.xml

@@ -1,0 +1,37 @@
+=== 2026-12-20 03:51:16 enter live room via focused first card CENTER ===
+    mResumedActivity: ActivityRecord{376f11d u0 com.wintersold1er.bilitv/.PlayerActivity t4367}
+  mCurrentFocus=Window{48426d5 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+--- live playback hierarchy (menu hidden)
+1276:                    android.view.View{4351559 G.ED..... ......I. 0,0-1024,576 #7f0b01f2 app:id/loading_scrim}
+1277:                    android.widget.FrameLayout{afbf02c V.E...... ......ID 0,0-1024,576 #7f0b0069 app:id/bottom_bar}
+1350:                    android.widget.LinearLayout{4dee294 V.E...... ........ 48,435-512,491 #7f0b01ea app:id/live_info_block}
+1351:                      androidx.appcompat.widget.AppCompatTextView{758e6e7 V.ED..... ........ 0,0-464,29 #7f0b02e0 app:id/tvLiveTitle}
+1361:                    android.widget.LinearLayout{d6fcca6 G.E...... ......I. 0,0-0,0 #7f0b02d4 app:id/top_bar}
+1372:                    androidx.appcompat.widget.AppCompatImageView{2f1651e G.ED..... ......I. 476,252-548,324 #7f0b0188 app:id/iv_pause_center}
+1373:                    android.widget.LinearLayout{8ae9bcc G.E...... ......ID 440,207-584,368 #7f0b00a8 app:id/center_state}
+1404:                    com.wintersold1er.bilitv.PlayerSettingsPanel{7be7a2e G.E...... ......I. 0,0-0,0}
+--- wake bottom bar with DPAD_DOWN and capture hierarchy fast
+1279:                    android.widget.FrameLayout{afbf02c V.E...... ........ 0,0-1024,576 #7f0b0069 app:id/bottom_bar}
+1288:                        android.widget.FrameLayout{c4e1abe GFE...C.. ......I. 0,0-0,0 #7f0b007c app:id/btn_icon_next}
+1290:                        android.widget.FrameLayout{10726fa VFE...C.. ........ 0,0-38,38 #7f0b007b app:id/btn_icon_danmaku}
+1292:                        android.widget.FrameLayout{9c44ea1 VFE...C.. ........ 54,0-92,38 #7f0b007d app:id/btn_icon_quality}
+1294:                        android.widget.FrameLayout{4375a6c GFE...C.. ......I. 0,0-0,0 #7f0b007f app:id/btn_icon_speed}
+1296:                        android.widget.FrameLayout{b4d24ca GFE...C.. ......I. 0,0-0,0 #7f0b007e app:id/btn_icon_settings}
+1302:                        android.widget.LinearLayout{26f2b17 GFE...C.. ......I. 0,0-0,0 #7f0b0089 app:id/btn_menu_next}
+1304:                        android.widget.LinearLayout{8f3087 VFE...C.. ........ 0,0-61,38 #7f0b008a app:id/btn_menu_quality}
+1306:                        android.widget.LinearLayout{53633dd VFE...C.. ........ 77,0-181,38 #7f0b008e app:id/btn_menu_watch_phone}
+1308:                        android.widget.LinearLayout{5ee98ed GFE...C.. ......I. 0,0-0,0 #7f0b008d app:id/btn_menu_speed}
+1310:                        android.widget.LinearLayout{ab161b3 GFE...C.. ......I. 0,0-0,0 #7f0b0085 app:id/btn_menu_follow}
+1312:                        android.widget.LinearLayout{4a8d6e9 GFE...C.. ......I. 0,0-0,0 #7f0b008b app:id/btn_menu_settings}
+1315:                        android.widget.LinearLayout{119ca7e VFE...C.. ........ 213,0-317,38 #7f0b0087 app:id/btn_menu_live_booking}
+1317:                        android.widget.LinearLayout{e244e23 VFE...C.. ........ 333,0-437,38 #7f0b0088 app:id/btn_menu_live_square}
+1320:                        android.widget.LinearLayout{fe730d9 VFE...C.. .F...... 0,0-94,38 #7f0b0083 app:id/btn_menu_danmaku}
+1323:                        android.widget.LinearLayout{ffc369c GFE...C.. ......I. 0,0-0,0 #7f0b0086 app:id/btn_menu_like}
+1325:                        android.widget.LinearLayout{1e0547a GFE...C.. ......I. 0,0-0,0 #7f0b0084 app:id/btn_menu_fav}
+1327:                        android.widget.LinearLayout{4e42088 GFE...C.. ......I. 0,0-0,0 #7f0b0082 app:id/btn_menu_coin}
+1329:                        android.widget.LinearLayout{70f3e46 GFE...C.. ......I. 0,0-0,0 #7f0b008c app:id/btn_menu_share}
+1352:                    android.widget.LinearLayout{4dee294 G.E...... ......ID 48,435-512,491 #7f0b01ea app:id/live_info_block}
+1363:                    android.widget.LinearLayout{d6fcca6 G.E...... ......I. 0,0-0,0 #7f0b02d4 app:id/top_bar}
+--- forbidden node scan in live hierarchy
+1296:                        android.widget.FrameLayout{b4d24ca GFE...C.. ......I. 0,0-0,0 #7f0b007e app:id/btn_icon_settings}
+1312:                        android.widget.LinearLayout{4a8d6e9 GFE...C.. ......I. 0,0-0,0 #7f0b008b app:id/btn_menu_settings}

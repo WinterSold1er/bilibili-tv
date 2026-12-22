@@ -7,10 +7,11 @@
      6x6 键 text_view 34x34，x=51/94/136/179/221/264（步进 42.5）y=221..436（步进 43）；
      S-3 系统键盘 bottom_text 256x43 @48,494（键盘下方功能键，search_syskb_btn）。
      中列 猜你想搜/热门搜索 [352,0][592,720]（hot_words_view 行高 42，tv_tab_text @列内 48）；
-     右列 结果区 [592,0][1024,720]（官方 [592,1184] 以画布右缘截断）：S-1 综合/视频 tabs
-      title_tv 42x32px=28x21.33dp、间隙 32px、tab_layout 全宽 560px=373.33dp @624/714,26；
-     过滤行 [635,81][1184,110]（label 视频 38x29 @640 + 排序 chips 默认排序 78x25 @688 / 新发布 64x25 @766 /
-     播放多 64x25 @830，指示条 19x3 @717,106）；结果网格 2 列（官方 227 卡 → 既有 180.27 卡宽口径）。
+     右列 结果区 [592,0][1024,720]（官方 [592,1184] 以画布右缘截断）：结果 tabs 由官方响应
+     tab_info 动态渲染（实测 综合 all_tv / 影视 tv_pgc / 视频 tv_ugc；默认 all_tv）；title_tv 42x32px=28x21.33dp、
+     间隙 32px、tab_layout 全宽 560px=373.33dp @624/714,26；过滤行 [635,81][1184,110]（label 当前 tab 名 +
+     排序 chips 默认排序/新发布/播放多 → 官方 ugc_order default/pubtime/view，指示条 19x3 @717,106）；
+     结果网格 2 列（官方 227 卡 → 既有 180.27 卡宽口径）。
      GM-032 加载态 #loading 5x26 @589,397（官方居中竖条）。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -22,58 +23,15 @@
         android:layout_width="234.67dp"
         android:layout_height="match_parent">
 
-        <!-- 复审⑧ 模式 tabs（官方 search_system_tab [48,48][176,85] 128x37 +
-             search_phone_tab [176,48][304,85]；指示条 27x4：系统 @99,81 / 手机 @226.5,81）：
-             → tabs @32/117.33,32dp 85.33x24.67dp，指示条 @66/151,54dp 18x2.67dp。
-             手机搜索官方行为无法从 dump 判定 → 选中时以 GM-032 状态层明示范围（见 SearchActivity）。
-             fix-search-mode-tabs：字号 10sp→14.22sp。证据：官方 0x7f0c01b9
-             layout_search_left_tabs 两 tab 静态 textSize=0x7f07030a=21.33px（bucket
-             values-nodpi-1024x600）÷1.5=14.22sp；官方 SearchActivity.smali 仅
-             findViewById 存字段（5230/5241 行），无 setTextSize/setPadding 运行期覆盖。
-             宽度不改：官方即固定宽 0x7f070259=128px→85.33dp（非 wrap_content），我方同口径；
-             文本 4 字×14.22sp≈56.9dp<85.33dp 不折行/不裁切（高 24.67dp 容 14.22sp 行高≈20dp）。 -->
-        <TextView
-            android:id="@+id/search_system_tab"
-            android:layout_width="85.33dp"
-            android:layout_height="24.67dp"
-            android:layout_marginLeft="32dp"
-            android:layout_marginTop="32dp"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:gravity="center"
-            android:text="@string/search_system_tab"
-            android:textColor="@color/search_tab_text"
-            android:textSize="14.22sp" />
+        <!-- 官方 0x7f0c0052 左列结构：keyboard_view / include phone_panel / include tabs
+             （tabs 最后绘制，位于 phone_panel 之上）。手机搜索面板 = 0x7f0c01ba
+             （QR + 标题/副标题/绑定账号行），由 SearchActivity 按焦点 tab 切换显隐。 -->
+        <include layout="@layout/layout_search_phone_panel" />
 
-        <TextView
-            android:id="@+id/search_phone_tab"
-            android:layout_width="85.33dp"
-            android:layout_height="24.67dp"
-            android:layout_marginLeft="117.33dp"
-            android:layout_marginTop="32dp"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:gravity="center"
-            android:text="@string/search_phone_tab"
-            android:textColor="@color/search_tab_text"
-            android:textSize="14.22sp" />
-
-        <View
-            android:id="@+id/search_system_tab_indicator"
-            android:layout_width="18dp"
-            android:layout_height="2.67dp"
-            android:layout_marginLeft="66dp"
-            android:layout_marginTop="54dp"
-            android:background="@color/pink" />
-
-        <View
-            android:id="@+id/search_phone_tab_indicator"
-            android:layout_width="18dp"
-            android:layout_height="2.67dp"
-            android:layout_marginLeft="151dp"
-            android:layout_marginTop="54dp"
-            android:background="@color/pink"
-            android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/search_input_panel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
 
         <!-- 自定义键盘（键 text_view 34x34 由 KeyboardView 按官方坐标挂载） -->
         <com.wintersold1er.bilitv.KeyboardView
@@ -119,6 +77,7 @@
                 android:hint="@string/search_input_hint"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
+                android:maxLength="20"
                 android:maxLines="1"
                 android:textColor="@color/histfav_tab_active"
                 android:textColorHint="@color/grey_50"
@@ -230,6 +189,55 @@
             android:text="@string/search_syskb"
             android:textColor="@color/histfav_tab_text"
             android:textSize="9.95sp" />
+        </FrameLayout>
+
+        <!-- 复审⑧ 模式 tabs（官方 search_system_tab [48,48][176,85] 128x37 +
+             search_phone_tab [176,48][304,85]；指示条 27x4：系统 @99,81 / 手机 @226.5,81）：
+             → tabs @32/117.33,32dp 85.33x24.67dp，指示条 @66/151,54dp 18x2.67dp。
+             官方 SearchActivity.M0 给两 tab 设 OnFocusChangeListener：焦点进入即切换模式
+             （系统/手机），手机模式隐藏键盘组件并显示 search_phone_panel（y1）。 -->
+        <TextView
+            android:id="@+id/search_system_tab"
+            android:layout_width="85.33dp"
+            android:layout_height="24.67dp"
+            android:layout_marginLeft="32dp"
+            android:layout_marginTop="32dp"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/search_system_tab"
+            android:textColor="@color/search_tab_text"
+            android:textSize="14.22sp" />
+
+        <TextView
+            android:id="@+id/search_phone_tab"
+            android:layout_width="85.33dp"
+            android:layout_height="24.67dp"
+            android:layout_marginLeft="117.33dp"
+            android:layout_marginTop="32dp"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/search_phone_tab"
+            android:textColor="@color/search_tab_text"
+            android:textSize="14.22sp" />
+
+        <View
+            android:id="@+id/search_system_tab_indicator"
+            android:layout_width="18dp"
+            android:layout_height="2.67dp"
+            android:layout_marginLeft="66dp"
+            android:layout_marginTop="54dp"
+            android:background="@color/pink" />
+
+        <View
+            android:id="@+id/search_phone_tab_indicator"
+            android:layout_width="18dp"
+            android:layout_height="2.67dp"
+            android:layout_marginLeft="151dp"
+            android:layout_marginTop="54dp"
+            android:background="@color/pink"
+            android:visibility="gone" />
     </FrameLayout>
 
     <!-- 复审⑧ 中列：猜你想搜/热门搜索（官方 fragment_container_suggest [352,0][592,720] →
@@ -265,7 +273,8 @@
              tab_layout [624,17][1184,62] 全宽 560px=373.33dp（列内起点 624-592=32px=21.33dp、
              顶 17px=11.33dp、高 45px=30dp）；title_tv 每个 42x32px=28x21.33dp、
              首个 @640（容器内 16px=10.67dp）、相邻间隙 32px=21.33dp、顶偏 9px=6dp。
-             默认选中=视频，与官方 dump 状态一致；两 tab 均 focusable + focusableInTouchMode。
+             默认 all_tv（官方 SearchResultHostFragment.K3 默认 all_tv/default）；tab 文案/数量由响应
+             tab_info 动态更新，三槽位均 focusable + focusableInTouchMode。
              fix-search-tabs-font（reviewer-46 N7 遗留）：官方顶部 tabs 由 TabLayoutVH
              （TopTabVh.kt，item 布局 0x7f0c01bb layout_search_result_tablayout）渲染，
              运行期 title_tv setTextSize(0, px_40=0x7f07030a=21.33px)→14.22sp、
@@ -274,42 +283,19 @@
              2×14.22sp≈28.44dp 文本（会折行/裁切）→ 宽改 wrap_content（官方 title_tv
              同 wrap_content；两 tab 文案均 2 字，文本位仍由 marginLeft 10.67/21.33dp
              锚定，与官方 dump 640/714px 一致，tab2 右移 0.44dp 内）。 -->
+        <!-- 复审 r4a 缺陷4：结果 tabs 槽位不再固定 3 个 TextView；按官方 tab_info 全量
+             动态创建（SearchActivity.ensureResultTabViews，几何/字号/焦点属性在代码中
+             按原三槽位同口径：首 10.67dp / 后续 21.33dp 左距、6dp 顶距、高 21.33dp、
+             14.22sp、focusable+focusableInTouchMode）。 -->
         <LinearLayout
             android:id="@+id/search_tab_layout"
             android:layout_width="373.33dp"
             android:layout_height="30dp"
             android:layout_marginLeft="21.33dp"
             android:layout_marginTop="11.33dp"
-            android:orientation="horizontal">
+            android:orientation="horizontal" />
 
-            <TextView
-                android:id="@+id/search_tab_overall"
-                android:layout_width="wrap_content"
-                android:layout_height="21.33dp"
-                android:layout_marginLeft="10.67dp"
-                android:layout_marginTop="6dp"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:gravity="center"
-                android:text="@string/search_tab_overall"
-                android:textColor="@color/search_tab_text"
-                android:textSize="14.22sp" />
-
-            <TextView
-                android:id="@+id/search_tab_video"
-                android:layout_width="wrap_content"
-                android:layout_height="21.33dp"
-                android:layout_marginLeft="21.33dp"
-                android:layout_marginTop="6dp"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:gravity="center"
-                android:text="@string/search_tab_video"
-                android:textColor="@color/search_tab_text"
-                android:textSize="14.22sp" />
-        </LinearLayout>
-
-        <!-- 过滤行：当前 tab 名 + 排序 chips（官方默认排序/新发布/播放多 → web order=totalrank/pubdate/click）。
+        <!-- 过滤行：当前 tab 名 + 排序 chips（官方默认排序/新发布/播放多 → 官方 ugc_order=default/pubtime/view）。
              N7 残留 8sp 核查（官方 decoded + smali 运行期证据；bucket=values-nodpi-1024x600，dp=px/1.5）：
              - label（id/title「视频」= 当前 tab 名，不可聚焦）：官方 0x7f0c029c
                recycler_view_item_search_page_title 之 BoldTextView 布局值 0x7f070362=25.6px
@@ -348,7 +334,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="19.33dp"
                 android:gravity="center"
-                android:text="@string/search_tab_video"
+                android:text="@string/search_tab_overall"
                 android:textColor="@color/grey_50"
                 android:textStyle="bold"
                 android:textSize="12.8sp" />

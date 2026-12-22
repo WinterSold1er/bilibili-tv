@@ -187,6 +187,12 @@ public class JxPage extends FrameLayout implements PageController {
         return rv.computeVerticalScrollOffset() == 0;
     }
 
+    /** 官方 BACK → go2Top：精选纵向 sections 流回到 position 0。 */
+    @Override
+    public void scrollToTop() {
+        rv.scrollToPosition(0);
+    }
+
     /** focus-nav-fix：卡内容容器 = 纵向 sections 流 RecyclerView（双图行/历史块/
      *  分区标题/行卡/空态行同容器；按 item type 区分横向邻卡语义，见
      *  {@link #isSingleColumnCardFocus(View)}）。 */

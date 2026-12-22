@@ -1,0 +1,8 @@
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+  mWakefulness=Awake
+  mWakefulnessChanging=false
+Display Power: state=ON
+    mResumedActivity: ActivityRecord{8ed4056 u0 com.wintersold1er.bilitv/.MainActivity t4393}
+Failed to write while dumping service activity: Broken pipe
+0

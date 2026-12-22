@@ -1,0 +1,25 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "input keyevent 20; sleep 0.3; dumpsys activity top > /sdcard/d1.txt 2>&1; input keyevent 23; sleep 0.4; dumpsys activity top > /sdcard/d2.txt 2>&1"
+adb -s $S exec-out cat /sdcard/d1.txt > docs/e2e/tv-verify-008/dumps/51-panel-row1-top.txt 2>/dev/null
+adb -s $S exec-out cat /sdcard/d2.txt > docs/e2e/tv-verify-008/dumps/52-dm-overlay-top.txt 2>/dev/null
+adb -s $S shell rm -f /sdcard/d1.txt /sdcard/d2.txt
+python3 tools/tv-e2e/tvhier.py docs/e2e/tv-verify-008/dumps/51-panel-row1-top.txt panel-settings; echo row1_panel_rc=$?
+python3 - <<PY
+import sys; sys.path.insert(0,"tools/tv-e2e"); import tvhier
+for f in ["52-dm-overlay"]:
+ nodes=tvhier.parse_player_tree(f"docs/e2e/tv-verify-008/dumps/{f}-top.txt")
+ print(f,"nodes",len(nodes))
+ for n in nodes:
+  if n["id"] in ("dm_settings_overlay","dm_settings_panel","dm_settings_group_container","dm_settings_scroll","settings_panel") or "SettingsPanel" in n["cls"]: print(" ",n["line_no"],n["vischar"],n["eff_vis"],n["bounds"],n["cls"],n["id"])
+PY
+
+PlayerSettingsPanel VISIBLE bounds=708,40-976,342 rows=7 textviews=11
+row1_panel_rc=0
+52-dm-overlay nodes 356
+  1407 G False (708, 40, 976, 342) com.wintersold1er.bilitv.PlayerSettingsPanel 
+  1457 V True (0, 0, 1024, 576) android.widget.FrameLayout dm_settings_overlay
+  1458 V True (0, 0, 502, 576) android.widget.LinearLayout dm_settings_panel
+  1459 V True (48, 0, 454, 576) android.widget.ScrollView dm_settings_scroll
+  1460 V True (0, 0, 406, 1548) android.widget.LinearLayout dm_settings_group_container
+[tvlock] 命令结束（rc=0），释放设备锁

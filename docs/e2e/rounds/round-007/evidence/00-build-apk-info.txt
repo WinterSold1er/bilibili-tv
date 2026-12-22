@@ -1,0 +1,5 @@
+=== APK INFO 2026-12-20T03:25:09+08:00 ===
+-rw-r--r-- 1 csy csy 7653061 12月20日 03:24 app/build/outputs/apk/release/app-release.apk
+size_bytes=7653061
+sha256=efa154dfc9cbddde5a04c20f432243e0511d3852014aac63f5ab392e42e72d90
+build: ./gradlew assembleRelease -> BUILD SUCCESSFUL in 35s, 44 actionable tasks: 15 executed, 1 from cache, 28 up-to-date

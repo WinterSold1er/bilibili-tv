@@ -1,0 +1,39 @@
+=== 2026-12-20 01:32:53 TCL silent install ===
+app/build/outputs/apk/release/app-release.apk: 1 file pushed, 0 skipped. 8.8 MB/s (7656547 bytes in 0.828s)
+push_rc=0
+ece50259e6a59cd84ed5497fc73438841b8c6802dab0689c4427908a664192ba  /sdcard/Download/bilitv-r006.apk
+--- start PackageInstallerService
+Starting service: Intent { act=com.tcl.packageinstaller.service.renew.PackageInstallerService (has extras) }
+startservice_rc=0
+--- poll lastUpdateTime
+[t=2s]     versionCode=10010 minSdk=21 targetSdk=34     versionName=0.10.0-beta     lastUpdateTime=2026-12-17 20:40:33 
+[t=4s]     versionCode=10010 minSdk=21 targetSdk=34     versionName=0.10.0-beta     lastUpdateTime=2026-12-20 01:32:54 
+CHANGED at t=4s
+--- after package
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-20 01:32:54
+--- device base.apk sha256
+8b126cbf8608051a5317fe007d8d6a09b3688b4137c7160124140d2d8fcaeb94  -
+package:/data/app/com.wintersold1er.bilitv-ypVJl6rjI-52VuXatCk_LQ==/base.apk
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+P=$(adb -s $S shell pm path com.wintersold1er.bilitv | tr -d "\r" | sed "s/^package://")
+echo "path=$P"
+echo "--- sha256 of installed base.apk"
+adb -s $S shell "sha256sum $P"
+echo "--- local sha256"
+sha256sum app/build/outputs/apk/release/app-release.apk
+echo "--- cleanup remote temp apk"
+adb -s $S shell rm -f /sdcard/Download/bilitv-r006.apk
+adb -s $S shell ls /sdcard/Download/bilitv-r006.apk 2>&1
+
+path=/data/app/com.wintersold1er.bilitv-ypVJl6rjI-52VuXatCk_LQ==/base.apk
+--- sha256 of installed base.apk
+ece50259e6a59cd84ed5497fc73438841b8c6802dab0689c4427908a664192ba  /data/app/com.wintersold1er.bilitv-ypVJl6rjI-52VuXatCk_LQ==/base.apk
+--- local sha256
+ece50259e6a59cd84ed5497fc73438841b8c6802dab0689c4427908a664192ba  app/build/outputs/apk/release/app-release.apk
+--- cleanup remote temp apk
+ls: /sdcard/Download/bilitv-r006.apk: No such file or directory
+[tvlock] 命令结束（rc=1），释放设备锁

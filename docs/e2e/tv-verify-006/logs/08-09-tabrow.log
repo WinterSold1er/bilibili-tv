@@ -1,0 +1,39 @@
+=== 2026-12-20 01:37:01 focus tab row ===
+OK: 已发送 DPAD_DOWN(keycode=20)，settle=0.8s
+焦点控件:
+  text='' class=LinearLayout bounds=[673,118][812,188]
+可见文案清单:
+  [90,219][362,371] id=iv_cover focused=false '视频封面'
+--- RIGHT x14 ---
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/09-tabrow-right.xml（32795 字节）
+UI_DUMP_OK: 节点总数=89  可见文案=24 条
+焦点控件:
+  text='' class=LinearLayout bounds=[1633,122][1920,182]
+可见文案清单:
+  [908,688][1011,728] id=state_text focused=false '加载中…'
+  [90,227][154,270] id=tab_title focused=false '推荐'
+  [214,227][278,270] id=tab_title focused=false '热播'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [56,126][195,180] id=tab_title focused=false '推荐'
+  [195,126][334,180] id=tab_title focused=false '影视'
+  [334,126][473,180] id=tab_title focused=false '动画'
+  [473,126][660,180] id=tab_title focused=false 'TV专享'
+  [660,126][900,180] id=tab_title focused=false '蓝色星球3'
+  [900,126][1039,180] id=tab_title focused=false '频道'
+  [1039,126][1178,180] id=tab_title focused=false '番剧'
+  [1178,126][1316,180] id=tab_title focused=false '国创'
+  [1316,126][1455,180] id=tab_title focused=false '电影'
+  [1455,126][1633,180] id=tab_title focused=false '纪录片'
+  [1719,137][1749,167] id=iv_region_icon focused=false '分区管理'
+  [1759,131][1871,171] id=tv_region_title focused=false '分区管理'
+  [1568,36][1622,69] id=tv_time focused=false '01:37'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/09-tabrow-right.xml

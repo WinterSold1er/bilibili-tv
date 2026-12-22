@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+settings_panel	UNVERIFIED	菜单 dump 通道不可用
+menu_vod_form	UNVERIFIED	菜单 dump 通道不可用，VOD/直播形态未判别
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）

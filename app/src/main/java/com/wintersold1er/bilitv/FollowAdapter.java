@@ -28,6 +28,11 @@ import java.util.List;
  *       title 181x22 / subtitle 181x16 / info 18px），数据源 = 番剧索引接口
  *       （官方更新提醒推荐无公开拉取 API，用现有 season index 接口等价映射）。</li>
  * </ul>
+ *
+ * <p>以上为官方 1184 画布取证几何；replica 1024 画布（内容区宽 926）下由
+ * {@link FollowPage.GridMetrics} 等比缩放后经 {@link #setGridMetrics} 下发：
+ * 入口卡 184x184、推荐卡 184x200（cover 184x107 + card_bg 176x93）、内缩 4、
+ * 列距 43、行距/标题间距同步缩放，保持官方比例且不溢出/裁剪。</p>
  */
 public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -47,16 +52,12 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     private final List<Season> recs = new ArrayList<>();
     private boolean showLogin = false;
     private int sectionIndex = -1;
-    // G5-04：推荐卡尺寸（设计 px；FollowPage.setupGrid 按 4 列/内容区宽计算，
-    // 内容区不足时缩卡不减列；<=0 表示未设置，沿用布局默认 209x227）
-    private int recCardW = 0;
-    private int recCardH = 0;
-    private int recCoverH = 0;
+    // 网格几何（FollowPage.setupGrid 按官方 4 列/pitch 258 与 1024 画布可用宽等比计算；
+    // null 表示未设置，沿用各 item 布局的官方基线尺寸）
+    private FollowPage.GridMetrics gridMetrics;
 
-    public void setRecCardSize(int cardW, int cardH, int coverH) {
-        recCardW = cardW;
-        recCardH = cardH;
-        recCoverH = coverH;
+    public void setGridMetrics(FollowPage.GridMetrics metrics) {
+        gridMetrics = metrics;
     }
 
     public FollowAdapter(OnRecActivateListener recListener,
@@ -135,22 +136,138 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         switch (getItemViewType(position)) {
             case TYPE_MYWATCH:
+                applyEntryMetrics(holder.itemView);
                 holder.itemView.setOnClickListener(clickListener(myWatchListener));
                 break;
             case TYPE_LOGIN:
+                applyEntryMetrics(holder.itemView);
                 holder.itemView.setOnClickListener(clickListener(loginListener));
                 break;
             case TYPE_SECTION:
+                applySectionMetrics(holder.itemView);
                 break; // 静态标题
             default: {
                 RecHolder h = (RecHolder) holder;
-                h.applyCardSize(recCardW, recCardH, recCoverH);
+                h.applyCardMetrics(gridMetrics);
                 int recIndex = position - (sectionIndex + 1);
                 if (recIndex >= 0 && recIndex < recs.size()) {
                     h.bind(recs.get(recIndex), recListener);
                 }
                 break;
             }
+        }
+    }
+
+    /** 入口卡（我的常看/登录卡）：官方 209x209，按网格几何等比缩放为 cardW 方形 + 内缩 inset。 */
+    private void applyEntryMetrics(View itemView) {
+        FollowPage.GridMetrics m = gridMetrics;
+        if (m == null || itemView == null) {
+            return;
+        }
+        setExactSize(itemView, m.entrySize, m.entrySize);
+        View bg = itemView.findViewById(R.id.view_bg);
+        if (bg != null) {
+            setAllMargins(bg, m.inset);
+        }
+    }
+
+    /** 分区标题：官方 1017 宽 @(123,368)（相对网格起始内缩 4），行距/宽度随网格等比缩放。 */
+    private void applySectionMetrics(View itemView) {
+        FollowPage.GridMetrics m = gridMetrics;
+        if (m == null || itemView == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = itemView.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            if (mlp.topMargin != m.sectionGap
+                    || mlp.getMarginStart() != m.sectionInsetStart
+                    || mlp.getMarginEnd() != m.sectionMarginEnd) {
+                mlp.topMargin = m.sectionGap;
+                mlp.setMarginStart(m.sectionInsetStart);
+                mlp.setMarginEnd(m.sectionMarginEnd);
+                itemView.setLayoutParams(mlp);
+            }
+        }
+    }
+
+    private static void setExactSize(View v, int w, int h) {
+        if (v == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp != null && (lp.width != w || lp.height != h)) {
+            lp.width = w;
+            lp.height = h;
+            v.setLayoutParams(lp);
+        }
+    }
+
+    private static void setExactHeight(View v, int h) {
+        if (v == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp != null && lp.height != h) {
+            lp.height = h;
+            v.setLayoutParams(lp);
+        }
+    }
+
+    private static void setAllMargins(View v, int margin) {
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (!(lp instanceof ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+        if (mlp.leftMargin != margin || mlp.topMargin != margin
+                || mlp.rightMargin != margin || mlp.bottomMargin != margin) {
+            mlp.setMargins(margin, margin, margin, margin);
+            v.setLayoutParams(mlp);
+        }
+    }
+
+    private static void setStartEndMargins(View v, int start, int end) {
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (!(lp instanceof ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+        if (mlp.getMarginStart() != start || mlp.getMarginEnd() != end) {
+            mlp.setMarginStart(start);
+            mlp.setMarginEnd(end);
+            v.setLayoutParams(mlp);
+        }
+    }
+
+    private static void setTopMargin(View v, int top) {
+        if (v == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (!(lp instanceof ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+        if (mlp.topMargin != top) {
+            mlp.topMargin = top;
+            v.setLayoutParams(mlp);
+        }
+    }
+
+    private static void setTopEndMargins(View v, int top, int end) {
+        if (v == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (!(lp instanceof ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+        if (mlp.topMargin != top || mlp.getMarginEnd() != end) {
+            mlp.topMargin = top;
+            mlp.setMarginEnd(end);
+            v.setLayoutParams(mlp);
         }
     }
 
@@ -172,6 +289,7 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     }
 
     static class RecHolder extends RecyclerView.ViewHolder {
+        final View cardBg;
         final ImageView cover;
         final TextView marker;
         final TextView title;
@@ -180,6 +298,7 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 
         RecHolder(@NonNull View v) {
             super(v);
+            cardBg = v.findViewById(R.id.card_bg);
             cover = v.findViewById(R.id.iv_cover);
             marker = v.findViewById(R.id.iv_marker);
             title = v.findViewById(R.id.tv_title);
@@ -187,22 +306,23 @@ public class FollowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             info = v.findViewById(R.id.tv_info);
         }
 
-        /** G5-04：按计算尺寸缩卡（4 列固定；w<=0 沿用布局默认）。 */
-        void applyCardSize(int w, int h, int coverH) {
-            if (w <= 0 || h <= 0) {
+        /** 按网格几何等比缩放推荐卡与内部结构（官方 209x227 / cover 122 / bg 105 / inset 5）。 */
+        void applyCardMetrics(FollowPage.GridMetrics m) {
+            if (m == null) {
                 return;
             }
-            ViewGroup.LayoutParams lp = itemView.getLayoutParams();
-            if (lp.width != w || lp.height != h) {
-                lp.width = w;
-                lp.height = h;
-                itemView.setLayoutParams(lp);
+            setExactSize(itemView, m.cardW, m.cardH);
+            setTopMargin(itemView, m.recRowGap);
+            setExactHeight(cover, m.coverH);
+            if (cardBg != null) {
+                setExactHeight(cardBg, m.bgH);
+                setStartEndMargins(cardBg, m.inset, m.inset);
+                int bottom = cardBg.getPaddingBottom();
+                cardBg.setPaddingRelative(m.inset, m.inset, m.inset, bottom);
             }
-            if (cover != null && coverH > 0 && cover.getLayoutParams() != null
-                    && cover.getLayoutParams().height != coverH) {
-                cover.getLayoutParams().height = coverH;
-                cover.requestLayout();
-            }
+            setTopEndMargins(marker, m.inset, m.inset);
+            setTopMargin(subtitle, m.inset);
+            setTopMargin(info, m.inset);
         }
 
         void bind(final Season season, OnRecActivateListener listener) {

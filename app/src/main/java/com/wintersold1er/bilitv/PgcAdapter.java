@@ -122,8 +122,9 @@ public class PgcAdapter extends FeedAdapter<Season> {
      *  直播 LiveSquareAdapter；历史收藏 HistoryAdapter/HistCardAdapter/
      *  FavMediaAdapter/JxHistoryBlock；追番 FollowAdapter；精选页 JxPage（banner/行卡）；
      *  播放器 PlayerActivity（CTS 卡/预览页封面）。LiveAdapter 为已标注死代码，不计。
-     *  SearchActivity:675 仅调 normalizeCoverUrl；BookingAdapter:96、PlayerActivity:11130
-     *  OGV 简介仍内联 Glide。 */
+     *  SearchActivity:760 仅调 normalizeCoverUrl；BookingAdapter:96 仍内联 Glide；
+     *  原 PlayerActivity OGV 简介内联 Glide 已随 OGV 浮层整体移除（决策见
+     *  PlayerActivity.wireMenuControls「type=56 OGV 浮层移除决策」注释）。 */
     public static void loadCover(View anchor, ImageView target,
                                  @androidx.annotation.Nullable String url, int radiusPx) {
         loadCoverImpl(anchor, target, url, radiusPx, true);

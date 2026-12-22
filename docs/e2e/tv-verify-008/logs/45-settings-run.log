@@ -1,0 +1,22 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "input keyevent 20; input keyevent 20; input keyevent 22; input keyevent 22; input keyevent 22; input keyevent 23; sleep 0.3; dumpsys activity top > /sdcard/tops.txt 2>&1"
+adb -s $S exec-out cat /sdcard/tops.txt > docs/e2e/tv-verify-008/dumps/45-settings-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/tops.txt
+python3 tools/tv-e2e/tvhier.py docs/e2e/tv-verify-008/dumps/45-settings-top.txt panel-settings; echo panel_rc=$?
+python3 - <<PY
+import sys; sys.path.insert(0,"tools/tv-e2e"); import tvhier
+nodes=tvhier.parse_player_tree("docs/e2e/tv-verify-008/dumps/45-settings-top.txt")
+for i,n in enumerate(nodes):
+ if "SettingsPanel" in n["cls"]: 
+  print("PANEL", n); print(" subtree:")
+  for x in tvhier.subtree(nodes,i)[:40]: print(" ", x["vischar"], x["bounds"], x["cls"].rsplit(".",1)[-1], x["id"], x["raw"][:160])
+PY
+
+PlayerSettingsPanel NOT_VISIBLE
+panel_rc=1
+PANEL {'line_no': 1407, 'indent': 20, 'cls': 'com.wintersold1er.bilitv.PlayerSettingsPanel', 'vis': False, 'eff_vis': False, 'vischar': 'G', 'bounds': (0, 0, 0, 0), 'id': '', 'raw': 'com.wintersold1er.bilitv.PlayerSettingsPanel{1895be6 G.E...... ......I. 0,0-0,0}'}
+ subtree:
+  V (0, 0, 0, 0) LinearLayout  android.widget.LinearLayout{b606527 V.E...... ......I. 0,0-0,0}
+  V (0, 0, 0, 0) TextView  android.widget.TextView{a0723d4 V.ED..... ......ID 0,0-0,0}
+  V (0, 0, 0, 0) LinearLayout  android.widget.LinearLayout{bed097d V.E...... ......I. 0,0-0,0}
+[tvlock] 命令结束（rc=0），释放设备锁

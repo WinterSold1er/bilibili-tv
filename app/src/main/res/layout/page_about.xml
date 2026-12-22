@@ -3,7 +3,7 @@
      外部勘察口径，仓内无 dump 可复核）：
      标题「关于我们」25.6px→17.07sp、logo 位（文字占位——官方 logo 素材不得使用，
      版权风险）、正文 14.93px→9.95sp + lineSpacingExtra 5.33px→3.55dp + 左右
-     margin 160px→106.67dp、4 个信息/协议按钮 128x42.67px→85.33x28.44dp +
+     margin 160px→106.67dp、3 个信息/协议按钮 128x42.67px→85.33x28.44dp +
      14.93px→9.95sp、版本号行。
      尺寸换算：官方 1024 桶 px ÷1.5 = dp（画布 density 240，ScaledLayout 同口径）。
      正文自撰（≤120 字、首屏含「非官方第三方客户端，与哔哩哔哩官方无关」声明，
@@ -62,7 +62,7 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- 4 个信息/协议按钮：官方 128x42.67px→85.33x28.44dp、文字 14.93px→9.95sp；
+    <!-- 3 个信息/协议按钮：官方 128x42.67px→85.33x28.44dp、文字 14.93px→9.95sp；
          焦点口径复用 bg_acct_btn selector（同账号页资产/权益钮） -->
     <LinearLayout
         android:layout_width="wrap_content"
@@ -113,24 +113,6 @@
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/about_btn_minor"
-            android:textColor="@color/acct_grey_70"
-            android:textSize="9.95sp"
-            android:textStyle="bold" />
-
-        <!-- 第 4 钮「检查更新」：本客户端未接入在线更新服务 → Toast 告知，
-             不伪造「已是最新版本」（AboutActivity 接线）。 -->
-        <TextView
-            android:id="@+id/btn_about_update"
-            android:layout_width="85.33dp"
-            android:layout_height="28.44dp"
-            android:layout_marginStart="10.67dp"
-            android:background="@drawable/bg_acct_btn"
-            android:clickable="true"
-            android:ellipsize="end"
-            android:focusable="true"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/about_btn_update"
             android:textColor="@color/acct_grey_70"
             android:textSize="9.95sp"
             android:textStyle="bold" />

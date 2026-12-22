@@ -1,0 +1,30 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+set -x
+adb -s 127.0.0.1:15555 devices
+adb -s 127.0.0.1:15555 shell dumpsys power 2>/dev/null | grep -E "mWakefulness|Display Power" | head -5
+adb -s 127.0.0.1:15555 shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus
+adb -s 127.0.0.1:15555 shell dumpsys package com.wintersold1er.bilitv 2>/dev/null | grep -E "versionCode|versionName" | head -3
+adb -s 127.0.0.1:15555 shell dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity
+
++ adb -s 127.0.0.1:15555 devices
+List of devices attached
+127.0.0.1:15555	device
+
++ adb -s 127.0.0.1:15555 shell dumpsys power
++ head -5
++ grep -E 'mWakefulness|Display Power'
+  mWakefulness=Awake
+  mWakefulnessChanging=false
+Display Power: state=ON
++ adb -s 127.0.0.1:15555 shell dumpsys window
++ grep -m1 mCurrentFocus
+  mCurrentFocus=Window{3dc9a78 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
++ adb -s 127.0.0.1:15555 shell dumpsys package com.wintersold1er.bilitv
++ grep -E 'versionCode|versionName'
++ head -3
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
++ adb -s 127.0.0.1:15555 shell dumpsys activity activities
++ grep -m1 mResumedActivity
+    mResumedActivity: ActivityRecord{8ed4056 u0 com.wintersold1er.bilitv/.MainActivity t4393}
+[tvlock] 命令结束（rc=0），释放设备锁

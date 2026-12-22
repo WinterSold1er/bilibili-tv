@@ -1,0 +1,11 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "dumpsys activity top > /sdcard/topc.txt 2>&1"; adb -s $S exec-out cat /sdcard/topc.txt > docs/e2e/tv-verify-008/dumps/46-state-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/topc.txt
+grep -n -E "bottom_bar|btn_menu_coin|btn_icon_settings" docs/e2e/tv-verify-008/dumps/46-state-top.txt | head -6
+
+1199:                    android.widget.FrameLayout{5ee8432 V.E...... ......I. 0,0-0,0 #7f0b00f6 app:id/exo_bottom_bar}
+1239:                        android.widget.FrameLayout{1d338c V.E...... ......I. 0,0-0,0 #7f0b00f6 app:id/exo_bottom_bar}
+1287:                    android.widget.FrameLayout{76ba31 G.E...... ......ID 0,0-1024,576 #7f0b0069 app:id/bottom_bar}
+1304:                        android.widget.FrameLayout{a283fc6 VFE...C.. ......ID 216,0-254,38 #7f0b007d app:id/btn_icon_settings}
+1335:                        android.widget.LinearLayout{13c7481 VFE...C.. ......ID 290,0-412,38 #7f0b0081 app:id/btn_menu_coin}
+[tvlock] 命令结束（rc=0），释放设备锁

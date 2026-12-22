@@ -7,32 +7,18 @@
      右列小卡 ×2、第二行小卡 ×4、底部标题 384x29、sub_content 排行 981x116）。
      官方 id 原样保留（vip_name/vip_tip/login/title_big/title1..6/sub_content…），
      便于真机 XML dump 与官方断言对照。 -->
-<!-- fix-acctpad：滚动视口底部 paddingBottom 46.67dp——底部 cast 常驻行
-     （「手机投屏：已开启/已关闭」，MainActivity.buildMinePage 程序化加在
-     ScrollView 之下）实测高 70px（5556 dump：行 bounds [0,650][1280,720]），
-     与滚动视口底边（[0,140][1280,650]）零间距贴接：常用功能区块
-     （横向 4 胶囊单行，未成年人保护居末位）底边/圆角/焦点环在视口
-     裁剪边界被 cast 行同色背景吞没，观感「半遮」。
-     46.67dp = cast 行高 70px ÷ 1.875px/dp（5556 实测
-     行高 40px ÷ acct_btn_h 21.33dp）≈ 37.33dp + 安全间距 9.33dp（与本页
-     行距词汇同档）。clipToPadding 默认 true：滚到底时末行底边停在视口底
-     上方 46.67dp，cast 行不再贴接吞没末行；滚动中途末行在留白带下裁切，
-     不与 cast 行同色混叠。 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mine_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingBottom="46.67dp"
     android:scrollbars="none"
     android:addStatesFromChildren="false">
 
-    <!-- fix-acct-notice：高度固定 405.33dp → wrap_content——新增「常用设置」
-         区块（sub_content 排行行下方）后内容高于视口，wrap_content 让 FrameLayout
-         随最深子视图延展、ScrollView 可滚动到底；原有绝对定位子视图排布不变。 -->
+    <!-- 内容高度固定 405.33dp（官方结构：sub_content 排行行底 y=405.33dp） -->
     <FrameLayout
         android:id="@+id/account_root"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="405.33dp">
 
         <!-- ============ VIP 卡：官方 48,126 218x265（0x7f070313/374 = 217.6x264.53px） ============ -->
         <FrameLayout
@@ -144,42 +130,6 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:text="@string/live_square_title"
-                android:textColor="@color/acct_grey_70"
-                android:textSize="@dimen/acct_btn_text"
-                android:textStyle="bold" />
-
-            <!-- fix-account-logout-entry：「退出登录」入口——为可用性新增，非官方 1:1。
-                 官方取证（ibili-spec/decoded）：官方纯遥控登出路径 = 个人中心账号区 →
-                 AccountChooseDialog 当前账号卡（recycler_view_item_account_choose
-                 0x7f0c0273，卡上 ui_tv_press_ok_text = logout_account_text「按OK
-                 退出登录」，AccountChooseViewHolder 绑定）→ OK → LogoutDialog
-                 （lib_dialog_account_logout 0x7f0c01d7：dialog_logout_title「退出登录
-                 将无法享受以下权益」/ dialog_logout_subtitle「确定退出登录吗？」/
-                 btn_logout_sure_layout 确定 + btn_logout_cancel_layout 取消）→ 登出。
-                 该弹窗链超出本任务写范围（禁新增文件），官方 VIP 中心页本身无登出钮
-                 （GM-033 口径）→ 按任务规格在覆盖页补入口并明示非官方。
-                 位置：VIP 卡内「直播广场」右侧空槽（与资产/权益同列 x=77.33dp，
-                 与直播广场同行 y=120dp，56.89x21.33dp）——G5-02 直播广场入口同
-                 先例（卡内空带、与官方元素零重叠；banner 圆点 y≈163dp 不冲突）。
-                 样式与既有条目一致（bg_acct_btn selector + acct_btn_text bold）。
-                 可见性：仅登录态（applyAccountPage 管理，未登录 GONE——官方口径
-                 仅当前账号卡有登出）。焦点链：权益中心 DOWN×1 / 直播广场 RIGHT×1
-                 几何可达；登出后 GONE 自动退出焦点搜索，焦点锚回登录钮（doLogout），
-                 无悬空 nextFocus（本页无显式链，全几何搜索）。 -->
-            <TextView
-                android:id="@+id/btn_mine_logout"
-                android:layout_width="@dimen/acct_asset_w"
-                android:layout_height="@dimen/acct_btn_h"
-                android:layout_gravity="top|start"
-                android:layout_marginStart="77.33dp"
-                android:layout_marginTop="120dp"
-                android:background="@drawable/bg_acct_btn"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="@string/home_logout_action"
                 android:textColor="@color/acct_grey_70"
                 android:textSize="@dimen/acct_btn_text"
                 android:textStyle="bold" />
@@ -543,130 +493,5 @@
             android:paddingStart="@dimen/card_pad"
             android:paddingEnd="@dimen/card_pad" />
 
-        <!-- ============ 常用功能区块（reviewer-30 面板 8：对齐官方「常用功能」）。
-             官方证据：decoded/res/layout/APKTOOL_RENAMED_0x7f0c00eb.xml（fragment_main_my_ex）
-             之 settings_title + setting_rv；行 item = 0x7f0c0144（setting_item_root）。
-             换算：官方 px（1024 基准）÷1.5 → dp，与本页词汇一致（见文件头注释）。
-             · 标题 settings_title：字号 0x7f0702dd=19.2px→12.8sp、BoldTextView→bold、
-               white_70、wrap_content（非固定宽）、marginLeft 0x7f070535=48px→32dp、
-               marginTop 0x7f070315=21.87px→14.58dp（官方约束于 history_rv 底；本页
-               对应物为 sub_content 排行行底 y=328+77.33=405.33dp——区块容器对齐该
-               行底，标题再下移 14.58dp，复现官方链）。
-             · 容器 setting_rv：marginLeft 0x7f070409=33.6px→22.4dp、marginTop
-               0x7f070220=10.13px→6.76dp、marginRight 0x7f0704d1=43.2px→28.8dp、
-               match_parent 宽/wrap_content 高。「横向排列」为推断：item 定宽 85.33dp
-               而容器 match_parent，无官方 dump 证据；真机 dump 若显示纵向列表需回调。
-             · 行 setting_item_root：0x7f070259×0x7f0704c6=128×42.67px→85.33×28.44dp、
-               bg selector（官方 0x7f08023c：focused/pressed 高亮 + 默认态 ≡ 本页
-               bg_acct_btn）、gravity=center、文字 0x7f070284=14.93px→9.95sp
-               （acct_vip_name_text 同值）。
-             · dot 0x7f07022c=10.67px→7.11dp（marginRight 0x7f0701b6=5.33px→3.55dp）：
-               官方 item 声明 dot ImageView（visibility=visible）但 XML 无 src，亦无
-               运行时 dump 证据——省略，避免 7.11+3.55dp 前导空位；真机若见圆点，
-               补 7.11dp View + marginEnd 3.55dp。marker（setting_item_marker）官方
-               默认 gone，不复刻。
-             · 行间距：官方 RecyclerView item 间距无 dump 证据（推断）——取本页行距
-               词汇 acct_slot_gap 同值 6.53dp（9.8px），置前三行 marginEnd。
-             宽度核算：逻辑屏宽 682.67dp（1280px÷1.875px/dp，与 sub_content 654+28.67
-               满宽同口径），容器可用 682.67−22.4−28.8=631.47dp；4×85.33+3×6.53
-               =360.91dp ≤ 631.47dp——单行不溢出，右侧余 270.56dp（官方布局器是否
-               均分无证据，按左对齐紧凑排）。
-             焦点：本页无显式链、全几何搜索，DOWN 自排行行可达首行（4 行同 y，
-               取最近者）；OK 打开对应 Activity（MainActivity.buildMinePage 接线不变：
-               关于我们 → AboutActivity，其余三行 → LegalTextActivity），BACK 回本页。 -->
-        <LinearLayout
-            android:id="@+id/acct_common_settings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="405.33dp"
-            android:orientation="vertical">
-
-            <!-- 官方 settings_title（0x7f0c00eb:53）：wrap_content、12.8sp bold white_70、
-                 marginLeft 32dp、marginTop 14.58dp（官方 0x7f070535/0x7f070315 ÷1.5） -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="32dp"
-                android:layout_marginTop="14.58dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/common_settings_title"
-                android:textColor="@color/white_70"
-                android:textSize="12.8sp"
-                android:textStyle="bold" />
-
-            <!-- 官方 setting_rv（0x7f0c00eb:55）：横向容器，margins 22.4/6.76/28.8dp
-                 （官方 0x7f070409/0x7f070220/0x7f0704d1 ÷1.5） -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="22.4dp"
-                android:layout_marginTop="6.76dp"
-                android:layout_marginEnd="28.8dp"
-                android:orientation="horizontal">
-
-                <!-- 行 item 0x7f0c0144：85.33x28.44dp（官方 0x7f070259/0x7f0704c6 ÷1.5）、
-                     bg_acct_btn selector、gravity=center、9.95sp（acct_vip_name_text）；
-                     行间距 6.53dp 为推断（官方无 dump 证据），置前三行 marginEnd -->
-                <TextView
-                    android:id="@+id/btn_setting_about"
-                    android:layout_width="85.33dp"
-                    android:layout_height="28.44dp"
-                    android:layout_marginEnd="6.53dp"
-                    android:background="@drawable/bg_acct_btn"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:text="@string/setting_about"
-                    android:textColor="@color/acct_grey_70"
-                    android:textSize="@dimen/acct_vip_name_text" />
-
-                <TextView
-                    android:id="@+id/btn_setting_agreement"
-                    android:layout_width="85.33dp"
-                    android:layout_height="28.44dp"
-                    android:layout_marginEnd="6.53dp"
-                    android:background="@drawable/bg_acct_btn"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:text="@string/setting_agreement"
-                    android:textColor="@color/acct_grey_70"
-                    android:textSize="@dimen/acct_vip_name_text" />
-
-                <TextView
-                    android:id="@+id/btn_setting_privacy"
-                    android:layout_width="85.33dp"
-                    android:layout_height="28.44dp"
-                    android:layout_marginEnd="6.53dp"
-                    android:background="@drawable/bg_acct_btn"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:text="@string/setting_privacy"
-                    android:textColor="@color/acct_grey_70"
-                    android:textSize="@dimen/acct_vip_name_text" />
-
-                <TextView
-                    android:id="@+id/btn_setting_minor"
-                    android:layout_width="85.33dp"
-                    android:layout_height="28.44dp"
-                    android:background="@drawable/bg_acct_btn"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:text="@string/setting_minor"
-                    android:textColor="@color/acct_grey_70"
-                    android:textSize="@dimen/acct_vip_name_text" />
-            </LinearLayout>
-        </LinearLayout>
     </FrameLayout>
 </ScrollView>

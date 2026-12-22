@@ -1,0 +1,13 @@
+=== 2026-12-20 01:32:39 install -r ===
+Performing Streamed Install
+adb: failed to install app/build/outputs/apk/release/app-release.apk: Get install_switch_flag: 0
+install apk has be disabled from pm by system default!
+
+install_rc=1
+--- sleep 2; package after
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-17 20:40:33
+--- device apk path
+package:/data/app/com.wintersold1er.bilitv-oOeJQkaycWaKkRN0r-EomA==/base.apk

@@ -1,0 +1,4 @@
+[tvlock] 已持有设备锁，执行: bash -c S=127.0.0.1:15555; adb -s $S shell "dumpsys window windows > /sdcard/win.txt 2>&1"; adb -s $S exec-out cat /sdcard/win.txt > docs/e2e/tv-verify-008/dumps/30-back-post-windows.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/win.txt; echo bytes=$(wc -c < docs/e2e/tv-verify-008/dumps/30-back-post-windows.txt); grep -n -E "mCurrentFocus|Window #.*(Dialog|Toast)" docs/e2e/tv-verify-008/dumps/30-back-post-windows.txt | head -8
+bytes=14853
+154:  mCurrentFocus=Window{3dc9a78 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+[tvlock] 命令结束（rc=0），释放设备锁

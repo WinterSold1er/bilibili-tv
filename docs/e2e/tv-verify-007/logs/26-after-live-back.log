@@ -1,0 +1,6 @@
+=== 2026-12-20 03:51:44 back from LiveSquare ===
+    mResumedActivity: ActivityRecord{f43136c u0 com.wintersold1er.bilitv/.MainActivity t4367}
+UI_DUMP_OK: 节点总数=112  可见文案=35 条
+焦点控件:
+  text='开通超级大会员' class=TextView bounds=[120,379][469,439]
+  [251,266][338,306] id=vip_name focused=false 'lsCoco'

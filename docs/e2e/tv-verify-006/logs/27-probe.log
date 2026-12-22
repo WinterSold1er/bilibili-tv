@@ -1,0 +1,27 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+OUT=docs/e2e/tv-verify-006
+echo "=== $(date +%T) probe input dispatch ==="
+adb -s $S shell input keyevent 4; echo "back_rc=$?"
+sleep 0.4
+adb -s $S shell dumpsys activity top > $OUT/logs/27-after-back-probe.txt 2>&1
+grep -nE "app:id/hint|hint|tvLiveTitle|bottom_bar|PlayerActivity" $OUT/logs/27-after-back-probe.txt | head -10
+adb -s $S shell input keyevent 20; echo "down_rc=$?"
+adb -s $S shell dumpsys activity top > $OUT/logs/27b-after-down-probe.txt 2>&1
+grep -nE "app:id/bottom_bar|app:id/hint" $OUT/logs/27b-after-down-probe.txt | head -5
+
+=== 01:52:50 probe input dispatch ===
+back_rc=0
+1093:  ACTIVITY com.wintersold1er.bilitv/.PlayerActivity 3192623 pid=11546
+1135:      DecorView@6b03e8d[PlayerActivity]
+1155:                    android.widget.FrameLayout{a5a63d0 V.E...... ......I. 0,0-0,0 #7f0b00f9 app:id/exo_bottom_bar}
+1195:                        android.widget.FrameLayout{aa3553a V.E...... ......I. 0,0-0,0 #7f0b00f9 app:id/exo_bottom_bar}
+1263:                    android.widget.FrameLayout{c72474c G.E...... ......ID 0,0-1024,576 #7f0b006b app:id/bottom_bar}
+1322:                      android.widget.LinearLayout{9e5af23 G.E...... ......I. 0,0-0,0 #7f0b0248 app:id/player_key_hint}
+1341:                      androidx.appcompat.widget.AppCompatTextView{f25d287 V.ED..... ........ 0,0-464,29 #7f0b02f5 app:id/tvLiveTitle}
+1371:                      androidx.appcompat.widget.AppCompatTextView{43d54fe V.ED..... ......ID 0,0-0,0 #7f0b0337 app:id/tv_preview_end_hint}
+1372:                    androidx.appcompat.widget.AppCompatTextView{876c45f V.ED..... ........ 356,253-668,322 #7f0b032d app:id/tv_player_hint}
+1399:                      android.widget.LinearLayout{b29ad61 V.E...... ......ID 0,0-0,0 #7f0b021c app:id/ogv_close_hint}
+down_rc=0
+1263:                    android.widget.FrameLayout{c72474c V.E...... ........ 0,0-1024,576 #7f0b006b app:id/bottom_bar}
+[tvlock] 命令结束（rc=0），释放设备锁

@@ -18,10 +18,12 @@ import java.util.Set;
  * regionpage-p1：分区管理列表适配器（官方 rvCategoryManage 垂直分区列表复刻，
  * HomeCategorySettingsFragment/CategoryManagementAdapter 对应物）。
  *
- * <p>行 = 序号 + tab 名 + 启停状态；调整态下 Activity 经本适配器执行移动
- * （{@link #move}）/启停（{@link #toggle}）/置顶（{@link #pinToTop}），每次
- * 变更后由 Activity 调 {@link RegionStore#save} 即时持久化。焦点行位置经
- * {@link OnRowFocusListener} 回传 Activity 作遥控按键派发依据。</p>
+ * <p>官方页仅列表内容区（无页标题/模式提示条/底部「恢复默认配置」操作条），
+ * 本适配器只承载列表数据与调整态数据操作。行 = 序号 + tab 名 + 启停状态；
+ * 调整态下 Activity 经本适配器执行移动（{@link #move}）/启停（{@link #toggle}）/
+ * 置顶（{@link #pinToTop}），每次变更后由 Activity 调 {@link RegionStore#save}
+ * 即时持久化。焦点行位置经 {@link OnRowFocusListener} 回传 Activity 作遥控按键
+ * 派发依据。</p>
  */
 public class RegionManageAdapter extends RecyclerView.Adapter<RegionManageAdapter.Holder> {
 
@@ -30,7 +32,7 @@ public class RegionManageAdapter extends RecyclerView.Adapter<RegionManageAdapte
         /** 行获得焦点；position 为当前列表位置。 */
         void onRowFocused(int position);
 
-        /** 行失去焦点（焦点移向底部按钮等）。 */
+        /** 行失去焦点（焦点离开列表行）。 */
         void onRowLostFocus();
     }
 
@@ -143,11 +145,6 @@ public class RegionManageAdapter extends RecyclerView.Adapter<RegionManageAdapte
         notifyDataSetChanged();
     }
 
-    /** 恢复默认配置：清空停用集（顺序由调用方以默认骨架重置）。 */
-    public void clearDisabled() {
-        disabled.clear();
-    }
-
     /** 当前顺序的 tab 名（持久化用）。 */
     public List<String> orderNames() {
         List<String> names = new ArrayList<>(items.size());
@@ -160,15 +157,5 @@ public class RegionManageAdapter extends RecyclerView.Adapter<RegionManageAdapte
     /** 当前停用集（持久化用）。 */
     public Set<String> disabledNames() {
         return new LinkedHashSet<>(disabled);
-    }
-
-    /** 替换列表内容（恢复默认配置后重载）。 */
-    public void setItems(List<CategoryMeta> newItems) {
-        items.clear();
-        if (newItems != null) {
-            items.addAll(newItems);
-        }
-        focusedPosition = RecyclerView.NO_POSITION;
-        notifyDataSetChanged();
     }
 }

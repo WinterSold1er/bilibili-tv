@@ -1,0 +1,5411 @@
+{
+  "anomalies": [
+    {
+      "data": {},
+      "detail": "DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)",
+      "evidence": [
+        "artifacts/s0073.top.txt",
+        "artifacts/s0073.window.txt",
+        "artifacts/s0073.activities.txt",
+        "artifacts/s0073.ui.xml",
+        "artifacts/s0074.top.txt",
+        "artifacts/s0074.window.txt",
+        "artifacts/s0074.activities.txt",
+        "artifacts/s0074.ui.xml"
+      ],
+      "from_sid": "s0073",
+      "id": "A001",
+      "key": "DOWN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "channel_page",
+      "severity": "suspect",
+      "to_sid": "s0074",
+      "ts": "2026-12-20T19:11:27.615+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "data": {},
+      "detail": "DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)",
+      "evidence": [
+        "artifacts/s0075.top.txt",
+        "artifacts/s0075.window.txt",
+        "artifacts/s0075.activities.txt",
+        "artifacts/s0075.ui.xml",
+        "artifacts/s0076.top.txt",
+        "artifacts/s0076.window.txt",
+        "artifacts/s0076.activities.txt",
+        "artifacts/s0076.ui.xml"
+      ],
+      "from_sid": "s0075",
+      "id": "A002",
+      "key": "DOWN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "channel_page",
+      "severity": "suspect",
+      "to_sid": "s0076",
+      "ts": "2026-12-20T19:11:36.210+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "data": {},
+      "detail": "DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)",
+      "evidence": [
+        "artifacts/s0077.top.txt",
+        "artifacts/s0077.window.txt",
+        "artifacts/s0077.activities.txt",
+        "artifacts/s0077.ui.xml",
+        "artifacts/s0078.top.txt",
+        "artifacts/s0078.window.txt",
+        "artifacts/s0078.activities.txt",
+        "artifacts/s0078.ui.xml"
+      ],
+      "from_sid": "s0077",
+      "id": "A003",
+      "key": "DOWN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "channel_page",
+      "severity": "suspect",
+      "to_sid": "s0078",
+      "ts": "2026-12-20T19:11:43.800+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "data": {},
+      "detail": "DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)",
+      "evidence": [
+        "artifacts/s0079.top.txt",
+        "artifacts/s0079.window.txt",
+        "artifacts/s0079.activities.txt",
+        "artifacts/s0079.ui.xml",
+        "artifacts/s0080.top.txt",
+        "artifacts/s0080.window.txt",
+        "artifacts/s0080.activities.txt",
+        "artifacts/s0080.ui.xml"
+      ],
+      "from_sid": "s0079",
+      "id": "A004",
+      "key": "DOWN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "channel_page",
+      "severity": "suspect",
+      "to_sid": "s0080",
+      "ts": "2026-12-20T19:11:51.336+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "data": {},
+      "detail": "DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)",
+      "evidence": [
+        "artifacts/s0081.top.txt",
+        "artifacts/s0081.window.txt",
+        "artifacts/s0081.activities.txt",
+        "artifacts/s0081.ui.xml",
+        "artifacts/s0082.top.txt",
+        "artifacts/s0082.window.txt",
+        "artifacts/s0082.activities.txt",
+        "artifacts/s0082.ui.xml"
+      ],
+      "from_sid": "s0081",
+      "id": "A005",
+      "key": "DOWN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "channel_page",
+      "severity": "suspect",
+      "to_sid": "s0082",
+      "ts": "2026-12-20T19:11:58.990+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "data": {},
+      "detail": "DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)",
+      "evidence": [
+        "artifacts/s0083.top.txt",
+        "artifacts/s0083.window.txt",
+        "artifacts/s0083.activities.txt",
+        "artifacts/s0083.ui.xml",
+        "artifacts/s0084.top.txt",
+        "artifacts/s0084.window.txt",
+        "artifacts/s0084.activities.txt",
+        "artifacts/s0084.ui.xml"
+      ],
+      "from_sid": "s0083",
+      "id": "A006",
+      "key": "DOWN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "channel_page",
+      "severity": "suspect",
+      "to_sid": "s0084",
+      "ts": "2026-12-20T19:12:06.680+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "data": {},
+      "detail": "DOWN moved focus opposite direction dx=0.0 dy=-182.0 (row_card_root -> row_card_root)",
+      "evidence": [
+        "artifacts/s0085.top.txt",
+        "artifacts/s0085.window.txt",
+        "artifacts/s0085.activities.txt",
+        "artifacts/s0085.ui.xml",
+        "artifacts/s0086.top.txt",
+        "artifacts/s0086.window.txt",
+        "artifacts/s0086.activities.txt",
+        "artifacts/s0086.ui.xml"
+      ],
+      "from_sid": "s0085",
+      "id": "A007",
+      "key": "DOWN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "channel_page",
+      "severity": "suspect",
+      "to_sid": "s0086",
+      "ts": "2026-12-20T19:12:14.277+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_DIRECTION_REVERSAL"
+    },
+    {
+      "data": {},
+      "detail": "DOWN moved focus 1033px vertically (bubble_server -> tab_item)",
+      "evidence": [
+        "artifacts/s0088.top.txt",
+        "artifacts/s0088.window.txt",
+        "artifacts/s0088.activities.txt",
+        "artifacts/s0088.ui.xml",
+        "artifacts/s0089.top.txt",
+        "artifacts/s0089.window.txt",
+        "artifacts/s0089.activities.txt",
+        "artifacts/s0089.ui.xml"
+      ],
+      "from_sid": "s0088",
+      "id": "A008",
+      "key": "DOWN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN"
+      ],
+      "scenario": "region_manage",
+      "severity": "info",
+      "to_sid": "s0089",
+      "ts": "2026-12-20T19:12:57.382+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_LARGE_JUMP"
+    },
+    {
+      "data": {},
+      "detail": "RIGHT moved focus opposite direction dx=-513.5 dy=0.0 (tab_item -> tab_item)",
+      "evidence": [
+        "artifacts/s0091.top.txt",
+        "artifacts/s0091.window.txt",
+        "artifacts/s0091.activities.txt",
+        "artifacts/s0091.ui.xml",
+        "artifacts/s0092.top.txt",
+        "artifacts/s0092.window.txt",
+        "artifacts/s0092.activities.txt",
+        "artifacts/s0092.ui.xml"
+      ],
+      "from_sid": "s0091",
+      "id": "A009",
+      "key": "RIGHT",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT"
+      ],
+      "scenario": "region_manage",
+      "severity": "suspect",
+      "to_sid": "s0092",
+      "ts": "2026-12-20T19:13:10.394+08:00",
+      "type": "anomaly",
+      "type_name": "FOCUS_DIRECTION_REVERSAL"
+    }
+  ],
+  "anomaly_triage": {
+    "A001": "复核：同一焦点项（label 相同：雨骑107公里，只为在4100米海拔吃上一顿大闸蟹！）被容器滚动重定位，并非焦点换到其它项；实际表现为列表逐行滚动时 DOWN 需先滚动居中再换下一项（频道行卡列表可见，两步/行节奏）。归类：真实观测到的滚动重定位体验，不是错误焦点跳转。",
+    "A002": "复核：同一焦点项（label 相同：爆笑喜剧！一己之力拿下一群好莱坞明星，恶搞讽刺又黑色幽默，全程高能让人笑不停！）被容器滚动重定位，并非焦点换到其它项；实际表现为列表逐行滚动时 DOWN 需先滚动居中再换下一项（频道行卡列表可见，两步/行节奏）。归类：真实观测到的滚动重定位体验，不是错误焦点跳转。",
+    "A003": "复核：同一焦点项（label 相同：影之刃零上线第1天全店被叶师傅暴打！竟然还有记者来采访？）被容器滚动重定位，并非焦点换到其它项；实际表现为列表逐行滚动时 DOWN 需先滚动居中再换下一项（频道行卡列表可见，两步/行节奏）。归类：真实观测到的滚动重定位体验，不是错误焦点跳转。",
+    "A004": "复核：同一焦点项（label 相同：兔 狲 ：撸 我 一 下 试 试 ！）被容器滚动重定位，并非焦点换到其它项；实际表现为列表逐行滚动时 DOWN 需先滚动居中再换下一项（频道行卡列表可见，两步/行节奏）。归类：真实观测到的滚动重定位体验，不是错误焦点跳转。",
+    "A005": "复核：同一焦点项（label 相同：同时交分手费和复合费，能赚一百亿但亏几百亿，带英一心向欧盟，又要大出血）被容器滚动重定位，并非焦点换到其它项；实际表现为列表逐行滚动时 DOWN 需先滚动居中再换下一项（频道行卡列表可见，两步/行节奏）。归类：真实观测到的滚动重定位体验，不是错误焦点跳转。",
+    "A006": "复核：同一焦点项（label 相同：这就是传说中的熊孩子吧！）被容器滚动重定位，并非焦点换到其它项；实际表现为列表逐行滚动时 DOWN 需先滚动居中再换下一项（频道行卡列表可见，两步/行节奏）。归类：真实观测到的滚动重定位体验，不是错误焦点跳转。",
+    "A007": "复核：同一焦点项（label 相同：王皓生涯倒数第二战，佛系打卡上班，被对手高球吸短激发斗志）被容器滚动重定位，并非焦点换到其它项；实际表现为列表逐行滚动时 DOWN 需先滚动居中再换下一项（频道行卡列表可见，两步/行节奏）。归类：真实观测到的滚动重定位体验，不是错误焦点跳转。",
+    "A008": "复核：气泡行 DOWN 按 D5 语义回到当前选中 tab（'频道'），因选中 tab 位于行右侧产生水平跨度，垂直位移仅 87px；启发式对角线距离误报，非缺陷。",
+    "A009": "复核：tab 行横向自动滚动（focus 从 '国创' 逻辑向右移到 '电影'，行滚后屏幕 x 回移），启发式几何误报，非缺陷。"
+  },
+  "budget": {
+    "actions_used": 151,
+    "elapsed_seconds": 746.71,
+    "exhausted_reason": "",
+    "max_actions": 230,
+    "max_seconds": 1100.0,
+    "max_states": 180
+  },
+  "dropbox": {
+    "baseline": {
+      "available": true,
+      "error": "",
+      "target_count": 0,
+      "total_entries": 1
+    },
+    "final": {
+      "available": true,
+      "error": "",
+      "target_count": 0,
+      "total_entries": 1
+    },
+    "new_target_entries": 0
+  },
+  "final_sid": "s0100",
+  "final_state": {
+    "activity": "MainActivity",
+    "dialog": "none",
+    "focus": {
+      "bounds": [
+        81,
+        210,
+        729,
+        381
+      ],
+      "clickable": true,
+      "cls": "LinearLayout",
+      "desc": "",
+      "focusable": true,
+      "label": "面对欧美选手的暴力打法，你龙叔叔教你如何破局——24年世界杯冠军VS25年世界杯冠军。",
+      "multi_focused_count": 1,
+      "rid": "row_card_root",
+      "selected": false,
+      "source": "ui",
+      "text": ""
+    },
+    "package": "com.wintersold1er.bilitv",
+    "sid": "s0100"
+  },
+  "findings": [
+    {
+      "data": {
+        "current_sid": "s0004",
+        "key": "LEFT",
+        "target_sid": "s0003"
+      },
+      "detail": "cannot return to s0003 to test LEFT",
+      "evidence": [],
+      "id": "F001",
+      "kind": "NAVIGATION_FAILED",
+      "repro_keys": [
+        "UP",
+        "UP",
+        "UP",
+        "DOWN"
+      ],
+      "scenario": "bounded_model_dfs",
+      "severity": "info",
+      "state_sids": [],
+      "ts": "2026-12-20T19:02:09.081+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "current_sid": "s0004",
+        "key": "RIGHT",
+        "target_sid": "s0003"
+      },
+      "detail": "cannot return to s0003 to test RIGHT",
+      "evidence": [],
+      "id": "F002",
+      "kind": "NAVIGATION_FAILED",
+      "repro_keys": [
+        "UP",
+        "UP",
+        "UP",
+        "DOWN"
+      ],
+      "scenario": "bounded_model_dfs",
+      "severity": "info",
+      "state_sids": [],
+      "ts": "2026-12-20T19:02:17.539+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "actions_used": 7,
+        "expanded": [
+          "s0001",
+          "s0002",
+          "s0003"
+        ],
+        "nav_failures": 2,
+        "new_states": [
+          "s0002",
+          "s0003"
+        ],
+        "scenario": "bounded_model_dfs",
+        "start_sid": "s0001",
+        "states_after": 5,
+        "states_before": 1,
+        "stop_reason": "max_new_states(4)"
+      },
+      "detail": "bounded model exploration finished",
+      "evidence": [],
+      "id": "F003",
+      "kind": "MODEL_EXPLORE_SUMMARY",
+      "repro_keys": [
+        "UP",
+        "UP",
+        "UP",
+        "DOWN"
+      ],
+      "scenario": "bounded_model_dfs",
+      "severity": "info",
+      "state_sids": [],
+      "ts": "2026-12-20T19:02:17.539+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "probes": [
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                673,
+                118,
+                812,
+                188
+              ],
+              "label": "推荐",
+              "rid": "tab_item",
+              "selected": true,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0005",
+            "step": 1
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                461,
+                36,
+                654,
+                96
+              ],
+              "label": "购买超大",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0004",
+            "step": 2
+          },
+          {
+            "activity": "MainActivity",
+            "changed": false,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                461,
+                36,
+                654,
+                96
+              ],
+              "label": "购买超大",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0004",
+            "step": 3
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                248,
+                36,
+                441,
+                96
+              ],
+              "label": "个人中心",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0007",
+            "step": 4
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                90,
+                36,
+                227,
+                96
+              ],
+              "label": "搜索",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0008",
+            "step": 5
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                248,
+                36,
+                441,
+                96
+              ],
+              "label": "个人中心",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0007",
+            "step": 6
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                461,
+                36,
+                654,
+                96
+              ],
+              "label": "购买超大",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0004",
+            "step": 7
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                673,
+                118,
+                812,
+                188
+              ],
+              "label": "推荐",
+              "rid": "tab_item",
+              "selected": true,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0005",
+            "step": 8
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                81,
+                210,
+                729,
+                381
+              ],
+              "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0006",
+            "step": 9
+          }
+        ]
+      },
+      "detail": "首页顶栏/气泡行/首行边界探测 9 步",
+      "evidence": [
+        "artifacts/s0006.top.txt",
+        "artifacts/s0006.window.txt",
+        "artifacts/s0006.activities.txt",
+        "artifacts/s0006.ui.xml"
+      ],
+      "id": "F004",
+      "kind": "FOCUS_BOUNDARY_PROBES",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "UP",
+        "LEFT",
+        "LEFT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "home_focus_scroll",
+      "severity": "evidence",
+      "state_sids": [
+        "s0006"
+      ],
+      "ts": "2026-12-20T19:03:01.814+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "changed": false,
+        "focus": {
+          "bounds": [
+            81,
+            210,
+            729,
+            381
+          ],
+          "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "key": "LEFT"
+      },
+      "detail": "单列行卡 LEFT -> 焦点保持",
+      "evidence": [],
+      "id": "F005",
+      "kind": "BOUNDARY_CONSUMED",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "UP",
+        "LEFT",
+        "LEFT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "LEFT"
+      ],
+      "scenario": "home_focus_scroll",
+      "severity": "info",
+      "state_sids": [
+        "s0006",
+        "s0006"
+      ],
+      "ts": "2026-12-20T19:03:05.590+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "changed": false,
+        "focus": {
+          "bounds": [
+            81,
+            210,
+            729,
+            381
+          ],
+          "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "key": "RIGHT"
+      },
+      "detail": "单列行卡 RIGHT -> 焦点保持",
+      "evidence": [],
+      "id": "F006",
+      "kind": "BOUNDARY_CONSUMED",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "UP",
+        "LEFT",
+        "LEFT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "RIGHT"
+      ],
+      "scenario": "home_focus_scroll",
+      "severity": "info",
+      "state_sids": [
+        "s0006",
+        "s0006"
+      ],
+      "ts": "2026-12-20T19:03:09.461+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "duplicates_in_traces": [
+          "13德国公开赛东哥大战太极宗师老萨，吴指导本来想让东哥见见世面，结果却让欧洲人见了世面。",
+          "67宿舍校园跑没跑完，这下惨了",
+          "S1Mon时隔639天重返VCT！5CM两局狂轰九杀上演救世主神威",
+          "X教授曾说X战警能吊打整个复联，那么事实真像他说的那样吗？",
+          "[中字]官方英文流看FPX五人切刀追杀MrFaliN+图三连追9分翻盘FUT | 上海大师赛",
+          "“早期幼头轻取幼果子吃 是什么让果子哥现在这么强啦？ ”",
+          "【东施效颦】那些模仿别人热歌结果Flop的欧美女歌手 笑死人了",
+          "【戍卫合集】\"甩枪+戍卫 最像外挂的一集\"",
+          "【试衣间40连杀核弹】FPS史上最伟大的地图设计！",
+          "上海omakase卷王！？￥698/人、饭桶来都能吃撑？",
+          "到假美国了？这不中国县城吗？探秘全美最大华人区！",
+          "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+          "哪些歌手离开了唱片公司，审美就像一坨答辩？#4 李荣浩&单依纯篇",
+          "完整回放",
+          "小时候最喜欢的模式 现在终于圆梦了",
+          "湖南魔性男子，出门必带高音喇叭，循环播放我被脑控了，不要把我当成神经病",
+          "藏獒:腿疼里没法 这比赛还让我打成21分的了",
+          "邱党苦战七局惜败门科，止步男单32强"
+        ],
+        "end_sid": "s0025",
+        "final_focus": {
+          "bounds": [
+            81,
+            864,
+            729,
+            1035
+          ],
+          "label": "小时候最喜欢的模式 现在终于圆梦了",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "key": "DOWN",
+        "loading_seen": false,
+        "loading_state_sids": [],
+        "new_titles_seen_during_scroll": 13,
+        "note": "feed_down",
+        "post_wait_states": [
+          "s0025",
+          "s0025"
+        ],
+        "scenario": "home_focus_scroll",
+        "start_sid": "s0006",
+        "steps_executed": 19,
+        "steps_requested": 30,
+        "stop_reason": "focus_state_unchanged_x2",
+        "stuck_at_boundary": true,
+        "titles_end": [
+          "X教授曾说X战警能吊打整个复联，那么事实真像他说的那样吗？",
+          "哪些歌手离开了唱片公司，审美就像一坨答辩？#4 李荣浩&单依纯篇",
+          "到假美国了？这不中国县城吗？探秘全美最大华人区！",
+          "67宿舍校园跑没跑完，这下惨了",
+          "小时候最喜欢的模式 现在终于圆梦了"
+        ],
+        "titles_start": [
+          "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+          "邱党苦战七局惜败门科，止步男单32强",
+          "完整回放",
+          "【试衣间40连杀核弹】FPS史上最伟大的地图设计！",
+          "[中字]官方英文流看FPX五人切刀追杀MrFaliN+图三连追9分翻盘FUT | 上海大师赛"
+        ],
+        "unique_titles_seen": 18,
+        "verdict": "NO_LOAD_MORE_OBSERVED"
+      },
+      "detail": "推荐 feed DOWN×19: stop=focus_state_unchanged_x2 stuck=True loading_seen=False unique_titles=18 new_titles=13 duplicates=18",
+      "evidence": [
+        "artifacts/s0006.top.txt",
+        "artifacts/s0006.window.txt",
+        "artifacts/s0006.activities.txt",
+        "artifacts/s0006.ui.xml",
+        "artifacts/s0025.top.txt",
+        "artifacts/s0025.window.txt",
+        "artifacts/s0025.activities.txt",
+        "artifacts/s0025.ui.xml"
+      ],
+      "id": "F007",
+      "kind": "SCROLL_END_EVIDENCE",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "UP",
+        "LEFT",
+        "LEFT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "home_focus_scroll",
+      "severity": "evidence",
+      "state_sids": [
+        "s0006",
+        "s0025"
+      ],
+      "ts": "2026-12-20T19:04:33.589+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "exit",
+        "after_focus": {
+          "bounds": [
+            619,
+            552,
+            939,
+            642
+          ],
+          "label": "确定",
+          "rid": "exit_confirm",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0026",
+        "before_activity": "MainActivity",
+        "before_dialog": "none",
+        "before_focus": {
+          "bounds": [
+            81,
+            864,
+            729,
+            1035
+          ],
+          "label": "小时候最喜欢的模式 现在终于圆梦了",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "before_sid": "s0025",
+        "context": "deep_scroll",
+        "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+        "outcome": "exit_dialog_opened",
+        "page": "MainActivity / 推荐 feed（滚动到底后）",
+        "repro_keys": [
+          "DOWN",
+          "DOWN",
+          "UP",
+          "UP",
+          "UP",
+          "LEFT",
+          "LEFT",
+          "RIGHT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "BACK"
+        ]
+      },
+      "detail": "MainActivity / 推荐 feed（滚动到底后） [deep_scroll] BACK -> exit_dialog_opened (ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）)",
+      "evidence": [
+        "artifacts/s0025.top.txt",
+        "artifacts/s0025.window.txt",
+        "artifacts/s0025.activities.txt",
+        "artifacts/s0025.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F008",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "UP",
+        "LEFT",
+        "LEFT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "BACK"
+      ],
+      "scenario": "home_focus_scroll",
+      "severity": "evidence",
+      "state_sids": [
+        "s0025",
+        "s0026"
+      ],
+      "ts": "2026-12-20T19:04:37.370+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "from_sid": "s0027",
+        "reason": "exit confirm dialog: OK would quit app (only BACK/cancel allowed)"
+      },
+      "detail": "CENTER blocked on exit_cancel: exit confirm dialog: OK would quit app (only BACK/cancel allowed)",
+      "evidence": [],
+      "id": "F009",
+      "kind": "CENTER_BLOCKED",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "UP",
+        "LEFT",
+        "LEFT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "BACK",
+        "LEFT",
+        "RIGHT"
+      ],
+      "scenario": "home_focus_scroll",
+      "severity": "safety",
+      "state_sids": [
+        "s0027"
+      ],
+      "ts": "2026-12-20T19:04:44.517+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "LEFT_blocked_changed": false,
+        "RIGHT_blocked_changed": true,
+        "after_LEFT_focus": {
+          "bounds": [
+            619,
+            552,
+            939,
+            642
+          ],
+          "label": "确定",
+          "rid": "exit_confirm",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_RIGHT_focus": {
+          "bounds": [
+            979,
+            552,
+            1299,
+            642
+          ],
+          "label": "取消",
+          "rid": "exit_cancel",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_close_focus": {
+          "bounds": [
+            81,
+            864,
+            729,
+            1035
+          ],
+          "label": "小时候最喜欢的模式 现在终于圆梦了",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "center_block_reason": "exit confirm dialog: OK would quit app (only BACK/cancel allowed)",
+        "center_blocked": true,
+        "closed": true,
+        "default_focus": {
+          "bounds": [
+            619,
+            552,
+            939,
+            642
+          ],
+          "label": "确定",
+          "rid": "exit_confirm",
+          "selected": false,
+          "source": "ui"
+        },
+        "dialog_sid": "s0026",
+        "position_preserved": true
+      },
+      "detail": "深层滚动 BACK 弹出退出确认弹窗（默认焦点=exit_confirm）；弹窗内 BACK 关闭后滚动位置/焦点保持",
+      "evidence": [
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml",
+        "artifacts/s0025.top.txt",
+        "artifacts/s0025.window.txt",
+        "artifacts/s0025.activities.txt",
+        "artifacts/s0025.ui.xml"
+      ],
+      "id": "F010",
+      "kind": "BACK_DIALOG_BEHAVIOR",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "UP",
+        "LEFT",
+        "LEFT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "BACK",
+        "LEFT",
+        "RIGHT",
+        "BACK"
+      ],
+      "scenario": "home_focus_scroll",
+      "severity": "evidence",
+      "state_sids": [
+        "s0026",
+        "s0025"
+      ],
+      "ts": "2026-12-20T19:04:48.405+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "combo": [
+          "DOWN",
+          "DOWN",
+          "UP"
+        ],
+        "end_sid": "s0009",
+        "replay": "DOWN+DOWN+UP",
+        "start_sid": "s0006",
+        "steps": [
+          {
+            "changed": true,
+            "focus": {
+              "bounds": [
+                81,
+                390,
+                729,
+                561
+              ],
+              "label": "邱党苦战七局惜败门科，止步男单32强",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0009"
+          },
+          {
+            "changed": true,
+            "focus": {
+              "bounds": [
+                81,
+                570,
+                729,
+                741
+              ],
+              "label": "完整回放",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0010"
+          },
+          {
+            "changed": true,
+            "focus": {
+              "bounds": [
+                81,
+                390,
+                729,
+                561
+              ],
+              "label": "邱党苦战七局惜败门科，止步男单32强",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0009"
+          }
+        ]
+      },
+      "detail": "短组合 DOWN+DOWN+UP -> end=s0009",
+      "evidence": [],
+      "id": "F011",
+      "kind": "SHORT_KEY_COMBO",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "evidence",
+      "state_sids": [
+        "s0006",
+        "s0009"
+      ],
+      "ts": "2026-12-20T19:05:27.935+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "combo": [
+          "LEFT",
+          "RIGHT"
+        ],
+        "end_sid": "s0009",
+        "replay": "LEFT+RIGHT",
+        "start_sid": "s0009",
+        "steps": [
+          {
+            "changed": false,
+            "focus": {
+              "bounds": [
+                81,
+                390,
+                729,
+                561
+              ],
+              "label": "邱党苦战七局惜败门科，止步男单32强",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0009"
+          },
+          {
+            "changed": false,
+            "focus": {
+              "bounds": [
+                81,
+                390,
+                729,
+                561
+              ],
+              "label": "邱党苦战七局惜败门科，止步男单32强",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0009"
+          }
+        ]
+      },
+      "detail": "短组合 LEFT+RIGHT -> end=s0009",
+      "evidence": [],
+      "id": "F012",
+      "kind": "SHORT_KEY_COMBO",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "evidence",
+      "state_sids": [
+        "s0009",
+        "s0009"
+      ],
+      "ts": "2026-12-20T19:05:35.381+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "combo": [
+          "UP",
+          "UP",
+          "DOWN"
+        ],
+        "end_sid": "s0006",
+        "replay": "UP+UP+DOWN",
+        "start_sid": "s0009",
+        "steps": [
+          {
+            "changed": true,
+            "focus": {
+              "bounds": [
+                81,
+                210,
+                729,
+                381
+              ],
+              "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0006"
+          },
+          {
+            "changed": true,
+            "focus": {
+              "bounds": [
+                673,
+                118,
+                812,
+                188
+              ],
+              "label": "推荐",
+              "rid": "tab_item",
+              "selected": true,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0005"
+          },
+          {
+            "changed": true,
+            "focus": {
+              "bounds": [
+                81,
+                210,
+                729,
+                381
+              ],
+              "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0006"
+          }
+        ]
+      },
+      "detail": "短组合 UP+UP+DOWN -> end=s0006",
+      "evidence": [],
+      "id": "F013",
+      "kind": "SHORT_KEY_COMBO",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP",
+        "UP",
+        "DOWN"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "evidence",
+      "state_sids": [
+        "s0009",
+        "s0006"
+      ],
+      "ts": "2026-12-20T19:05:46.566+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "changed": false,
+        "focus": {
+          "bounds": [
+            81,
+            210,
+            729,
+            381
+          ],
+          "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "from": "s0006",
+        "to": "s0006"
+      },
+      "detail": "MENU 键在首页 feed 上无可见状态变化",
+      "evidence": [],
+      "id": "F014",
+      "kind": "MENU_KEY_PROBE",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP",
+        "UP",
+        "DOWN",
+        "MENU"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "evidence",
+      "state_sids": [
+        "s0006",
+        "s0006"
+      ],
+      "ts": "2026-12-20T19:05:50.415+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "changed": true,
+        "context": "tab_item",
+        "focus": {
+          "bounds": [
+            673,
+            118,
+            812,
+            188
+          ],
+          "label": "推荐",
+          "rid": "tab_item",
+          "selected": true,
+          "source": "ui"
+        },
+        "from": "s0005",
+        "ok": true,
+        "to": "s0028"
+      },
+      "detail": "长按 OK 于 tab 行：状态变化",
+      "evidence": [],
+      "id": "F015",
+      "kind": "LONG_PRESS_OK",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP",
+        "UP",
+        "DOWN",
+        "MENU",
+        "UPx22",
+        "DOWN",
+        "LONG_CENTER"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "evidence",
+      "state_sids": [
+        "s0005",
+        "s0028"
+      ],
+      "ts": "2026-12-20T19:06:17.676+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "changed": true,
+        "focus": {
+          "bounds": [
+            461,
+            36,
+            654,
+            96
+          ],
+          "label": "购买超大",
+          "rid": "bubble_server",
+          "selected": false,
+          "source": "ui"
+        },
+        "from": "s0029",
+        "sent": 6,
+        "to": "s0030"
+      },
+      "detail": "重复 UP×6 -> bubble_server",
+      "evidence": [],
+      "id": "F016",
+      "kind": "REPEAT_KEY_PROBE",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP",
+        "UP",
+        "DOWN",
+        "MENU",
+        "UPx22",
+        "DOWN",
+        "LONG_CENTER",
+        "DOWN",
+        "UPx6"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "evidence",
+      "state_sids": [
+        "s0029",
+        "s0030"
+      ],
+      "ts": "2026-12-20T19:06:29.432+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "exit",
+        "after_focus": {
+          "bounds": [
+            619,
+            552,
+            939,
+            642
+          ],
+          "label": "确定",
+          "rid": "exit_confirm",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0026",
+        "before_activity": "MainActivity",
+        "before_dialog": "none",
+        "before_focus": {
+          "bounds": [
+            461,
+            36,
+            654,
+            96
+          ],
+          "label": "购买超大",
+          "rid": "bubble_server",
+          "selected": false,
+          "source": "ui"
+        },
+        "before_sid": "s0030",
+        "context": "clean_home_back",
+        "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+        "outcome": "exit_dialog_opened",
+        "page": "MainActivity 首页",
+        "repro_keys": [
+          "UPx22",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "UP",
+          "LEFT",
+          "RIGHT",
+          "UP",
+          "UP",
+          "DOWN",
+          "MENU",
+          "UPx22",
+          "DOWN",
+          "LONG_CENTER",
+          "DOWN",
+          "UPx6",
+          "BACK"
+        ]
+      },
+      "detail": "MainActivity 首页 [clean_home_back] BACK -> exit_dialog_opened (ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）)",
+      "evidence": [
+        "artifacts/s0030.top.txt",
+        "artifacts/s0030.window.txt",
+        "artifacts/s0030.activities.txt",
+        "artifacts/s0030.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F017",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP",
+        "UP",
+        "DOWN",
+        "MENU",
+        "UPx22",
+        "DOWN",
+        "LONG_CENTER",
+        "DOWN",
+        "UPx6",
+        "BACK"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "evidence",
+      "state_sids": [
+        "s0030",
+        "s0026"
+      ],
+      "ts": "2026-12-20T19:06:33.180+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "from_sid": "s0026",
+        "reason": "exit confirm dialog: OK would quit app (only BACK/cancel allowed)"
+      },
+      "detail": "CENTER blocked on exit_confirm: exit confirm dialog: OK would quit app (only BACK/cancel allowed)",
+      "evidence": [],
+      "id": "F018",
+      "kind": "CENTER_BLOCKED",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP",
+        "UP",
+        "DOWN",
+        "MENU",
+        "UPx22",
+        "DOWN",
+        "LONG_CENTER",
+        "DOWN",
+        "UPx6",
+        "BACK"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "safety",
+      "state_sids": [
+        "s0026"
+      ],
+      "ts": "2026-12-20T19:06:33.181+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "blocked": true,
+        "reason": "exit confirm dialog: OK would quit app (only BACK/cancel allowed)"
+      },
+      "detail": "退出弹窗上 OK 被策略拒绝（未发送）",
+      "evidence": [],
+      "id": "F019",
+      "kind": "EXIT_DIALOG_CENTER_GUARD",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP",
+        "UP",
+        "DOWN",
+        "MENU",
+        "UPx22",
+        "DOWN",
+        "LONG_CENTER",
+        "DOWN",
+        "UPx6",
+        "BACK"
+      ],
+      "scenario": "long_tail_probes",
+      "severity": "safety",
+      "state_sids": [
+        "s0026"
+      ],
+      "ts": "2026-12-20T19:06:33.181+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "live_square_entry": true,
+        "mine_scroll": true,
+        "mine_title_texts": [
+          "年度大会员 至 2027-04-28",
+          "开通超级大会员",
+          "我的资产",
+          "会员影视榜奉上~精彩一键直达"
+        ],
+        "vip_header": true
+      },
+      "detail": "我的覆盖页打开 detected=True focus={'rid': 'login', 'label': '开通超级大会员', 'bounds': [120, 379, 469, 439], 'selected': False, 'source': 'ui'}",
+      "evidence": [
+        "artifacts/s0032.top.txt",
+        "artifacts/s0032.window.txt",
+        "artifacts/s0032.activities.txt",
+        "artifacts/s0032.ui.xml"
+      ],
+      "id": "F020",
+      "kind": "PROFILE_OVERLAY_OPEN",
+      "repro_keys": [
+        "LEFT",
+        "CENTER"
+      ],
+      "scenario": "profile_overlay",
+      "severity": "evidence",
+      "state_sids": [
+        "s0032"
+      ],
+      "ts": "2026-12-20T19:06:48.472+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "from_sid": "s0038",
+        "reason": "read-only overlay (mine_scroll) visible"
+      },
+      "detail": "CENTER blocked on rank_card_root: read-only overlay (mine_scroll) visible",
+      "evidence": [],
+      "id": "F021",
+      "kind": "CENTER_BLOCKED",
+      "repro_keys": [
+        "LEFT",
+        "CENTER",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "RIGHT"
+      ],
+      "scenario": "profile_overlay",
+      "severity": "safety",
+      "state_sids": [
+        "s0038"
+      ],
+      "ts": "2026-12-20T19:07:31.592+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "none",
+        "after_focus": {
+          "bounds": [
+            248,
+            36,
+            441,
+            96
+          ],
+          "label": "个人中心",
+          "rid": "bubble_server",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0039",
+        "before_activity": "MainActivity",
+        "before_dialog": "none",
+        "before_focus": {
+          "bounds": [
+            536,
+            863,
+            953,
+            1080
+          ],
+          "label": "2 · 热",
+          "rid": "rank_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "before_sid": "s0038",
+        "context": "deep_overlay_scroll",
+        "explanation": "我的覆盖页关闭，焦点=bubble_server('个人中心')",
+        "outcome": "overlay_closed",
+        "page": "我的覆盖页（个人中心）",
+        "repro_keys": [
+          "LEFT",
+          "CENTER",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "RIGHT",
+          "BACK"
+        ]
+      },
+      "detail": "我的覆盖页（个人中心） [deep_overlay_scroll] BACK -> overlay_closed (我的覆盖页关闭，焦点=bubble_server('个人中心'))",
+      "evidence": [
+        "artifacts/s0038.top.txt",
+        "artifacts/s0038.window.txt",
+        "artifacts/s0038.activities.txt",
+        "artifacts/s0038.ui.xml",
+        "artifacts/s0039.top.txt",
+        "artifacts/s0039.window.txt",
+        "artifacts/s0039.activities.txt",
+        "artifacts/s0039.ui.xml"
+      ],
+      "id": "F022",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "LEFT",
+        "CENTER",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "BACK"
+      ],
+      "scenario": "profile_overlay",
+      "severity": "evidence",
+      "state_sids": [
+        "s0038",
+        "s0039"
+      ],
+      "ts": "2026-12-20T19:07:35.458+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "exit",
+        "after_focus": {
+          "bounds": [
+            619,
+            552,
+            939,
+            642
+          ],
+          "label": "确定",
+          "rid": "exit_confirm",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0026",
+        "before_activity": "MainActivity",
+        "before_dialog": "none",
+        "before_focus": {
+          "bounds": [
+            248,
+            36,
+            441,
+            96
+          ],
+          "label": "个人中心",
+          "rid": "bubble_server",
+          "selected": false,
+          "source": "ui"
+        },
+        "before_sid": "s0039",
+        "context": "clean_home_back",
+        "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+        "outcome": "exit_dialog_opened",
+        "page": "MainActivity（覆盖页关闭后）",
+        "repro_keys": [
+          "LEFT",
+          "CENTER",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "RIGHT",
+          "BACK",
+          "BACK"
+        ]
+      },
+      "detail": "MainActivity（覆盖页关闭后） [clean_home_back] BACK -> exit_dialog_opened (ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）)",
+      "evidence": [
+        "artifacts/s0039.top.txt",
+        "artifacts/s0039.window.txt",
+        "artifacts/s0039.activities.txt",
+        "artifacts/s0039.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F023",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "LEFT",
+        "CENTER",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "BACK",
+        "BACK"
+      ],
+      "scenario": "profile_overlay",
+      "severity": "evidence",
+      "state_sids": [
+        "s0039",
+        "s0026"
+      ],
+      "ts": "2026-12-20T19:07:39.152+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "probes": [
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                96,
+                495,
+                159,
+                559
+              ],
+              "label": "G",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0043"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                96,
+                576,
+                159,
+                639
+              ],
+              "label": "M",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0044"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                96,
+                495,
+                159,
+                559
+              ],
+              "label": "G",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0043"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": false,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                96,
+                495,
+                159,
+                559
+              ],
+              "label": "G",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0043"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                176,
+                495,
+                240,
+                559
+              ],
+              "label": "H",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0045"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                176,
+                414,
+                240,
+                478
+              ],
+              "label": "B",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0046"
+          }
+        ]
+      },
+      "detail": "搜索页方向键遍历 6 步",
+      "evidence": [],
+      "id": "F024",
+      "kind": "SEARCH_FOCUS_TRAVERSAL",
+      "repro_keys": [
+        "LEFT",
+        "CENTER",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP"
+      ],
+      "scenario": "search_page",
+      "severity": "evidence",
+      "state_sids": [
+        "s0043",
+        "s0044",
+        "s0043",
+        "s0043",
+        "s0045",
+        "s0046"
+      ],
+      "ts": "2026-12-20T19:08:17.943+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "none",
+        "after_focus": {
+          "bounds": [
+            90,
+            36,
+            227,
+            96
+          ],
+          "label": "搜索",
+          "rid": "bubble_server",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0047",
+        "before_activity": "SearchActivity",
+        "before_dialog": "none",
+        "before_focus": {
+          "bounds": [
+            176,
+            414,
+            240,
+            478
+          ],
+          "label": "B",
+          "rid": "text_view",
+          "selected": false,
+          "source": "ui"
+        },
+        "before_sid": "s0046",
+        "context": "back_step_1",
+        "explanation": "activity SearchActivity -> MainActivity",
+        "outcome": "activity_changed:SearchActivity->MainActivity",
+        "page": "搜索页 SearchActivity",
+        "repro_keys": [
+          "LEFT",
+          "CENTER",
+          "DOWN",
+          "DOWN",
+          "UP",
+          "LEFT",
+          "RIGHT",
+          "UP",
+          "BACK"
+        ]
+      },
+      "detail": "搜索页 SearchActivity [back_step_1] BACK -> activity_changed:SearchActivity->MainActivity (activity SearchActivity -> MainActivity)",
+      "evidence": [
+        "artifacts/s0046.top.txt",
+        "artifacts/s0046.window.txt",
+        "artifacts/s0046.activities.txt",
+        "artifacts/s0046.ui.xml",
+        "artifacts/s0047.top.txt",
+        "artifacts/s0047.window.txt",
+        "artifacts/s0047.activities.txt",
+        "artifacts/s0047.ui.xml"
+      ],
+      "id": "F025",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "LEFT",
+        "CENTER",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "UP",
+        "BACK"
+      ],
+      "scenario": "search_page",
+      "severity": "evidence",
+      "state_sids": [
+        "s0046",
+        "s0047"
+      ],
+      "ts": "2026-12-20T19:08:21.758+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "activity": "PlayerActivity",
+        "channel": "hier",
+        "focus": {
+          "bounds": [
+            90,
+            908,
+            311,
+            968
+          ],
+          "label": "btn_preview_play",
+          "rid": "btn_preview_play",
+          "selected": false,
+          "source": "hierarchy"
+        }
+      },
+      "detail": "视频卡 CENTER -> activity=PlayerActivity channel=hier",
+      "evidence": [
+        "artifacts/s0048.top.txt",
+        "artifacts/s0048.window.txt",
+        "artifacts/s0048.activities.txt"
+      ],
+      "id": "F026",
+      "kind": "PLAYER_ENTER",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "CENTER"
+      ],
+      "scenario": "player_safe",
+      "severity": "evidence",
+      "state_sids": [
+        "s0048"
+      ],
+      "ts": "2026-12-20T19:08:33.975+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "none",
+        "after_focus": {
+          "bounds": [
+            81,
+            210,
+            729,
+            381
+          ],
+          "label": "徐海东的直拍横打为何没人提？",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0029",
+        "before_activity": "PlayerActivity",
+        "before_dialog": "unknown",
+        "before_focus": {
+          "bounds": [
+            90,
+            908,
+            311,
+            968
+          ],
+          "label": "btn_preview_play",
+          "rid": "btn_preview_play",
+          "selected": false,
+          "source": "hierarchy"
+        },
+        "before_sid": "s0048",
+        "context": "first_back",
+        "explanation": "activity PlayerActivity -> MainActivity",
+        "outcome": "activity_changed:PlayerActivity->MainActivity",
+        "page": "播放器 PlayerActivity",
+        "repro_keys": [
+          "DOWN",
+          "DOWN",
+          "CENTER",
+          "BACK"
+        ]
+      },
+      "detail": "播放器 PlayerActivity [first_back] BACK -> activity_changed:PlayerActivity->MainActivity (activity PlayerActivity -> MainActivity)",
+      "evidence": [
+        "artifacts/s0048.top.txt",
+        "artifacts/s0048.window.txt",
+        "artifacts/s0048.activities.txt",
+        "artifacts/s0029.top.txt",
+        "artifacts/s0029.window.txt",
+        "artifacts/s0029.activities.txt",
+        "artifacts/s0029.ui.xml"
+      ],
+      "id": "F027",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "DOWN",
+        "DOWN",
+        "CENTER",
+        "BACK"
+      ],
+      "scenario": "player_safe",
+      "severity": "evidence",
+      "state_sids": [
+        "s0048",
+        "s0029"
+      ],
+      "ts": "2026-12-20T19:08:37.521+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "anchors": {
+          "follow_grid": true,
+          "follow_page_root": true,
+          "follow_tab_col": true,
+          "state_text": []
+        },
+        "focus": {
+          "bounds": [
+            216,
+            118,
+            354,
+            188
+          ],
+          "label": "在追",
+          "rid": "tab_item",
+          "selected": true,
+          "source": "ui"
+        }
+      },
+      "detail": "在追页打开 tab_selected=True anchors={'follow_page_root': True, 'follow_tab_col': True, 'follow_grid': True, 'state_text': []}",
+      "evidence": [
+        "artifacts/s0050.top.txt",
+        "artifacts/s0050.window.txt",
+        "artifacts/s0050.activities.txt",
+        "artifacts/s0050.ui.xml"
+      ],
+      "id": "F028",
+      "kind": "FOLLOW_PAGE_OPEN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "LEFT",
+        "LEFT"
+      ],
+      "scenario": "follow_page",
+      "severity": "evidence",
+      "state_sids": [
+        "s0050"
+      ],
+      "ts": "2026-12-20T19:09:13.891+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "probes": [
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                225,
+                563,
+                570
+              ],
+              "label": "我的常看",
+              "rid": "follow_entry_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0051"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                701,
+                563,
+                1076
+              ],
+              "label": "鬼灭之刃 柱训练篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0052"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                643,
+                701,
+                988,
+                1076
+              ],
+              "label": "鬼灭之刃 刀匠村篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0053"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                1069,
+                701,
+                1414,
+                1076
+              ],
+              "label": "鬼灭之刃 游郭篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0054"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                643,
+                701,
+                988,
+                1076
+              ],
+              "label": "鬼灭之刃 刀匠村篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0053"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                701,
+                563,
+                1076
+              ],
+              "label": "鬼灭之刃 柱训练篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0052"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                705,
+                563,
+                1080
+              ],
+              "label": "鬼灭之刃 无限列车篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0055"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                311,
+                563,
+                686
+              ],
+              "label": "鬼灭之刃 柱训练篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0056"
+          }
+        ]
+      },
+      "detail": "在追页焦点遍历 8 步：DOWN:follow_entry_roo, DOWN:rec_card_root, RIGHT:rec_card_root, RIGHT:rec_card_root, LEFT:rec_card_root, LEFT:rec_card_root, DOWN:rec_card_root, UP:rec_card_root",
+      "evidence": [],
+      "id": "F029",
+      "kind": "FOLLOW_FOCUS_TRAVERSAL",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "LEFT",
+        "LEFT",
+        "DOWN",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "LEFT",
+        "LEFT",
+        "DOWN",
+        "UP"
+      ],
+      "scenario": "follow_page",
+      "severity": "evidence",
+      "state_sids": [
+        "s0051",
+        "s0052",
+        "s0053",
+        "s0054",
+        "s0053",
+        "s0052",
+        "s0055",
+        "s0056"
+      ],
+      "ts": "2026-12-20T19:09:46.182+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "exit",
+        "after_focus": {
+          "bounds": [
+            619,
+            552,
+            939,
+            642
+          ],
+          "label": "确定",
+          "rid": "exit_confirm",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0026",
+        "before_activity": "MainActivity",
+        "before_dialog": "none",
+        "before_focus": {
+          "bounds": [
+            218,
+            311,
+            563,
+            686
+          ],
+          "label": "鬼灭之刃 柱训练篇",
+          "rid": "rec_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "before_sid": "s0056",
+        "context": "focus_in_follow",
+        "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+        "outcome": "exit_dialog_opened",
+        "page": "在追页（FollowPage，MainActivity 内 tab）",
+        "repro_keys": [
+          "UPx22",
+          "DOWN",
+          "LEFT",
+          "LEFT",
+          "DOWN",
+          "DOWN",
+          "RIGHT",
+          "RIGHT",
+          "LEFT",
+          "LEFT",
+          "DOWN",
+          "UP",
+          "BACK"
+        ]
+      },
+      "detail": "在追页（FollowPage，MainActivity 内 tab） [focus_in_follow] BACK -> exit_dialog_opened (ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）)",
+      "evidence": [
+        "artifacts/s0056.top.txt",
+        "artifacts/s0056.window.txt",
+        "artifacts/s0056.activities.txt",
+        "artifacts/s0056.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F030",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "LEFT",
+        "LEFT",
+        "DOWN",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "LEFT",
+        "LEFT",
+        "DOWN",
+        "UP",
+        "BACK"
+      ],
+      "scenario": "follow_page",
+      "severity": "evidence",
+      "state_sids": [
+        "s0056",
+        "s0026"
+      ],
+      "ts": "2026-12-20T19:09:49.925+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "anchors": {
+          "channel_chip_rv": true,
+          "channel_list": true,
+          "channel_page_root": true
+        },
+        "focus": {
+          "bounds": [
+            1517,
+            118,
+            1656,
+            188
+          ],
+          "label": "频道",
+          "rid": "tab_item",
+          "selected": true,
+          "source": "ui"
+        }
+      },
+      "detail": "频道页打开 tab_selected=True anchors={'channel_page_root': True, 'channel_chip_rv': True, 'channel_list': True} focus={'rid': 'tab_item', 'label': '频道', 'bounds': [1517, 118, 1656, 188], 'selected': True, 'source': 'ui'}",
+      "evidence": [
+        "artifacts/s0066.top.txt",
+        "artifacts/s0066.window.txt",
+        "artifacts/s0066.activities.txt",
+        "artifacts/s0066.ui.xml"
+      ],
+      "id": "F031",
+      "kind": "CHANNEL_PAGE_OPEN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT"
+      ],
+      "scenario": "channel_page",
+      "severity": "evidence",
+      "state_sids": [
+        "s0066"
+      ],
+      "ts": "2026-12-20T19:10:56.157+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "duplicates_in_traces": [
+          "2026年，十大烦人词汇",
+          "兔 狲 ：撸 我 一 下 试 试 ！",
+          "同时交分手费和复合费，能赚一百亿但亏几百亿，带英一心向欧盟，又要大出血",
+          "外国人来上海旅游都去哪里玩？",
+          "影之刃零上线第1天全店被叶师傅暴打！竟然还有记者来采访？",
+          "烂穿地心！全剧透纯喷《复联5》！删掉70%的人毫无影响，拍了个什么玩意？",
+          "爆笑喜剧！一己之力拿下一群好莱坞明星，恶搞讽刺又黑色幽默，全程高能让人笑不停！",
+          "王皓生涯倒数第二战，佛系打卡上班，被对手高球吸短激发斗志",
+          "这就是传说中的熊孩子吧！",
+          "雨骑107公里，只为在4100米海拔吃上一顿大闸蟹！",
+          "韩国小哥在中国差点误入朝鲜！这里像极了韩国，却又处处超出他的认知！"
+        ],
+        "end_sid": "s0086",
+        "final_focus": {
+          "bounds": [
+            557,
+            726,
+            1206,
+            898
+          ],
+          "label": "王皓生涯倒数第二战，佛系打卡上班，被对手高球吸短激发斗志",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "key": "DOWN",
+        "loading_seen": false,
+        "loading_state_sids": [],
+        "new_titles_seen_during_scroll": 7,
+        "note": "channel_down",
+        "page": "ChannelPage",
+        "post_wait_states": [
+          "s0086",
+          "s0086"
+        ],
+        "scenario": "channel_page",
+        "start_sid": "s0070",
+        "steps_executed": 16,
+        "steps_requested": 16,
+        "stop_reason": "steps_exhausted",
+        "stuck_at_boundary": false,
+        "titles_end": [
+          "兔 狲 ：撸 我 一 下 试 试 ！",
+          "同时交分手费和复合费，能赚一百亿但亏几百亿，带英一心向欧盟，又要大出血",
+          "这就是传说中的熊孩子吧！",
+          "王皓生涯倒数第二战，佛系打卡上班，被对手高球吸短激发斗志",
+          "比赛规则很简单 不要掉下去...十个颜色 💪那是韧性的挑战💪"
+        ],
+        "titles_start": [
+          "烂穿地心！全剧透纯喷《复联5》！删掉70%的人毫无影响，拍了个什么玩意？",
+          "2026年，十大烦人词汇",
+          "外国人来上海旅游都去哪里玩？",
+          "韩国小哥在中国差点误入朝鲜！这里像极了韩国，却又处处超出他的认知！",
+          "雨骑107公里，只为在4100米海拔吃上一顿大闸蟹！"
+        ],
+        "unique_titles_seen": 12
+      },
+      "detail": "频道页行卡 DOWN×16: stop=steps_exhausted stuck=False loading_seen=False unique_titles=12 new_titles=7 duplicates=11",
+      "evidence": [
+        "artifacts/s0070.top.txt",
+        "artifacts/s0070.window.txt",
+        "artifacts/s0070.activities.txt",
+        "artifacts/s0070.ui.xml",
+        "artifacts/s0086.top.txt",
+        "artifacts/s0086.window.txt",
+        "artifacts/s0086.activities.txt",
+        "artifacts/s0086.ui.xml"
+      ],
+      "id": "F032",
+      "kind": "SCROLL_END_EVIDENCE",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN"
+      ],
+      "scenario": "channel_page",
+      "severity": "evidence",
+      "state_sids": [
+        "s0070",
+        "s0086"
+      ],
+      "ts": "2026-12-20T19:12:22.648+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "exit",
+        "after_focus": {
+          "bounds": [
+            619,
+            552,
+            939,
+            642
+          ],
+          "label": "确定",
+          "rid": "exit_confirm",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0026",
+        "before_activity": "MainActivity",
+        "before_dialog": "none",
+        "before_focus": {
+          "bounds": [
+            0,
+            788,
+            364,
+            878
+          ],
+          "label": "明星娱乐",
+          "rid": "channel_chip_root",
+          "selected": true,
+          "source": "ui"
+        },
+        "before_sid": "s0087",
+        "context": "deep_scroll",
+        "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+        "outcome": "exit_dialog_opened",
+        "page": "频道页（ChannelPage，MainActivity 内 tab）",
+        "repro_keys": [
+          "UPx22",
+          "DOWN",
+          "RIGHT",
+          "RIGHT",
+          "RIGHT",
+          "RIGHT",
+          "RIGHT",
+          "RIGHT",
+          "RIGHT",
+          "DOWN",
+          "LEFT",
+          "RIGHT",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "LEFT",
+          "BACK"
+        ]
+      },
+      "detail": "频道页（ChannelPage，MainActivity 内 tab） [deep_scroll] BACK -> exit_dialog_opened (ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）)",
+      "evidence": [
+        "artifacts/s0087.top.txt",
+        "artifacts/s0087.window.txt",
+        "artifacts/s0087.activities.txt",
+        "artifacts/s0087.ui.xml",
+        "artifacts/s0026.top.txt",
+        "artifacts/s0026.window.txt",
+        "artifacts/s0026.activities.txt",
+        "artifacts/s0026.ui.xml"
+      ],
+      "id": "F033",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "BACK"
+      ],
+      "scenario": "channel_page",
+      "severity": "evidence",
+      "state_sids": [
+        "s0087",
+        "s0026"
+      ],
+      "ts": "2026-12-20T19:12:30.161+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "activity": "RegionManageActivity",
+        "anchors": {
+          "region_manage_root": true,
+          "region_rows": 10,
+          "rv_region_manage": true
+        },
+        "focus": {
+          "bounds": [
+            83,
+            15,
+            1838,
+            128
+          ],
+          "label": "1 · 在追",
+          "rid": "region_row",
+          "selected": false,
+          "source": "ui"
+        }
+      },
+      "detail": "分区管理页打开 activity=RegionManageActivity focus={'rid': 'region_row', 'label': '1 · 在追', 'bounds': [83, 15, 1838, 128], 'selected': False, 'source': 'ui'}",
+      "evidence": [
+        "artifacts/s0095.top.txt",
+        "artifacts/s0095.window.txt",
+        "artifacts/s0095.activities.txt",
+        "artifacts/s0095.ui.xml"
+      ],
+      "id": "F034",
+      "kind": "REGION_MANAGE_OPEN",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "CENTER"
+      ],
+      "scenario": "region_manage",
+      "severity": "evidence",
+      "state_sids": [
+        "s0095"
+      ],
+      "ts": "2026-12-20T19:13:26.022+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "from_sid": "s0096",
+        "reason": "default policy: non-MainActivity center disabled (RegionManageActivity)"
+      },
+      "detail": "CENTER blocked on region_row: default policy: non-MainActivity center disabled (RegionManageActivity)",
+      "evidence": [],
+      "id": "F035",
+      "kind": "CENTER_BLOCKED",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "CENTER",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "LEFT",
+        "RIGHT"
+      ],
+      "scenario": "region_manage",
+      "severity": "safety",
+      "state_sids": [
+        "s0096"
+      ],
+      "ts": "2026-12-20T19:13:51.757+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "center_blocked": true,
+        "probes": [
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0096"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                263,
+                1838,
+                375
+              ],
+              "label": "3 · 推荐",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0097"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                386,
+                1838,
+                499
+              ],
+              "label": "4 · 影视",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0098"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                263,
+                1838,
+                375
+              ],
+              "label": "3 · 推荐",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0097"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0096"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": false,
+            "focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0096"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": false,
+            "focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0096"
+          }
+        ],
+        "reason": "default policy: non-MainActivity center disabled (RegionManageActivity)"
+      },
+      "detail": "分区管理页只读遍历 7 步；CENTER 被拒绝",
+      "evidence": [],
+      "id": "F036",
+      "kind": "REGION_FOCUS_TRAVERSAL",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "CENTER",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "LEFT",
+        "RIGHT"
+      ],
+      "scenario": "region_manage",
+      "severity": "evidence",
+      "state_sids": [
+        "s0096",
+        "s0097",
+        "s0098",
+        "s0097",
+        "s0096",
+        "s0096",
+        "s0096"
+      ],
+      "ts": "2026-12-20T19:13:51.757+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_dialog": "none",
+        "after_focus": {
+          "bounds": [
+            1584,
+            122,
+            1871,
+            182
+          ],
+          "label": "分区管理",
+          "rid": "region_tab",
+          "selected": false,
+          "source": "ui"
+        },
+        "after_sid": "s0099",
+        "before_activity": "RegionManageActivity",
+        "before_dialog": "none",
+        "before_focus": {
+          "bounds": [
+            83,
+            139,
+            1838,
+            251
+          ],
+          "label": "2 · 精选",
+          "rid": "region_row",
+          "selected": false,
+          "source": "ui"
+        },
+        "before_sid": "s0096",
+        "context": "back_step_1",
+        "explanation": "activity RegionManageActivity -> MainActivity",
+        "outcome": "activity_changed:RegionManageActivity->MainActivity",
+        "page": "分区管理页 RegionManageActivity",
+        "repro_keys": [
+          "UPx22",
+          "DOWN",
+          "RIGHT",
+          "RIGHT",
+          "RIGHT",
+          "RIGHT",
+          "RIGHT",
+          "CENTER",
+          "DOWN",
+          "DOWN",
+          "DOWN",
+          "UP",
+          "UP",
+          "LEFT",
+          "RIGHT",
+          "BACK"
+        ]
+      },
+      "detail": "分区管理页 RegionManageActivity [back_step_1] BACK -> activity_changed:RegionManageActivity->MainActivity (activity RegionManageActivity -> MainActivity)",
+      "evidence": [
+        "artifacts/s0096.top.txt",
+        "artifacts/s0096.window.txt",
+        "artifacts/s0096.activities.txt",
+        "artifacts/s0096.ui.xml",
+        "artifacts/s0099.top.txt",
+        "artifacts/s0099.window.txt",
+        "artifacts/s0099.activities.txt",
+        "artifacts/s0099.ui.xml"
+      ],
+      "id": "F037",
+      "kind": "BACK_BEHAVIOR",
+      "repro_keys": [
+        "UPx22",
+        "DOWN",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "CENTER",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "UP",
+        "UP",
+        "LEFT",
+        "RIGHT",
+        "BACK"
+      ],
+      "scenario": "region_manage",
+      "severity": "evidence",
+      "state_sids": [
+        "s0096",
+        "s0099"
+      ],
+      "ts": "2026-12-20T19:13:55.658+08:00",
+      "type": "finding"
+    },
+    {
+      "data": {
+        "after_activity": "MainActivity",
+        "after_sid": "s0100",
+        "before_activity": "MainActivity",
+        "before_sid": "s0099",
+        "launch_rc": 0,
+        "method": "tvlaunch.sh --cold",
+        "verified": true
+      },
+      "detail": "结束恢复 tvlaunch.sh --cold -> activity=MainActivity verified=True",
+      "evidence": [
+        "artifacts/s0099.top.txt",
+        "artifacts/s0099.window.txt",
+        "artifacts/s0099.activities.txt",
+        "artifacts/s0099.ui.xml",
+        "artifacts/s0100.top.txt",
+        "artifacts/s0100.window.txt",
+        "artifacts/s0100.activities.txt",
+        "artifacts/s0100.ui.xml"
+      ],
+      "id": "F038",
+      "kind": "FINAL_RESTORE",
+      "repro_keys": [],
+      "scenario": "final_restore",
+      "severity": "evidence",
+      "state_sids": [
+        "s0099",
+        "s0100"
+      ],
+      "ts": "2026-12-20T19:14:10.926+08:00",
+      "type": "finding"
+    }
+  ],
+  "generated_at": "2026-12-20T19:19:42+08:00",
+  "initial_sid": "s0001",
+  "run": {
+    "config": {
+      "argv": [
+        "/home/csy/Code/Github/bilibili-tv/tools/tv-e2e/explorer/explorer.py",
+        "run",
+        "--out",
+        "docs/e2e/explorer/run-001",
+        "--max-actions",
+        "230",
+        "--max-states",
+        "180",
+        "--max-seconds",
+        "1100",
+        "--max-feed-down",
+        "30",
+        "--max-channel-down",
+        "16",
+        "--max-overlay-down",
+        "10",
+        "--feed-stuck-limit",
+        "2",
+        "--model-states",
+        "4",
+        "--model-depth",
+        "2",
+        "--repeat-up",
+        "6"
+      ],
+      "feed_stuck_limit": 2,
+      "max_actions": 230,
+      "max_channel_down": 16,
+      "max_feed_down": 30,
+      "max_overlay_down": 10,
+      "max_seconds": 1100.0,
+      "max_states": 180,
+      "model_max_depth": 2,
+      "model_max_states": 4,
+      "no_cold_restore": false,
+      "outdir": "docs/e2e/explorer/run-001",
+      "package": "com.wintersold1er.bilitv",
+      "repeat_up_count": 6,
+      "scenarios": "all",
+      "serial": "127.0.0.1:15555"
+    },
+    "dropbox_after": {
+      "available": true,
+      "error": "",
+      "target_count": 0,
+      "target_sections": [],
+      "total_entries": 1
+    },
+    "dropbox_before": {
+      "available": true,
+      "error": "",
+      "target_count": 0,
+      "target_sections": [],
+      "total_entries": 1
+    },
+    "elapsed_seconds": 746.71,
+    "end_time": "2026-12-20T19:14:11+08:00",
+    "package": "com.wintersold1er.bilitv",
+    "restore": {
+      "after_activity": "MainActivity",
+      "after_sid": "s0100",
+      "before_activity": "MainActivity",
+      "before_sid": "s0099",
+      "launch_rc": 0,
+      "method": "tvlaunch.sh --cold",
+      "verified": true
+    },
+    "scenario_results": {
+      "bounded_model_dfs": {
+        "actions_used": 7,
+        "end_sid": "s0004",
+        "expanded": [
+          "s0001",
+          "s0002",
+          "s0003"
+        ],
+        "nav_failures": 2,
+        "new_states": [
+          "s0002",
+          "s0003"
+        ],
+        "scenario": "bounded_model_dfs",
+        "start_sid": "s0001",
+        "states_after": 5,
+        "states_before": 1,
+        "stop_reason": "max_new_states(4)"
+      },
+      "channel_page": {
+        "anchors": {
+          "channel_chip_rv": true,
+          "channel_list": true,
+          "channel_page_root": true
+        },
+        "back": {
+          "after_activity": "MainActivity",
+          "after_dialog": "exit",
+          "after_focus": {
+            "bounds": [
+              619,
+              552,
+              939,
+              642
+            ],
+            "label": "确定",
+            "rid": "exit_confirm",
+            "selected": false,
+            "source": "ui"
+          },
+          "after_sid": "s0026",
+          "before_activity": "MainActivity",
+          "before_dialog": "none",
+          "before_focus": {
+            "bounds": [
+              0,
+              788,
+              364,
+              878
+            ],
+            "label": "明星娱乐",
+            "rid": "channel_chip_root",
+            "selected": true,
+            "source": "ui"
+          },
+          "before_sid": "s0087",
+          "context": "deep_scroll",
+          "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+          "outcome": "exit_dialog_opened",
+          "page": "频道页（ChannelPage，MainActivity 内 tab）",
+          "repro_keys": [
+            "UPx22",
+            "DOWN",
+            "RIGHT",
+            "RIGHT",
+            "RIGHT",
+            "RIGHT",
+            "RIGHT",
+            "RIGHT",
+            "RIGHT",
+            "DOWN",
+            "LEFT",
+            "RIGHT",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "LEFT",
+            "BACK"
+          ]
+        },
+        "chip_probes": [
+          {
+            "changed": true,
+            "focus": {
+              "bounds": [
+                0,
+                234,
+                364,
+                324
+              ],
+              "label": "搞笑",
+              "rid": "channel_chip_root",
+              "selected": true,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0068"
+          },
+          {
+            "changed": true,
+            "focus": {
+              "bounds": [
+                557,
+                236,
+                1206,
+                409
+              ],
+              "label": "烂穿地心！全剧透纯喷《复联5》！删掉70%的人毫无影响，拍了个什么玩意？",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0069"
+          }
+        ],
+        "end_sid": "s0087",
+        "enter": {
+          "changed": true,
+          "focus": {
+            "bounds": [
+              557,
+              236,
+              1206,
+              409
+            ],
+            "label": "烂穿地心！全剧透纯喷《复联5》！删掉70%的人毫无影响，拍了个什么玩意？",
+            "rid": "row_card_root",
+            "selected": false,
+            "source": "ui"
+          }
+        },
+        "left_from_list": {
+          "changed": true,
+          "focus": {
+            "bounds": [
+              0,
+              788,
+              364,
+              878
+            ],
+            "label": "明星娱乐",
+            "rid": "channel_chip_root",
+            "selected": true,
+            "source": "ui"
+          }
+        },
+        "open_focus": {
+          "bounds": [
+            1517,
+            118,
+            1656,
+            188
+          ],
+          "label": "频道",
+          "rid": "tab_item",
+          "selected": true,
+          "source": "ui"
+        },
+        "open_sid": "s0066",
+        "scenario": "channel_page",
+        "scroll": {
+          "duplicates_in_traces": [
+            "2026年，十大烦人词汇",
+            "兔 狲 ：撸 我 一 下 试 试 ！",
+            "同时交分手费和复合费，能赚一百亿但亏几百亿，带英一心向欧盟，又要大出血",
+            "外国人来上海旅游都去哪里玩？",
+            "影之刃零上线第1天全店被叶师傅暴打！竟然还有记者来采访？",
+            "烂穿地心！全剧透纯喷《复联5》！删掉70%的人毫无影响，拍了个什么玩意？",
+            "爆笑喜剧！一己之力拿下一群好莱坞明星，恶搞讽刺又黑色幽默，全程高能让人笑不停！",
+            "王皓生涯倒数第二战，佛系打卡上班，被对手高球吸短激发斗志",
+            "这就是传说中的熊孩子吧！",
+            "雨骑107公里，只为在4100米海拔吃上一顿大闸蟹！",
+            "韩国小哥在中国差点误入朝鲜！这里像极了韩国，却又处处超出他的认知！"
+          ],
+          "end_sid": "s0086",
+          "final_focus": {
+            "bounds": [
+              557,
+              726,
+              1206,
+              898
+            ],
+            "label": "王皓生涯倒数第二战，佛系打卡上班，被对手高球吸短激发斗志",
+            "rid": "row_card_root",
+            "selected": false,
+            "source": "ui"
+          },
+          "key": "DOWN",
+          "loading_seen": false,
+          "loading_state_sids": [],
+          "new_titles_seen_during_scroll": 7,
+          "note": "channel_down",
+          "post_wait_states": [
+            "s0086",
+            "s0086"
+          ],
+          "scenario": "channel_page",
+          "start_sid": "s0070",
+          "steps_executed": 16,
+          "steps_requested": 16,
+          "stop_reason": "steps_exhausted",
+          "stuck_at_boundary": false,
+          "titles_end": [
+            "兔 狲 ：撸 我 一 下 试 试 ！",
+            "同时交分手费和复合费，能赚一百亿但亏几百亿，带英一心向欧盟，又要大出血",
+            "这就是传说中的熊孩子吧！",
+            "王皓生涯倒数第二战，佛系打卡上班，被对手高球吸短激发斗志",
+            "比赛规则很简单 不要掉下去...十个颜色 💪那是韧性的挑战💪"
+          ],
+          "titles_start": [
+            "烂穿地心！全剧透纯喷《复联5》！删掉70%的人毫无影响，拍了个什么玩意？",
+            "2026年，十大烦人词汇",
+            "外国人来上海旅游都去哪里玩？",
+            "韩国小哥在中国差点误入朝鲜！这里像极了韩国，却又处处超出他的认知！",
+            "雨骑107公里，只为在4100米海拔吃上一顿大闸蟹！"
+          ],
+          "unique_titles_seen": 12
+        },
+        "tab_selected": true
+      },
+      "follow_page": {
+        "anchors": {
+          "follow_grid": true,
+          "follow_page_root": true,
+          "follow_tab_col": true,
+          "state_text": []
+        },
+        "back": {
+          "after_activity": "MainActivity",
+          "after_dialog": "exit",
+          "after_focus": {
+            "bounds": [
+              619,
+              552,
+              939,
+              642
+            ],
+            "label": "确定",
+            "rid": "exit_confirm",
+            "selected": false,
+            "source": "ui"
+          },
+          "after_sid": "s0026",
+          "before_activity": "MainActivity",
+          "before_dialog": "none",
+          "before_focus": {
+            "bounds": [
+              218,
+              311,
+              563,
+              686
+            ],
+            "label": "鬼灭之刃 柱训练篇",
+            "rid": "rec_card_root",
+            "selected": false,
+            "source": "ui"
+          },
+          "before_sid": "s0056",
+          "context": "focus_in_follow",
+          "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+          "outcome": "exit_dialog_opened",
+          "page": "在追页（FollowPage，MainActivity 内 tab）",
+          "repro_keys": [
+            "UPx22",
+            "DOWN",
+            "LEFT",
+            "LEFT",
+            "DOWN",
+            "DOWN",
+            "RIGHT",
+            "RIGHT",
+            "LEFT",
+            "LEFT",
+            "DOWN",
+            "UP",
+            "BACK"
+          ]
+        },
+        "end_sid": "s0056",
+        "open_focus": {
+          "bounds": [
+            216,
+            118,
+            354,
+            188
+          ],
+          "label": "在追",
+          "rid": "tab_item",
+          "selected": true,
+          "source": "ui"
+        },
+        "open_sid": "s0050",
+        "scenario": "follow_page",
+        "tab_selected": true,
+        "traversal": [
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                225,
+                563,
+                570
+              ],
+              "label": "我的常看",
+              "rid": "follow_entry_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0051"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                701,
+                563,
+                1076
+              ],
+              "label": "鬼灭之刃 柱训练篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0052"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                643,
+                701,
+                988,
+                1076
+              ],
+              "label": "鬼灭之刃 刀匠村篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0053"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                1069,
+                701,
+                1414,
+                1076
+              ],
+              "label": "鬼灭之刃 游郭篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0054"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                643,
+                701,
+                988,
+                1076
+              ],
+              "label": "鬼灭之刃 刀匠村篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0053"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                701,
+                563,
+                1076
+              ],
+              "label": "鬼灭之刃 柱训练篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0052"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                705,
+                563,
+                1080
+              ],
+              "label": "鬼灭之刃 无限列车篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0055"
+          },
+          {
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                218,
+                311,
+                563,
+                686
+              ],
+              "label": "鬼灭之刃 柱训练篇",
+              "rid": "rec_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0056"
+          }
+        ]
+      },
+      "home_focus_scroll": {
+        "back_after_scroll": {
+          "data": {
+            "after_activity": "MainActivity",
+            "after_dialog": "exit",
+            "after_focus": {
+              "bounds": [
+                619,
+                552,
+                939,
+                642
+              ],
+              "label": "确定",
+              "rid": "exit_confirm",
+              "selected": false,
+              "source": "ui"
+            },
+            "after_sid": "s0026",
+            "before_activity": "MainActivity",
+            "before_dialog": "none",
+            "before_focus": {
+              "bounds": [
+                81,
+                864,
+                729,
+                1035
+              ],
+              "label": "小时候最喜欢的模式 现在终于圆梦了",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "before_sid": "s0025",
+            "context": "deep_scroll",
+            "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+            "outcome": "exit_dialog_opened",
+            "page": "MainActivity / 推荐 feed（滚动到底后）",
+            "repro_keys": [
+              "DOWN",
+              "DOWN",
+              "UP",
+              "UP",
+              "UP",
+              "LEFT",
+              "LEFT",
+              "RIGHT",
+              "RIGHT",
+              "DOWN",
+              "DOWN",
+              "LEFT",
+              "RIGHT",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "BACK"
+            ]
+          },
+          "finding_id": "F008",
+          "outcome": "exit_dialog_opened"
+        },
+        "bottom_focus": {
+          "bounds": [
+            81,
+            864,
+            729,
+            1035
+          ],
+          "label": "小时候最喜欢的模式 现在终于圆梦了",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "bottom_sid": "s0025",
+        "boundary_probes": [
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                673,
+                118,
+                812,
+                188
+              ],
+              "label": "推荐",
+              "rid": "tab_item",
+              "selected": true,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0005",
+            "step": 1
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                461,
+                36,
+                654,
+                96
+              ],
+              "label": "购买超大",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0004",
+            "step": 2
+          },
+          {
+            "activity": "MainActivity",
+            "changed": false,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                461,
+                36,
+                654,
+                96
+              ],
+              "label": "购买超大",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0004",
+            "step": 3
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                248,
+                36,
+                441,
+                96
+              ],
+              "label": "个人中心",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0007",
+            "step": 4
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                90,
+                36,
+                227,
+                96
+              ],
+              "label": "搜索",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0008",
+            "step": 5
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                248,
+                36,
+                441,
+                96
+              ],
+              "label": "个人中心",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0007",
+            "step": 6
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                461,
+                36,
+                654,
+                96
+              ],
+              "label": "购买超大",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0004",
+            "step": 7
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                673,
+                118,
+                812,
+                188
+              ],
+              "label": "推荐",
+              "rid": "tab_item",
+              "selected": true,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0005",
+            "step": 8
+          },
+          {
+            "activity": "MainActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                81,
+                210,
+                729,
+                381
+              ],
+              "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+              "rid": "row_card_root",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0006",
+            "step": 9
+          }
+        ],
+        "end_sid": "s0025",
+        "exit_dialog": {
+          "LEFT_blocked_changed": false,
+          "RIGHT_blocked_changed": true,
+          "after_LEFT_focus": {
+            "bounds": [
+              619,
+              552,
+              939,
+              642
+            ],
+            "label": "确定",
+            "rid": "exit_confirm",
+            "selected": false,
+            "source": "ui"
+          },
+          "after_RIGHT_focus": {
+            "bounds": [
+              979,
+              552,
+              1299,
+              642
+            ],
+            "label": "取消",
+            "rid": "exit_cancel",
+            "selected": false,
+            "source": "ui"
+          },
+          "after_close_focus": {
+            "bounds": [
+              81,
+              864,
+              729,
+              1035
+            ],
+            "label": "小时候最喜欢的模式 现在终于圆梦了",
+            "rid": "row_card_root",
+            "selected": false,
+            "source": "ui"
+          },
+          "center_block_reason": "exit confirm dialog: OK would quit app (only BACK/cancel allowed)",
+          "center_blocked": true,
+          "closed": true,
+          "default_focus": {
+            "bounds": [
+              619,
+              552,
+              939,
+              642
+            ],
+            "label": "确定",
+            "rid": "exit_confirm",
+            "selected": false,
+            "source": "ui"
+          },
+          "dialog_sid": "s0026",
+          "position_preserved": true
+        },
+        "scenario": "home_focus_scroll",
+        "scroll": {
+          "duplicates_in_traces": [
+            "13德国公开赛东哥大战太极宗师老萨，吴指导本来想让东哥见见世面，结果却让欧洲人见了世面。",
+            "67宿舍校园跑没跑完，这下惨了",
+            "S1Mon时隔639天重返VCT！5CM两局狂轰九杀上演救世主神威",
+            "X教授曾说X战警能吊打整个复联，那么事实真像他说的那样吗？",
+            "[中字]官方英文流看FPX五人切刀追杀MrFaliN+图三连追9分翻盘FUT | 上海大师赛",
+            "“早期幼头轻取幼果子吃 是什么让果子哥现在这么强啦？ ”",
+            "【东施效颦】那些模仿别人热歌结果Flop的欧美女歌手 笑死人了",
+            "【戍卫合集】\"甩枪+戍卫 最像外挂的一集\"",
+            "【试衣间40连杀核弹】FPS史上最伟大的地图设计！",
+            "上海omakase卷王！？￥698/人、饭桶来都能吃撑？",
+            "到假美国了？这不中国县城吗？探秘全美最大华人区！",
+            "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+            "哪些歌手离开了唱片公司，审美就像一坨答辩？#4 李荣浩&单依纯篇",
+            "完整回放",
+            "小时候最喜欢的模式 现在终于圆梦了",
+            "湖南魔性男子，出门必带高音喇叭，循环播放我被脑控了，不要把我当成神经病",
+            "藏獒:腿疼里没法 这比赛还让我打成21分的了",
+            "邱党苦战七局惜败门科，止步男单32强"
+          ],
+          "end_sid": "s0025",
+          "final_focus": {
+            "bounds": [
+              81,
+              864,
+              729,
+              1035
+            ],
+            "label": "小时候最喜欢的模式 现在终于圆梦了",
+            "rid": "row_card_root",
+            "selected": false,
+            "source": "ui"
+          },
+          "key": "DOWN",
+          "loading_seen": false,
+          "loading_state_sids": [],
+          "new_titles_seen_during_scroll": 13,
+          "note": "feed_down",
+          "post_wait_states": [
+            "s0025",
+            "s0025"
+          ],
+          "scenario": "home_focus_scroll",
+          "start_sid": "s0006",
+          "steps_executed": 19,
+          "steps_requested": 30,
+          "stop_reason": "focus_state_unchanged_x2",
+          "stuck_at_boundary": true,
+          "titles_end": [
+            "X教授曾说X战警能吊打整个复联，那么事实真像他说的那样吗？",
+            "哪些歌手离开了唱片公司，审美就像一坨答辩？#4 李荣浩&单依纯篇",
+            "到假美国了？这不中国县城吗？探秘全美最大华人区！",
+            "67宿舍校园跑没跑完，这下惨了",
+            "小时候最喜欢的模式 现在终于圆梦了"
+          ],
+          "titles_start": [
+            "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+            "邱党苦战七局惜败门科，止步男单32强",
+            "完整回放",
+            "【试衣间40连杀核弹】FPS史上最伟大的地图设计！",
+            "[中字]官方英文流看FPX五人切刀追杀MrFaliN+图三连追9分翻盘FUT | 上海大师赛"
+          ],
+          "unique_titles_seen": 18
+        },
+        "start_sid": "s0004",
+        "top_focus": {
+          "bounds": [
+            81,
+            210,
+            729,
+            381
+          ],
+          "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "top_sid": "s0006"
+      },
+      "long_tail_probes": {
+        "anchor_focus": {
+          "bounds": [
+            81,
+            210,
+            729,
+            381
+          ],
+          "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "anchor_sid": "s0006",
+        "clean_home_back": {
+          "after_activity": "MainActivity",
+          "after_dialog": "exit",
+          "after_focus": {
+            "bounds": [
+              619,
+              552,
+              939,
+              642
+            ],
+            "label": "确定",
+            "rid": "exit_confirm",
+            "selected": false,
+            "source": "ui"
+          },
+          "after_sid": "s0026",
+          "before_activity": "MainActivity",
+          "before_dialog": "none",
+          "before_focus": {
+            "bounds": [
+              461,
+              36,
+              654,
+              96
+            ],
+            "label": "购买超大",
+            "rid": "bubble_server",
+            "selected": false,
+            "source": "ui"
+          },
+          "before_sid": "s0030",
+          "context": "clean_home_back",
+          "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+          "outcome": "exit_dialog_opened",
+          "page": "MainActivity 首页",
+          "repro_keys": [
+            "UPx22",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "UP",
+            "LEFT",
+            "RIGHT",
+            "UP",
+            "UP",
+            "DOWN",
+            "MENU",
+            "UPx22",
+            "DOWN",
+            "LONG_CENTER",
+            "DOWN",
+            "UPx6",
+            "BACK"
+          ]
+        },
+        "long_press_ok": {
+          "changed": true,
+          "context": "tab_item",
+          "focus": {
+            "bounds": [
+              673,
+              118,
+              812,
+              188
+            ],
+            "label": "推荐",
+            "rid": "tab_item",
+            "selected": true,
+            "source": "ui"
+          },
+          "from": "s0005",
+          "ok": true,
+          "to": "s0028"
+        },
+        "menu": {
+          "changed": false,
+          "focus": {
+            "bounds": [
+              81,
+              210,
+              729,
+              381
+            ],
+            "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+            "rid": "row_card_root",
+            "selected": false,
+            "source": "ui"
+          },
+          "from": "s0006",
+          "to": "s0006"
+        },
+        "probes": [
+          {
+            "combo": [
+              "DOWN",
+              "DOWN",
+              "UP"
+            ],
+            "end_sid": "s0009",
+            "replay": "DOWN+DOWN+UP",
+            "start_sid": "s0006",
+            "steps": [
+              {
+                "changed": true,
+                "focus": {
+                  "bounds": [
+                    81,
+                    390,
+                    729,
+                    561
+                  ],
+                  "label": "邱党苦战七局惜败门科，止步男单32强",
+                  "rid": "row_card_root",
+                  "selected": false,
+                  "source": "ui"
+                },
+                "key": "DOWN",
+                "sid": "s0009"
+              },
+              {
+                "changed": true,
+                "focus": {
+                  "bounds": [
+                    81,
+                    570,
+                    729,
+                    741
+                  ],
+                  "label": "完整回放",
+                  "rid": "row_card_root",
+                  "selected": false,
+                  "source": "ui"
+                },
+                "key": "DOWN",
+                "sid": "s0010"
+              },
+              {
+                "changed": true,
+                "focus": {
+                  "bounds": [
+                    81,
+                    390,
+                    729,
+                    561
+                  ],
+                  "label": "邱党苦战七局惜败门科，止步男单32强",
+                  "rid": "row_card_root",
+                  "selected": false,
+                  "source": "ui"
+                },
+                "key": "UP",
+                "sid": "s0009"
+              }
+            ]
+          },
+          {
+            "combo": [
+              "LEFT",
+              "RIGHT"
+            ],
+            "end_sid": "s0009",
+            "replay": "LEFT+RIGHT",
+            "start_sid": "s0009",
+            "steps": [
+              {
+                "changed": false,
+                "focus": {
+                  "bounds": [
+                    81,
+                    390,
+                    729,
+                    561
+                  ],
+                  "label": "邱党苦战七局惜败门科，止步男单32强",
+                  "rid": "row_card_root",
+                  "selected": false,
+                  "source": "ui"
+                },
+                "key": "LEFT",
+                "sid": "s0009"
+              },
+              {
+                "changed": false,
+                "focus": {
+                  "bounds": [
+                    81,
+                    390,
+                    729,
+                    561
+                  ],
+                  "label": "邱党苦战七局惜败门科，止步男单32强",
+                  "rid": "row_card_root",
+                  "selected": false,
+                  "source": "ui"
+                },
+                "key": "RIGHT",
+                "sid": "s0009"
+              }
+            ]
+          },
+          {
+            "combo": [
+              "UP",
+              "UP",
+              "DOWN"
+            ],
+            "end_sid": "s0006",
+            "replay": "UP+UP+DOWN",
+            "start_sid": "s0009",
+            "steps": [
+              {
+                "changed": true,
+                "focus": {
+                  "bounds": [
+                    81,
+                    210,
+                    729,
+                    381
+                  ],
+                  "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+                  "rid": "row_card_root",
+                  "selected": false,
+                  "source": "ui"
+                },
+                "key": "UP",
+                "sid": "s0006"
+              },
+              {
+                "changed": true,
+                "focus": {
+                  "bounds": [
+                    673,
+                    118,
+                    812,
+                    188
+                  ],
+                  "label": "推荐",
+                  "rid": "tab_item",
+                  "selected": true,
+                  "source": "ui"
+                },
+                "key": "UP",
+                "sid": "s0005"
+              },
+              {
+                "changed": true,
+                "focus": {
+                  "bounds": [
+                    81,
+                    210,
+                    729,
+                    381
+                  ],
+                  "label": "听说你打球很抽象嘛，我看还是不如那位和我同姓的老油条吧 2024 马龙VS莫雷高德",
+                  "rid": "row_card_root",
+                  "selected": false,
+                  "source": "ui"
+                },
+                "key": "DOWN",
+                "sid": "s0006"
+              }
+            ]
+          }
+        ],
+        "repeat_up": {
+          "changed": true,
+          "focus": {
+            "bounds": [
+              461,
+              36,
+              654,
+              96
+            ],
+            "label": "购买超大",
+            "rid": "bubble_server",
+            "selected": false,
+            "source": "ui"
+          },
+          "from": "s0029",
+          "sent": 6,
+          "to": "s0030"
+        },
+        "scenario": "long_tail_probes"
+      },
+      "player_safe": {
+        "after_enter_activity": "PlayerActivity",
+        "after_exit_activity": "MainActivity",
+        "back1": {
+          "after_activity": "MainActivity",
+          "after_dialog": "none",
+          "after_focus": {
+            "bounds": [
+              81,
+              210,
+              729,
+              381
+            ],
+            "label": "徐海东的直拍横打为何没人提？",
+            "rid": "row_card_root",
+            "selected": false,
+            "source": "ui"
+          },
+          "after_sid": "s0029",
+          "before_activity": "PlayerActivity",
+          "before_dialog": "unknown",
+          "before_focus": {
+            "bounds": [
+              90,
+              908,
+              311,
+              968
+            ],
+            "label": "btn_preview_play",
+            "rid": "btn_preview_play",
+            "selected": false,
+            "source": "hierarchy"
+          },
+          "before_sid": "s0048",
+          "context": "first_back",
+          "explanation": "activity PlayerActivity -> MainActivity",
+          "outcome": "activity_changed:PlayerActivity->MainActivity",
+          "page": "播放器 PlayerActivity",
+          "repro_keys": [
+            "DOWN",
+            "DOWN",
+            "CENTER",
+            "BACK"
+          ]
+        },
+        "card_focus": {
+          "bounds": [
+            81,
+            210,
+            729,
+            381
+          ],
+          "label": "徐海东的直拍横打为何没人提？",
+          "rid": "row_card_root",
+          "selected": false,
+          "source": "ui"
+        },
+        "end_sid": "s0029",
+        "enter_sid": "s0048",
+        "player_focus": {
+          "bounds": [
+            90,
+            908,
+            311,
+            968
+          ],
+          "label": "btn_preview_play",
+          "rid": "btn_preview_play",
+          "selected": false,
+          "source": "hierarchy"
+        },
+        "scenario": "player_safe"
+      },
+      "profile_overlay": {
+        "anchors": {
+          "live_square_entry": true,
+          "mine_scroll": true,
+          "mine_title_texts": [
+            "年度大会员 至 2027-04-28",
+            "开通超级大会员",
+            "我的资产",
+            "会员影视榜奉上~精彩一键直达"
+          ],
+          "vip_header": true
+        },
+        "back_after_overlay": {
+          "after_activity": "MainActivity",
+          "after_dialog": "exit",
+          "after_focus": {
+            "bounds": [
+              619,
+              552,
+              939,
+              642
+            ],
+            "label": "确定",
+            "rid": "exit_confirm",
+            "selected": false,
+            "source": "ui"
+          },
+          "after_sid": "s0026",
+          "before_activity": "MainActivity",
+          "before_dialog": "none",
+          "before_focus": {
+            "bounds": [
+              248,
+              36,
+              441,
+              96
+            ],
+            "label": "个人中心",
+            "rid": "bubble_server",
+            "selected": false,
+            "source": "ui"
+          },
+          "before_sid": "s0039",
+          "context": "clean_home_back",
+          "explanation": "ExitConfirmDialog 弹出，默认焦点=exit_confirm('确定')（绝不能按 OK）",
+          "outcome": "exit_dialog_opened",
+          "page": "MainActivity（覆盖页关闭后）",
+          "repro_keys": [
+            "LEFT",
+            "CENTER",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "LEFT",
+            "RIGHT",
+            "BACK",
+            "BACK"
+          ]
+        },
+        "back_close": {
+          "after_activity": "MainActivity",
+          "after_dialog": "none",
+          "after_focus": {
+            "bounds": [
+              248,
+              36,
+              441,
+              96
+            ],
+            "label": "个人中心",
+            "rid": "bubble_server",
+            "selected": false,
+            "source": "ui"
+          },
+          "after_sid": "s0039",
+          "before_activity": "MainActivity",
+          "before_dialog": "none",
+          "before_focus": {
+            "bounds": [
+              536,
+              863,
+              953,
+              1080
+            ],
+            "label": "2 · 热",
+            "rid": "rank_card_root",
+            "selected": false,
+            "source": "ui"
+          },
+          "before_sid": "s0038",
+          "context": "deep_overlay_scroll",
+          "explanation": "我的覆盖页关闭，焦点=bubble_server('个人中心')",
+          "outcome": "overlay_closed",
+          "page": "我的覆盖页（个人中心）",
+          "repro_keys": [
+            "LEFT",
+            "CENTER",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "LEFT",
+            "RIGHT",
+            "BACK"
+          ]
+        },
+        "center_block_reason": "read-only overlay (mine_scroll) visible",
+        "center_blocked": true,
+        "end_sid": "s0040",
+        "open_sid": "s0032",
+        "overlay_LEFT": {
+          "changed": false,
+          "focus": {
+            "bounds": [
+              90,
+              863,
+              506,
+              1080
+            ],
+            "label": "1 · 热",
+            "rid": "rank_card_root",
+            "selected": false,
+            "source": "ui"
+          }
+        },
+        "overlay_RIGHT": {
+          "changed": true,
+          "focus": {
+            "bounds": [
+              536,
+              863,
+              953,
+              1080
+            ],
+            "label": "2 · 热",
+            "rid": "rank_card_root",
+            "selected": false,
+            "source": "ui"
+          }
+        },
+        "overlay_detected": true,
+        "scenario": "profile_overlay",
+        "scroll": {
+          "duplicates_in_traces": [],
+          "end_sid": "s0037",
+          "final_focus": {
+            "bounds": [
+              90,
+              863,
+              506,
+              1080
+            ],
+            "label": "1 · 热",
+            "rid": "rank_card_root",
+            "selected": false,
+            "source": "ui"
+          },
+          "key": "DOWN",
+          "loading_seen": false,
+          "loading_state_sids": [],
+          "new_titles_seen_during_scroll": 0,
+          "note": "overlay_down",
+          "post_wait_states": [
+            "s0037",
+            "s0037"
+          ],
+          "scenario": "profile_overlay",
+          "start_sid": "s0032",
+          "steps_executed": 7,
+          "steps_requested": 10,
+          "stop_reason": "focus_state_unchanged_x2",
+          "stuck_at_boundary": true,
+          "titles_end": [],
+          "titles_start": [],
+          "unique_titles_seen": 0
+        }
+      },
+      "region_manage": {
+        "activity": "RegionManageActivity",
+        "anchors": {
+          "region_manage_root": true,
+          "region_rows": 10,
+          "rv_region_manage": true
+        },
+        "back": [
+          {
+            "after_activity": "MainActivity",
+            "after_dialog": "none",
+            "after_focus": {
+              "bounds": [
+                1584,
+                122,
+                1871,
+                182
+              ],
+              "label": "分区管理",
+              "rid": "region_tab",
+              "selected": false,
+              "source": "ui"
+            },
+            "after_sid": "s0099",
+            "before_activity": "RegionManageActivity",
+            "before_dialog": "none",
+            "before_focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "before_sid": "s0096",
+            "context": "back_step_1",
+            "explanation": "activity RegionManageActivity -> MainActivity",
+            "outcome": "activity_changed:RegionManageActivity->MainActivity",
+            "page": "分区管理页 RegionManageActivity",
+            "repro_keys": [
+              "UPx22",
+              "DOWN",
+              "RIGHT",
+              "RIGHT",
+              "RIGHT",
+              "RIGHT",
+              "RIGHT",
+              "CENTER",
+              "DOWN",
+              "DOWN",
+              "DOWN",
+              "UP",
+              "UP",
+              "LEFT",
+              "RIGHT",
+              "BACK"
+            ]
+          }
+        ],
+        "center_block_reason": "default policy: non-MainActivity center disabled (RegionManageActivity)",
+        "center_blocked": true,
+        "end_sid": "s0099",
+        "open_focus": {
+          "bounds": [
+            83,
+            15,
+            1838,
+            128
+          ],
+          "label": "1 · 在追",
+          "rid": "region_row",
+          "selected": false,
+          "source": "ui"
+        },
+        "open_sid": "s0095",
+        "region_tab_focused": true,
+        "scenario": "region_manage",
+        "traversal": [
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0096"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                263,
+                1838,
+                375
+              ],
+              "label": "3 · 推荐",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0097"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                386,
+                1838,
+                499
+              ],
+              "label": "4 · 影视",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0098"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                263,
+                1838,
+                375
+              ],
+              "label": "3 · 推荐",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0097"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": true,
+            "focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0096"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": false,
+            "focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0096"
+          },
+          {
+            "activity": "RegionManageActivity",
+            "changed": false,
+            "focus": {
+              "bounds": [
+                83,
+                139,
+                1838,
+                251
+              ],
+              "label": "2 · 精选",
+              "rid": "region_row",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0096"
+          }
+        ]
+      },
+      "search_page": {
+        "activity": "SearchActivity",
+        "back": [
+          {
+            "after_activity": "MainActivity",
+            "after_dialog": "none",
+            "after_focus": {
+              "bounds": [
+                90,
+                36,
+                227,
+                96
+              ],
+              "label": "搜索",
+              "rid": "bubble_server",
+              "selected": false,
+              "source": "ui"
+            },
+            "after_sid": "s0047",
+            "before_activity": "SearchActivity",
+            "before_dialog": "none",
+            "before_focus": {
+              "bounds": [
+                176,
+                414,
+                240,
+                478
+              ],
+              "label": "B",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "before_sid": "s0046",
+            "context": "back_step_1",
+            "explanation": "activity SearchActivity -> MainActivity",
+            "outcome": "activity_changed:SearchActivity->MainActivity",
+            "page": "搜索页 SearchActivity",
+            "repro_keys": [
+              "LEFT",
+              "CENTER",
+              "DOWN",
+              "DOWN",
+              "UP",
+              "LEFT",
+              "RIGHT",
+              "UP",
+              "BACK"
+            ]
+          }
+        ],
+        "end_sid": "s0047",
+        "focus": {
+          "bounds": [
+            96,
+            414,
+            159,
+            478
+          ],
+          "label": "A",
+          "rid": "text_view",
+          "selected": false,
+          "source": "ui"
+        },
+        "open_sid": "s0042",
+        "scenario": "search_page",
+        "search_anchors": {
+          "keyboard": true,
+          "keyword_edit": false,
+          "search_feed": false
+        },
+        "traversal": [
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                96,
+                495,
+                159,
+                559
+              ],
+              "label": "G",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0043"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                96,
+                576,
+                159,
+                639
+              ],
+              "label": "M",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "DOWN",
+            "sid": "s0044"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                96,
+                495,
+                159,
+                559
+              ],
+              "label": "G",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0043"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": false,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                96,
+                495,
+                159,
+                559
+              ],
+              "label": "G",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "LEFT",
+            "sid": "s0043"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                176,
+                495,
+                240,
+                559
+              ],
+              "label": "H",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "RIGHT",
+            "sid": "s0045"
+          },
+          {
+            "activity": "SearchActivity",
+            "changed": true,
+            "dialog": "none",
+            "focus": {
+              "bounds": [
+                176,
+                414,
+                240,
+                478
+              ],
+              "label": "B",
+              "rid": "text_view",
+              "selected": false,
+              "source": "ui"
+            },
+            "key": "UP",
+            "sid": "s0046"
+          }
+        ]
+      }
+    },
+    "serial": "127.0.0.1:15555",
+    "start_time": "2026-12-20T19:01:44+08:00"
+  },
+  "scenarios": {
+    "bounded_model_dfs": {
+      "actions_used": 7,
+      "end_sid": "s0004",
+      "nav_failures": 2,
+      "new_states": [
+        "s0002",
+        "s0003"
+      ],
+      "scenario": "bounded_model_dfs",
+      "stop_reason": "max_new_states(4)"
+    },
+    "channel_page": {
+      "end_sid": "s0087",
+      "open_sid": "s0066",
+      "scenario": "channel_page",
+      "tab_selected": true
+    },
+    "follow_page": {
+      "end_sid": "s0056",
+      "open_sid": "s0050",
+      "scenario": "follow_page",
+      "tab_selected": true
+    },
+    "home_focus_scroll": {
+      "end_sid": "s0025",
+      "scenario": "home_focus_scroll"
+    },
+    "long_tail_probes": {
+      "scenario": "long_tail_probes"
+    },
+    "player_safe": {
+      "end_sid": "s0029",
+      "scenario": "player_safe"
+    },
+    "profile_overlay": {
+      "center_blocked": true,
+      "end_sid": "s0040",
+      "open_sid": "s0032",
+      "overlay_detected": true,
+      "scenario": "profile_overlay"
+    },
+    "region_manage": {
+      "activity": "RegionManageActivity",
+      "center_blocked": true,
+      "end_sid": "s0099",
+      "open_sid": "s0095",
+      "region_tab_focused": true,
+      "scenario": "region_manage"
+    },
+    "search_page": {
+      "activity": "SearchActivity",
+      "end_sid": "s0047",
+      "open_sid": "s0042",
+      "scenario": "search_page"
+    }
+  },
+  "stats": {
+    "actions_used": 151,
+    "activities": {
+      "MainActivity": 90,
+      "PlayerActivity": 1,
+      "RegionManageActivity": 4,
+      "SearchActivity": 5
+    },
+    "anomalies": 9,
+    "anomalies_by_type": {
+      "FOCUS_DIRECTION_REVERSAL": 8,
+      "FOCUS_LARGE_JUMP": 1
+    },
+    "edges_blocked": 4,
+    "edges_changed": 135,
+    "edges_total": 155,
+    "edges_transition": 151,
+    "findings": 38,
+    "findings_by_kind": {
+      "BACK_BEHAVIOR": 9,
+      "BACK_DIALOG_BEHAVIOR": 1,
+      "BOUNDARY_CONSUMED": 2,
+      "CENTER_BLOCKED": 4,
+      "CHANNEL_PAGE_OPEN": 1,
+      "EXIT_DIALOG_CENTER_GUARD": 1,
+      "FINAL_RESTORE": 1,
+      "FOCUS_BOUNDARY_PROBES": 1,
+      "FOLLOW_FOCUS_TRAVERSAL": 1,
+      "FOLLOW_PAGE_OPEN": 1,
+      "LONG_PRESS_OK": 1,
+      "MENU_KEY_PROBE": 1,
+      "MODEL_EXPLORE_SUMMARY": 1,
+      "NAVIGATION_FAILED": 2,
+      "PLAYER_ENTER": 1,
+      "PROFILE_OVERLAY_OPEN": 1,
+      "REGION_FOCUS_TRAVERSAL": 1,
+      "REGION_MANAGE_OPEN": 1,
+      "REPEAT_KEY_PROBE": 1,
+      "SCROLL_END_EVIDENCE": 2,
+      "SEARCH_FOCUS_TRAVERSAL": 1,
+      "SHORT_KEY_COMBO": 3
+    },
+    "focus_nodes": {
+      "btn_preview_play": 1,
+      "bubble_server": 12,
+      "channel_chip_root": 2,
+      "exit_cancel": 1,
+      "exit_confirm": 1,
+      "follow_entry_root": 1,
+      "image_layout3": 1,
+      "live_square_entry": 1,
+      "login": 1,
+      "rank_card_root": 3,
+      "rec_card_root": 5,
+      "region_row": 4,
+      "region_tab": 2,
+      "row_card_root": 40,
+      "tab_item": 19,
+      "text_view": 5,
+      "vip_header_privilege_bt": 1
+    },
+    "keys": {
+      "BACK": 14,
+      "CENTER": 8,
+      "DOWN": 70,
+      "LEFT": 16,
+      "LONG_CENTER": 1,
+      "MENU": 1,
+      "RIGHT": 23,
+      "UP": 16,
+      "UPx22": 5,
+      "UPx6": 1
+    },
+    "states": 100
+  },
+  "stop_reason": ""
+}

@@ -1,0 +1,36 @@
+[23:50:55] cold start: Status: ok | TotalTime: 713
+[23:51:04] key DPAD_CENTER(23)
+[23:51:07] dump 14-preview-check OK (9096B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-check.xml)
+[23:51:07] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-check.xml）
+[23:51:07] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[23:51:07] tap 134,625
+[23:51:14] dump 14-preview-wait1 OK (5398B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-wait1.xml)
+[23:51:14] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-wait1.xml）
+[23:51:14] 封面预览适配: status=started（dump=docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-wait1.xml; triggers=1; polls=1; anchors=root_player/player_view）
+[23:51:22] key DPAD_DOWN(20)
+[23:51:22] screenshot 14-menu-shot -> OK (docs/e2e/rounds/round-005-step14-rerun/screenshots/14-menu-shot.png)
+[23:51:34] dump 14-menu 第 1 次尝试失败
+[23:51:47] dump 14-menu 第 2 次尝试失败
+[23:51:47] 保活: 24×DPAD_UP(尝试 24，间隔 1.0s，覆盖截图+dump 25.1s)
+[23:51:47] 菜单 dump 第 1 轮未命中菜单节点——重新唤出重试
+[23:51:47] key DPAD_DOWN(20)
+[23:51:48] screenshot 14-menu-r2-shot -> OK (docs/e2e/rounds/round-005-step14-rerun/screenshots/14-menu-r2-shot.png)
+[23:51:59] dump 14-menu-r2 第 1 次尝试失败
+[23:52:12] dump 14-menu-r2 第 2 次尝试失败
+[23:52:12] 保活: 23×DPAD_UP(尝试 23，间隔 1.0s，覆盖截图+dump 24.6s)
+[23:52:12] 菜单 dump 第 2 轮未命中菜单节点——重新唤出重试
+[23:52:12] key DPAD_DOWN(20)
+[23:52:13] screenshot 14-menu-r3-shot -> OK (docs/e2e/rounds/round-005-step14-rerun/screenshots/14-menu-r3-shot.png)
+[23:52:24] dump 14-menu-r3 第 1 次尝试失败
+[23:52:38] dump 14-menu-r3 第 2 次尝试失败
+[23:52:38] 保活: 24×DPAD_UP(尝试 24，间隔 1.0s，覆盖截图+dump 25.5s)
+[23:52:38] 菜单 dump 第 3 轮未命中菜单节点——重新唤出重试
+[23:52:38] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[23:52:39] key BACK(4)
+[23:52:39] key BACK(4)
+[23:52:40] key BACK(4)
+[23:52:43] dump 14-exitdlg OK (3353B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-exitdlg.xml)
+[23:52:43] tap 747,360
+[23:52:46] dump 14-exitdlg-r1 OK (3353B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-exitdlg-r1.xml)
+[23:52:46] tap 747,360
+[23:52:49] dump 14-exitdlg-r2 OK (43050B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-exitdlg-r2.xml)

@@ -1,0 +1,20 @@
+PASS | 首页气泡仅服务端下发(搜索/个人中心/购买超大,无硬编码直播) | bubbles=['搜索', '个人中心', '购买超大']
+PASS | 首页 tab 行正常(首页/推荐等) | tabs=['首页', '在追', '精选', '推荐', '影视', '动画', '频道', '番剧', '国创']
+PASS | 首页内容卡正常(5 张卡 tv_title) | cards=5
+PASS | 首页初始焦点在首卡 [81,210][729,381] | focus=[81,210][729,381]
+PASS | DPAD_DOWN 焦点下移至第二卡 | focus=[81,390][729,561]
+PASS | DPAD_UP 焦点回到第一卡 | focus=[81,210][729,381]
+PASS | 我的页 VIP 卡元素在场(vip_name/vip_tip/login/我的资产/权益中心/直播广场) | vip_name=lsCoco; vip_tip=年度大会员 至 2027-04-28
+PASS | dumps/04-mine.xml 无 退出登录/常用功能/投屏/DLNA/关于我们/用户协议/隐私政策 | bad=[]
+PASS | dumps/05-mine-scrolled.xml 无 退出登录/常用功能/投屏/DLNA/关于我们/用户协议/隐私政策 | bad=[]
+PASS | 分区管理无 tv_page_title | 
+PASS | 分区管理结构锚点 region_manage_root/region_list_container/rv_region_manage 在档 | 
+PASS | 分区管理列表分类行正常(9 行) | rows=['在追', '精选', '推荐', '影视', '动画', 'TV专享', '蓝色星球3', '频道', '番剧']
+PASS | 分区管理 D-Pad 焦点落在列表项 region_row(在追) | 
+PASS | VOD 封面预览页 btn_preview_play 在场且聚焦 | 
+PASS | VOD 封面预览页标题节点 tv_preview_title 在场 | 
+PASS | 直播广场页到达(live_square_title/live_square_body) | 
+PASS | 直播广场分组/卡片正常 | 
+PASS | 我的页登录态保留(VIP卡 login/我的资产/权益中心/直播广场，vip_name 区滚动出屏) | 
+
+SUMMARY: PASS=18 FAIL=0

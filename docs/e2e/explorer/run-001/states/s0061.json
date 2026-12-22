@@ -1,0 +1,2121 @@
+{
+ "activity": "MainActivity",
+ "activity_component": "com.wintersold1er.bilitv/.MainActivity",
+ "channel": "ui+hier",
+ "counts": {
+  "focusable_nodes": 41,
+  "hier_nodes": 340,
+  "texts": 81,
+  "ui_nodes": 217
+ },
+ "dialog": "none",
+ "focus": {
+  "bounds": [
+   812,
+   118,
+   951,
+   188
+  ],
+  "clickable": true,
+  "cls": "LinearLayout",
+  "desc": "",
+  "focusable": true,
+  "label": "影视",
+  "multi_focused_count": 1,
+  "rid": "tab_item",
+  "selected": true,
+  "source": "ui",
+  "text": ""
+ },
+ "focusable_nodes": [
+  {
+   "bounds": [
+    283,
+    240,
+    411,
+    291
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "电影榜",
+   "rid": "",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    411,
+    240,
+    564,
+    291
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "纪录片榜",
+   "rid": "",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    564,
+    240,
+    718,
+    291
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "电视剧榜",
+   "rid": "",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    718,
+    240,
+    846,
+    291
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "综艺榜",
+   "rid": "",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    313,
+    1839,
+    531
+   ],
+   "clickable": false,
+   "cls": "RecyclerView",
+   "label": "1 · 热",
+   "rid": "popular_rank_rv",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    313,
+    506,
+    531
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "1 · 热",
+   "rid": "rank_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    525,
+    313,
+    951,
+    531
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "2 · 热",
+   "rid": "rank_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    969,
+    313,
+    1395,
+    531
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "3 · 热",
+   "rid": "rank_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1414,
+    313,
+    1839,
+    531
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "4 · 热",
+   "rid": "rank_card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    561,
+    420,
+    759
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "终于从中国走到欧洲了！拉在路上正式完结",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    373,
+    561,
+    713,
+    759
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "我们拍到了蓝鲸！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    666,
+    561,
+    1005,
+    759
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "GPT6.3 Astra回答“人应该怎样度过一生？”竟然如此感性和通透！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    960,
+    561,
+    1299,
+    759
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "2026年的3D打印，进化成什么样了？",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1253,
+    561,
+    1592,
+    759
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "【全网首发!】一个猜想 颠覆你对复联五的认知！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1545,
+    561,
+    1884,
+    759
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "得了癌症，我们医生可能死的最快，因为太过了解，所以对它的恐惧远超普通人",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    759,
+    420,
+    958
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "刚落地的大G去越野，不心痛吗？！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    373,
+    759,
+    713,
+    958
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "国民舅舅想和我一起评车，这能行吗？",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    666,
+    759,
+    1005,
+    958
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "⚡《新念诗之王》｜ 赵本山巡演美国场⚡【AI MV大赛】",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    960,
+    759,
+    1299,
+    958
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "《复联5》剧透点评！漫威的绝望！哈哈！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1253,
+    759,
+    1592,
+    958
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "聚众银乱？荣梓杉涉嫌强奸罪被刑拘！从朱朝阳到荣某某，荣梓杉经历了什么？",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1545,
+    759,
+    1884,
+    958
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "2026年度最难绷歌曲TOP10！华语乐坛是不是完蛋了？",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    958,
+    420,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "视频封面",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    373,
+    958,
+    713,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "百万播放",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    666,
+    958,
+    1005,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "人气飙升",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    960,
+    958,
+    1299,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "百万播放",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1253,
+    958,
+    1592,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "百万播放",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1545,
+    958,
+    1884,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "百万播放",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "搜索",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "个人中心",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "购买超大",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "clickable": false,
+   "cls": "HorizontalScrollView",
+   "label": "在追 · 精选",
+   "rid": "tab_scroll",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    216,
+    118,
+    354,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "在追",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    534,
+    118,
+    673,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "精选",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    673,
+    118,
+    812,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "推荐",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    812,
+    118,
+    951,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "影视",
+   "rid": "tab_item",
+   "selected": true,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    951,
+    118,
+    1089,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "动画",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1089,
+    118,
+    1277,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "TV专享",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1277,
+    118,
+    1517,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "蓝色星球3",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1517,
+    118,
+    1656,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "频道",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1656,
+    118,
+    1794,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "番剧",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1794,
+    118,
+    1920,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "国创",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  }
+ ],
+ "focused_app_component": "com.wintersold1er.bilitv/.MainActivity",
+ "hierarchy_activity": "MainActivity",
+ "hierarchy_package": "com.wintersold1er.bilitv",
+ "hierarchy_sha": "c8848127f907",
+ "hits": 1,
+ "interactives": [
+  {
+   "bounds": [
+    0,
+    210,
+    1920,
+    1080
+   ],
+   "cls": "GridView",
+   "flags": "S",
+   "label": "",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    283,
+    240,
+    411,
+    291
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "电影榜",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    411,
+    240,
+    564,
+    291
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "纪录片榜",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    564,
+    240,
+    718,
+    291
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "电视剧榜",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    718,
+    240,
+    846,
+    291
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "综艺榜",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    81,
+    313,
+    1839,
+    531
+   ],
+   "cls": "RecyclerView",
+   "flags": "FS",
+   "label": "1 · 热",
+   "rid": "popular_rank_rv"
+  },
+  {
+   "bounds": [
+    81,
+    313,
+    506,
+    531
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "1 · 热",
+   "rid": "rank_card_root"
+  },
+  {
+   "bounds": [
+    525,
+    313,
+    951,
+    531
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "2 · 热",
+   "rid": "rank_card_root"
+  },
+  {
+   "bounds": [
+    969,
+    313,
+    1395,
+    531
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "3 · 热",
+   "rid": "rank_card_root"
+  },
+  {
+   "bounds": [
+    1414,
+    313,
+    1839,
+    531
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "4 · 热",
+   "rid": "rank_card_root"
+  },
+  {
+   "bounds": [
+    81,
+    561,
+    420,
+    759
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "终于从中国走到欧洲了！拉在路上正式完结",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    373,
+    561,
+    713,
+    759
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "我们拍到了蓝鲸！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    666,
+    561,
+    1005,
+    759
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "GPT6.3 Astra回答“人应该怎样度过一生？”竟然如此感性和通透！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    960,
+    561,
+    1299,
+    759
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "2026年的3D打印，进化成什么样了？",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1253,
+    561,
+    1592,
+    759
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "【全网首发!】一个猜想 颠覆你对复联五的认知！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1545,
+    561,
+    1884,
+    759
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "得了癌症，我们医生可能死的最快，因为太过了解，所以对它的恐惧远超普通人",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    81,
+    759,
+    420,
+    958
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "刚落地的大G去越野，不心痛吗？！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    373,
+    759,
+    713,
+    958
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "国民舅舅想和我一起评车，这能行吗？",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    666,
+    759,
+    1005,
+    958
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "⚡《新念诗之王》｜ 赵本山巡演美国场⚡【AI MV大赛】",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    960,
+    759,
+    1299,
+    958
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "《复联5》剧透点评！漫威的绝望！哈哈！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1253,
+    759,
+    1592,
+    958
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "聚众银乱？荣梓杉涉嫌强奸罪被刑拘！从朱朝阳到荣某某，荣梓杉经历了什么？",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1545,
+    759,
+    1884,
+    958
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "2026年度最难绷歌曲TOP10！华语乐坛是不是完蛋了？",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    81,
+    958,
+    420,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "视频封面",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    373,
+    958,
+    713,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "百万播放",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    666,
+    958,
+    1005,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "人气飙升",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    960,
+    958,
+    1299,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "百万播放",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1253,
+    958,
+    1592,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "百万播放",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1545,
+    958,
+    1884,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "百万播放",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "搜索",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "个人中心",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "购买超大",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "cls": "HorizontalScrollView",
+   "flags": "FS",
+   "label": "在追 · 精选",
+   "rid": "tab_scroll"
+  },
+  {
+   "bounds": [
+    69,
+    118,
+    216,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "C",
+   "label": "首页",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    216,
+    118,
+    354,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "在追",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    354,
+    118,
+    534,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "C",
+   "label": "蓝色星球3",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    534,
+    118,
+    673,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "精选",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    673,
+    118,
+    812,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "推荐",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    812,
+    118,
+    951,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FCEO",
+   "label": "影视",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    951,
+    118,
+    1089,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "动画",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1089,
+    118,
+    1277,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "TV专享",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1277,
+    118,
+    1517,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "蓝色星球3",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1517,
+    118,
+    1656,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "频道",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1656,
+    118,
+    1794,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "番剧",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1794,
+    118,
+    1920,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "国创",
+   "rid": "tab_item"
+  }
+ ],
+ "label": "tab_nav:频道",
+ "package": "com.wintersold1er.bilitv",
+ "resumed_component": "com.wintersold1er.bilitv/.MainActivity",
+ "scenario": "channel_page",
+ "scrollables": [
+  {
+   "bounds": [
+    0,
+    210,
+    1920,
+    1080
+   ],
+   "cls": "GridView",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    81,
+    313,
+    1839,
+    531
+   ],
+   "cls": "RecyclerView",
+   "rid": "popular_rank_rv"
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "cls": "HorizontalScrollView",
+   "rid": "tab_scroll"
+  }
+ ],
+ "sid": "s0061",
+ "sig": "ad5eaf85b34da2db",
+ "texts": [
+  {
+   "bounds": [
+    90,
+    242,
+    268,
+    293
+   ],
+   "rid": "tv_popular_rank_title",
+   "selected": false,
+   "text": "热门排行榜"
+  },
+  {
+   "bounds": [
+    308,
+    246,
+    386,
+    285
+   ],
+   "rid": "",
+   "selected": false,
+   "text": "电影榜"
+  },
+  {
+   "bounds": [
+    435,
+    246,
+    540,
+    285
+   ],
+   "rid": "",
+   "selected": false,
+   "text": "纪录片榜"
+  },
+  {
+   "bounds": [
+    589,
+    246,
+    694,
+    285
+   ],
+   "rid": "",
+   "selected": false,
+   "text": "电视剧榜"
+  },
+  {
+   "bounds": [
+    743,
+    246,
+    821,
+    285
+   ],
+   "rid": "",
+   "selected": false,
+   "text": "综艺榜"
+  },
+  {
+   "bounds": [
+    81,
+    323,
+    253,
+    531
+   ],
+   "rid": "tv_rank_num",
+   "selected": false,
+   "text": "1"
+  },
+  {
+   "bounds": [
+    253,
+    323,
+    488,
+    531
+   ],
+   "rid": "iv_rank_card_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    418,
+    332,
+    488,
+    371
+   ],
+   "rid": "iv_rank_card_corner_rt",
+   "selected": false,
+   "text": "热"
+  },
+  {
+   "bounds": [
+    525,
+    323,
+    698,
+    531
+   ],
+   "rid": "tv_rank_num",
+   "selected": false,
+   "text": "2"
+  },
+  {
+   "bounds": [
+    698,
+    323,
+    932,
+    531
+   ],
+   "rid": "iv_rank_card_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    863,
+    332,
+    932,
+    371
+   ],
+   "rid": "iv_rank_card_corner_rt",
+   "selected": false,
+   "text": "热"
+  },
+  {
+   "bounds": [
+    969,
+    323,
+    1142,
+    531
+   ],
+   "rid": "tv_rank_num",
+   "selected": false,
+   "text": "3"
+  },
+  {
+   "bounds": [
+    1142,
+    323,
+    1376,
+    531
+   ],
+   "rid": "iv_rank_card_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1307,
+    332,
+    1376,
+    371
+   ],
+   "rid": "iv_rank_card_corner_rt",
+   "selected": false,
+   "text": "热"
+  },
+  {
+   "bounds": [
+    1414,
+    323,
+    1586,
+    531
+   ],
+   "rid": "tv_rank_num",
+   "selected": false,
+   "text": "4"
+  },
+  {
+   "bounds": [
+    1586,
+    323,
+    1821,
+    531
+   ],
+   "rid": "iv_rank_card_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1751,
+    332,
+    1821,
+    371
+   ],
+   "rid": "iv_rank_card_corner_rt",
+   "selected": false,
+   "text": "热"
+  },
+  {
+   "bounds": [
+    90,
+    570,
+    411,
+    750
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    101,
+    581,
+    210,
+    626
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "6万点赞"
+  },
+  {
+   "bounds": [
+    90,
+    694,
+    411,
+    733
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "终于从中国走到欧洲了！拉在路上正式完结"
+  },
+  {
+   "bounds": [
+    383,
+    570,
+    703,
+    750
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    394,
+    581,
+    503,
+    626
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "7万点赞"
+  },
+  {
+   "bounds": [
+    383,
+    694,
+    703,
+    733
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "我们拍到了蓝鲸！"
+  },
+  {
+   "bounds": [
+    675,
+    570,
+    996,
+    750
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    686,
+    581,
+    795,
+    626
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "1万分享"
+  },
+  {
+   "bounds": [
+    675,
+    694,
+    996,
+    733
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "GPT6.3 Astra回答“人应该怎样度过一生？”竟然如此感性和通透！"
+  },
+  {
+   "bounds": [
+    969,
+    570,
+    1290,
+    750
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    981,
+    581,
+    1101,
+    626
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "百万播放"
+  },
+  {
+   "bounds": [
+    969,
+    694,
+    1290,
+    733
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "2026年的3D打印，进化成什么样了？"
+  },
+  {
+   "bounds": [
+    1262,
+    570,
+    1583,
+    750
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1273,
+    581,
+    1382,
+    626
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "2万分享"
+  },
+  {
+   "bounds": [
+    1262,
+    694,
+    1583,
+    733
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "【全网首发!】一个猜想 颠覆你对复联五的认知！"
+  },
+  {
+   "bounds": [
+    1554,
+    570,
+    1875,
+    750
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1554,
+    694,
+    1875,
+    733
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "得了癌症，我们医生可能死的最快，因为太过了解，所以对它的恐惧远超普通人"
+  },
+  {
+   "bounds": [
+    90,
+    769,
+    411,
+    949
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    90,
+    893,
+    411,
+    932
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "刚落地的大G去越野，不心痛吗？！"
+  },
+  {
+   "bounds": [
+    383,
+    769,
+    703,
+    949
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    394,
+    780,
+    514,
+    825
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "百万播放"
+  },
+  {
+   "bounds": [
+    383,
+    893,
+    703,
+    932
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "国民舅舅想和我一起评车，这能行吗？"
+  },
+  {
+   "bounds": [
+    675,
+    769,
+    996,
+    949
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    686,
+    780,
+    806,
+    825
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "百万播放"
+  },
+  {
+   "bounds": [
+    675,
+    893,
+    996,
+    932
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "⚡《新念诗之王》｜ 赵本山巡演美国场⚡【AI MV大赛】"
+  },
+  {
+   "bounds": [
+    969,
+    769,
+    1290,
+    949
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    981,
+    780,
+    1101,
+    825
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "百万播放"
+  },
+  {
+   "bounds": [
+    969,
+    893,
+    1290,
+    932
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "《复联5》剧透点评！漫威的绝望！哈哈！"
+  },
+  {
+   "bounds": [
+    1262,
+    769,
+    1583,
+    949
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1262,
+    893,
+    1583,
+    932
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "聚众银乱？荣梓杉涉嫌强奸罪被刑拘！从朱朝阳到荣某某，荣梓杉经历了什么？"
+  },
+  {
+   "bounds": [
+    1554,
+    769,
+    1875,
+    949
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1554,
+    893,
+    1875,
+    932
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "2026年度最难绷歌曲TOP10！华语乐坛是不是完蛋了？"
+  },
+  {
+   "bounds": [
+    90,
+    968,
+    411,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    383,
+    968,
+    703,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    394,
+    979,
+    514,
+    1024
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "百万播放"
+  },
+  {
+   "bounds": [
+    675,
+    968,
+    996,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    686,
+    979,
+    806,
+    1024
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "人气飙升"
+  },
+  {
+   "bounds": [
+    969,
+    968,
+    1290,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    981,
+    979,
+    1101,
+    1024
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "百万播放"
+  },
+  {
+   "bounds": [
+    1262,
+    968,
+    1583,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1273,
+    979,
+    1393,
+    1024
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "百万播放"
+  },
+  {
+   "bounds": [
+    1554,
+    968,
+    1875,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1566,
+    979,
+    1686,
+    1024
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "百万播放"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]搜索"
+  },
+  {
+   "bounds": [
+    150,
+    45,
+    206,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "搜索"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]个人中心"
+  },
+  {
+   "bounds": [
+    308,
+    45,
+    420,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "个人中心"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]购买超大"
+  },
+  {
+   "bounds": [
+    521,
+    45,
+    634,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "购买超大"
+  },
+  {
+   "bounds": [
+    69,
+    118,
+    216,
+    188
+   ],
+   "rid": "iv_title",
+   "selected": false,
+   "text": "[desc]首页"
+  },
+  {
+   "bounds": [
+    216,
+    126,
+    354,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "在追"
+  },
+  {
+   "bounds": [
+    354,
+    118,
+    534,
+    188
+   ],
+   "rid": "iv_title",
+   "selected": false,
+   "text": "[desc]蓝色星球3"
+  },
+  {
+   "bounds": [
+    534,
+    126,
+    673,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "精选"
+  },
+  {
+   "bounds": [
+    673,
+    126,
+    812,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "推荐"
+  },
+  {
+   "bounds": [
+    812,
+    126,
+    951,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": true,
+   "text": "影视"
+  },
+  {
+   "bounds": [
+    951,
+    126,
+    1089,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "动画"
+  },
+  {
+   "bounds": [
+    1089,
+    126,
+    1277,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "TV专享"
+  },
+  {
+   "bounds": [
+    1277,
+    126,
+    1517,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "蓝色星球3"
+  },
+  {
+   "bounds": [
+    1517,
+    126,
+    1656,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "频道"
+  },
+  {
+   "bounds": [
+    1656,
+    126,
+    1794,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "番剧"
+  },
+  {
+   "bounds": [
+    1794,
+    126,
+    1920,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "国创"
+  },
+  {
+   "bounds": [
+    1569,
+    36,
+    1622,
+    69
+   ],
+   "rid": "tv_time",
+   "selected": false,
+   "text": "<tv_time>"
+  },
+  {
+   "bounds": [
+    1658,
+    38,
+    1830,
+    68
+   ],
+   "rid": "iv_logo",
+   "selected": false,
+   "text": "[desc]BiliTV"
+  },
+  {
+   "bounds": [
+    1708,
+    75,
+    1830,
+    96
+   ],
+   "rid": "tv_publish_no",
+   "selected": false,
+   "text": "BiliTV · 学习项目"
+  }
+ ],
+ "ts": "2026-12-20T19:10:30.893+08:00",
+ "ui_ok": true,
+ "visible_ids": [
+  "action_bar_root",
+  "ambient_bg_cover",
+  "ambient_shade",
+  "android:content",
+  "bubble_left_icon",
+  "bubble_list",
+  "bubble_row",
+  "bubble_server",
+  "bubble_server_content",
+  "bubble_text",
+  "card_root",
+  "content_root",
+  "cover_frame",
+  "cover_gradient",
+  "cv_card_container",
+  "fl_card_focus_content",
+  "iv_card_sequence",
+  "iv_cover",
+  "iv_logo",
+  "iv_rank_card_corner_rt",
+  "iv_rank_card_cover",
+  "iv_title",
+  "popular_rank_row_container",
+  "popular_rank_rv",
+  "popular_rank_section_root",
+  "popular_rank_tab_row",
+  "popular_rank_title_row",
+  "preview_ambient",
+  "rank_card_root",
+  "root",
+  "switcher",
+  "tab_item",
+  "tab_row",
+  "tab_scroll",
+  "tab_title",
+  "tab_underline",
+  "top_bar",
+  "tv_card_badge",
+  "tv_popular_rank_title",
+  "tv_publish_no",
+  "tv_rank_num",
+  "tv_time",
+  "tv_title",
+  "viewDivider"
+ ],
+ "window_component": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity"
+}

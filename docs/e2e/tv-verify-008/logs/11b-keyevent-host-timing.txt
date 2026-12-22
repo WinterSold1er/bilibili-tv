@@ -1,0 +1,16 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+adb -s 127.0.0.1:15555 shell "date; date +%s%N; date +%s; uptime"
+echo "--- host timing single input via adb shell ---"
+h0=$(date +%s%N); adb -s 127.0.0.1:15555 shell input keyevent 19; h1=$(date +%s%N); echo host_single_ms=$(( (h1-h0)/1000000 ))
+h0=$(date +%s%N); adb -s 127.0.0.1:15555 shell "input keyevent 19 19 19"; h1=$(date +%s%N); echo host_multiarg3_ms=$(( (h1-h0)/1000000 ))
+h0=$(date +%s%N); adb -s 127.0.0.1:15555 shell "input keyevent 19; input keyevent 19; input keyevent 19"; h1=$(date +%s%N); echo host_three_separate_ms=$(( (h1-h0)/1000000 ))
+
+Mon Dec 21 18:31:00 CST 2026
+1797849060700167558
+1797849060
+ 18:31:00 up 23 days,  3:44,  0 users,  load average: 64.77, 64.91, 65.31
+--- host timing single input via adb shell ---
+host_single_ms=704
+host_multiarg3_ms=870
+host_three_separate_ms=2295
+[tvlock] 命令结束（rc=0），释放设备锁

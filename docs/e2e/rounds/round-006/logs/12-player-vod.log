@@ -1,0 +1,29 @@
+[01:25:41] cold start: Status: ok | TotalTime: 726
+[01:25:52] dump 12-home OK (43086B -> docs/e2e/rounds/round-006/dumps/12-home.xml)
+[01:25:52] key DPAD_CENTER(23)
+[01:25:55] dump 12-preview-check OK (9068B -> docs/e2e/rounds/round-006/dumps/12-preview-check.xml)
+[01:25:55] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-006/dumps/12-preview-check.xml）
+[01:25:55] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[01:25:55] tap 134,625
+[01:26:03] dump 12-preview-wait1 OK (5398B -> docs/e2e/rounds/round-006/dumps/12-preview-wait1.xml)
+[01:26:03] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-006/dumps/12-preview-wait1.xml）
+[01:26:03] 封面预览适配: status=started（dump=docs/e2e/rounds/round-006/dumps/12-preview-wait1.xml; triggers=1; polls=1; anchors=root_player/player_view）
+[01:26:23] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[01:26:23] screenshot 12-player-vod -> OK (docs/e2e/rounds/round-006/screenshots/12-player-vod.png)
+[01:26:26] screenshot 12-player-vod-2 -> OK (docs/e2e/rounds/round-006/screenshots/12-player-vod-2.png)
+[01:26:26] key DPAD_CENTER(23)
+[01:26:26] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：12-vod-probe
+[01:26:26] key DPAD_DOWN(20)
+[01:26:27] screenshot 12-menu-probe-shot -> OK (docs/e2e/rounds/round-006/screenshots/12-menu-probe-shot.png)
+[01:26:27] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[01:26:29] dump 12-menu-probe OK (30629B -> docs/e2e/rounds/round-006/dumps/12-menu-probe.xml)
+[01:26:29] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[01:26:29] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.6s)
+[01:26:29] key BACK(4)
+[01:26:30] key BACK(4)
+[01:26:31] key BACK(4)
+[01:26:40] dump 12-exitdlg OK (3353B -> docs/e2e/rounds/round-006/dumps/12-exitdlg.xml)
+[01:26:40] tap 747,360
+[01:26:43] dump 12-exitdlg-r1 OK (3353B -> docs/e2e/rounds/round-006/dumps/12-exitdlg-r1.xml)
+[01:26:43] tap 747,360
+[01:26:46] dump 12-exitdlg-r2 OK (43086B -> docs/e2e/rounds/round-006/dumps/12-exitdlg-r2.xml)

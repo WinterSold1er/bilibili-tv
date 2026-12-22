@@ -11,6 +11,7 @@
 | `sweep.sh` | 巡检驱动：18 步（00 准备 + 01–17 功能面），逐步截图 + 结构化断言 + 汇总 |
 | `pngstat.py` | 截图像素断言（PIL+numpy）：stats / region / diff / check --not-blank / --selftest |
 | `build_summary.py` | 由 round 目录重建 summary.json / summary.tsv（`sweep.sh --summarize DIR`） |
+| `../tvhier.py` | `dumpsys activity top` 的 PlayerActivity View Hierarchy 解析（step11 `_tvhier_live_state` 导入其 `parse_player_tree` 断言直播播放态/官方底栏；step13/14 播放期替代证据通道 CLI：player-visible / panel-settings / row2-right-count） |
 
 **复用同事工具（不另起一套）**：`tvdump.sh`（uiautomator dump+文案解析）、
 `tvmetrics.sh`（media.metrics 摘要）、`tvcrash.sh`（dropbox 崩溃取证）、
@@ -48,19 +49,19 @@ python3 tools/tv-e2e/sweeps/pngstat.py --selftest   # 本地合成 PNG 自测断
 | 01 | 首页默认推荐页 | MainActivity | activity/不黑屏/无新崩溃/deep(推荐\|在追)——tab 行 App 静态锚点（fix-sweep-nav2：气泡行服务端驱动，无固定「历史/收藏」气泡） | - |
 | 02 | 首页 tab 遍历（推荐→影视→动画） | MainActivity | UP+RIGHT×2（焦点选中即切页）；diff(01,02)≥2.0 | - |
 | 03 | 气泡行「历史/收藏」入口 | HistoryActivity | dump 锚点「历史/收藏」tap（存在才 tap；缺失→UNVERIFIED） | - |
-| 04 | 气泡行「账号」→我的覆盖页 | MainActivity(覆盖页) | dump 锚点「个人中心」(顶栏) tap；diff(01,04)≥2.0 + **分步滚动采集**（fix-sweep-deep-scroll：顶部 dump 断言「直播广场」=VIP 卡区，12×DOWN 下滚后底部 dump 断言「关于我们\|用户协议\|隐私政策」=常用功能区——uiautomator dump 排除屏外节点，两组文案分居不同滚动位置，旧单次 dump AND 断言逻辑上不可能满足=假 FAIL，acceptance-20261215-164546 实锤；分步比「任一位置命中即算」更严：每个文案必须在归属位置出现）；⚠️进入后禁任何 OK（登出钮） | high |
+| 04 | 气泡行「账号」→我的覆盖页 | MainActivity(覆盖页) | dump 锚点「个人中心」(顶栏) tap；diff(01,04)≥2.0 + **分步滚动采集**（fix-sweep-deep-scroll：顶部 dump 断言「直播广场」=VIP 卡区，12×DOWN 下滚后底部 dump 断言「会员影视榜」=官方 VIP 中心底部——旧自研「常用功能」区块已剥离，不再断言其文案；uiautomator dump 排除屏外节点，两组文案分居不同滚动位置，分步采集要求每个文案在归属位置出现）；⚠️覆盖页只读，禁盲发 OK/CENTER | high |
 | 05 | 历史页 | HistoryActivity | dump 锚点导航：「在追」tab→「我的常看」入口卡（子页 exported=false，am start 必拒） | - |
 | 06 | 收藏页(收藏模式) | HistoryActivity | 05 路径→pre 校验初始选中态（历史记录 selected=true）→**DPAD_DOWN 落焦「我的收藏」**（未落焦回退 tap 聚焦）→**DPAD_CENTER 触发 rail 切换**→判别性断言：rail selected 反转（我的收藏=true 且 历史记录=false）+ 收藏夹结构标记（folder_root/fav_content_host/tv_folder_title 或「暂无收藏内容」）+ 历史时间戳不残留（fix-sweep-step06-dpad：旧 tap rail 只移焦点不触发 OnClickListener=虚假 PASS 根因，rail 文案断言无判别力；FavActivity 无调用点=代码事实，UI 永不可达）；清理**单 BACK**（fix-sweep-back-stack：栈深仅 MainActivity→HistoryActivity 一层，「在追」是 tab 不入栈，HistFavBase 文件夹列表层级 BACK 直接 finish——旧双 BACK 的第 2 个 BACK 在首页触发退出弹窗，残留弹窗吞掉 07 搜索 tap=假 FAIL 实锤） | - |
 | 07 | 搜索页初始态 | SearchActivity | 顶栏「搜索」锚点 tap（回退 SEARCH 键 84）；软键盘区域启发式（画布 1024x576×1.875）+ deep | - |
 | 08 | 搜索关键词搜索 | SearchActivity | 「搜索」锚点 tap + input text 'mv' + ENTER（硬件键盘路径）；结果 diff≥1.5 | - |
-| 09 | 分区管理页 | RegionManageActivity | tab 行右滚到端→「分区管理」锚点 CENTER；⚠️只读禁 OK（启停 tab 破坏幂等） | high |
-| 10 | 直播广场页 | LiveSquareActivity | 顶栏「直播」锚点 tap（y≤110）；deep(全部推荐) | - |
-| 11 | 直播广场→直播间 | PlayerActivity(直播) | **dump 引导 tap 首个直播卡片**（不可用回退盲键）；metrics 解码证据；未达判 UNVERIFIED | high |
+| 09 | 分区管理页 | RegionManageActivity | tab 行右滚到端→「分区管理」锚点 CENTER；**官方列表锚点断言**（region_manage_root/region_list_container/rv_region_manage 在场 + ≥1 个 tv_region_name 分类行 + 无 tv_page_title 页标题）；⚠️只读禁 OK（启停 tab 破坏幂等） | high |
+| 10 | 直播广场页 | LiveSquareActivity | 官方入口路径：首页顶栏「个人中心」气泡（bubble_server）→ 我的覆盖页 VIP 卡「直播广场」`live_square_entry`（rid 优先、文案兜底）→ 直播广场；dump 锚点断言 `live_square_title` / `live_group_rv` 含 `tv_group_name`（含首组「全部推荐」）/ `live_square_body` 内可点击 `card_root` 直播卡：**结构锚点缺失=FAIL**；dump 通道不可用/解析失败/0 张卡=UNVERIFIED（空态/数据未就绪，不判假 FAIL）；收尾 BACK 退出 LiveSquare 并受检关闭我的覆盖页回干净首页（`home_clean_after` 断言 dump 无 mine_scroll/live_square_entry、无退出弹窗；确认不了干净首页=UNVERIFIED，残留退出弹窗=FAIL） | - |
+| 11 | 直播广场→直播间 | PlayerActivity(直播) | 官方路径同 10（个人中心气泡→`live_square_entry`→直播广场→首卡）；到达双确认（fg=LiveSquareActivity 或 dump 页面专属锚点 `live_square_title`/`live_square_body`，未确认不选卡防误开 VOD→`nav_live_square` UNVERIFIED）：dump 定位 `live_square_body` 内首个 clickable `card_root` 直播卡 tap（首次 tap 8s 未达重选卡重试一次；dump 不可用/无卡回退盲键 DOWN×3+CENTER）；metrics 解码证据（播放前基线+会话结束后结算轮询，0 条→UNVERIFIED）；直播播放态有界轮询（每 3s 抓 `dumpsys activity top` 视图树，上限 `SWEEP_LIVE_READY_WAIT` 默认 30s；仅显式错误或已加载后暂停/异常早退，loading/center 仍可见即使 paused=1 也继续等到 deadline）：就绪→PASS，显式错误/受限态或已加载后异常/暂停→FAIL，超时仍 loading/缓冲→UNVERIFIED（记实际 elapsed）；官方直播底栏断言（DPAD_DOWN 唤出，PASS 要求 bottom_bar 及 `btn_menu_live_square`/`btn_menu_danmaku`/`btn_menu_quality`/`btn_menu_watch_phone` 可见、`btn_menu_settings`/`btn_icon_settings` 不可见；残留点播项或缺项→FAIL，未捕获→UNVERIFIED）；未达 PlayerActivity 判 UNVERIFIED | high |
 | 12 | VOD 播放（首页首卡） | PlayerActivity | 冷启动→CENTER；**播放证据=metrics 新增记录**（截图恒黑不作断言）；首卡缺失如实 FAIL | high |
-| 13 | 播放器控制条唤出 | PlayerActivity | DOWN 唤出底栏；**硬断言=dump 文案含 清晰度/倍速/设置**（dump 0 可见文本=通道失明→UNVERIFIED 不判 FAIL；仅 dump 有可见文本而菜单缺席才 FAIL，fix-sweep-player-dump-blind） | high |
-| 14 | 播放器设置面板 | PlayerActivity | **dump 引导 tap「设置」→面板行硬断言**（播放方式/弹幕设置/自动播放） | high |
-| 15 | 关于页 | AboutActivity | 「个人中心」锚点→覆盖页下滚→「关于我们」锚点 tap；deep(关于我们\|检查更新\|用户协议) | - |
-| 16 | 用户协议页 | LegalTextActivity | 「个人中心」锚点→覆盖页下滚→「用户协议」锚点 tap（⚠️禁 OK） | - |
+| 13 | 播放器控制条唤出 | PlayerActivity | DOWN 唤出底栏；**优先 view-hierarchy 断言**（bottom_bar + btn_menu_quality/btn_menu_speed/btn_menu_settings 可见）；回退 dump 文案含 清晰度/倍速/设置（dump 0 可见文本=通道失明→UNVERIFIED 不判 FAIL；仅 dump 有可见文本而菜单缺席才 FAIL，fix-sweep-player-dump-blind） | high |
+| 14 | 播放器设置面板 | PlayerActivity | **优先 view-hierarchy 导航**（row2 可见项 RIGHT×N→CENTER 设置→panel-settings 行数校验）；回退 dump 引导 tap「设置」→**官方 5 行硬断言**（播放方式/弹幕设置/线路/全屏长按【OK】效果/更多，且不含「自动播放」）；通道不可用判 UNVERIFIED | high |
+| 15 | 关于页 | AboutActivity | 官方 VIP 中心页（我的页）无「常用功能」区块与「关于我们」入口（自研入口已移除）——AboutActivity 无官方 UI 导航路径 → 显式 UNVERIFIED（不伪造导航/断言；旧「检查更新」按钮已剥离） | - |
+| 16 | 用户协议页 | LegalTextActivity | 官方 VIP 中心页（我的页）无「常用功能」区块与「用户协议」入口（自研入口已移除）——LegalTextActivity 无官方 UI 导航路径 → 显式 UNVERIFIED（不伪造导航/断言） | - |
 | 17 | 首页 BACK 退出确认弹窗 | MainActivity(弹窗) | BACK 唤起；⚠️禁 OK（确定=退出 App）；deep(取消\|确定) | - |
 
 ## 前台污染守卫（fix-sweep-guard，2026-12-15）
@@ -141,7 +142,12 @@ versionName 捕获值=锁通知本身（"非空即 PASS"断言空转）；`metri
 | screen_not_blank | 5 < mean < 250 且 stddev ≥ 1.0 | 启发式黑白屏判据；**仅非播放步骤**（播放中恒黑属预期） |
 | no_new_crash | dropbox 目标包条目相对轮初基线无增量（tvcrash.sh） | 限定 dropbox 通道——crash 缓冲被固件阻断、tombstones 不可读，**不外推绝对无崩溃**；通道不可用 → UNVERIFIED |
 | playback_metrics | 播放前/后 media.metrics 快照差集（同进程 pid） | 新增 finalized 记录 → PASS（附 codecs 聚合）；0 条 → UNVERIFIED（指标有结算周期，0≠不健康）；基线必须取**播放触发前、同一进程**（cold launch 换 pid 会全量误报） |
-| menu_items / settings_panel | dump 文案硬断言（View 层） | 不依赖截图；dump 通道不可用 → UNVERIFIED |
+| menu_items / settings_panel | step13 优先 view-hierarchy（bottom_bar + 三菜单键可见）；step14 官方 5 行（播放方式/弹幕设置/线路/全屏长按【OK】效果/更多，且无自动播放）；dump 文案硬断言兜底 | 不依赖截图；播放期 uiautomator 失明时走 dumpsys activity top View Hierarchy（tvhier.py）；通道不可用 → UNVERIFIED |
+| live_square_anchors | step10 `10-livesquare.xml`：`live_square_title` / `live_group_rv` 含 `tv_group_name`（含首组「全部推荐」）/ `live_square_body` 内 clickable `card_root` 直播卡 | 结构锚点缺失 → FAIL；dump 通道不可用/解析失败/0 张卡 → UNVERIFIED（空态/接口数据未就绪），不判假 FAIL |
+| home_clean_after | step10 收尾：BACK 退 LiveSquare，受检 BACK 关闭我的覆盖页（仅 dump 检出 mine_scroll/live_square_entry 时），3 次尝试确认 fg=MainActivity 且 dump 无覆盖页/退出弹窗 | dump/前台不可确认回到干净首页 → UNVERIFIED；残留 exit_cancel+exit_confirm 退出弹窗 → FAIL |
+| live_playback_state | step11 PlayerActivity 视图树（`dumpsys activity top` / `_tvhier_live_state`）：有界轮询至起播就绪（每 3s，上限 `SWEEP_LIVE_READY_WAIT` 默认 30s）；仅显式错误或已加载后暂停/异常早退 | 就绪（live_info_block/tvLiveTitle 可见且 loading_scrim/center_state/iv_pause_center 不可见）→ PASS；显式错误/受限态或已加载后异常/暂停 → FAIL；超时仍 loading/缓冲 → UNVERIFIED（文案记实际 elapsed）；视图树不可用/未达 PlayerActivity → UNVERIFIED |
+| live_bottom_bar_official | step11 DPAD_DOWN 唤出底栏（2 次尝试防 3s 自动隐藏）：bottom_bar 可见 + `btn_menu_live_square`/`btn_menu_danmaku`/`btn_menu_quality`/`btn_menu_watch_phone` 可见 + `btn_menu_settings`/`btn_icon_settings` 不可见 | 残留点播/非官方设置项或缺官方直播必要项 → FAIL；bottom_bar 未捕获/视图树不可用/未达 PlayerActivity → UNVERIFIED |
+| region_manage_list | 09-region dump：region_manage_root / region_list_container / rv_region_manage 在场 + ≥1 个 tv_region_name 分类行 + 无 tv_page_title | 官方页仅列表内容区（无页标题）；dump 通道不可用 → UNVERIFIED |
 | pixel_diff:* | 相邻截图 MEANDIFF ≥ 阈值（页面 2.0） | 仅非播放步骤；视觉变化证据 |
 | region:* | 区域 stddev ≥ 1.5 | 启发式（搜索软键盘坐标换算），FAIL 需人工复核截图 |
 | deep_text | dump 含全部期望文案 | 仅 --deep 的非播放步骤；dump 失败 → UNVERIFIED |
@@ -173,13 +179,14 @@ stdout 每步一行 `RESULT\tround=...\tstep=...\tverdict=...`，正常轮末一
 
 `TV_ADB_SERIAL=127.0.0.1:15555` · `SWEEP_ROUNDS_ROOT=/tmp/e2e-sweep` · `TV_LOCK_TIMEOUT=180` ·
 `SWEEP_HOME_WAIT=6` · `SWEEP_SEARCH_WAIT=6` · `SWEEP_PLAYER_WAIT=25` ·
+`SWEEP_LIVE_READY_WAIT=30` ·
 `SWEEP_DIFF_PAGE=2.0` · `SWEEP_REGION_STD_MIN=1.5` ·
 `SWEEP_DIRTY_KEYWORDS='INSTRUMENT|instrLog|instrument4003'`
 
 ## 安全铁律（巡检脚本已内置，人工复跑时同样遵守）
 
-- **绝不点「退出登录」**（我的覆盖页 btn_mine_logout / 首页登出钮）——清登录不可恢复。
-- 我的覆盖页（04）进入后**禁止任何 OK/CENTER**；退出弹窗（17）**禁 OK**（确定=退出 App）。
+- **绝不点「退出登录」**（首页用户卡 btn_logout）——清登录不可恢复。
+- 我的覆盖页（04，官方 VIP 中心）进入后**禁止任何 OK/CENTER**（只读防误触）；退出弹窗（17）**禁 OK**（确定=退出 App）。
 - 分区管理（09）**只读**：不 OK 任何启停/排序项（持久改变首页 tab 配置，破坏幂等）。
 - **绝不在插桩构建上出巡检结论**（00 步 DIRTY_BUILD 硬前提；插桩构建的行为≠App 真实行为）。
 - 不 `adb install`（TCL 固件禁止）、不 `adb kill-server`、不触碰 emulator。
@@ -189,8 +196,12 @@ stdout 每步一行 `RESULT\tround=...\tstep=...\tverdict=...`，正常轮末一
 
 - 03/04 气泡导航已改 dump 锚点（历史 fix：气泡行服务端数据驱动，静态序假设
   失效）；锚点缺失记 UNVERIFIED（入口不存在≠入口坏），不记假 FAIL。
-- 11 直播卡片 tap 区域为启发式（cx>500 且 y1>150 的可点击卡片）；dump 不可用时
-  回退盲键 DOWN×3+CENTER（焦点路径推测），未达 PlayerActivity 判 UNVERIFIED。
+- 11 直播卡片 dump 定位 `live_square_body` 内首个 clickable `card_root` 中心（源码级
+  锚点；旧可点击文本启发式已移除）；dump 不可用/无卡回退盲键
+  DOWN×3+CENTER（焦点路径推测）；首次卡片 tap 8s 未达重选卡重试一次，未达
+  PlayerActivity 判 UNVERIFIED。直播播放态有界等待（`SWEEP_LIVE_READY_WAIT` 默认 30s）
+  超时仍 loading/缓冲 → UNVERIFIED（文案记实际 elapsed）；初载期 paused 位可为 1，
+  loading/center 仍可见时继续等待，显式错误/受限态或已加载后暂停/异常才 FAIL。
 - 12 metrics 判据 0 条记录 ≠ 不健康（结算周期）；播放"正在动"无法直接证明，
   以解码会话出现为证据下限。
 - 07 软键盘区域坐标为画布 1024x576 → 1920x1080 线性换算的启发式。
@@ -199,3 +210,6 @@ stdout 每步一行 `RESULT\tround=...\tstep=...\tverdict=...`，正常轮末一
 - 弹窗守卫 dump 不可用时 WARN 放行（交步骤断言裁决），不产生假 PASS。
 - uiautomator dump 偶发不可用（tvdump rc=3）→ 相关断言降级 UNVERIFIED。
 - APK 插桩扫描关键字清单须与当前验证插桩标记同步（SWEEP_DIRTY_KEYWORDS）。
+- 官方 VIP 中心页（我的页）无「常用功能」区块与「关于我们」/「用户协议」入口 → 15/16 显式
+  UNVERIFIED（AboutActivity / LegalTextActivity 当前无官方 UI 导航路径；AboutActivity 旧
+  「检查更新」按钮 btn_about_update 已随官方化剥离）。

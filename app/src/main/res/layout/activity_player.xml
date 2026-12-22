@@ -26,6 +26,107 @@
         android:layout_height="match_parent"
         app:surface_type="texture_view" />
 
+    <!-- ===== impl-live-info-persistent：直播装饰层（官方 layout_live_decoration_widget
+         0x7f0c0191，LiveDecorationWidget；getFunctionWidgetConfig() = Builder()
+         .setChronosLevel(0).persistent(true).build()，smali a.smali:2665-2690；
+         FunctionWidgetConfig.FLAG_PERSISTENT_WIDGET=0x10，functionwidget/a.smali
+         314-330 → 控件开合/菜单不隐藏。官方布局声明序 = v_title_bg → video_title_fl
+         → 右聊天列；我方按同序置于 player_view 之后、danmaku/loading_scrim/
+         bottom_bar 等控制与状态叠层之前，保证 persistent 装饰常驻但其上覆盖层
+         遮挡关系与官方装饰层一致（菜单/状态叠层绘制在装饰层之上）。
+         VOD/PGC：本组节点恒 GONE（XML 默认态 + applyLiveInfoBlockUi 复位），零影响。 -->
+    <!-- v_title_bg：底部遮光，match × 213.33px(142.22dp)，gravity bottom；
+         背景=官方 0x7f080417 同款黑渐变（底黑→上透明，新建 player_bg_live_title_scrim） -->
+    <View
+        android:id="@+id/vLiveTitleBg"
+        android:layout_width="match_parent"
+        android:layout_height="142.22dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/player_bg_live_title_scrim"
+        android:focusable="false"
+        android:visibility="gone" />
+
+    <!-- video_title_fl：左下信息块（官方 marginLeft 48px=32dp、marginBottom 85.33px=56.89dp；
+         块底边=画布 y 490.67，恰压官方直播单行底栏顶边 490——单行化见
+         PlayerActivity.applyLiveMenuRowLayout，信息块 persistent 常驻不再随菜单/叠层
+         隐藏）。全节点 focusable=false / focusableInTouchMode=false：纯展示，不进
+         DPAD 路由、不入 iconRowItems/menuRowItems 焦点数组。 -->
+    <LinearLayout
+        android:id="@+id/live_info_block"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="32dp"
+        android:layout_marginBottom="56.89dp"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <!-- video_title（官方 BoldTextView）：宽 464px=309.33dp、21.33px=14.22sp、
+             white_text #eeeeee、bold、maxLines=2、ellipsize=end、lineSpacingExtra
+             5.33px=3.55dp。官方 live_alias 直播标识小图标（0x7f080203）本复刻无此
+             drawable，缺省不挂（REPORT §5.1A，P3 补）。 -->
+        <TextView
+            android:id="@+id/tvLiveTitle"
+            android:layout_width="309.33dp"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:lineSpacingExtra="3.55dp"
+            android:maxLines="2"
+            android:textColor="@color/white_text"
+            android:textSize="14.22sp"
+            android:textStyle="bold" />
+
+        <!-- sub_content（官方 gravity center_vertical、marginTop 6.4px=4.27dp）：
+             分区 + 分隔线 + 人气 -->
+        <LinearLayout
+            android:id="@+id/live_info_sub_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.27dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- subtitle（官方 UniteCategoryLayout，grey_white #ffeeeeee）：分区名
+                 （LiveRoomInfo.area_name，兜底 parent_area_name）；无数据时代码置 GONE -->
+            <TextView
+                android:id="@+id/tvLiveArea"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FFEEEEEE"
+                android:textSize="9.95sp"
+                android:visibility="gone" />
+
+            <!-- liveHotDivider（官方 0x7f0c0191:13：1.07×8.53px=0.71×5.69dp，
+                 white_text_40 #66eeeeee，仅 marginEnd 8px=5.33dp（0x7f0701f3），
+                 无 marginStart——reviewer-40 #1074 项4：此前按 REPORT §5.1A 口径
+                 ms+me 各 5.33dp，ms 属多余，删除；分隔线→人气文本间距仍 me 5.33dp。
+                 官方 U() 语义：人气文案为空 → 分隔线 GONE（syncLiveInfoSubRow 同口径） -->
+            <View
+                android:id="@+id/vLiveHotDivider"
+                android:layout_width="0.71dp"
+                android:layout_height="5.69dp"
+                android:layout_marginEnd="5.33dp"
+                android:background="@color/white_text_40"
+                android:visibility="gone" />
+
+            <!-- tvLiveHot（官方 14.93px=9.95sp，grey_90 #e6eeeeee）：人气。官方
+                 LiveExt.getPopularityText() 服务端预格式化（字段 popularity_text）；
+                 数据源：搜索直播卡 AutoPlayCard.live_ext 经 SearchActivity
+                 透传（EXTRA_LIVE_POPULARITY_TEXT）非空时优先；缺省回退本地
+                 formatOnlineCount + 「人气」后缀（player_live_info_hot）。
+                 Room/get_info 仅 numeric online 无该字段。 -->
+            <TextView
+                android:id="@+id/tvLiveHot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#E6EEEEEE"
+                android:textSize="9.95sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
     <!-- ===== impl-live-chat-column：直播页右侧聊天列（官方 layout_live_decoration_widget
           0x7f0c0191 右侧聊天列 1:1，audit-from-baseline P2）。官方证据（px@1024x600 桶
           ÷1.5 = dp/sp，与 UiScale 画布同口径，逐项见 dimens.xml 注释）：
@@ -37,10 +138,11 @@
           消息带 chatList marginStart 163.2px / marginEnd 21.33px（0x7f07030a）/
           marginBottom 32px=21.33dp（0x7f0703e8）→ 距右缘 [21.33, 263.46]px 窄带
           （宽 242.13px=161.42dp）。官方 liveNotify 未读徽标（默认 gone）无数据源，省略。
-          z-order：紧跟 player_view = 最底层 UI（仅高于视频面）——官方装饰层语义
-          （decoration 在控制层之下）：飞行弹幕（danmaku_view）、右下弹幕列表
-          （live_danmaku_overlay）、底栏菜单/时间组（bottom_bar，直播含「● 直播中」）、
-          信息块、评论/设置等面板全部绘制于本列之上，本列不遮挡任何控制项。
+          z-order：装饰层（player_view 之后、控制/状态叠层之前；vLiveTitleBg /
+          live_info_block 同层）——官方 decoration 在控制层之下：飞行弹幕
+          （danmaku_view）、右下弹幕列表（live_danmaku_overlay）、加载/错误状态叠层
+          （loading_scrim）、底栏菜单/时间组（bottom_bar，直播含「● 直播中」）、
+          评论/设置等面板全部绘制于本列之上，本列不遮挡任何控制项。
           焦点面：全链路 focusable=false + RecyclerView descendantFocusability=
           blockDescendants，纯展示不入 DPAD 焦点链（iconRowItems/menuRowItems 等
           焦点数组零改动）。初始 gone，仅 isLive 置 VISIBLE（applyLiveInfoBlockUi
@@ -60,8 +162,11 @@
         android:visibility="gone">
 
         <!-- liveChatTitle（官方标题 11.38sp / white_text #ffeeeeee）。官方文案服务端
-             下发（AutoPlayCard.getLiveExt().getChatTitle()，smali a.smali 接线）；
-             本复刻无该字段数据通路 → 静态「聊天」兜底（player_live_chat_title）。 -->
+             下发（LiveExt.chat_title → getChatTitle()，smali a.smali:1537-1553）；
+             数据源：搜索直播卡 AutoPlayCard.live_ext 经 SearchActivity
+             透传（EXTRA_LIVE_CHAT_TITLE）→ 代码 resolveLiveChatTitle
+             优先服务端文本、空/空白/缺省保底
+             @string/player_live_chat_title「聊天」。Room/get_info 无此字段。 -->
         <TextView
             android:id="@+id/liveChatTitle"
             android:layout_width="wrap_content"
@@ -337,8 +442,8 @@
             </FrameLayout>
         </LinearLayout>
 
-        <!-- 图标行（官方 rv_top_menu 48,521 308x38：6× 38x38 icon 槽 step54，icon 19x19；
-             第 6 槽官方未识别，用于「评论」入口；直播追加「弹幕列表」槽。
+        <!-- 图标行（官方 rv_top_menu 48,521 308x38：纯图标槽 step54，icon 19x19；
+             无官方实证的「评论」「弹幕列表」自研槽已移除，仅保留官方五键对应图标。
              两行菜单（audit-player-menu-parity P1）上线后本行相应上移：107.33→140dp，
              给行2（播控行，68dp）让位，仍在底部渐变 231.33dp 内） -->
         <LinearLayout
@@ -435,38 +540,6 @@
                     android:src="@drawable/ic_player_settings" />
             </FrameLayout>
 
-            <FrameLayout
-                android:id="@+id/btn_icon_comment"
-                android:layout_width="25.33dp"
-                android:layout_height="25.33dp"
-                android:background="@drawable/player_bg_menu_key"
-                android:focusable="true">
-
-                <ImageView
-                    android:layout_width="12.67dp"
-                    android:layout_height="12.67dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/player_menu_comments_short"
-                    android:src="@drawable/ic_player_comment" />
-            </FrameLayout>
-
-            <!-- 直播专属：弹幕列表开关（官方 dump 无直播态，按现有功能保留入口） -->
-            <FrameLayout
-                android:id="@+id/btn_icon_chatlist"
-                android:layout_width="25.33dp"
-                android:layout_height="25.33dp"
-                android:layout_marginStart="10.67dp"
-                android:background="@drawable/player_bg_menu_key"
-                android:focusable="true"
-                android:visibility="gone">
-
-                <ImageView
-                    android:layout_width="12.67dp"
-                    android:layout_height="12.67dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/player_menu_chatlist_short"
-                    android:src="@drawable/ic_player_chatlist" />
-            </FrameLayout>
         </LinearLayout>
 
         <!-- 进度行（官方 iv_play_state 19x17@48,589 + SeekBar unite_progress_bar 84,582 1052x32。
@@ -517,27 +590,50 @@
         </LinearLayout>
 
         <!-- 官方底栏两行菜单（audit-player-menu-parity P1，官方 unite_menu_layout line 字段
-             架构）：行1（上，互动行，邻进度行）弹幕/点赞/投币/收藏/三连/视频简介；行2（下，
-             播控行，邻 tab 行）下一集/清晰度/倍速/追番/设置。焦点模型对应 ROW_MENU（行1）/
-             ROW_MENU2（行2）（PlayerActivity 焦点段：UP/DOWN 行间移动、LEFT/RIGHT 行内环形；
-             行序自上而下 图标→进度→行1互动→行2播控→tab，与 UP=-1/DOWN=+1 语义一致，验收
-             路径「DOWN 唤菜单 → 默认焦点=进度条 → OK 直接暂停（VOD/PGC）；直播态因进度行 GONE，默认焦点=首个可见菜单项（行1 弹幕），见 PlayerActivity.menuDefaultFocusTarget」）。
-             点赞/投币/收藏三项（官方菜单 26/27/28）为纯文字条目（与三连/视频简介同形态，
-             不新增 drawable——写范围限制），状态文案由 PlayerActivity.updateInteractionLabels
-             切换（点赞↔已点赞、收藏↔已收藏、投币(已投N)）；端点与实测依据见 BiliClient
-             互动段注释（2026-12-09：官方 /x/tv/favorites/act Cookie 鉴权恒 -400，收藏改用
-             web 等价端点 /medialist/gateway/coll/resource/deal）。
-             FAIL#8：官方「三连」项，单一动作一键三连，见 PlayerActivity.requestOneKeyTriple；
-             OGV 批：官方 unite 菜单 action_id=56「视频简介」项（l.smali L0() isOGV →
-             OgvDetailDialog 入口，MenuViewHolder 服务端驱动），本复刻固定为「视频简介」项。
+             架构；menu_v2_default.json detail_common_v159*/no_detail_common_v159* 取证）：
+             官方行1（上，互动行，邻进度行）6 项序 = 35 弹幕 / 26 点赞 / 34 不感兴趣 / 28 收藏 /
+             27 投币 / 44 分享；官方行2（下，播控行，邻 tab 行）下一集/清晰度/倍速/追番/设置。
+             焦点模型对应 ROW_MENU（行1）/ROW_MENU2（行2）（PlayerActivity 焦点段：UP/DOWN
+             行间移动、LEFT/RIGHT 行内环形；行序自上而下 图标→进度→行1互动→行2播控→tab，
+             与 UP=-1/DOWN=+1 语义一致，验收路径「DOWN 唤菜单 → 默认焦点=进度条 → OK 直接
+             暂停（VOD/PGC）；直播态因进度行 GONE，默认焦点=首个可见菜单项（行1 弹幕），见
+             PlayerActivity.menuDefaultFocusTarget」）。
+             点赞/收藏/投币三项（官方菜单 26/28/27；type=26 是点赞而非三连，note #475）为
+             纯文字条目，不新增 drawable——写范围限制；状态文案由
+             PlayerActivity.updateInteractionLabels 切换（点赞↔已点赞、收藏↔已收藏、
+             投币(已投N)）；端点与实测依据见 BiliClient 互动段注释（2026-12-09：官方
+             /x/tv/favorites/act Cookie 鉴权恒 -400，收藏改用 web 等价端点
+             /medialist/gateway/coll/resource/deal）。
+             行1 只保留官方默认菜单成员：原「三连」（官方仅 58 子菜单 5802 一键三连 +
+             长按 OK 手势，非行1项）与「视频简介」（官方 type=56 服务端驱动项，默认
+             detail_common_v159 行1 无静态槽；当前无官方入口 → 旧 OGV 浮层实现已整体
+             移除，决策见 PlayerActivity.wireMenuControls 的「type=56 OGV 浮层移除决策」
+             注释）已从行1移除；「不感兴趣」（type=34，官方
+             /x/tv/card/feed/ugc_jump_reject 或 /x/tv/feed/feedback/add，仅 feed 场景）
+             已接反馈原因面板（PlayerActivity.openFeedFeedbackPanel → BiliClient
+             fetchTvFeedFeedbackList / submitTvFeedFeedback），行1 占官方第 3 项。
              几何（自上而下 marginBottom）：图标行 140dp、进度行 104dp、行1互动 68dp、
              行2播控 32dp、tab 行 0dp；全部行仍落在底部渐变（231.33dp）内。 -->
-        <!-- 行2（播控行，下，邻 tab 行）：下一集/清晰度/倍速/追番/设置/开播提醒/直播广场
-             （官方 line=2；
+        <!-- 行2（播控行，下，邻 tab 行）XML 序：下一集 → 开播提醒(40) → 直播广场(41)
+             → 清晰度(8) → 用手机看(51) → 更多(46) → 倍速 → 追番 → 设置 → 线路(14) → 播放列表(33)
+             （官方 line=2；直播可见序按官方 common_live_v2 单行序嵌入，弹幕(35) 运行时由
+             applyLiveMenuRowLayout 插入 btn_menu_next 占位之后 → 可见序
+             弹幕/开播提醒/直播广场/清晰度/用手机看/更多(46)；更多仅直播可见、
+             OK 打开直播专用子面板（901 弹幕开关，903 阻塞不展示，见
+             PlayerActivity.openLiveMorePanel）；47 举报已接反馈面板
+             （openLiveFeedbackPanel），置行2 末尾）。TRI-29/13：线路(14) 官方多为独立 tab 行、
+             播放列表(33) 仅 carousel 页行0——本 app 两行压缩布局中均置行2 末尾一级
+             入口，既有项相对序不变；线路仅 VOD/PGC 可见（直播切线未接，GONE）、
+             播放列表仅队列 >=2 且非直播可见（PlayerActivity.playlistEntryVisible
+             门控），直播单行 liveMenuRow2Items 不含这两项。点击线路与设置面板线路行
+             同源（PlayerSettingsPanel.nextLineIndex/setLineIndex/handleLineChanged）；
+             点击播放列表复用选集面板承载当前队列芯片、选中走现有切集路径。 -->
+
              追番=官方菜单项 50/48，仅 PGC 可追形态显示——默认 gone，由
              PlayerActivity.applyMenuVisibilityForContent 置显隐；GONE 项不占焦点位，
              focusMenuButton/moveMenuFocusVertical 均跳过非 VISIBLE 项，见 PlayerActivity
-             焦点段注释与下方 btn_menu_follow 注释） -->
+             焦点段注释与下方 btn_menu_follow 注释。nextFocus 静态链 = XML 行序闭环，
+             运行期由 syncMenuNextFocus 按各形态实际可见项重写/恢复。） -->
         <LinearLayout
             android:id="@+id/player_menu_row2"
             android:layout_width="wrap_content"
@@ -549,8 +645,8 @@
 
             <LinearLayout
                 android:id="@+id/btn_menu_next"
-                android:nextFocusLeft="@id/btn_menu_settings"
-                android:nextFocusRight="@id/btn_menu_quality"
+                android:nextFocusLeft="@id/btn_menu_report"
+                android:nextFocusRight="@id/btn_menu_live_booking"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -569,9 +665,80 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
+            <!-- impl-live-booking：开播提醒（官方 common_live_v2 菜单项 type=40，
+                 note #474/#747 取证：TV 语义 = 关注/取关主播 /x/tv/upper/follow|
+                 unfollow src=402，无状态查询端点——见 BiliClient.tvLiveBooking）。
+                 默认 GONE，仅直播且房间信息确认 live_status==1 置 VISIBLE
+                 （PlayerActivity.applyMenuVisibilityForContent；未开播/已结束 GONE
+                 ——官方语义：菜单 40 属直播播放器菜单，结束态由结束页自带
+                 「开播提醒」钮承载，菜单整体收起）。
+                 官方单行序：35 弹幕 → 40 开播提醒 → 41 直播广场 → 8 清晰度 → 51 用手机看
+                 → 46 更多；本项紧跟 next 占位/弹幕之后、直播广场之前。
+                 文案两态由 PlayerActivity.updateLiveBookingLabels 切换：开播提醒↔已预约。
+                 纯文字条目（写范围限制不新增 drawable）；间距用 marginEnd 与其他项一致
+                 （GONE 时不占位，VOD 下行2 布局逐字节不变）。
+                 XML 链序 = menuRow2Items 数组序：下一集→开播提醒→直播广场→清晰度→
+                 用手机看→倍速→追番→设置→回下一集；运行期 nextFocus 由
+                 syncMenuNextFocus 按实际可见项重写。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_live_booking"
+                android:nextFocusLeft="@id/btn_menu_next"
+                android:nextFocusRight="@id/btn_menu_live_square"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_menu_live_booking_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_live_booking"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- impl-live-menu：直播专属底栏菜单项（官方 common_live_v2 / _square
+                 type=41「直播广场」，note #474）。默认 GONE，仅直播形态置 VISIBLE
+                 （PlayerActivity.applyMenuVisibilityForContent；VOD/PGC 复位 GONE）。
+                 官方单行序位于 40 开播提醒之后、8 清晰度之前。
+                 点击 → MENU_LIVE_SQUARE → startActivity(LiveSquareActivity)（与「我的」页
+                 VIP 卡入口同目标；返回后 onResume 按 liveSquareReturnFocusPending 恢复焦点）。
+                 纯文字条目；间距用 marginEnd 与其他项一致（GONE 时不占位，VOD 下行2
+                 布局逐字节不变）。XML 链序 = menuRow2Items 数组序；运行期 nextFocus 由
+                 syncMenuNextFocus 按实际可见项重写。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_live_square"
+                android:nextFocusLeft="@id/btn_menu_live_booking"
+                android:nextFocusRight="@id/btn_menu_quality"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_live_square"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/btn_menu_quality"
-                android:nextFocusLeft="@id/btn_menu_next"
+                android:nextFocusLeft="@id/btn_menu_live_square"
                 android:nextFocusRight="@id/btn_menu_watch_phone"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -599,21 +766,20 @@
                  https://live.bilibili.com/{room_id} 二维码等价实现，见
                  dialog_watch_phone.xml / PlayerActivity.openWatchPhoneDialog）。
                  官方直播菜单序 35弹幕/40开播提醒/41直播广场/8清晰度/51用手机看/46更多
-                 ——51 紧跟 8 清晰度之后；我方插入 清晰度→用手机看 保持该相邻关系
-                 （「设置」为我方增项保留原位，见 menuRow2Items 注释）。
+                 ——51 紧跟 8 清晰度之后（XML 序清晰度→用手机看保持该相邻关系）
+                 （官方直播底栏无「设置」，btn_menu_settings 直播形态 GONE，
+                  见 applyMenuVisibilityForContent / menuRow2Items 注释）。
                  默认 GONE，仅直播且 roomId>0 置 VISIBLE（applyMenuVisibilityForContent；
                  VOD/PGC 复位 GONE——GONE 项被 focusMenuButton/moveMenuFocusVertical
-                 既有跳过机制忽略，框架 nextFocus 链亦不会落在 GONE 视图上，VOD/PGC
-                 菜单完全不变）。纯文字条目（与 直播广场/开播提醒 同形态，写范围限制
+                 既有跳过机制忽略，VOD/PGC 菜单完全不变）。纯文字条目（写范围限制
                  不新增 drawable）；间距用 marginEnd 同 下一集/清晰度/倍速/追番 结构：
                  GONE 时 LinearLayout 完全不应用其 margin，VOD 下行2 布局逐字节不变。
-                 链序 = menuRow2Items 数组序（下一集→清晰度→用手机看→倍速→追番→
-                 设置→开播提醒→直播广场→回下一集），与 focusMenuButton 行内环形序
-                 一致（数组顺序 = XML nextFocus 链序约定）。 -->
+                 XML 链序 = menuRow2Items 数组序；运行期 nextFocus 由 syncMenuNextFocus
+                 按实际可见项重写。 -->
             <LinearLayout
                 android:id="@+id/btn_menu_watch_phone"
                 android:nextFocusLeft="@id/btn_menu_quality"
-                android:nextFocusRight="@id/btn_menu_speed"
+                android:nextFocusRight="@id/btn_menu_more"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -633,9 +799,44 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
+            <!-- TRI-33 直播「更多」(官方菜单 type=46)：menu_v2_default.json
+                 common_live_v2 首组末项（35 弹幕/40 开播提醒/41 直播广场/8 清晰度/
+                 51 用手机看/46 更多），common_live 显式声明其 button 子组
+                 901 弹幕开关 / 903 问题反馈。默认 GONE，仅直播形态置 VISIBLE
+                 （PlayerActivity.applyMenuVisibilityForContent + liveMoreEntryVisible；
+                 VOD/PGC 恒 GONE——VOD/PGC「更多」由设置面板 type=9 承载，两套
+                 互斥）。OK 打开直播专用子面板（901 复用 toggleDanmaku 与 35 同状态；
+                 903 官方仅 BLRouter 跳内嵌 /faq、本 app 无 FAQ 页，阻塞不展示，
+                 见 PlayerActivity.openLiveMorePanel）。仅入 liveMenuRow2Items
+                 （WatchPhone 之后、Speed 之前），不入 VOD/PGC 的 menuRow2Items；
+                 XML 链序 = liveMenuRow2Items 数组序，运行期 nextFocus 由
+                 syncMenuNextFocus 按实际可见项重写。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_more"
+                android:nextFocusLeft="@id/btn_menu_watch_phone"
+                android:nextFocusRight="@id/btn_menu_speed"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_menu_more"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/btn_menu_speed"
-                android:nextFocusLeft="@id/btn_menu_watch_phone"
+                android:nextFocusLeft="@id/btn_menu_more"
                 android:nextFocusRight="@id/btn_menu_follow"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -665,8 +866,9 @@
                  moveMenuFocusVertical 跳过非 VISIBLE 项，框架 nextFocus 链亦不落
                  GONE 视图（与 直播广场/下一集 同机制）。间距 marginEnd 同 倍速 结构：
                  GONE 时 LinearLayout 完全不应用其 margin，VOD/直播 下行2 布局不变。
-                 链序 = menuRow2Items 数组序（下一集→清晰度→倍速→追番→设置→开播提醒
-                 →直播广场→回下一集），与 focusMenuButton 行内环形序一致。 -->
+                 XML 链序 = menuRow2Items 数组序（下一集→开播提醒→直播广场→清晰度→
+                 用手机看→倍速→追番→设置→回下一集），运行期 nextFocus 由
+                 syncMenuNextFocus 按实际可见项重写。 -->
             <LinearLayout
                 android:id="@+id/btn_menu_follow"
                 android:nextFocusLeft="@id/btn_menu_speed"
@@ -692,12 +894,16 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
+            <!-- 设置（VOD/PGC 官方底栏项）：直播形态官方 common_live_v2 无此项，
+                 applyMenuVisibilityForContent 置 GONE；GONE 项由焦点数组 isShown
+                 校验跳过，不占焦点位，nextFocus 链不落不可见视图。 -->
             <LinearLayout
                 android:id="@+id/btn_menu_settings"
                 android:nextFocusLeft="@id/btn_menu_follow"
-                android:nextFocusRight="@id/btn_menu_live_booking"
+                android:nextFocusRight="@id/btn_menu_line"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
+                android:layout_marginEnd="10.67dp"
                 android:background="@drawable/player_bg_menu_key"
                 android:focusable="true"
                 android:gravity="center_vertical"
@@ -720,28 +926,53 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
-            <!-- impl-live-booking：开播提醒（官方 common_live_v2 菜单项 type=40，
-                 note #474/#747 取证：TV 语义 = 关注/取关主播 /x/tv/upper/follow|
-                 unfollow src=402，无状态查询端点——见 BiliClient.tvLiveBooking）。
-                 默认 GONE，仅直播且房间信息确认 live_status==1 置 VISIBLE
-                 （PlayerActivity.applyMenuVisibilityForContent；未开播/已结束 GONE
-                 ——官方语义：菜单 40 属直播播放器菜单，结束态由结束页自带
-                 「开播提醒」钮承载，菜单整体收起）。GONE 项被
-                 focusMenuButton/moveMenuFocusVertical 既有跳过机制忽略，框架
-                 nextFocus 链亦不落 GONE 视图，VOD/PGC 菜单完全不变。
-                 文案两态由 PlayerActivity.updateLiveBookingLabels 切换：
-                 开播提醒↔已预约。纯文字条目（与 直播广场 同形态，写范围限制
-                 不新增 drawable）；间距用 marginStart 而非 marginEnd：GONE 时
-                 LinearLayout 完全不应用其 margin，VOD/直播 下行2 布局不变。
-                 链序 = menuRow2Items 数组序（…→设置→开播提醒→直播广场→回…），
-                 与 focusMenuButton 行内环形序一致（数组顺序 = XML nextFocus 链序约定）。 -->
+            <!-- TRI-29 线路（官方 type=14，menu_v2_default.json 多数为独立 tab 行：
+                 v159 行6 / projection 行5 / live_view 行3 / no_feed_live 行2）。
+                 本 app 两行压缩布局置行2 末尾（设置之后、播放列表之前），仅
+                 VOD/PGC 可见（PlayerActivity.applyMenuVisibilityForContent：
+                 直播切线 switchLiveLine 未接 → GONE，不做假入口）。OK 翻转
+                 主线路↔备用线路（PlayerSettingsPanel.nextLineIndex + setLineIndex
+                 持久化 + handleLineChanged 提示/重取地址），与设置面板线路行
+                 同源——任一入口切换后另一入口行值一致。纯文字条目同行2 其它项；
+                 XML 链序 = menuRow2Items 数组序，运行期 nextFocus 由
+                 syncMenuNextFocus 按实际可见项重写。 -->
             <LinearLayout
-                android:id="@+id/btn_menu_live_booking"
+                android:id="@+id/btn_menu_line"
                 android:nextFocusLeft="@id/btn_menu_settings"
-                android:nextFocusRight="@id/btn_menu_live_square"
+                android:nextFocusRight="@id/btn_menu_playlist"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
-                android:layout_marginStart="10.67dp"
+                android:layout_marginEnd="10.67dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_line"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <!-- TRI-13 播放列表（官方 type=33，仅 carousel 页行0：
+                 收藏/设置/选集/选集/播放列表/清晰度；PlayerListItemHolder 消费
+                 PlayerMenuItem 封面/标题，数据源为播放器队列）。本 app 置行2
+                 末尾，队列（PGC pgcEpisodes / UGC episodePages）<2 或直播时
+                 GONE（PlayerActivity.playlistEntryVisible 门控，默认 gone）。
+                 OK 打开复用选集面板承载当前队列芯片（标题「播放列表（N）」），
+                 选中项走现有 switchToPgcEpisode/switchToEpisode；BACK/UP 回
+                 本入口。纯文字条目；XML 链序 = menuRow2Items 数组序，运行期
+                 nextFocus 由 syncMenuNextFocus 按实际可见项重写。 -->
+            <LinearLayout
+                android:id="@+id/btn_menu_playlist"
+                android:nextFocusLeft="@id/btn_menu_line"
+                android:nextFocusRight="@id/btn_menu_report"
+                android:layout_width="wrap_content"
+                android:layout_height="25.33dp"
                 android:background="@drawable/player_bg_menu_key"
                 android:focusable="true"
                 android:gravity="center_vertical"
@@ -751,29 +982,24 @@
                 android:visibility="gone">
 
                 <TextView
-                    android:id="@+id/tv_menu_live_booking_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/player_menu_live_booking"
+                    android:text="@string/player_menu_playlist"
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>
 
-            <!-- impl-live-menu：直播专属底栏菜单项（官方 common_live_v2 / _square
-                 type=41「直播广场」，note #474）。默认 GONE，仅直播形态置 VISIBLE
-                 （PlayerActivity.applyMenuVisibilityForContent；VOD/PGC 复位 GONE——
-                 GONE 项被 focusMenuButton/moveMenuFocusVertical 既有跳过机制忽略，
-                 框架 nextFocus 链亦不会落在 GONE 视图上，VOD/PGC 菜单完全不变）。
-                 点击 → MENU_LIVE_SQUARE → startActivity(LiveSquareActivity)（与「我的」页
-                 VIP 卡入口同目标；返回后 onResume 按 liveSquareReturnFocusPending 恢复焦点）。
-                 纯文字条目（与 下一集/清晰度/倍速 同形态，写范围限制不新增 drawable）；
-                 间距用 marginStart 而非 marginEnd：GONE 时 LinearLayout 完全不应用其
-                 margin，VOD 下行2 布局逐字节不变。链序 = menuRow2Items 数组序
-                 （下一集→清晰度→倍速→追番→设置→开播提醒→直播广场→回下一集），
-                 与 focusMenuButton 行内环形序一致（数组顺序 = XML nextFocus 链序约定）。 -->
+            <!-- TRI-06 举报（官方菜单 type=47）：menu_v2_default.json 各直播页
+                 （no_feed_live/common_live/common_live_v2/_square）均为行0 单行之后
+                 的独立末行 tab（list 末项），非行0 子项。本 app 直播菜单压缩为
+                 行2 单行，故置行2 末尾：可见环形 = 官方行0 序 35/40/41/8/51/46
+                 （TRI-33 更多已接，btn_menu_more）之后接 47，相对序零破坏。默认 GONE，
+                 仅直播且 roomId>0 置 VISIBLE（applyMenuVisibilityForContent）。
+                 点击 → PlayerActivity.openLiveFeedbackPanel()（GET
+                 /x/tv/live/feedback/list → 选原因 → POST /x/tv/live/feedback/add）。 -->
             <LinearLayout
-                android:id="@+id/btn_menu_live_square"
-                android:nextFocusLeft="@id/btn_menu_live_booking"
+                android:id="@+id/btn_menu_report"
+                android:nextFocusLeft="@id/btn_menu_playlist"
                 android:nextFocusRight="@id/btn_menu_next"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -789,13 +1015,18 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/player_menu_live_square"
+                    android:text="@string/player_menu_report"
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>
+
         </LinearLayout>
 
-        <!-- 行1（互动行，上，邻进度行）：弹幕/点赞/投币/收藏/三连/视频简介（官方 line=1） -->
+        <!-- 行1（互动行，上，邻进度行）：官方序 弹幕(35)/点赞(26)/不感兴趣(34)/收藏(28)/投币(27)/分享(44)（官方 line=1）。
+             直播形态（PlayerActivity.applyLiveMenuRowLayout）沿官方 common_live_v2 单行
+             几何：唯一保留项 btnMenuDanmaku 运行时并入行2（btnMenuNext 占位之后，
+             直播 next GONE 故为可见首项）、本行容器 GONE（信息块
+             底边 490.67 恰压单行菜单顶边）；VOD/PGC 本行原位不动（XML 顺序契约保留）。 -->
         <LinearLayout
             android:id="@+id/player_menu_row"
             android:layout_width="wrap_content"
@@ -843,7 +1074,7 @@
             <LinearLayout
                 android:id="@+id/btn_menu_like"
                 android:nextFocusLeft="@id/btn_menu_danmaku"
-                android:nextFocusRight="@id/btn_menu_coin"
+                android:nextFocusRight="@id/btn_menu_disliked"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -863,11 +1094,14 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
-            <!-- 投币（官方菜单 type=27）：点击 → PlayerActivity.requestCoinAdd()（投 1 枚，
-                 硬币不可退；余额不足/上限时服务端官方文案透传，实测 34005「超过投币上限啦~」；
-                 成功后按 pgc/coin 刷新「投币(已投N)」与官方钱包文案） -->
+            <!-- TRI-07 不感兴趣（官方菜单 type=34，行1 第 3 项）：
+                 点击 → PlayerActivity.openFeedFeedbackPanel()（GET /x/tv/feed/feedback/list
+                 拉分组原因 → 选原因 → POST /x/tv/feed/feedback/add，见
+                 BiliClient.fetchTvFeedFeedbackList/submitTvFeedFeedback）。仅 VOD/PGC
+                 可见（applyMenuVisibilityForContent 与 like/fav/coin 同置 !isLive；
+                 直播页行1 容器 GONE + 弹幕迁入行2，本项亦 GONE）。 -->
             <LinearLayout
-                android:id="@+id/btn_menu_coin"
+                android:id="@+id/btn_menu_disliked"
                 android:nextFocusLeft="@id/btn_menu_like"
                 android:nextFocusRight="@id/btn_menu_fav"
                 android:layout_width="wrap_content"
@@ -881,10 +1115,10 @@
                 android:paddingEnd="14.67dp">
 
                 <TextView
-                    android:id="@+id/tv_menu_coin_label"
+                    android:id="@+id/tv_menu_disliked_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/player_menu_coin"
+                    android:text="@string/player_menu_disliked"
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>
@@ -894,8 +1128,8 @@
                  实测后改用 web 等价端点 deal，见 BiliClient.favVideoAct 注释） -->
             <LinearLayout
                 android:id="@+id/btn_menu_fav"
-                android:nextFocusLeft="@id/btn_menu_coin"
-                android:nextFocusRight="@id/btn_menu_triple"
+                android:nextFocusLeft="@id/btn_menu_disliked"
+                android:nextFocusRight="@id/btn_menu_coin"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
                 android:layout_marginEnd="10.67dp"
@@ -915,38 +1149,12 @@
                     android:textSize="9.95sp" />
             </LinearLayout>
 
-            <!-- FAIL#8「三连」项（官方菜单 type=26 → TripleConnectData → showTripleConnect）：
-                 纯文字条目（与 下一集/清晰度/倍速 同形态），不新增 drawable（写范围限制）；
-                 点击 → PlayerActivity.requestOneKeyTriple()（未登录提示不发请求） -->
+            <!-- 投币（官方菜单 type=27）：点击 → PlayerActivity.requestCoinAdd()（投 1 枚，
+                 硬币不可退；余额不足/上限时服务端官方文案透传，实测 34005「超过投币上限啦~」；
+                 成功后按 pgc/coin 刷新「投币(已投N)」与官方钱包文案） -->
             <LinearLayout
-                android:id="@+id/btn_menu_triple"
+                android:id="@+id/btn_menu_coin"
                 android:nextFocusLeft="@id/btn_menu_fav"
-                android:nextFocusRight="@id/btn_menu_detail"
-                android:layout_width="wrap_content"
-                android:layout_height="25.33dp"
-                android:layout_marginEnd="10.67dp"
-                android:background="@drawable/player_bg_menu_key"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="14.67dp"
-                android:paddingEnd="14.67dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/player_triple_menu"
-                    android:textColor="#99FFFFFF"
-                    android:textSize="9.95sp" />
-            </LinearLayout>
-
-            <!-- OGV「视频简介」项（官方 action_id=56，OgvDetailDialog 入口；官方为服务端
-                 下发条目、无静态标题字符串，本复刻用固定文案 player_menu_detail「视频简介」，
-                 与官方 video_detail_v2 0x7f1003f1 一致）。纯文字条目同「三连」形态；
-                 点击 → PlayerActivity.openOgvDetailDialog()（打开不暂停播放）。 -->
-            <LinearLayout
-                android:id="@+id/btn_menu_detail"
-                android:nextFocusLeft="@id/btn_menu_triple"
                 android:nextFocusRight="@id/btn_menu_share"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -959,28 +1167,29 @@
                 android:paddingEnd="14.67dp">
 
                 <TextView
+                    android:id="@+id/tv_menu_coin_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/player_menu_detail"
+                    android:text="@string/player_menu_coin"
                     android:textColor="#99FFFFFF"
                     android:textSize="9.95sp" />
             </LinearLayout>
 
             <!-- impl-share：行1 末尾「分享」（官方菜单 type=44，note #474；官方行1 序
-                 弹幕/点赞/不感兴趣/收藏/投币/分享——本复刻既有行1 序为
-                 弹幕/点赞/投币/收藏/三连/视频简介，分享按任务要求置行1 末尾）。
-                 仅 VOD/PGC 可见（applyMenuVisibilityForContent 与 detail 同置 !isLive；
+                 弹幕/点赞/不感兴趣/收藏/投币/分享——「不感兴趣」已接反馈面板，本项按
+                 官方相对序置行1 末尾）。
+                 仅 VOD/PGC 可见（applyMenuVisibilityForContent 与 like/fav/coin 同置 !isLive；
                  直播形态 GONE——GONE 项被 focusMenuButton/moveMenuFocusVertical 跳过、
                  框架 nextFocus 链不落在 GONE 视图，直播行1 布局不变）。
                  点击 → MENU_SHARE → openShareDialog()（居中二维码面板，BACK 关闭、
                  焦点回本项）。官方 /x/tv/share/detail 端点探测（2026-12-09，note #529）：
                  无官方 access_key 恒 code=0+data=None → 分享 URL 本地推导
                  （PlayerActivity.buildShareUrl，非官方接口返回）。
-                 纯文字条目同「三连/视频简介」形态；链序 = menuRowItems 数组序
-                 （…三连→视频简介→分享→回弹幕），与 focusMenuButton 行内环形序一致。 -->
+                 纯文字条目同「点赞/收藏/投币」形态；链序 = menuRowItems 数组序
+                 （收藏→投币→分享→回弹幕），与 focusMenuButton 行内环形序一致。 -->
             <LinearLayout
                 android:id="@+id/btn_menu_share"
-                android:nextFocusLeft="@id/btn_menu_detail"
+                android:nextFocusLeft="@id/btn_menu_coin"
                 android:nextFocusRight="@id/btn_menu_danmaku"
                 android:layout_width="wrap_content"
                 android:layout_height="25.33dp"
@@ -1174,102 +1383,6 @@
             </FrameLayout>
         </LinearLayout>
     </FrameLayout>
-
-    <!-- ===== impl-live-info-block：直播页左下信息块（阶段 1，REPORT §5.1A）。
-         官方基准：layout_live_decoration_widget 0x7f0c0191（LiveDecorationWidget，
-         persistent(true)）的 video_title_fl（左下信息块）+ v_title_bg（底部遮光）。
-         几何：dp/sp = 官方 1024 桶 px ÷ 1.5（见 REPORT 坐标系约定）。
-         只增不删：本块为 root_player 新增直接子节点（bottom_bar 之后 → z 序在底栏
-         渐变之上），初始 visibility=gone；显隐全部由 PlayerActivity 代码 isLive 门控
-         （applyMenuVisibilityForContent → applyLiveInfoBlockUi，选项 B：isLive &&
-         菜单关 && 叠层隐藏 && 数据到达 才 VISIBLE）。VOD/PGC 路径零影响。
-         全节点 focusable=false / focusableInTouchMode=false：纯展示，不进 DPAD 路由、
-         不入 iconRowItems/menuRowItems 焦点数组（焦点面零变化）。 -->
-    <!-- v_title_bg：底部遮光，match × 213.33px(142.22dp)，gravity bottom；
-         背景=官方 0x7f080417 同款黑渐变（底黑→上透明，新建 player_bg_live_title_scrim） -->
-    <View
-        android:id="@+id/vLiveTitleBg"
-        android:layout_width="match_parent"
-        android:layout_height="142.22dp"
-        android:layout_gravity="bottom"
-        android:background="@drawable/player_bg_live_title_scrim"
-        android:focusable="false"
-        android:visibility="gone" />
-
-    <!-- video_title_fl：左下信息块（官方 marginLeft 48px=32dp、marginBottom 85.33px=56.89dp；
-         块底边=画布 y 490.67，与底栏菜单行几何冲突由选项 B「叠层隐藏态才显」消解） -->
-    <LinearLayout
-        android:id="@+id/live_info_block"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="32dp"
-        android:layout_marginBottom="56.89dp"
-        android:focusable="false"
-        android:focusableInTouchMode="false"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <!-- video_title（官方 BoldTextView）：宽 464px=309.33dp、21.33px=14.22sp、
-             white_text #eeeeee、bold、maxLines=2、ellipsize=end、lineSpacingExtra
-             5.33px=3.55dp。官方 live_alias 直播标识小图标（0x7f080203）本复刻无此
-             drawable，缺省不挂（REPORT §5.1A，P3 补）。 -->
-        <TextView
-            android:id="@+id/tvLiveTitle"
-            android:layout_width="309.33dp"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:lineSpacingExtra="3.55dp"
-            android:maxLines="2"
-            android:textColor="@color/white_text"
-            android:textSize="14.22sp"
-            android:textStyle="bold" />
-
-        <!-- sub_content（官方 gravity center_vertical、marginTop 6.4px=4.27dp）：
-             分区 + 分隔线 + 人气 -->
-        <LinearLayout
-            android:id="@+id/live_info_sub_row"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4.27dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <!-- subtitle（官方 UniteCategoryLayout，grey_white #ffeeeeee）：分区名
-                 （LiveRoomInfo.area_name，兜底 parent_area_name）；无数据时代码置 GONE -->
-            <TextView
-                android:id="@+id/tvLiveArea"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="#FFEEEEEE"
-                android:textSize="9.95sp"
-                android:visibility="gone" />
-
-            <!-- liveHotDivider（官方 0x7f0c0191:13：1.07×8.53px=0.71×5.69dp，
-                 white_text_40 #66eeeeee，仅 marginEnd 8px=5.33dp（0x7f0701f3），
-                 无 marginStart——reviewer-40 #1074 项4：此前按 REPORT §5.1A 口径
-                 ms+me 各 5.33dp，ms 属多余，删除；分隔线→人气文本间距仍 me 5.33dp。
-                 官方 U() 语义：人气文案为空 → 分隔线 GONE（syncLiveInfoSubRow 同口径） -->
-            <View
-                android:id="@+id/vLiveHotDivider"
-                android:layout_width="0.71dp"
-                android:layout_height="5.69dp"
-                android:layout_marginEnd="5.33dp"
-                android:background="@color/white_text_40"
-                android:visibility="gone" />
-
-            <!-- tvLiveHot（官方 14.93px=9.95sp，grey_90 #e6eeeeee）：人气
-                 （formatOnlineCount(online) + 「人气」后缀，player_live_info_hot）；
-                 无数据时代码置 GONE -->
-            <TextView
-                android:id="@+id/tvLiveHot"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="#E6EEEEEE"
-                android:textSize="9.95sp"
-                android:visibility="gone" />
-        </LinearLayout>
-    </LinearLayout>
 
     <!-- ===== VIP 试看提示叠层（官方 GM-043 preview_tip2_context 0,560 1184x160：
          preview_ll 黑→透明渐变底 + ll_guide_weak「按【OK】键」92x26@48,659 +
@@ -1652,6 +1765,162 @@
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="8dp"
                 android:text="@string/player_fix_option_panel_hint"
+                android:textColor="#99FFFFFF"
+                android:textSize="9.95sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ===== TRI-33 直播「更多」(46) 子面板（官方 common_live 46 button 组：
+         901 弹幕开关 / 903 问题反馈；common_live_v2 首组 46 无 JSON 子组，
+         以 common_live 显式声明为准）。仅落地 901：MoreMenuData$b.Y() 本地
+         翻转弹幕可见性 → 复用 PlayerActivity.toggleDanmaku() 与 35 同状态/
+         同 toast；903 的 V() 仅 BLRouter 跳官方内嵌 /faq（requestCode 0x3040），
+         本 app 无 FAQ 页 → 阻塞不展示假入口。与 VOD/PGC type=9「更多」
+         （PlayerSettingsPanel 二级面板 906/902/908/911）独立：本 overlay 仅
+         直播形态可达（canOpenLiveMore 守卫），行由 PlayerActivity 程序化
+         构建（标签 + 开启/关闭值）；↑↓ 环形选行、←→/OK 切换 901、
+         BACK/MENU 关闭并回焦「更多」按钮（onKeyDown liveMorePanelOpen 分支）。 ===== -->
+    <FrameLayout
+        android:id="@+id/live_more_panel_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B3000000"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/live_more_panel"
+            android:layout_width="266.67dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/player_bg_panel"
+            android:orientation="vertical"
+            android:paddingLeft="13.33dp"
+            android:paddingTop="13.33dp"
+            android:paddingRight="13.33dp"
+            android:paddingBottom="10.67dp">
+
+            <TextView
+                android:id="@+id/tv_live_more_panel_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:textColor="@color/text_primary"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/live_more_panel_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:text="@string/player_fix_option_panel_hint"
+                android:textColor="#99FFFFFF"
+                android:textSize="9.95sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ===== TRI-07/06 反馈面板（不感兴趣 34 / 直播举报 47）：
+         官方 NegativeFeedbackService / LiveFeedbackService 两步形态：先拉原因列表
+         → 选原因 → 提交。居中面板（同 option_panel 视觉）：标题 + 副标题（直播
+         title/subTitle；不感兴趣为空）+ 状态行（加载/空/失败/提交中）+ 分组头
+         （不感兴趣 type/subTitle，非可聚焦）+ 可聚焦原因行 + 失败/空态重试钮。
+         选项行由 PlayerActivity 程序化构建（仅服务端真实数据，无假选项）；
+         ↑↓←→ 移动、OK 提交、BACK/MENU 关闭（onKeyDown feedbackPanelOpen 分支）。 ===== -->
+    <FrameLayout
+        android:id="@+id/feedback_panel_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B3000000"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/feedback_panel"
+            android:layout_width="266.67dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/player_bg_panel"
+            android:orientation="vertical"
+            android:paddingLeft="13.33dp"
+            android:paddingTop="13.33dp"
+            android:paddingRight="13.33dp"
+            android:paddingBottom="10.67dp">
+
+            <TextView
+                android:id="@+id/tv_feedback_panel_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:textColor="@color/text_primary"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_feedback_panel_subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:textColor="#99FFFFFF"
+                android:textSize="9.95sp" />
+
+            <TextView
+                android:id="@+id/tv_feedback_panel_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:textColor="#99FFFFFF"
+                android:textSize="9.95sp" />
+
+            <LinearLayout
+                android:id="@+id/feedback_panel_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/btn_feedback_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/player_bg_menu_key"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="14.67dp"
+                android:paddingEnd="14.67dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/player_feedback_retry"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="9.95sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:text="@string/player_feedback_panel_hint"
                 android:textColor="#99FFFFFF"
                 android:textSize="9.95sp" />
         </LinearLayout>

@@ -1,0 +1,2 @@
+
+    mResumedActivity: ActivityRecord{c075cb6 u0 com.wintersold1er.bilitv/.RegionManageActivity t4376}

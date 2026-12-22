@@ -19,15 +19,14 @@ import java.util.Set;
  * <p>官方解码取证（ibili-spec/decoded）：tab 行右端 setting_custom_tab「分区管理」
  * 入口打开真实设置页 {@code ui/settingsecondary/category/HomeCategorySettingsFragment}
  * （页面布局 ystui_fragment_settings_home_category_management 0x7f0c03c0 =
- * rvCategoryManage 垂直分区列表；操作口径 ystui_click_ok_to_adjust_and_back_to_save
- * 「点击【OK键】进入调整状态，按返回保存并退出状态」；恢复项 setting_reverse_default
- * 「恢复默认配置」；相关字符串 ystui_region_custom「分区自定义」/ystui_default_home_region
- * 「默认首页分区」）。</p>
+ * rvCategoryManage 垂直分区列表，无页标题/模式提示条/底部操作条；操作口径
+ * ystui_click_ok_to_adjust_and_back_to_save「点击【OK键】进入调整状态，按返回保存并退出状态」；
+ * 相关字符串 ystui_region_custom「分区自定义」/ystui_default_home_region「默认首页分区」）。</p>
  *
  * <p>本复刻：列表 = 首页 tab 行文字 tab（图片 tab 为官方锚点位不参与，见
  * {@link RegionStore}）；正常态 UP/DOWN 移焦点、OK 进调整态；调整态 UP/DOWN 移动
- * 分区（重排）、OK 启停、RIGHT 置顶、返回保存并退出调整态；「恢复默认配置」清空
- * 自定义。每次变更经 {@link RegionStore} 即时持久化；MainActivity 返回后
+ * 分区（重排）、OK 启停、RIGHT 置顶、返回保存并退出调整态。每次变更经
+ * {@link RegionStore} 即时持久化；MainActivity 返回后
  * onResume 按持久化结果刷新 tab 行（{@code applyManagedTabs}）。</p>
  */
 public class RegionManageActivity extends ScaledActivityBase
@@ -38,8 +37,6 @@ public class RegionManageActivity extends ScaledActivityBase
 
     private boolean adjustMode = false;
     private RegionManageAdapter adapter;
-    private TextView tvMode;
-    private TextView btnRestore;
     private RecyclerView rv;
     private View emptyView;
     private List<CategoryMeta> baseTabs;
@@ -76,14 +73,6 @@ public class RegionManageActivity extends ScaledActivityBase
             }
         });
 
-        tvMode = findViewById(R.id.tv_region_mode);
-        btnRestore = findViewById(R.id.btn_region_restore);
-        btnRestore.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                restoreDefault();
-            }
-        });
         emptyView = findViewById(R.id.tv_region_empty);
 
         updateEmptyState();
@@ -105,26 +94,7 @@ public class RegionManageActivity extends ScaledActivityBase
         updateMode();
     }
 
-    /** 恢复默认配置（官方 setting_reverse_default）：清空顺序/启停自定义。 */
-    private void restoreDefault() {
-        RegionStore.clear(this);
-        adapter.clearDisabled();
-        adapter.setItems(RegionStore.orderedTextTabs(this, baseTabs));
-        adjustMode = false;
-        updateEmptyState();
-        updateMode();
-        focusRetries = 0;
-        rv.post(focusFirstRow);
-    }
-
     private void updateMode() {
-        if (adjustMode) {
-            tvMode.setText(R.string.region_mode_adjusting);
-            tvMode.setTextColor(getResources().getColor(R.color.histfav_tab_active));
-        } else {
-            tvMode.setText(R.string.region_mode_normal);
-            tvMode.setTextColor(getResources().getColor(R.color.grey_50));
-        }
         // P2-B：模式切换同步行视觉（调整态徽标/边框高亮、停用灰化标签）
         applyRowVisuals();
     }
@@ -204,7 +174,6 @@ public class RegionManageActivity extends ScaledActivityBase
         @Override
         public void run() {
             if (adapter.getItemCount() == 0) {
-                btnRestore.requestFocus();
                 return;
             }
             RecyclerView.LayoutManager lm = rv.getLayoutManager();
@@ -213,7 +182,7 @@ public class RegionManageActivity extends ScaledActivityBase
                 first.requestFocus();
                 return;
             }
-            // 首帧未布局 → 有界重试（空列表已在上方走按钮焦点分支）
+            // 首帧未布局 → 有界重试（空列表无行可聚焦，上方直接返回）
             if (focusRetries++ < FOCUS_RETRY_MAX) {
                 rv.postDelayed(this, 50);
             }
@@ -223,7 +192,7 @@ public class RegionManageActivity extends ScaledActivityBase
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        // 首帧焦点兜底：窗口获焦仍无焦点视图 → 重新请求（行优先、按钮兜底）
+        // 首帧焦点兜底：窗口获焦仍无焦点视图 → 重新请求首行焦点
         if (hasFocus && getCurrentFocus() == null) {
             focusRetries = 0;
             rv.post(focusFirstRow);
@@ -241,7 +210,7 @@ public class RegionManageActivity extends ScaledActivityBase
 
     @Override
     public void onRowLostFocus() {
-        // 焦点移向底部按钮等：调整态按键不再作用于行（rv.hasFocus() 拦截）
+        // 焦点离开行：调整态按键不再作用于行（rv.hasFocus() 拦截）
         // P2-B：焦点离行 → 同步行视觉（徽标收起）
         applyRowVisuals();
     }
@@ -250,10 +219,6 @@ public class RegionManageActivity extends ScaledActivityBase
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        // 焦点在「恢复默认配置」按钮 → 交还默认派发（OK 触发点击、方向键焦点搜索）
-        if (getCurrentFocus() == btnRestore) {
-            return super.onKeyDown(keyCode, event);
-        }
         boolean rowFocused = rv.hasFocus() && adapter.getFocusedPosition() >= 0;
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:

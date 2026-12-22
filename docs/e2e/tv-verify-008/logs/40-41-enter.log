@@ -1,0 +1,29 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell input keyevent 20 >/dev/null; sleep 0.8
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/40-home-card.xml > docs/e2e/tv-verify-008/logs/40-home-card.log 2>&1; grep -E "UI_DUMP_OK" -A1 docs/e2e/tv-verify-008/logs/40-home-card.log | head -3
+echo "== OK #1 =="; adb -s $S shell input keyevent 23 >/dev/null; sleep 1.2
+adb -s $S shell dumpsys activity activities | grep -m1 mResumedActivity
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/41-after-ok1.xml > docs/e2e/tv-verify-008/logs/41-after-ok1.log 2>&1; grep -E "UI_DUMP_OK" -A1 docs/e2e/tv-verify-008/logs/41-after-ok1.log | head -3; head -n 30 docs/e2e/tv-verify-008/logs/41-after-ok1.log | tail -n 20
+adb -s $S shell "dumpsys activity top > /sdcard/top1.txt 2>&1"; adb -s $S exec-out cat /sdcard/top1.txt > docs/e2e/tv-verify-008/dumps/41-after-ok1-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/top1.txt; grep -m3 -E "^ACTIVITY" docs/e2e/tv-verify-008/dumps/41-after-ok1-top.txt
+
+UI_DUMP_OK: 节点总数=113  可见文案=42 条
+焦点控件:
+== OK #1 ==
+    mResumedActivity: ActivityRecord{e75041f u0 com.wintersold1er.bilitv/.PlayerActivity t4393}
+UI_DUMP_OK: 节点总数=25  可见文案=5 条
+焦点控件:
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-008/dumps/41-after-ok1.xml（9055 字节）
+UI_DUMP_OK: 节点总数=25  可见文案=5 条
+焦点控件:
+  text='播放' class=TextView bounds=[90,908][311,968]
+可见文案清单:
+  [0,0][1920,1080] id=preview_cover focused=false '播放'
+  [90,656][960,769] id=tv_preview_title focused=false '【全锦—男团决赛】意气风发啊小于 于继宁3-0周启豪'
+  [90,784][960,823] id=tv_preview_desc focused=false '-'
+  [90,838][225,878] id=tv_preview_up focused=false 'UP: 多多潜'
+  [90,908][311,968] id=btn_preview_play focused=true '播放'
+[dump] 完成: docs/e2e/tv-verify-008/dumps/41-after-ok1.xml
+[tvlock] 命令结束（rc=1），释放设备锁

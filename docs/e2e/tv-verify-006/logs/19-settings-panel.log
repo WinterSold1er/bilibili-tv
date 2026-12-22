@@ -1,0 +1,24 @@
+=== 2026-12-20 01:41:22 VOD: show menu -> DOWN x2 -> RIGHT x3 -> CENTER (btn_menu_settings) ===
+--- focused before CENTER:
+1259:                        android.widget.LinearLayout{bc12ccc VFE...C.. ........ 0,0-89,38 #7f0b008c app:id/btn_menu_next}
+1261:                        android.widget.LinearLayout{b5e6eed VFE...C.. ........ 105,0-216,38 #7f0b008d app:id/btn_menu_quality}
+1263:                        android.widget.LinearLayout{3ef50dd GFE...C.. ......I. 0,0-0,0 #7f0b0092 app:id/btn_menu_watch_phone}
+1265:                        android.widget.LinearLayout{3f7a170 VFE...C.. ........ 232,0-336,38 #7f0b0090 app:id/btn_menu_speed}
+1267:                        android.widget.LinearLayout{d833323 GFE...C.. ......I. 0,0-0,0 #7f0b0088 app:id/btn_menu_follow}
+1269:                        android.widget.LinearLayout{eae6b15 VFE...C.. .F...... 352,0-447,38 #7f0b008e app:id/btn_menu_settings}
+1272:                        android.widget.LinearLayout{d951dd9 GFE...C.. ......I. 0,0-0,0 #7f0b008a app:id/btn_menu_live_booking}
+1274:                        android.widget.LinearLayout{f4bde7f GFE...C.. ......I. 0,0-0,0 #7f0b008b app:id/btn_menu_live_square}
+1277:                        android.widget.LinearLayout{cd0196 VFE...C.. ........ 0,0-94,38 #7f0b0085 app:id/btn_menu_danmaku}
+1280:                        android.widget.LinearLayout{46aad6e VFE...C.. ........ 110,0-184,38 #7f0b0089 app:id/btn_menu_like}
+1282:                        android.widget.LinearLayout{b8d649c VFE...C.. ........ 200,0-274,38 #7f0b0084 app:id/btn_menu_coin}
+1284:                        android.widget.LinearLayout{218327a VFE...C.. ........ 290,0-364,38 #7f0b0087 app:id/btn_menu_fav}
+1286:                        android.widget.LinearLayout{83a49b8 VFE...C.. ........ 380,0-454,38 #7f0b0091 app:id/btn_menu_triple}
+1288:                        android.widget.LinearLayout{f97a391 VFE...C.. ........ 470,0-574,38 #7f0b0086 app:id/btn_menu_detail}
+1290:                        android.widget.LinearLayout{a8d02f6 VFE...C.. ........ 590,0-664,38 #7f0b008f app:id/btn_menu_share}
+--- tvhier panel-settings
+PlayerSettingsPanel VISIBLE bounds=708,40-976,342 rows=7 textviews=11
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied ERROR: could not get idle state. 
+UI_DUMP_UNAVAILABLE: uiautomator 未生成非空文件 /sdcard/tv-e2e-uidump.xml（输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+ERROR: could not get idle state.）
+FRAME_BLACK: 截图 10595 字节 -> docs/e2e/tv-verify-006/shots/19-settings-panel.png（已剥离 45 字节 banner），但画面近全黑 mean=0.00/255 (<2.0)。播放中 screencap 受 HWC 限制常全黑——此截图不构成界面证据；界面取证改用 tvdump.sh（View 层文案）/ tvmetrics.sh（解码指标）

@@ -1,0 +1,2154 @@
+{
+ "activity": "MainActivity",
+ "activity_component": "com.wintersold1er.bilitv/.MainActivity",
+ "channel": "ui+hier",
+ "counts": {
+  "focusable_nodes": 44,
+  "hier_nodes": 400,
+  "texts": 79,
+  "ui_nodes": 214
+ },
+ "dialog": "none",
+ "focus": {
+  "bounds": [
+   1277,
+   118,
+   1517,
+   188
+  ],
+  "clickable": true,
+  "cls": "LinearLayout",
+  "desc": "",
+  "focusable": true,
+  "label": "蓝色星球3",
+  "multi_focused_count": 1,
+  "rid": "tab_item",
+  "selected": true,
+  "source": "ui",
+  "text": ""
+ },
+ "focusable_nodes": [
+  {
+   "bounds": [
+    81,
+    210,
+    420,
+    409
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "这就是为什么我放弃ak，选择m4的原因",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    373,
+    210,
+    713,
+    409
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "这小孩太难打了！周启豪全锦赛首秀，让二追三于海洋",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    666,
+    210,
+    1005,
+    409
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "乞拉朋齐：地球雨极，地球上最疯狂的“水帘洞”长什么样？",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    960,
+    210,
+    1299,
+    409
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "当你排到两个艾斯卡诺，最神的一集",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1253,
+    210,
+    1592,
+    409
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "Sombr：音乐圈最令人尴尬的明星，正在跌落神坛",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1545,
+    210,
+    1884,
+    409
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "梁靖崑俄超之旅结束！胜率71.4% 七场比赛全梳理！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    409,
+    420,
+    608
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "“儿子都腺样体了，还给他吃烤肠”，廉价早餐出卖不负责的父母",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    373,
+    409,
+    713,
+    608
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "50期视频精选出的极品大份【打瓦什么时候最紧张50.0特别篇】",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    666,
+    409,
+    1005,
+    608
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "三十亿我们来了！A妹全球爆单《7 Rings》Spotify全球区日榜推移",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    960,
+    409,
+    1299,
+    608
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "124G永不删除的神作，除了能玩一辈子，我找不出任何理由 ！！！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1253,
+    409,
+    1592,
+    608
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "开哥:皮鞋跟我待一块素质稍微高点,别人对我的刻板印象又要变差了!55开跟查理斯皮鞋开黑:开场口吐芬芳,待会邀请8师傅组5排！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1545,
+    409,
+    1884,
+    608
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "“是谁在拿东哥商业赛丢分说事？！人家釜山世乒赛一单两分的时候你们眼瞎了吗？！”",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    608,
+    420,
+    806
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "【4K】漫威影史压迫感最强！4代毁灭博士盘点 | 1994-2026银幕进化史",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    373,
+    608,
+    713,
+    806
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "赫格塞斯向在无名战士墓斥责他的陆军哨兵颁发联合服务嘉奖勋章",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    666,
+    608,
+    1005,
+    806
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "被“走个面儿”毁了的电影《抓特务》，其实很不错！",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    960,
+    608,
+    1299,
+    806
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "【矛与盾·第一百零一弹】王越古vs羡宜芳",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1253,
+    608,
+    1592,
+    806
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "霉霉演唱会上的黑色立方体，为什么被1600万人疯传？Jay-Z、Lady Gaga也被点名｜阁楼研究室·默薇",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1545,
+    608,
+    1884,
+    806
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "乒乓球国内乒乓球器材的天要变了",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    806,
+    420,
+    1005
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "【绿泡泡Reyna】一小时纯集锦!",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    373,
+    806,
+    713,
+    1005
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "低分神话炸不动黄金铂金",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    666,
+    806,
+    1005,
+    1005
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "第二局惊心动魄！马龙王楚钦顶住韩国搏杀，拿下关键双打",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    960,
+    806,
+    1299,
+    1005
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "【21世纪】现象级妖单",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1253,
+    806,
+    1592,
+    1005
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "继刘丁硕后，又一位前国手讽刺张继科，有过荣誉担当却带头拉踩",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1545,
+    806,
+    1884,
+    1005
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "【ZEUS】 2026年12月14日 直播回放",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    81,
+    1005,
+    420,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "视频封面",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    373,
+    1005,
+    713,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "视频封面",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    666,
+    1005,
+    1005,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "视频封面",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    960,
+    1005,
+    1299,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "视频封面",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1253,
+    1005,
+    1592,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "视频封面",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1545,
+    1005,
+    1884,
+    1080
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "视频封面",
+   "rid": "card_root",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "搜索",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "个人中心",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "clickable": true,
+   "cls": "FrameLayout",
+   "label": "购买超大",
+   "rid": "bubble_server",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "clickable": false,
+   "cls": "HorizontalScrollView",
+   "label": "在追 · 精选",
+   "rid": "tab_scroll",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    216,
+    118,
+    354,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "在追",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    534,
+    118,
+    673,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "精选",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    673,
+    118,
+    812,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "推荐",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    812,
+    118,
+    951,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "影视",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    951,
+    118,
+    1089,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "动画",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1089,
+    118,
+    1277,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "TV专享",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1277,
+    118,
+    1517,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "蓝色星球3",
+   "rid": "tab_item",
+   "selected": true,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1517,
+    118,
+    1656,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "频道",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1656,
+    118,
+    1794,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "番剧",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  },
+  {
+   "bounds": [
+    1794,
+    118,
+    1920,
+    188
+   ],
+   "clickable": true,
+   "cls": "LinearLayout",
+   "label": "国创",
+   "rid": "tab_item",
+   "selected": false,
+   "source": "ui"
+  }
+ ],
+ "focused_app_component": "com.wintersold1er.bilitv/.MainActivity",
+ "hierarchy_activity": "MainActivity",
+ "hierarchy_package": "com.wintersold1er.bilitv",
+ "hierarchy_sha": "52530fc9408f",
+ "hits": 1,
+ "interactives": [
+  {
+   "bounds": [
+    0,
+    210,
+    1920,
+    1080
+   ],
+   "cls": "GridView",
+   "flags": "S",
+   "label": "",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    81,
+    210,
+    420,
+    409
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "这就是为什么我放弃ak，选择m4的原因",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    373,
+    210,
+    713,
+    409
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "这小孩太难打了！周启豪全锦赛首秀，让二追三于海洋",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    666,
+    210,
+    1005,
+    409
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "乞拉朋齐：地球雨极，地球上最疯狂的“水帘洞”长什么样？",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    960,
+    210,
+    1299,
+    409
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "当你排到两个艾斯卡诺，最神的一集",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1253,
+    210,
+    1592,
+    409
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "Sombr：音乐圈最令人尴尬的明星，正在跌落神坛",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1545,
+    210,
+    1884,
+    409
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "梁靖崑俄超之旅结束！胜率71.4% 七场比赛全梳理！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    81,
+    409,
+    420,
+    608
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "“儿子都腺样体了，还给他吃烤肠”，廉价早餐出卖不负责的父母",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    373,
+    409,
+    713,
+    608
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "50期视频精选出的极品大份【打瓦什么时候最紧张50.0特别篇】",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    666,
+    409,
+    1005,
+    608
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "三十亿我们来了！A妹全球爆单《7 Rings》Spotify全球区日榜推移",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    960,
+    409,
+    1299,
+    608
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "124G永不删除的神作，除了能玩一辈子，我找不出任何理由 ！！！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1253,
+    409,
+    1592,
+    608
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "开哥:皮鞋跟我待一块素质稍微高点,别人对我的刻板印象又要变差了!55开跟查理斯皮鞋开黑:开场口吐芬芳,待会邀请8师傅组5排！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1545,
+    409,
+    1884,
+    608
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "“是谁在拿东哥商业赛丢分说事？！人家釜山世乒赛一单两分的时候你们眼瞎了吗？！”",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    81,
+    608,
+    420,
+    806
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "【4K】漫威影史压迫感最强！4代毁灭博士盘点 | 1994-2026银幕进化史",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    373,
+    608,
+    713,
+    806
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "赫格塞斯向在无名战士墓斥责他的陆军哨兵颁发联合服务嘉奖勋章",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    666,
+    608,
+    1005,
+    806
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "被“走个面儿”毁了的电影《抓特务》，其实很不错！",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    960,
+    608,
+    1299,
+    806
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "【矛与盾·第一百零一弹】王越古vs羡宜芳",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1253,
+    608,
+    1592,
+    806
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "霉霉演唱会上的黑色立方体，为什么被1600万人疯传？Jay-Z、Lady Gaga也被点名｜阁楼研究室·默薇",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1545,
+    608,
+    1884,
+    806
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "乒乓球国内乒乓球器材的天要变了",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    81,
+    806,
+    420,
+    1005
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "【绿泡泡Reyna】一小时纯集锦!",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    373,
+    806,
+    713,
+    1005
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "低分神话炸不动黄金铂金",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    666,
+    806,
+    1005,
+    1005
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "第二局惊心动魄！马龙王楚钦顶住韩国搏杀，拿下关键双打",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    960,
+    806,
+    1299,
+    1005
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "【21世纪】现象级妖单",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1253,
+    806,
+    1592,
+    1005
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "继刘丁硕后，又一位前国手讽刺张继科，有过荣誉担当却带头拉踩",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1545,
+    806,
+    1884,
+    1005
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "【ZEUS】 2026年12月14日 直播回放",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    81,
+    1005,
+    420,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "视频封面",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    373,
+    1005,
+    713,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "视频封面",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    666,
+    1005,
+    1005,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "视频封面",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    960,
+    1005,
+    1299,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "视频封面",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1253,
+    1005,
+    1592,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "视频封面",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    1545,
+    1005,
+    1884,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "视频封面",
+   "rid": "card_root"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "搜索",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "个人中心",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "cls": "FrameLayout",
+   "flags": "FC",
+   "label": "购买超大",
+   "rid": "bubble_server"
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "cls": "HorizontalScrollView",
+   "flags": "FS",
+   "label": "在追 · 精选",
+   "rid": "tab_scroll"
+  },
+  {
+   "bounds": [
+    69,
+    118,
+    216,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "C",
+   "label": "首页",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    216,
+    118,
+    354,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "在追",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    354,
+    118,
+    534,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "C",
+   "label": "蓝色星球3",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    534,
+    118,
+    673,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "精选",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    673,
+    118,
+    812,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "推荐",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    812,
+    118,
+    951,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "影视",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    951,
+    118,
+    1089,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "动画",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1089,
+    118,
+    1277,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "TV专享",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1277,
+    118,
+    1517,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FCEO",
+   "label": "蓝色星球3",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1517,
+    118,
+    1656,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "频道",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1656,
+    118,
+    1794,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "番剧",
+   "rid": "tab_item"
+  },
+  {
+   "bounds": [
+    1794,
+    118,
+    1920,
+    188
+   ],
+   "cls": "LinearLayout",
+   "flags": "FC",
+   "label": "国创",
+   "rid": "tab_item"
+  }
+ ],
+ "label": "tab_nav:在追",
+ "package": "com.wintersold1er.bilitv",
+ "resumed_component": "com.wintersold1er.bilitv/.MainActivity",
+ "scenario": "round2_cross_pages",
+ "scrollables": [
+  {
+   "bounds": [
+    0,
+    210,
+    1920,
+    1080
+   ],
+   "cls": "GridView",
+   "rid": ""
+  },
+  {
+   "bounds": [
+    0,
+    96,
+    1920,
+    210
+   ],
+   "cls": "HorizontalScrollView",
+   "rid": "tab_scroll"
+  }
+ ],
+ "sid": "s0075",
+ "sig": "811a959397af906c",
+ "texts": [
+  {
+   "bounds": [
+    90,
+    219,
+    411,
+    399
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    90,
+    343,
+    411,
+    383
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "这就是为什么我放弃ak，选择m4的原因"
+  },
+  {
+   "bounds": [
+    383,
+    219,
+    703,
+    399
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    383,
+    343,
+    703,
+    383
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "这小孩太难打了！周启豪全锦赛首秀，让二追三于海洋"
+  },
+  {
+   "bounds": [
+    675,
+    219,
+    996,
+    399
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    686,
+    231,
+    795,
+    276
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "2万点赞"
+  },
+  {
+   "bounds": [
+    675,
+    343,
+    996,
+    383
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "乞拉朋齐：地球雨极，地球上最疯狂的“水帘洞”长什么样？"
+  },
+  {
+   "bounds": [
+    969,
+    219,
+    1290,
+    399
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    969,
+    343,
+    1290,
+    383
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "当你排到两个艾斯卡诺，最神的一集"
+  },
+  {
+   "bounds": [
+    1262,
+    219,
+    1583,
+    399
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1262,
+    343,
+    1583,
+    383
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "Sombr：音乐圈最令人尴尬的明星，正在跌落神坛"
+  },
+  {
+   "bounds": [
+    1554,
+    219,
+    1875,
+    399
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1554,
+    343,
+    1875,
+    383
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "梁靖崑俄超之旅结束！胜率71.4% 七场比赛全梳理！"
+  },
+  {
+   "bounds": [
+    90,
+    418,
+    411,
+    598
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    90,
+    542,
+    411,
+    581
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "“儿子都腺样体了，还给他吃烤肠”，廉价早餐出卖不负责的父母"
+  },
+  {
+   "bounds": [
+    383,
+    418,
+    703,
+    598
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    394,
+    429,
+    503,
+    474
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "1万点赞"
+  },
+  {
+   "bounds": [
+    383,
+    542,
+    703,
+    581
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "50期视频精选出的极品大份【打瓦什么时候最紧张50.0特别篇】"
+  },
+  {
+   "bounds": [
+    675,
+    418,
+    996,
+    598
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    675,
+    542,
+    996,
+    581
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "三十亿我们来了！A妹全球爆单《7 Rings》Spotify全球区日榜推移"
+  },
+  {
+   "bounds": [
+    969,
+    418,
+    1290,
+    598
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    969,
+    542,
+    1290,
+    581
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "124G永不删除的神作，除了能玩一辈子，我找不出任何理由 ！！！"
+  },
+  {
+   "bounds": [
+    1262,
+    418,
+    1583,
+    598
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1262,
+    542,
+    1583,
+    581
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "开哥:皮鞋跟我待一块素质稍微高点,别人对我的刻板印象又要变差了!55开跟查理斯皮鞋开黑:开场口吐芬芳,待会邀请8师傅组5排！"
+  },
+  {
+   "bounds": [
+    1554,
+    418,
+    1875,
+    598
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1554,
+    542,
+    1875,
+    581
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "“是谁在拿东哥商业赛丢分说事？！人家釜山世乒赛一单两分的时候你们眼瞎了吗？！”"
+  },
+  {
+   "bounds": [
+    90,
+    617,
+    411,
+    797
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    90,
+    741,
+    411,
+    780
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "【4K】漫威影史压迫感最强！4代毁灭博士盘点 | 1994-2026银幕进化史"
+  },
+  {
+   "bounds": [
+    383,
+    617,
+    703,
+    797
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    383,
+    741,
+    703,
+    780
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "赫格塞斯向在无名战士墓斥责他的陆军哨兵颁发联合服务嘉奖勋章"
+  },
+  {
+   "bounds": [
+    675,
+    617,
+    996,
+    797
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    686,
+    628,
+    795,
+    673
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "1万点赞"
+  },
+  {
+   "bounds": [
+    675,
+    741,
+    996,
+    780
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "被“走个面儿”毁了的电影《抓特务》，其实很不错！"
+  },
+  {
+   "bounds": [
+    969,
+    617,
+    1290,
+    797
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    969,
+    741,
+    1290,
+    780
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "【矛与盾·第一百零一弹】王越古vs羡宜芳"
+  },
+  {
+   "bounds": [
+    1262,
+    617,
+    1583,
+    797
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1262,
+    741,
+    1583,
+    780
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "霉霉演唱会上的黑色立方体，为什么被1600万人疯传？Jay-Z、Lady Gaga也被点名｜阁楼研究室·默薇"
+  },
+  {
+   "bounds": [
+    1554,
+    617,
+    1875,
+    797
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1554,
+    741,
+    1875,
+    780
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "乒乓球国内乒乓球器材的天要变了"
+  },
+  {
+   "bounds": [
+    90,
+    816,
+    411,
+    996
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    101,
+    827,
+    210,
+    872
+   ],
+   "rid": "tv_card_badge",
+   "selected": false,
+   "text": "3万点赞"
+  },
+  {
+   "bounds": [
+    90,
+    939,
+    411,
+    979
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "【绿泡泡Reyna】一小时纯集锦!"
+  },
+  {
+   "bounds": [
+    383,
+    816,
+    703,
+    996
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    383,
+    939,
+    703,
+    979
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "低分神话炸不动黄金铂金"
+  },
+  {
+   "bounds": [
+    675,
+    816,
+    996,
+    996
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    675,
+    939,
+    996,
+    979
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "第二局惊心动魄！马龙王楚钦顶住韩国搏杀，拿下关键双打"
+  },
+  {
+   "bounds": [
+    969,
+    816,
+    1290,
+    996
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    969,
+    939,
+    1290,
+    979
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "【21世纪】现象级妖单"
+  },
+  {
+   "bounds": [
+    1262,
+    816,
+    1583,
+    996
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1262,
+    939,
+    1583,
+    979
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "继刘丁硕后，又一位前国手讽刺张继科，有过荣誉担当却带头拉踩"
+  },
+  {
+   "bounds": [
+    1554,
+    816,
+    1875,
+    996
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1554,
+    939,
+    1875,
+    979
+   ],
+   "rid": "tv_title",
+   "selected": false,
+   "text": "【ZEUS】 2026年12月14日 直播回放"
+  },
+  {
+   "bounds": [
+    90,
+    1014,
+    411,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    383,
+    1014,
+    703,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    675,
+    1014,
+    996,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    969,
+    1014,
+    1290,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1262,
+    1014,
+    1583,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    1554,
+    1014,
+    1875,
+    1080
+   ],
+   "rid": "iv_cover",
+   "selected": false,
+   "text": "[desc]视频封面"
+  },
+  {
+   "bounds": [
+    90,
+    36,
+    227,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]搜索"
+  },
+  {
+   "bounds": [
+    150,
+    45,
+    206,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "搜索"
+  },
+  {
+   "bounds": [
+    248,
+    36,
+    441,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]个人中心"
+  },
+  {
+   "bounds": [
+    308,
+    45,
+    420,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "个人中心"
+  },
+  {
+   "bounds": [
+    461,
+    36,
+    654,
+    96
+   ],
+   "rid": "bubble_server",
+   "selected": false,
+   "text": "[desc]购买超大"
+  },
+  {
+   "bounds": [
+    521,
+    45,
+    634,
+    84
+   ],
+   "rid": "bubble_text",
+   "selected": false,
+   "text": "购买超大"
+  },
+  {
+   "bounds": [
+    69,
+    118,
+    216,
+    188
+   ],
+   "rid": "iv_title",
+   "selected": false,
+   "text": "[desc]首页"
+  },
+  {
+   "bounds": [
+    216,
+    126,
+    354,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "在追"
+  },
+  {
+   "bounds": [
+    354,
+    118,
+    534,
+    188
+   ],
+   "rid": "iv_title",
+   "selected": false,
+   "text": "[desc]蓝色星球3"
+  },
+  {
+   "bounds": [
+    534,
+    126,
+    673,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "精选"
+  },
+  {
+   "bounds": [
+    673,
+    126,
+    812,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "推荐"
+  },
+  {
+   "bounds": [
+    812,
+    126,
+    951,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "影视"
+  },
+  {
+   "bounds": [
+    951,
+    126,
+    1089,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "动画"
+  },
+  {
+   "bounds": [
+    1089,
+    126,
+    1277,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "TV专享"
+  },
+  {
+   "bounds": [
+    1277,
+    126,
+    1517,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": true,
+   "text": "蓝色星球3"
+  },
+  {
+   "bounds": [
+    1517,
+    126,
+    1656,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "频道"
+  },
+  {
+   "bounds": [
+    1656,
+    126,
+    1794,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "番剧"
+  },
+  {
+   "bounds": [
+    1794,
+    126,
+    1920,
+    180
+   ],
+   "rid": "tab_title",
+   "selected": false,
+   "text": "国创"
+  },
+  {
+   "bounds": [
+    1562,
+    36,
+    1622,
+    69
+   ],
+   "rid": "tv_time",
+   "selected": false,
+   "text": "<tv_time>"
+  },
+  {
+   "bounds": [
+    1658,
+    38,
+    1830,
+    68
+   ],
+   "rid": "iv_logo",
+   "selected": false,
+   "text": "[desc]BiliTV"
+  },
+  {
+   "bounds": [
+    1708,
+    75,
+    1830,
+    96
+   ],
+   "rid": "tv_publish_no",
+   "selected": false,
+   "text": "BiliTV · 学习项目"
+  }
+ ],
+ "ts": "2026-12-20T20:02:30.357+08:00",
+ "ui_ok": true,
+ "visible_ids": [
+  "action_bar_root",
+  "ambient_bg_cover",
+  "ambient_shade",
+  "android:content",
+  "bubble_left_icon",
+  "bubble_list",
+  "bubble_row",
+  "bubble_server",
+  "bubble_server_content",
+  "bubble_text",
+  "card_root",
+  "content_root",
+  "cover_frame",
+  "cover_gradient",
+  "iv_cover",
+  "iv_logo",
+  "iv_title",
+  "preview_ambient",
+  "root",
+  "switcher",
+  "tab_item",
+  "tab_row",
+  "tab_scroll",
+  "tab_title",
+  "tab_underline",
+  "top_bar",
+  "tv_card_badge",
+  "tv_publish_no",
+  "tv_time",
+  "tv_title",
+  "viewDivider"
+ ],
+ "window_component": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity"
+}

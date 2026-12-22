@@ -1,0 +1,27 @@
+=== 2026-12-20 03:47:11 pause+menu single-shell view hierarchy ===
+--- hierarchy key nodes
+1277:                    android.widget.FrameLayout{ab84bed V.E...... ........ 0,0-1024,576 #7f0b0069 app:id/bottom_bar}
+1286:                        android.widget.FrameLayout{3659853 VFE...C.. ........ 0,0-38,38 #7f0b007c app:id/btn_icon_next}
+1288:                        android.widget.FrameLayout{9dd5590 VFE...C.. ........ 54,0-92,38 #7f0b007b app:id/btn_icon_danmaku}
+1290:                        android.widget.FrameLayout{af7e89 VFE...C.. ........ 108,0-146,38 #7f0b007d app:id/btn_icon_quality}
+1292:                        android.widget.FrameLayout{a3cce8e VFE...C.. ........ 162,0-200,38 #7f0b007f app:id/btn_icon_speed}
+1294:                        android.widget.FrameLayout{2a766af VFE...C.. ........ 216,0-254,38 #7f0b007e app:id/btn_icon_settings}
+1298:                        androidx.appcompat.widget.AppCompatSeekBar{7087a45 VFED..... .F...... 35,0-928,32 #7f0b0238 app:id/player_seek_bar}
+1299:                      android.widget.LinearLayout{bec1460 V.E...... ........ 48,490-495,528 #7f0b0235 app:id/player_menu_row2}
+1300:                        android.widget.LinearLayout{a3b459a VFE...C.. ........ 0,0-89,38 #7f0b0089 app:id/btn_menu_next}
+1302:                        android.widget.LinearLayout{afd063 VFE...C.. ........ 105,0-216,38 #7f0b008a app:id/btn_menu_quality}
+1304:                        android.widget.LinearLayout{6bee1d1 GFE...C.. ......I. 0,0-0,0 #7f0b008e app:id/btn_menu_watch_phone}
+1306:                        android.widget.LinearLayout{b231de VFE...C.. ........ 232,0-336,38 #7f0b008d app:id/btn_menu_speed}
+1308:                        android.widget.LinearLayout{4406f37 GFE...C.. ......I. 0,0-0,0 #7f0b0085 app:id/btn_menu_follow}
+1310:                        android.widget.LinearLayout{98dbecb VFE...C.. ........ 352,0-447,38 #7f0b008b app:id/btn_menu_settings}
+1313:                        android.widget.LinearLayout{3feca0d GFE...C.. ......I. 0,0-0,0 #7f0b0087 app:id/btn_menu_live_booking}
+1315:                        android.widget.LinearLayout{322c7d3 GFE...C.. ......I. 0,0-0,0 #7f0b0088 app:id/btn_menu_live_square}
+1317:                      android.widget.LinearLayout{346dc1d V.E...... ........ 48,436-502,474 #7f0b0234 app:id/player_menu_row}
+1318:                        android.widget.LinearLayout{a701cf4 VFE...C.. ........ 0,0-94,38 #7f0b0083 app:id/btn_menu_danmaku}
+1321:                        android.widget.LinearLayout{96e168c VFE...C.. ........ 110,0-184,38 #7f0b0086 app:id/btn_menu_like}
+1323:                        android.widget.LinearLayout{32c0f78 VFE...C.. ........ 200,0-274,38 #7f0b0084 app:id/btn_menu_fav}
+1325:                        android.widget.LinearLayout{82b8dea VFE...C.. ........ 290,0-364,38 #7f0b0082 app:id/btn_menu_coin}
+1327:                        android.widget.LinearLayout{9782166 VFE...C.. ........ 380,0-454,38 #7f0b008c app:id/btn_menu_share}
+1361:                    android.widget.LinearLayout{9d8430d V.E...... ........ 0,0-1024,160 #7f0b02d4 app:id/top_bar}
+1372:                    androidx.appcompat.widget.AppCompatImageView{d50f7a9 V.ED..... ........ 476,252-548,324 #7f0b0188 app:id/iv_pause_center}
+1404:                    com.wintersold1er.bilitv.PlayerSettingsPanel{29d9f34 G.E...... ......I. 0,0-0,0}

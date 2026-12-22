@@ -1,0 +1,7 @@
+[tvlock] 已持有设备锁，执行: bash -c for i in 1 2 3 4 5; do s=$(date +%s%N); adb -s 127.0.0.1:15555 shell input keyevent 20 >/dev/null; e=$(date +%s%N); echo "DOWN#$i elapsed_ms=$(( (e-s)/1000000 ))"; sleep 0.4; done
+DOWN#1 elapsed_ms=760
+DOWN#2 elapsed_ms=709
+DOWN#3 elapsed_ms=727
+DOWN#4 elapsed_ms=756
+DOWN#5 elapsed_ms=730
+[tvlock] 命令结束（rc=0），释放设备锁

@@ -63,7 +63,8 @@ smoke-2 起修复）。另注意 mCurrentFocus 的类名是**全限定**形态
 - tab 行：`首页 / 在追 / 蓝色星球3(图片tab) / 精选 / 推荐(selected=true) / 影视 / 动画 /
   TV专享 / 蓝色星球3 / 频道 / 番剧 / 国创` + 行尾「分区管理」入口（item_region_tab，
   需右滚到端）。默认选中 = 推荐。
-- 内容卡：iv_cover/tv_title/tv_source/iv_marker（时长）结构；右侧 ambient_jump_text「查看详情」。
+- 内容卡：iv_cover/tv_title/tv_source/iv_marker（时长）结构；右侧为纯静态氛围背景层
+  （preview_ambient/ambient_bg_cover/ambient_shade，无「查看详情」假入口）。
 - resource-id 可用锚点：`bubble_server`（根节点 content-desc=文案）、`bubble_text`、
   `tab_title`/`iv_title`、退出弹窗 `exit_cancel`+`exit_confirm`（dialog_exit_confirm.xml 专用）、
   histfav rail 文案「历史记录/我的收藏」、收藏文件夹 `folder_root`/`tv_folder_title`/

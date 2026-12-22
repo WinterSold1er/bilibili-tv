@@ -121,6 +121,12 @@ public class DanmakuView extends View {
     private float fontScalePercent = 1.0f;
     /** 显示区域：0=1/4 屏 1=半屏 2=全屏（滚动弹幕顶部锚定、底部弹幕锚定区域下缘）。 */
     private int displayArea = 1;
+    /**
+     * 官方 5206「底部字幕区域防挡」（键 {@code danmaku_bottom_blank}，默认 true）。
+     * 开启时有效显示域按官方 transformDanmakuDomain 1.00→0.85 收窄，滚动/底部
+     * 固定弹幕不再落入底部 15% 字幕安全区；新发射弹幕即时生效（同 displayArea）。
+     */
+    private boolean bottomBlank = true;
     /** 滚动驶屏时长倍率（慢 1.3 / 适中 1.0 / 快 0.75）。 */
     private float speedFactor = 1.0f;
     /** 类型屏蔽位掩码：bit0=滚动 bit1=顶部 bit2=底部 bit3=彩色（0=屏蔽；与 Prefs 一致）。 */
@@ -428,6 +434,22 @@ public class DanmakuView extends View {
         invalidate();
     }
 
+    /**
+     * 底部字幕区域防挡（官方 5206）：开启后全屏显示域收窄至 85% 高度，
+     * 底部 15% 留作字幕安全区（见 {@link Prefs#effectiveDanmakuAreaFraction}）。
+     * 新发射弹幕即时生效；已在屏弹幕不回溯重排（同 displayArea 语义）。
+     */
+    public void setBottomBlank(boolean on) {
+        if (bottomBlank == on) {
+            return;
+        }
+        bottomBlank = on;
+        if (BuildConfig.DEBUG) { // P2-C：DEBUG 门控
+            Log.i(TAG, "settings: bottomBlank=" + on);
+        }
+        invalidate();
+    }
+
     /** 滚动速度倍率（慢 1.3 / 适中 1.0 / 快 0.75）：驶屏时长 = SCROLL_DURATION × 倍率。 */
     public void setSpeedFactor(float factor) {
         float v = Math.max(0.4f, Math.min(3.0f, factor));
@@ -728,8 +750,9 @@ public class DanmakuView extends View {
         if (colored && (typeMask & 0x8) == 0) {
             return false; // 彩色弹幕被屏蔽
         }
-        // 显示区域（顶部锚定）：滚动泳道分布与底部弹幕锚点均限制在区域内
-        float areaFrac = displayArea == 0 ? 0.25f : (displayArea == 1 ? 0.5f : 1.0f);
+        // 显示区域（顶部锚定）：滚动泳道分布与底部弹幕锚点均限制在区域内；
+        // 5206 开启时全屏域收窄至 85%（底部 15% 字幕安全区，官方 1.00→0.85）
+        float areaFrac = Prefs.effectiveDanmakuAreaFraction(displayArea, bottomBlank);
         float areaH = h * areaFrac;
         long duration;
         float y;

@@ -1,0 +1,28 @@
+=== 2026-12-20 01:38:03 about page launch attempt ===
+user
+0
+--- am start AboutActivity
+Starting: Intent { cmp=com.wintersold1er.bilitv/.AboutActivity }
+Security exception: Permission Denial: starting Intent { flg=0x10000000 cmp=com.wintersold1er.bilitv/.AboutActivity } from null (pid=13236, uid=2000) not exported from uid 10076
+
+java.lang.SecurityException: Permission Denial: starting Intent { flg=0x10000000 cmp=com.wintersold1er.bilitv/.AboutActivity } from null (pid=13236, uid=2000) not exported from uid 10076
+	at com.android.server.am.ActivityStackSupervisor.checkStartAnyActivityPermission(ActivityStackSupervisor.java:1892)
+	at com.android.server.am.ActivityStarter.startActivity(ActivityStarter.java:1056)
+	at com.android.server.am.ActivityStarter.startActivity(ActivityStarter.java:591)
+	at com.android.server.am.ActivityStarter.startActivityMayWait(ActivityStarter.java:1481)
+	at com.android.server.am.ActivityStarter.execute(ActivityStarter.java:533)
+	at com.android.server.am.ActivityManagerService.startActivityAsUser(ActivityManagerService.java:6136)
+	at com.android.server.am.ActivityManagerService.startActivityAsUser(ActivityManagerService.java:6110)
+	at com.android.server.am.ActivityManagerShellCommand.runStartActivity(ActivityManagerShellCommand.java:479)
+	at com.android.server.am.ActivityManagerShellCommand.onCommand(ActivityManagerShellCommand.java:161)
+	at android.os.ShellCommand.exec(ShellCommand.java:103)
+	at com.android.server.am.ActivityManagerService.onShellCommand(ActivityManagerService.java:17965)
+	at android.os.Binder.shellCommand(Binder.java:635)
+	at android.os.Binder.onTransact(Binder.java:533)
+	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:3472)
+	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:3549)
+	at android.os.Binder.execTransact(Binder.java:732)
+rc=255
+    mResumedActivity: ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+  mCurrentFocus=Window{fdb0065 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}

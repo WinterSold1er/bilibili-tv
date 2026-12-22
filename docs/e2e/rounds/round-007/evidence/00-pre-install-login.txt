@@ -1,0 +1,5 @@
+=== pre-build 2026-12-20T03:24:24+08:00 ===
+uname_count_before_install: 1
+    versionName=0.10.0-beta
+    lastUpdateTime=2026-12-19 17:20:54
+      firstInstallTime=2026-12-18 04:02:31

@@ -1,0 +1,25 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "input keyevent 20; sleep 0.3; dumpsys activity top > /sdcard/topm.txt 2>&1"
+adb -s $S exec-out cat /sdcard/topm.txt > docs/e2e/tv-verify-008/dumps/44-menu-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/topm.txt
+python3 - <<PY
+import sys; sys.path.insert(0,"tools/tv-e2e"); import tvhier
+nodes=tvhier.parse_player_tree("docs/e2e/tv-verify-008/dumps/44-menu-top.txt")
+print("nodes",len(nodes))
+for n in nodes:
+ if n["id"] in ("bottom_bar","player_menu_row","player_menu_row2","player_icon_row","btn_menu_settings","btn_icon_settings","btn_play_state","center_state","PlayerSettingsPanel"): print(n["line_no"], n["vischar"], n["eff_vis"], n["bounds"], n["cls"], n["id"])
+PY
+python3 tools/tv-e2e/tvhier.py docs/e2e/tv-verify-008/dumps/44-menu-top.txt row2-right-count; echo row2_rc=$?
+
+nodes 332
+1287 V True (0, 0, 1024, 576) android.widget.FrameLayout bottom_bar
+1295 V True (48, 328, 318, 366) android.widget.LinearLayout player_icon_row
+1304 V True (216, 0, 254, 38) android.widget.FrameLayout btn_icon_settings
+1307 V True (0, 7, 19, 24) androidx.appcompat.widget.AppCompatImageView btn_play_state
+1309 V True (48, 490, 510, 528) android.widget.LinearLayout player_menu_row2
+1324 V True (367, 0, 462, 38) android.widget.LinearLayout btn_menu_settings
+1327 V True (48, 436, 502, 474) android.widget.LinearLayout player_menu_row
+1376 G False (402, 207, 621, 368) android.widget.LinearLayout center_state
+3
+row2_rc=0
+[tvlock] 命令结束（rc=0），释放设备锁

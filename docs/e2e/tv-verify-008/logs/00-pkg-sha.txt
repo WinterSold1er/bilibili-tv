@@ -1,0 +1,6 @@
+    pkg=Package{32bc296 com.wintersold1er.bilitv}
+    firstInstallTime=2026-12-08 19:43:54
+    lastUpdateTime=2026-12-21 18:23:56
+    path: /data/app/com.wintersold1er.bilitv-gxgVK6ARsiVmpnbV5BmNqA==/base.apk
+-rw-r--r-- 1 system system 7680768 2026-12-21 18:23 /data/app/com.wintersold1er.bilitv-gxgVK6ARsiVmpnbV5BmNqA==/base.apk
+d6b019990d2eabd84f6531b1f676e201877b4bc378b97dd90a88ef998c2111d5  /data/app/com.wintersold1er.bilitv-gxgVK6ARsiVmpnbV5BmNqA==/base.apk

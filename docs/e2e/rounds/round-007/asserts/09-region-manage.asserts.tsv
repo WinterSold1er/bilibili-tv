@@ -1,0 +1,4 @@
+screen_not_blank	PASS	VERDICT=PASS mean=5.051 stddev=25.354（09-region-manage.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.RegionManageActivity（期望 com.wintersold1er.bilitv/.RegionManageActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+region_manage_list	PASS	分区列表锚点命中: region_list_container/rv_region_manage，分类行 9 个（在追/精选/推荐/影视；docs/e2e/rounds/round-007/dumps/09-region.xml）

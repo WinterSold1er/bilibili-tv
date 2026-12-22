@@ -1,0 +1,25 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "input keyevent 20; input keyevent 20; input keyevent 20; input keyevent 20; input keyevent 20" >/dev/null
+sleep 0.6
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/30-back-deep-pre.xml > docs/e2e/tv-verify-008/logs/30-back-deep-pre.log 2>&1; echo "== PRE (deep) =="; grep -E "UI_DUMP_OK" -A1 docs/e2e/tv-verify-008/logs/30-back-deep-pre.log
+s=$(date +%s%N); adb -s $S shell input keyevent 4; e=$(date +%s%N); echo "BACK elapsed_ms=$(( (e-s)/1000000 ))"; sleep 0.9
+adb -s $S shell dumpsys window windows > /sdcard/back_windows.txt 2>&1
+echo "== window dialog/toast check =="; adb -s $S shell "grep -in -E \"Window.*(Dialog|Toast)|mCurrentFocus\" /sdcard/back_windows.txt | head -10"
+adb -s $S exec-out cat /sdcard/back_windows.txt > docs/e2e/tv-verify-008/dumps/30-back-post-windows.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/back_windows.txt
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/30-back-post.xml > docs/e2e/tv-verify-008/logs/30-back-post.log 2>&1; echo "== POST (after 1 BACK) =="; grep -E "UI_DUMP_OK" -A1 docs/e2e/tv-verify-008/logs/30-back-post.log; grep -E "退出|确定|取消" docs/e2e/tv-verify-008/logs/30-back-post.log || echo "NO_EXIT_DIALOG_TEXT"
+adb -s $S shell dumpsys activity activities | grep -m1 mResumedActivity
+
+== PRE (deep) ==
+UI_DUMP_OK: 节点总数=118  可见文案=44 条
+焦点控件:
+BACK elapsed_ms=725
+bash: 行 7: /sdcard/back_windows.txt: 没有那个文件或目录
+== window dialog/toast check ==
+grep: /sdcard/back_windows.txt: No such file or directory
+== POST (after 1 BACK) ==
+UI_DUMP_OK: 节点总数=112  可见文案=41 条
+焦点控件:
+NO_EXIT_DIALOG_TEXT
+    mResumedActivity: ActivityRecord{8ed4056 u0 com.wintersold1er.bilitv/.MainActivity t4393}
+[tvlock] 命令结束（rc=0），释放设备锁

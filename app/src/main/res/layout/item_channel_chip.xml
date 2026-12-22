@@ -12,7 +12,8 @@
      官方 grey_70，焦点不再切白（已删除的旧选择器 @color/channel_chip_text，无官方焦点证据；与 @dimen/channel_chip_text 同名勿混）。
      官方 dump（off_tab_pd 实测）mGroupRv (0,120,162,720)/chip 157x48/pitch 59 与
      资源值（列宽 237.33px、tvName 178.67x42.67px）冲突 → 垂直（高/pitch/列 marginTop）
-     按 dump、横向（宽/列宽）按资源，不混用（reviewer-31 B1）。replica dp = px÷1.5。 -->
+     按 dump、横向（宽/列宽）按资源，不混用（reviewer-31 B1）。replica dp = px÷1.5。
+     文案数据源：官方 GET /x/tv/channel/v2/list（channel_list[].title，ChannelPage 注入）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/channel_chip_root"
     android:layout_width="@dimen/channel_chip_item_w"

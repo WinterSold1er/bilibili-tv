@@ -1,0 +1,16 @@
+=== 2026-12-20 01:39:18 switch back to 推荐 tab ===
+焦点控件:
+  text='' class=LinearLayout bounds=[139,118][278,188]
+可见文案清单:
+  [386,240][696,321] id=tv_title focused=false '【现场音|帧享】马龙VS唐鹏 2015苏州WTTC男单八强'
+  [386,420][696,501] id=tv_title focused=false '赋能死斗最快多少秒？3分13秒速通死斗！'
+  [386,604][696,679] id=tv_title focused=false '【生日快乐!】蹲妹Carly Rae Jepsen I Really Like You Billboard Hot 100走势&Spotify全球榜走势'
+  [386,801][696,840] id=tv_title focused=false '陶哲轩谈黎曼猜想'
+  [386,960][696,1041] id=tv_title focused=false '【2023MSI】总决赛 JDG vs BLG: 第一局 | JDG knight 杰斯 中路视角'
+  [0,126][139,180] id=tab_title focused=false '精选'
+  [139,126][278,180] id=tab_title focused=false '推荐'
+  [278,126][416,180] id=tab_title focused=false '影视'
+  [416,126][555,180] id=tab_title focused=false '动画'
+  [555,126][743,180] id=tab_title focused=false 'TV专享'
+  [743,126][983,180] id=tab_title focused=false '蓝色星球3'
+  [983,126][1121,180] id=tab_title focused=false '频道'

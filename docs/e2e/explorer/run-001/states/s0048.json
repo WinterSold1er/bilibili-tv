@@ -1,0 +1,260 @@
+{
+ "activity": "PlayerActivity",
+ "activity_component": "com.wintersold1er.bilitv/.PlayerActivity",
+ "channel": "hier",
+ "counts": {
+  "focusable_nodes": 1,
+  "hier_nodes": 324,
+  "texts": 0,
+  "ui_nodes": 0
+ },
+ "dialog": "unknown",
+ "focus": {
+  "bounds": [
+   90,
+   908,
+   311,
+   968
+  ],
+  "clickable": true,
+  "cls": "AppCompatTextView",
+  "desc": "",
+  "focusable": true,
+  "label": "btn_preview_play",
+  "rid": "btn_preview_play",
+  "selected": false,
+  "source": "hierarchy",
+  "text": ""
+ },
+ "focusable_nodes": [
+  {
+   "bounds": [
+    90,
+    908,
+    311,
+    968
+   ],
+   "clickable": true,
+   "cls": "AppCompatTextView",
+   "label": "btn_preview_play",
+   "rid": "btn_preview_play",
+   "selected": false,
+   "source": "hierarchy"
+  }
+ ],
+ "focused_app_component": "com.wintersold1er.bilitv/.PlayerActivity",
+ "hierarchy_activity": "PlayerActivity",
+ "hierarchy_package": "com.wintersold1er.bilitv",
+ "hierarchy_sha": "a126bf8b36d6",
+ "hits": 1,
+ "interactives": [
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "FitWindowsLinearLayout",
+   "flags": "",
+   "label": "",
+   "rid": "action_bar_root"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "ContentFrameLayout",
+   "flags": "",
+   "label": "",
+   "rid": "android:content"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "AspectRatioFrameLayout",
+   "flags": "",
+   "label": "",
+   "rid": "exo_content_frame"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "View",
+   "flags": "",
+   "label": "",
+   "rid": "exo_shutter"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "SubtitleView",
+   "flags": "",
+   "label": "",
+   "rid": "exo_subtitles"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "",
+   "label": "",
+   "rid": "exo_ad_overlay"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "",
+   "label": "",
+   "rid": "exo_overlay"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "",
+   "label": "",
+   "rid": "root_player"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "DanmakuView",
+   "flags": "",
+   "label": "",
+   "rid": "danmaku_view"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "FrameLayout",
+   "flags": "",
+   "label": "",
+   "rid": "preview_overlay"
+  },
+  {
+   "bounds": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "cls": "AppCompatImageView",
+   "flags": "",
+   "label": "",
+   "rid": "preview_cover"
+  },
+  {
+   "bounds": [
+    90,
+    673,
+    960,
+    728
+   ],
+   "cls": "AppCompatTextView",
+   "flags": "",
+   "label": "",
+   "rid": "tv_preview_title"
+  },
+  {
+   "bounds": [
+    90,
+    742,
+    960,
+    823
+   ],
+   "cls": "AppCompatTextView",
+   "flags": "",
+   "label": "",
+   "rid": "tv_preview_desc"
+  },
+  {
+   "bounds": [
+    90,
+    838,
+    281,
+    878
+   ],
+   "cls": "AppCompatTextView",
+   "flags": "",
+   "label": "",
+   "rid": "tv_preview_up"
+  },
+  {
+   "bounds": [
+    90,
+    908,
+    311,
+    968
+   ],
+   "cls": "AppCompatTextView",
+   "flags": "FCO",
+   "label": "",
+   "rid": "btn_preview_play"
+  }
+ ],
+ "label": "enter_player",
+ "package": "com.wintersold1er.bilitv",
+ "resumed_component": "com.wintersold1er.bilitv/.PlayerActivity",
+ "scenario": "player_safe",
+ "scrollables": [],
+ "sid": "s0048",
+ "sig": "3364e34c5376e908",
+ "texts": [],
+ "ts": "2026-12-20T19:08:32.519+08:00",
+ "ui_ok": false,
+ "visible_ids": [
+  "action_bar_root",
+  "android:content",
+  "btn_preview_play",
+  "danmaku_view",
+  "exo_ad_overlay",
+  "exo_content_frame",
+  "exo_overlay",
+  "exo_shutter",
+  "exo_subtitles",
+  "preview_cover",
+  "preview_overlay",
+  "root_player",
+  "tv_preview_desc",
+  "tv_preview_title",
+  "tv_preview_up"
+ ],
+ "window_component": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity"
+}

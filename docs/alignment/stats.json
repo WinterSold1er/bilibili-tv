@@ -1,0 +1,469 @@
+{
+  "animations": 63,
+  "animators": 18,
+  "app_strings": 1157,
+  "behavior_records": 6221,
+  "by_category": {
+    "behavior": 6221,
+    "menu": 1080,
+    "strings": 1230,
+    "ui": 9642
+  },
+  "by_category_subcategory": {
+    "behavior": {
+      "back": 349,
+      "click": 454,
+      "focus": 1595,
+      "key": 979,
+      "lifecycle_network": 1914,
+      "pattern_candidate": 86,
+      "scroll_load": 844
+    },
+    "menu": {
+      "menu_item": 1039,
+      "menu_page": 39,
+      "menu_row_meta": 2
+    },
+    "strings": {
+      "string": 1227,
+      "string_array": 3
+    },
+    "ui": {
+      "animation": 63,
+      "animator": 18,
+      "layout_node": 7931,
+      "layout_summary": 1050,
+      "selector": 580
+    }
+  },
+  "coverage": {
+    "by_category": {
+      "behavior": {
+        "aligned": 565,
+        "missing": 874,
+        "suspect": 4782,
+        "total": 6221,
+        "unknown": 0
+      },
+      "menu": {
+        "aligned": 134,
+        "missing": 400,
+        "suspect": 544,
+        "total": 1080,
+        "unknown": 2
+      },
+      "strings": {
+        "aligned": 121,
+        "missing": 863,
+        "suspect": 174,
+        "total": 1230,
+        "unknown": 72
+      },
+      "ui": {
+        "aligned": 758,
+        "missing": 3944,
+        "suspect": 2944,
+        "total": 9642,
+        "unknown": 1996
+      }
+    },
+    "by_flag": {
+      "back_to_top_candidate": {
+        "aligned": 75,
+        "missing": 296,
+        "suspect": 831,
+        "total": 1202,
+        "unknown": 0
+      },
+      "focus_back_key": {
+        "aligned": 21,
+        "missing": 237,
+        "suspect": 240,
+        "total": 498,
+        "unknown": 0
+      },
+      "focus_infinite_list": {
+        "aligned": 64,
+        "missing": 271,
+        "suspect": 534,
+        "total": 869,
+        "unknown": 0
+      },
+      "focus_key_handler": {
+        "aligned": 46,
+        "missing": 80,
+        "suspect": 853,
+        "total": 979,
+        "unknown": 0
+      },
+      "focus_user_example_keyword": {
+        "aligned": 67,
+        "missing": 299,
+        "suspect": 557,
+        "total": 923,
+        "unknown": 0
+      },
+      "has_checked_state": {
+        "aligned": 14,
+        "missing": 8,
+        "suspect": 2,
+        "total": 24,
+        "unknown": 0
+      },
+      "has_icon": {
+        "aligned": 0,
+        "missing": 8,
+        "suspect": 9,
+        "total": 17,
+        "unknown": 0
+      },
+      "has_toast": {
+        "aligned": 0,
+        "missing": 8,
+        "suspect": 2,
+        "total": 10,
+        "unknown": 0
+      },
+      "infinite_list_candidate": {
+        "aligned": 32,
+        "missing": 151,
+        "suspect": 410,
+        "total": 593,
+        "unknown": 0
+      },
+      "menu_button": {
+        "aligned": 17,
+        "missing": 281,
+        "suspect": 293,
+        "total": 591,
+        "unknown": 0
+      },
+      "menu_row_meta": {
+        "aligned": 0,
+        "missing": 0,
+        "suspect": 0,
+        "total": 2,
+        "unknown": 2
+      },
+      "menu_tab": {
+        "aligned": 87,
+        "missing": 119,
+        "suspect": 242,
+        "total": 448,
+        "unknown": 0
+      },
+      "pattern_candidate": {
+        "aligned": 2,
+        "missing": 0,
+        "suspect": 84,
+        "total": 86,
+        "unknown": 0
+      }
+    },
+    "by_subcategory": {
+      "behavior": {
+        "back": {
+          "aligned": 11,
+          "missing": 225,
+          "suspect": 113,
+          "total": 349,
+          "unknown": 0
+        },
+        "click": {
+          "aligned": 127,
+          "missing": 29,
+          "suspect": 298,
+          "total": 454,
+          "unknown": 0
+        },
+        "focus": {
+          "aligned": 191,
+          "missing": 8,
+          "suspect": 1396,
+          "total": 1595,
+          "unknown": 0
+        },
+        "key": {
+          "aligned": 46,
+          "missing": 80,
+          "suspect": 853,
+          "total": 979,
+          "unknown": 0
+        },
+        "lifecycle_network": {
+          "aligned": 124,
+          "missing": 261,
+          "suspect": 1529,
+          "total": 1914,
+          "unknown": 0
+        },
+        "pattern_candidate": {
+          "aligned": 2,
+          "missing": 0,
+          "suspect": 84,
+          "total": 86,
+          "unknown": 0
+        },
+        "scroll_load": {
+          "aligned": 64,
+          "missing": 271,
+          "suspect": 509,
+          "total": 844,
+          "unknown": 0
+        }
+      },
+      "menu": {
+        "menu_item": {
+          "aligned": 104,
+          "missing": 400,
+          "suspect": 535,
+          "total": 1039,
+          "unknown": 0
+        },
+        "menu_page": {
+          "aligned": 30,
+          "missing": 0,
+          "suspect": 9,
+          "total": 39,
+          "unknown": 0
+        },
+        "menu_row_meta": {
+          "aligned": 0,
+          "missing": 0,
+          "suspect": 0,
+          "total": 2,
+          "unknown": 2
+        }
+      },
+      "strings": {
+        "string": {
+          "aligned": 121,
+          "missing": 860,
+          "suspect": 174,
+          "total": 1227,
+          "unknown": 72
+        },
+        "string_array": {
+          "aligned": 0,
+          "missing": 3,
+          "suspect": 0,
+          "total": 3,
+          "unknown": 0
+        }
+      },
+      "ui": {
+        "animation": {
+          "aligned": 0,
+          "missing": 1,
+          "suspect": 0,
+          "total": 63,
+          "unknown": 62
+        },
+        "animator": {
+          "aligned": 0,
+          "missing": 1,
+          "suspect": 0,
+          "total": 18,
+          "unknown": 17
+        },
+        "layout_node": {
+          "aligned": 666,
+          "missing": 3098,
+          "suspect": 2699,
+          "total": 7931,
+          "unknown": 1468
+        },
+        "layout_summary": {
+          "aligned": 91,
+          "missing": 669,
+          "suspect": 245,
+          "total": 1050,
+          "unknown": 45
+        },
+        "selector": {
+          "aligned": 1,
+          "missing": 175,
+          "suspect": 0,
+          "total": 580,
+          "unknown": 404
+        }
+      }
+    },
+    "output_files": [
+      "coverage.jsonl",
+      "coverage.csv",
+      "coverage_stats.json",
+      "COVERAGE_MATRIX.md"
+    ],
+    "total_contracts": 18173,
+    "totals": {
+      "aligned": 1578,
+      "missing": 6081,
+      "suspect": 8444,
+      "total": 18173,
+      "unknown": 2070
+    }
+  },
+  "decoded_dir": "/home/csy/Downloads/tv-bili/ibili-spec/decoded",
+  "extractor": "tools/alignment/extract_contracts.py",
+  "flag_counts": {
+    "back_to_top_candidate": 1202,
+    "focus_back_key": 498,
+    "focus_infinite_list": 869,
+    "focus_key_handler": 979,
+    "focus_user_example_keyword": 923,
+    "has_checked_state": 24,
+    "has_icon": 17,
+    "has_toast": 10,
+    "infinite_list_candidate": 593,
+    "menu_button": 591,
+    "menu_row_meta": 2,
+    "menu_tab": 448,
+    "pattern_candidate": 86
+  },
+  "focus_counts_by_category": {
+    "back_to_top_candidate": {
+      "behavior": 1202
+    },
+    "focus_back_key": {
+      "behavior": 498
+    },
+    "focus_infinite_list": {
+      "behavior": 869
+    },
+    "focus_key_handler": {
+      "behavior": 979
+    },
+    "focus_user_example_keyword": {
+      "behavior": 808,
+      "strings": 56,
+      "ui": 59
+    },
+    "infinite_list_candidate": {
+      "behavior": 593
+    }
+  },
+  "framework_strings": 70,
+  "layout_files": 1050,
+  "layout_owner_mapping_size": 1,
+  "layout_summaries_with_owner": 1,
+  "menu_groups": {
+    "button": 591,
+    "tab": 448
+  },
+  "menu_items": 1039,
+  "menu_pages": 39,
+  "menu_types": {
+    "1": 16,
+    "10": 8,
+    "11": 1,
+    "12": 1,
+    "13": 1,
+    "14": 16,
+    "15": 1,
+    "16": 1,
+    "17": 7,
+    "18": 1,
+    "19": 1,
+    "2": 1,
+    "20": 1,
+    "21": 1,
+    "22": 1,
+    "23": 1,
+    "24": 1,
+    "25": 24,
+    "2501": 24,
+    "2503": 24,
+    "26": 27,
+    "27": 7,
+    "28": 29,
+    "29": 34,
+    "30": 2,
+    "31": 1,
+    "32": 1,
+    "33": 1,
+    "34": 18,
+    "35": 10,
+    "37": 6,
+    "39": 5,
+    "4": 5,
+    "40": 2,
+    "41": 1,
+    "42": 5,
+    "44": 7,
+    "46": 5,
+    "47": 4,
+    "48": 7,
+    "49": 9,
+    "490": 9,
+    "491": 9,
+    "492": 9,
+    "5": 7,
+    "50": 7,
+    "501": 7,
+    "502": 5,
+    "503": 5,
+    "51": 2,
+    "52": 15,
+    "5201": 15,
+    "5202": 15,
+    "5203": 15,
+    "5204": 15,
+    "5205": 15,
+    "5206": 14,
+    "53": 5,
+    "54": 1,
+    "55": 1,
+    "5501": 1,
+    "5502": 1,
+    "5503": 1,
+    "5504": 1,
+    "58": 8,
+    "5801": 4,
+    "5802": 4,
+    "59": 2,
+    "6": 8,
+    "601": 8,
+    "602": 8,
+    "7": 39,
+    "701": 30,
+    "702": 30,
+    "703": 30,
+    "704": 30,
+    "705": 30,
+    "706": 30,
+    "8": 52,
+    "9": 32,
+    "901": 27,
+    "902": 30,
+    "903": 33,
+    "906": 30,
+    "907": 13,
+    "908": 32,
+    "910": 29,
+    "911": 7
+  },
+  "output_files": [
+    "contracts.jsonl",
+    "contracts_ui.jsonl",
+    "contracts_menu.jsonl",
+    "contracts_strings.jsonl",
+    "contracts_behavior.jsonl",
+    "index.csv",
+    "INDEX.md",
+    "FOCUS_PAGINATION_BACK.md",
+    "stats.json"
+  ],
+  "selectors": 580,
+  "smali_files_scanned": 16985,
+  "smali_hook_hits_raw": 7564,
+  "smali_methods_seen": 131582,
+  "string_entries": 1227,
+  "string_files": [
+    "res/values/strings.xml",
+    "res/values-zh-rCN/strings.xml"
+  ],
+  "total_contracts": 18173,
+  "ui_parse_errors": [],
+  "version": "1.0.0"
+}

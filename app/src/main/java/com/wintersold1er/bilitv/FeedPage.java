@@ -2,6 +2,7 @@ package com.wintersold1er.bilitv;
 
 import android.content.Context;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,7 +20,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 通用内容页：6 列网格 + 加载/失败/空态 + 触底翻页。
@@ -27,6 +30,15 @@ import java.util.List;
  * 本页只负责状态机与焦点容器，不含任何业务分支。
  */
 public class FeedPage<T> extends FrameLayout implements PageController {
+
+    /**
+     * TRI-26 预取裕量：官方 LoadMoreHelper.loadMore() 在
+     * {@code position >= lastPagePosition - prePosition} 时提前 safeLoadData()，
+     * prePosition=2（decoded smali_classes5 dynamicview/LoadMoreHelper.smali:269-320；
+     * 本地 decoded 不存在，以 BACKLOG TRI-26 取证为准）。触底判定提前 2 个位置，
+     * 使接近底部即开始加载而非末位才加载；loading/done/刷新/空列表门控不变。
+     */
+    static final int PREFETCH_MARGIN = 2;
 
     /** 适配器回调：卡片被 CENTER/点击激活。 */
     public interface ItemCallback<T> {
@@ -51,6 +63,12 @@ public class FeedPage<T> extends FrameLayout implements PageController {
         FeedAdapter<T> create(ItemCallback<T> callback);
     }
 
+    /** 去重键提取器（null 键表示不参与去重，保留该项）。 */
+    public interface KeyExtractor<T> {
+        @Nullable
+        String keyOf(@Nullable T item);
+    }
+
     private final RecyclerView grid;
     /** fix-home P0：单列行卡模式（推荐 tab）。focus-nav-fix：横向焦点兜底判定用。 */
     private final boolean rowCardMode;
@@ -63,6 +81,10 @@ public class FeedPage<T> extends FrameLayout implements PageController {
     private final FeedAdapter<T> adapter;
 
     private final List<T> items = new ArrayList<>();
+    /** 跨页去重键集合（按 defaultItemKey / 注入的 KeyExtractor）。 */
+    private final Set<String> seenKeys = new HashSet<>();
+    @Nullable
+    private KeyExtractor<T> keyExtractor;
     private int page = 1;
     private boolean loading;
     private boolean done;
@@ -106,6 +128,58 @@ public class FeedPage<T> extends FrameLayout implements PageController {
 
     public void setOnFirstScreenDataListener(Runnable listener) {
         this.onFirstScreenDataListener = listener;
+    }
+
+    /** 注入自定义去重键提取器；null = 使用 {@link #defaultItemKey(Object)}。 */
+    public void setKeyExtractor(@Nullable KeyExtractor<T> extractor) {
+        this.keyExtractor = extractor;
+    }
+
+    /** 已知模型类型的默认去重键：VideoCard=bvid/cid、Season=season_id、LiveRoom=roomid。 */
+    @Nullable
+    static String defaultItemKey(@Nullable Object item) {
+        if (item instanceof Models.VideoCard) {
+            Models.VideoCard c = (Models.VideoCard) item;
+            if (c.bvid != null && !c.bvid.trim().isEmpty()) {
+                return "bvid:" + c.bvid.trim();
+            }
+            return c.cid > 0 ? "cid:" + c.cid : null;
+        }
+        if (item instanceof Season) {
+            long id = ((Season) item).season_id;
+            return id > 0 ? "season:" + id : null;
+        }
+        if (item instanceof LiveRoom) {
+            long id = ((LiveRoom) item).roomid;
+            return id > 0 ? "room:" + id : null;
+        }
+        return null;
+    }
+
+    /**
+     * 过滤跨页重复项（纯逻辑，JVM 单测可断言）：按 key 去重并登记 seenKeys；
+     * key 为空/null 的项不去重、原样保留。入参 null 视为空列表。
+     */
+    static <T> List<T> filterNewItems(@Nullable List<T> incoming, Set<String> seenKeys,
+                                      @Nullable KeyExtractor<T> extractor) {
+        List<T> out = new ArrayList<>();
+        if (incoming == null) {
+            return out;
+        }
+        for (T item : incoming) {
+            if (item == null) {
+                continue;
+            }
+            String key = extractor != null ? extractor.keyOf(item) : defaultItemKey(item);
+            if (key == null || key.isEmpty()) {
+                out.add(item);
+                continue;
+            }
+            if (seenKeys.add(key)) {
+                out.add(item);
+            }
+        }
+        return out;
     }
 
     public FeedPage(Context context, Loader<T> loader, AdapterFactory<T> adapterFactory,
@@ -177,6 +251,20 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                 maybeLoadMore();
             }
         });
+        // TRI-27：官方 LoadMoreHelper.dispatchKeyEvent() 在 ACTION_DOWN 且
+        // keyCode==DPAD_DOWN(0x14) 时直接 loadMore()（按键直达，不依赖滚动事件）。
+        // 仅挂在内容 grid 上：焦点不在 grid 内时监听不触发，顶栏/tab 行不受影响；
+        // 恒返回 false 不消费按键，焦点 DOWN 移动保持默认行为。
+        grid.setOnKeyListener(new View.OnKeyListener() {
+            @Override
+            public boolean onKey(View v, int keyCode, KeyEvent event) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN
+                        && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    onDpadDownLoadMore();
+                }
+                return false;
+            }
+        });
     }
 
     /** 重置并加载第 1 页。 */
@@ -188,6 +276,7 @@ public class FeedPage<T> extends FrameLayout implements PageController {
         // 新第 1 页请求立即发出（原 loading 门控会让 start-while-loading 空转）。
         loading = false;
         items.clear();
+        seenKeys.clear();
         page = 1;
         done = false;
         adapter.setItems(items);
@@ -257,9 +346,17 @@ public class FeedPage<T> extends FrameLayout implements PageController {
      * GM-027 纯函数（可单测）：滚动触底翻页判定——有 header 时数据区位置整体
      * +headerCount 偏移（header 占 position 0），数据末位 = headerCount +
      * itemCount - 1；无 header（headerCount=0）与原式 last >= itemCount-1 一致。
+     * <p>TRI-26：提前 {@link #PREFETCH_MARGIN}（官方 prePosition=2）个位置触发：
+     * {@code last >= headerCount + itemCount - 1 - PREFETCH_MARGIN}。itemCount<=0
+     * 或 lastVisible 为 NO_POSITION(-1) 时不触发，避免空列表/无可见项首屏误触发；
+     * 短列表（itemCount<=PREFETCH_MARGIN+1）阈值自然落在首项附近，与官方
+     * prePosition 语义一致（滚动监听仅在真实位移时触发，loading 门控防重复）。</p>
      */
     static boolean shouldLoadMore(int lastVisiblePosition, int headerCount, int itemCount) {
-        return lastVisiblePosition >= headerCount + itemCount - 1;
+        if (itemCount <= 0 || lastVisiblePosition < 0) {
+            return false;
+        }
+        return lastVisiblePosition >= headerCount + itemCount - 1 - PREFETCH_MARGIN;
     }
 
     /**
@@ -333,7 +430,8 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                     }
                     // 成功：原位替换（第 1 页语义）——先清后写，防 addAll 追加旧列表产生重复
                     items.clear();
-                    items.addAll(result);
+                    seenKeys.clear();
+                    items.addAll(filterNewItems(result, seenKeys, keyExtractor));
                     page = 1; // 分页游标复位：后续翻页自第 2 页续接
                     done = !hasNext;
                     adapter.setItems(items);
@@ -414,12 +512,14 @@ public class FeedPage<T> extends FrameLayout implements PageController {
             return;
         }
         loading = true;
-        page = p;
         final int gen = fetchGen;
+        final int requestedPage = p;
+        final int focusPos = focusedAdapterPosition();
         if (items.isEmpty()) {
             showLoading();
         }
-        loader.fetch(p, new PageCallback<T>() {
+        try {
+            loader.fetch(p, new PageCallback<T>() {
             @Override
             public void onResult(List<T> result, boolean hasNext) {
                 if (gen != fetchGen) {
@@ -427,10 +527,24 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                 }
                 loading = false;
                 done = !hasNext;
-                if (result != null) {
-                    items.addAll(result);
+                if (requestedPage <= 1) {
+                    // 第 1 页：整表替换（首次加载/重载），去重键集合同步重置。
+                    items.clear();
+                    seenKeys.clear();
+                    List<T> fresh = filterNewItems(result, seenKeys, keyExtractor);
+                    items.addAll(fresh);
+                    page = 1;
+                    adapter.setItems(items);
+                } else {
+                    // 追加翻页：按去重键过滤重复项，仅插入新尾部保持焦点/滚动位置。
+                    List<T> fresh = filterNewItems(result, seenKeys, keyExtractor);
+                    if (!fresh.isEmpty()) {
+                        items.addAll(fresh);
+                        adapter.addItems(fresh);
+                    }
+                    // 游标仅在成功响应后推进：失败时 page 不变，下次触底重试同一页。
+                    page = requestedPage;
                 }
-                adapter.setItems(items);
                 if (items.isEmpty()) {
                     showState(emptyText != null ? emptyText
                             : getResources().getString(R.string.empty), false);
@@ -442,42 +556,192 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                 if (p == 1) {
                     notifyFirstScreenReady(gen);
                 }
+                restoreFocusAfterAppend(requestedPage, focusPos);
             }
 
             @Override
             public void onError(String reason) {
-                if (gen != fetchGen) {
-                    return; // 过期回调：丢弃
+                handleFetchError(gen, reason);
+            }
+            });
+        } catch (RuntimeException e) {
+            // loader.fetch 同步抛错（HomeFetchGate delay<=0 时同步执行 Runnable，
+            // 异常会直接冒泡到 MainActivity.selectTab 并使 loading 永久 true）：
+            // 复位 loading 并走与 onError 等价的状态/提示，page 不推进可重试同页。
+            handleFetchError(gen, e.getMessage() != null ? e.getMessage()
+                    : e.getClass().getSimpleName());
+        }
+    }
+
+    /** fetch 失败处理（异步 onError 与同步异常共用）：过期代际丢弃，page 不推进。 */
+    private void handleFetchError(final int gen, String reason) {
+        if (gen != fetchGen) {
+            return; // 过期回调：丢弃
+        }
+        loading = false;
+        String msg = reason == null ? "未知错误" : reason;
+        if (items.isEmpty()) {
+            showState(getResources().getString(R.string.load_failed, msg), true);
+        } else {
+            // 追加失败：保留已有内容，提示后可再次触底重试
+            Toast.makeText(getContext(),
+                    getResources().getString(R.string.load_more_failed, msg),
+                    Toast.LENGTH_SHORT).show();
+            done = false;
+        }
+    }
+
+    private void maybeLoadMore() {
+        RecyclerView.LayoutManager lm = grid.getLayoutManager();
+        // GridLayoutManager 是 LinearLayoutManager 子类：此处同时覆盖 6 列网格与
+        // 推荐 tab 单列行卡（LinearLayoutManager）——旧实现只认 GridLayoutManager，
+        // 导致推荐 tab 永远停在 page 1（无无限加载）。
+        if (!(lm instanceof LinearLayoutManager)) {
+            return;
+        }
+        int last = ((LinearLayoutManager) lm).findLastVisibleItemPosition();
+        // GM-027：有 header 时数据区位置整体 +1 偏移（header 占 position 0）；
+        // 无 header 时 headerCount=0，与原式一致。TRI-26 预取裕量见 shouldLoadMore。
+        if (shouldTriggerLoadMore(loading, done, refreshInFlight,
+                adapter.getItemCount(), last, headerView != null ? 1 : 0)) {
+            fetch(page + 1);
+        }
+    }
+
+    /**
+     * 触底翻页门控（纯逻辑，JVM 单测可断言）：loading/done/静默刷新在途/空结果
+     * 任一成立均不拉下一页；否则复用 {@link #shouldLoadMore} 的 header 偏移判定。
+     * TRI-26 预取裕量由 shouldLoadMore 统一处理，门控顺序不变。
+     */
+    static boolean shouldTriggerLoadMore(boolean loading, boolean done, boolean refreshing,
+                                         int itemCount, int lastVisiblePosition,
+                                         int headerCount) {
+        if (loading || done || refreshing || itemCount <= 0) {
+            return false;
+        }
+        return shouldLoadMore(lastVisiblePosition, headerCount, itemCount);
+    }
+
+    /**
+     * TRI-27 DPAD_DOWN 直达加载判定（纯逻辑，JVM 单测可断言）：仅当焦点在
+     * 内容列表内（focusedPosition>=0）且满足以下任一条件时才直达加载：
+     * <ol>
+     *   <li>持焦项已进入预取窗口（距数据末位 ≤ PREFETCH_MARGIN）；或</li>
+     *   <li>列表已无法继续下滚（{@code canScrollDown==false}，已到底：滚动
+     *       度量 offset+extent 已达 range，见 {@link #canScrollDownFromMetrics}）
+     *       且末可见项已进入预取窗口（官方按键直达在末位无位移场景的等价语义）。</li>
+     * </ol>
+     * 空列表/无焦点/NO_POSITION 不触发；header 偏移与 shouldLoadMore 一致。
+     * 门控（loading/done/刷新）由随后的 maybeLoadMore() 二次校验，防重复请求。
+     */
+    static boolean shouldLoadMoreOnDpadDown(boolean canScrollDown, int focusedPosition,
+                                            int lastVisiblePosition, int headerCount,
+                                            int itemCount) {
+        if (itemCount <= 0 || focusedPosition < 0 || lastVisiblePosition < 0) {
+            return false;
+        }
+        int threshold = headerCount + itemCount - 1 - PREFETCH_MARGIN;
+        if (focusedPosition >= threshold) {
+            return true;
+        }
+        return !canScrollDown && lastVisiblePosition >= threshold;
+    }
+
+    /**
+     * TRI-27：DPAD_DOWN 按键直达加载。仅由 grid 的 OnKeyListener 调用
+     * （焦点必在内容列表内），判定通过后复用 maybeLoadMore() 的
+     * loading/done/刷新门控与预取判定；翻页失败时 page 不推进且
+     * loading/done 复位，故视口已到底时下一次 DOWN 经第二分支可重试同页。
+     * 按键本身不消费，焦点移动不受影响。
+     */
+    private void onDpadDownLoadMore() {
+        RecyclerView.LayoutManager lm = grid.getLayoutManager();
+        if (!(lm instanceof LinearLayoutManager)) {
+            return;
+        }
+        LinearLayoutManager layout = (LinearLayoutManager) lm;
+        int focused = focusedAdapterPosition();
+        // recyclerview 1.3.2 的 LayoutManager 只有无参 canScrollVertically
+        // （垂直方向能力开关，垂直 LM 恒 true），不能区分已到底；故按滚动
+        // 度量判定向下余量：已到底时为 false，第二分支才可达。
+        boolean canScrollDown = canScrollDownFromMetrics(
+                grid.computeVerticalScrollOffset(),
+                grid.computeVerticalScrollExtent(),
+                grid.computeVerticalScrollRange());
+        if (!shouldLoadMoreOnDpadDown(canScrollDown,
+                focused, layout.findLastVisibleItemPosition(),
+                headerView != null ? 1 : 0, adapter.getItemCount())) {
+            return;
+        }
+        maybeLoadMore();
+    }
+
+    /** 是否还有向下滚动余量（纯逻辑）：offset+extent 尚未到达 range。 */
+    static boolean canScrollDownFromMetrics(int scrollOffset, int scrollExtent,
+                                            int scrollRange) {
+        return scrollOffset + scrollExtent < scrollRange;
+    }
+
+    /** 当前焦点是否位于 grid 子项内（返回其 adapter position；否则 NO_POSITION）。 */
+    private int focusedAdapterPosition() {
+        if (grid.findFocus() == null) {
+            return RecyclerView.NO_POSITION;
+        }
+        View child = grid.getFocusedChild();
+        if (child == null) {
+            return RecyclerView.NO_POSITION;
+        }
+        return grid.getChildAdapterPosition(child);
+    }
+
+    /**
+     * 官方 LoadMoreHelper 焦点保持语义：翻页响应到达后若 RecyclerView 不再持有
+     * 焦点，把焦点恢复到请求前的持焦项（同位置），避免追加数据后焦点悬空/跳顶。
+     */
+    private void restoreFocusAfterAppend(int requestedPage, final int focusPos) {
+        if (requestedPage <= 1 || focusPos == RecyclerView.NO_POSITION) {
+            return;
+        }
+        grid.post(new Runnable() {
+            @Override
+            public void run() {
+                // 仅 grid 内无焦点不足以判定焦点丢失：用户在 ≥2s 门控+网络窗口内
+                // 主动 UP 到顶栏 tab/气泡行时 grid.findFocus() 同样为 null，
+                // 抢回会窃取用户焦点。须确认全局当前焦点确实为 null 才恢复。
+                if (!shouldRestoreGridFocus(grid.findFocus() != null,
+                        hasGlobalFocus())) {
+                    return;
                 }
-                loading = false;
-                String msg = reason == null ? "未知错误" : reason;
-                if (items.isEmpty()) {
-                    showState(getResources().getString(R.string.load_failed, msg), true);
-                } else {
-                    // 追加失败：保留已有内容，提示后可再次触底重试
-                    Toast.makeText(getContext(),
-                            getResources().getString(R.string.load_more_failed, msg),
-                            Toast.LENGTH_SHORT).show();
-                    done = false;
+                RecyclerView.LayoutManager lm = grid.getLayoutManager();
+                View target = lm == null ? null : lm.findViewByPosition(focusPos);
+                if (target == null) {
+                    return;
+                }
+                target.setFocusableInTouchMode(true);
+                if (!target.requestFocus()) {
+                    target.requestFocusFromTouch();
                 }
             }
         });
     }
 
-    private void maybeLoadMore() {
-        if (loading || done || adapter.getItemCount() == 0) {
-            return;
+    /** 是否应把焦点恢复到 grid 持焦项（纯逻辑，JVM 单测可断言）：
+     *  仅当 grid 内无焦点 <b>且</b> 全局无焦点时恢复——任一处有焦点都不抢。 */
+    static boolean shouldRestoreGridFocus(boolean gridHasFocus, boolean globalHasFocus) {
+        return !gridHasFocus && !globalHasFocus;
+    }
+
+    /** 全局当前焦点是否存在：Activity.currentFocus 优先（覆盖 tab/气泡等
+     *  grid 外视图），回退到根视图 findFocus（非 Activity 上下文）。 */
+    private boolean hasGlobalFocus() {
+        Context ctx = getContext();
+        if (ctx instanceof android.app.Activity) {
+            if (((android.app.Activity) ctx).getCurrentFocus() != null) {
+                return true;
+            }
         }
-        RecyclerView.LayoutManager lm = grid.getLayoutManager();
-        if (!(lm instanceof GridLayoutManager)) {
-            return;
-        }
-        int last = ((GridLayoutManager) lm).findLastVisibleItemPosition();
-        // GM-027：有 header 时数据区位置整体 +1 偏移（header 占 position 0）；
-        // 无 header 时 headerCount=0，与原式一致。
-        if (shouldLoadMore(last, headerView != null ? 1 : 0, adapter.getItemCount())) {
-            fetch(page + 1);
-        }
+        View root = getRootView();
+        return root != null && root.findFocus() != null;
     }
 
     /** 内容是否位于顶部（UP 键回 Tab 行的判定）。 */
@@ -488,6 +752,12 @@ public class FeedPage<T> extends FrameLayout implements PageController {
                     .findFirstVisibleItemPosition() <= 0;
         }
         return true;
+    }
+
+    /** 官方 BACK → go2Top：列表回到 position 0（焦点回收由 MainActivity 负责）。 */
+    @Override
+    public void scrollToTop() {
+        grid.scrollToPosition(0);
     }
 
     /** focus-nav-fix：卡内容容器 = feed 网格（单列行卡与 6 列网格同口径）。 */

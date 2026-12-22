@@ -1,0 +1,6 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+h0=$(date +%s%N); adb -s 127.0.0.1:15555 shell "input keyevent 20 20 20 20 20 20 20 20 20 20 20 20"; h1=$(date +%s%N); echo down12_host_ms=$(( (h1-h0)/1000000 ))
+sleep 1
+
+down12_host_ms=1029
+[tvlock] 命令结束（rc=0），释放设备锁

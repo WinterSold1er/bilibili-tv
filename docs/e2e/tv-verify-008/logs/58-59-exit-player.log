@@ -1,0 +1,21 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell input keyevent 4; sleep 0.6; echo "after BACK1:"; adb -s $S shell dumpsys activity activities | grep -m1 mResumedActivity
+adb -s $S shell "dumpsys activity top > /sdcard/e1.txt 2>&1"; adb -s $S exec-out cat /sdcard/e1.txt > docs/e2e/tv-verify-008/dumps/58-after-back1-top.txt 2>/dev/null; adb -s $S shell rm -f /sdcard/e1.txt
+python3 tools/tv-e2e/tvhier.py docs/e2e/tv-verify-008/dumps/58-after-back1-top.txt panel-settings; echo panel_rc=$?
+adb -s $S shell input keyevent 4; sleep 0.8; echo "after BACK2:"; adb -s $S shell dumpsys activity activities | grep -m1 mResumedActivity
+adb -s $S shell input keyevent 4; sleep 0.8; echo "after BACK3:"; adb -s $S shell dumpsys activity activities | grep -m1 mResumedActivity
+TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/59-home-return.xml > docs/e2e/tv-verify-008/logs/59-home-return.log 2>&1; grep -E "UI_DUMP_OK" -A1 docs/e2e/tv-verify-008/logs/59-home-return.log | head -3; grep -E "退出|确定" docs/e2e/tv-verify-008/logs/59-home-return.log || echo NO_EXIT_DIALOG
+
+after BACK1:
+    mResumedActivity: ActivityRecord{e75041f u0 com.wintersold1er.bilitv/.PlayerActivity t4393}
+PlayerSettingsPanel NOT_VISIBLE
+panel_rc=1
+after BACK2:
+    mResumedActivity: ActivityRecord{e75041f u0 com.wintersold1er.bilitv/.PlayerActivity t4393}
+after BACK3:
+    mResumedActivity: ActivityRecord{8ed4056 u0 com.wintersold1er.bilitv/.MainActivity t4393}
+UI_DUMP_OK: 节点总数=113  可见文案=42 条
+焦点控件:
+NO_EXIT_DIALOG
+[tvlock] 命令结束（rc=0），释放设备锁

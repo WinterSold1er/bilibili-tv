@@ -1,0 +1,28 @@
+[18:43:40] cold start: Status: ok | TotalTime: 1009
+[18:43:51] dump 12-home OK (42077B -> docs/e2e/rounds/round-009/dumps/12-home.xml)
+[18:43:51] key DPAD_CENTER(23)
+[18:43:55] dump 12-preview-check OK (9097B -> docs/e2e/rounds/round-009/dumps/12-preview-check.xml)
+[18:43:55] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-009/dumps/12-preview-check.xml）
+[18:43:55] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[18:43:55] tap 134,625
+[18:43:58] dump 12-preview-wait1 OK (7257B -> docs/e2e/rounds/round-009/dumps/12-preview-wait1.xml)
+[18:43:58] 封面预览起播: 预览锚点已消失但尚未确认起播（loading=True，未见 bottom_bar/进度或非加载播放面锚点）——继续等待播放界面
+[18:44:01] dump 12-preview-wait2 OK (5398B -> docs/e2e/rounds/round-009/dumps/12-preview-wait2.xml)
+[18:44:01] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 2 次；docs/e2e/rounds/round-009/dumps/12-preview-wait2.xml）
+[18:44:01] 封面预览适配: status=started（dump=docs/e2e/rounds/round-009/dumps/12-preview-wait2.xml; triggers=1; polls=2; anchors=root_player/player_view）
+[18:44:21] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[18:44:22] screenshot 12-player-vod -> OK (docs/e2e/rounds/round-009/screenshots/12-player-vod.png)
+[18:44:24] screenshot 12-player-vod-2 -> OK (docs/e2e/rounds/round-009/screenshots/12-player-vod-2.png)
+[18:44:25] 菜单捕获前播放器状态（logcat 当前进程）：state=READY playWhenReady=True isPlaying=True menu=None（12-vod-probe）
+[18:44:25] key DPAD_CENTER(23)
+[18:44:25] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：12-vod-probe
+[18:44:25] key DPAD_DOWN(20)
+[18:44:26] screenshot 12-menu-probe-shot -> OK (docs/e2e/rounds/round-009/screenshots/12-menu-probe-shot.png)
+[18:44:26] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[18:44:29] dump 12-menu-probe OK (30708B -> docs/e2e/rounds/round-009/dumps/12-menu-probe.xml)
+[18:44:29] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[18:44:29] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 3.1s)
+[18:44:29] key BACK(4)
+[18:44:29] key BACK(4)
+[18:44:30] key BACK(4)
+[18:44:39] dump 12-exitdlg OK (41697B -> docs/e2e/rounds/round-009/dumps/12-exitdlg.xml)

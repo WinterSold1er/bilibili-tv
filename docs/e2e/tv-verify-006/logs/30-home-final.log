@@ -1,0 +1,59 @@
+=== 2026-12-20 01:54:02 BACK from LiveSquare to MainActivity ===
+    mResumedActivity: ActivityRecord{438adda u0 com.wintersold1er.bilitv/.MainActivity t4361}
+Failed to write while dumping service activity: Broken pipe
+  mCurrentFocus=Window{fdb0065 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-006/dumps/30-home-final.xml（54274 字节）
+UI_DUMP_OK: 节点总数=145  可见文案=47 条
+焦点控件:
+  text='开通超级大会员' class=TextView bounds=[120,210][469,270]
+可见文案清单:
+  [120,210][469,270] id=login focused=true '开通超级大会员'
+  [120,293][279,353] id=vip_header_coupon_bt focused=false '我的资产'
+  [308,293][467,353] id=vip_header_privilege_bt focused=false '权益中心'
+  [120,405][279,465] id=live_square_entry focused=false '直播广场'
+  [551,504][1369,544] id=title_big focused=false 'GPT6.3 Astra回答“人应该怎样度过一生？”竟然如此感性和通透！'
+  [1440,238][1813,278] id=title1 focused=false '终于从中国走到欧洲了！拉在路上正式完结'
+  [1440,504][1813,544] id=title2 focused=false '2026年的3D打印，进化成什么样了？'
+  [109,771][482,810] id=title3 focused=false '聚众银乱？荣梓杉涉嫌强奸罪被刑拘！从朱朝阳到荣某某，荣梓杉经历了什么？'
+  [553,771][926,810] id=title4 focused=false '“这便是他在复联5中封神的原因！！！”'
+  [998,771][1371,810] id=title5 focused=false '【全网首发!】一个猜想 颠覆你对复联五的认知！'
+  [1442,771][1815,810] id=title6 focused=false '《复联5》剧透点评！漫威的绝望！哈哈！'
+  [90,883][810,938] id=title focused=false '会员影视榜奉上~精彩一键直达'
+  [90,973][263,1080] id=tv_rank_num focused=false '1'
+  [263,973][497,1080] id=iv_rank_card_cover focused=false '视频封面'
+  [428,983][497,1022] id=iv_rank_card_corner_rt focused=false '热'
+  [536,973][709,1080] id=tv_rank_num focused=false '2'
+  [709,973][943,1080] id=iv_rank_card_cover focused=false '视频封面'
+  [874,983][943,1022] id=iv_rank_card_corner_rt focused=false '热'
+  [983,973][1155,1080] id=tv_rank_num focused=false '3'
+  [1155,973][1389,1080] id=iv_rank_card_cover focused=false '视频封面'
+  [1320,983][1389,1022] id=iv_rank_card_corner_rt focused=false '热'
+  [1429,973][1601,1080] id=tv_rank_num focused=false '4'
+  [1601,973][1836,1080] id=iv_rank_card_cover focused=false '视频封面'
+  [1766,983][1836,1022] id=iv_rank_card_corner_rt focused=false '热'
+  [1875,973][1920,1080] id=tv_rank_num focused=false '5'
+  [90,36][227,96] id=bubble_server focused=false '搜索'
+  [150,45][206,84] id=bubble_text focused=false '搜索'
+  [248,36][441,96] id=bubble_server focused=false '个人中心'
+  [308,45][420,84] id=bubble_text focused=false '个人中心'
+  [461,36][654,96] id=bubble_server focused=false '购买超大'
+  [521,45][634,84] id=bubble_text focused=false '购买超大'
+  [0,126][139,180] id=tab_title focused=false '精选'
+  [139,126][278,180] id=tab_title focused=false '推荐'
+  [278,126][416,180] id=tab_title focused=false '影视'
+  [416,126][555,180] id=tab_title focused=false '动画'
+  [555,126][743,180] id=tab_title focused=false 'TV专享'
+  [743,126][983,180] id=tab_title focused=false '蓝色星球3'
+  [983,126][1121,180] id=tab_title focused=false '频道'
+  [1121,126][1260,180] id=tab_title focused=false '番剧'
+  [1260,126][1399,180] id=tab_title focused=false '国创'
+  [1399,126][1538,180] id=tab_title focused=false '电影'
+  [1538,126][1716,180] id=tab_title focused=false '纪录片'
+  [1802,137][1832,167] id=iv_region_icon focused=false '分区管理'
+  [1841,131][1920,171] id=tv_region_title focused=false '分区管理'
+  [1566,36][1622,69] id=tv_time focused=false '01:53'
+  [1658,38][1830,68] id=iv_logo focused=false 'BiliTV'
+  [1708,75][1830,96] id=tv_publish_no focused=false 'BiliTV · 学习项目'
+[dump] 完成: docs/e2e/tv-verify-006/dumps/30-home-final.xml

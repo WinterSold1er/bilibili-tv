@@ -1,0 +1,8 @@
+[dump] uiautomator dump -> /sdcard/tv-e2e-uidump.xml ...
+[dump] 设备输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied UI hierchary dumped to: /sdcard/tv-e2e-uidump.xml 
+[dump] XML 已取回: docs/e2e/tv-verify-008/dumps/42-playing.xml（5374 字节）
+UI_DUMP_OK: 节点总数=15  可见文案=0 条
+焦点控件: <无 focused=true 节点>
+注意: dump 成功但 0 条可见文案——播放画面可能无文本节点（Surface 渲染）；
+      这不等于界面异常，也不等于界面正常，仅表示 View 层无文案证据。
+[dump] 完成: docs/e2e/tv-verify-008/dumps/42-playing.xml

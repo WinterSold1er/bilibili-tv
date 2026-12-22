@@ -1,0 +1,14 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+for i in 1 2 3; do echo "== try $i =="; TV_DUMP_DIR=docs/e2e/tv-verify-008/dumps tools/tv-e2e/tvdump.sh docs/e2e/tv-verify-008/dumps/49b-settings-panel.xml 2>&1 | grep -E "UI_DUMP|焦点|播放方式|弹幕设置|线路|长按|更多|自动|单集|设置" | head -20; sleep 1; done
+adb -s 127.0.0.1:15555 shell "dumpsys activity top > /sdcard/p2.txt 2>&1"; adb -s 127.0.0.1:15555 exec-out cat /sdcard/p2.txt > docs/e2e/tv-verify-008/dumps/49b-settings-top.txt 2>/dev/null; adb -s 127.0.0.1:15555 shell rm -f /sdcard/p2.txt
+python3 tools/tv-e2e/tvhier.py docs/e2e/tv-verify-008/dumps/49b-settings-top.txt panel-settings; echo rc=$?
+
+== try 1 ==
+UI_DUMP_UNAVAILABLE: uiautomator 未生成非空文件 /sdcard/tv-e2e-uidump.xml（输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+== try 2 ==
+UI_DUMP_UNAVAILABLE: uiautomator 未生成非空文件 /sdcard/tv-e2e-uidump.xml（输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+== try 3 ==
+UI_DUMP_UNAVAILABLE: uiautomator 未生成非空文件 /sdcard/tv-e2e-uidump.xml（输出: mkdir: '/data/local/tmp/dalvik-cache': Permission denied
+PlayerSettingsPanel VISIBLE bounds=708,40-976,342 rows=7 textviews=11
+rc=0
+[tvlock] 命令结束（rc=0），释放设备锁

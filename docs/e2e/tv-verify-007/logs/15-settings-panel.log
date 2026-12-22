@@ -1,0 +1,46 @@
+=== 2026-12-20 03:47:39 settings panel via menu keys ===
+--- PlayerSettingsPanel lines
+782:  12-19 14:03:56.666 +329704267 key KEYCODE_DPAD_DOWN down #0 at 329704251, view focused true
+783:  12-19 14:03:56.767 +329704368 key KEYCODE_DPAD_DOWN up #0 at 329704332, view focused true
+784:  12-19 14:03:56.950 +329704551 key KEYCODE_DPAD_DOWN down #0 at 329704523, view focused true
+785:  12-19 14:03:57.086 +329704687 key KEYCODE_DPAD_DOWN up #0 at 329704672, view focused true
+786:  12-19 14:03:57.171 +329704772 key KEYCODE_DPAD_DOWN down #0 at 329704751, view focused true
+787:  12-19 14:03:57.260 +329704861 key KEYCODE_DPAD_DOWN up #0 at 329704832, view focused true
+788:  12-19 14:03:57.515 +329705116 key KEYCODE_DPAD_DOWN down #0 at 329705102, view focused true
+789:  12-19 14:03:57.613 +329705214 key KEYCODE_DPAD_DOWN up #0 at 329705184, view focused true
+790:  12-19 14:03:57.826 +329705427 key KEYCODE_DPAD_DOWN down #0 at 329705414, view focused true
+791:  12-19 14:03:57.985 +329705586 key KEYCODE_DPAD_DOWN up #0 at 329705564, view focused true
+792:  12-19 14:03:58.148 +329705749 key KEYCODE_DPAD_DOWN down #0 at 329705731, view focused true
+793:  12-19 14:03:58.228 +329705829 key KEYCODE_DPAD_DOWN up #0 at 329705816, view focused true
+794:  12-19 14:03:58.950 +329706551 key KEYCODE_DPAD_UP down #0 at 329706535, view focused true
+795:  12-19 14:03:59.098 +329706699 key KEYCODE_DPAD_UP up #0 at 329706684, view focused true
+796:  12-19 14:03:59.830 +329707431 key KEYCODE_DPAD_CENTER down #0 at 329707420, view focused true
+797:  12-19 14:03:59.919 +329707520 key KEYCODE_DPAD_CENTER up #0 at 329707504, view focused true
+808:  12-19 14:07:25.149 +329912750 key KEYCODE_BACK up #0 at 329912716, view focused true
+810:  12-19 14:07:26.888 +329914489 key KEYCODE_DPAD_UP down #0 at 329914475, view focused true
+811:  12-19 14:07:27.047 +329914648 key KEYCODE_DPAD_UP up #0 at 329914624, view focused true
+812:  12-19 14:07:27.132 +329914733 key KEYCODE_DPAD_UP down #0 at 329914718, view focused true
+813:  12-19 14:07:27.294 +329914895 key KEYCODE_DPAD_UP up #0 at 329914868, view focused true
+814:  12-19 14:07:27.321 +329914922 key KEYCODE_DPAD_UP down #0 at 329914908, view focused true
+815:  12-19 14:07:27.408 +329915009 key KEYCODE_DPAD_UP up #0 at 329914992, view focused true
+816:  12-19 14:07:27.720 +329915321 key KEYCODE_DPAD_UP down #0 at 329915304, view focused true
+817:  12-19 14:07:27.872 +329915473 key KEYCODE_DPAD_UP up #0 at 329915452, view focused true
+818:  12-19 14:07:28.040 +329915641 key KEYCODE_DPAD_UP down #0 at 329915623, view focused true
+819:  12-19 14:07:28.186 +329915787 key KEYCODE_DPAD_UP up #0 at 329915772, view focused true
+820:  12-19 14:07:28.629 +329916230 key KEYCODE_DPAD_DOWN down #0 at 329916216, view focused true
+821:  12-19 14:07:29.126 +329916727 key KEYCODE_DPAD_DOWN down #1 at 329916717, view focused true
+822:  12-19 14:07:29.187 +329916788 key KEYCODE_DPAD_DOWN down #2 at 329916767, view focused true
+823:  12-19 14:07:29.228 +329916829 key KEYCODE_DPAD_DOWN down #3 at 329916818, view focused true
+824:  12-19 14:07:29.292 +329916893 key KEYCODE_DPAD_DOWN down #4 at 329916869, view focused true
+825:  12-19 14:07:29.362 +329916963 key KEYCODE_DPAD_DOWN down #5 at 329916919, view focused true
+826:  12-19 14:07:29.411 +329917012 key KEYCODE_DPAD_DOWN down #6 at 329916970, view focused true
+827:  12-19 14:07:29.433 +329917034 key KEYCODE_DPAD_DOWN down #7 at 329917021, view focused true
+828:  12-19 14:07:29.479 +329917080 key KEYCODE_DPAD_DOWN down #8 at 329917072, view focused true
+829:  12-19 14:07:29.538 +329917139 key KEYCODE_DPAD_DOWN down #9 at 329917122, view focused true
+830:  12-19 14:07:29.582 +329917183 key KEYCODE_DPAD_DOWN down #10 at 329917173, view focused true
+831:  12-19 14:07:29.635 +329917236 key KEYCODE_DPAD_DOWN down #11 at 329917223, view focused true
+832:  12-19 14:07:29.682 +329917283 key KEYCODE_DPAD_DOWN down #12 at 329917273, view focused true
+grep: 写入错误: 断开的管道
+--- tvhier panel-settings
+PlayerSettingsPanel VISIBLE bounds=708,40-976,342 rows=7 textviews=11
+rc=0

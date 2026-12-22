@@ -1,0 +1,7 @@
+# baseline_ok=1
+# Dump of the media.metrics process:
+# Metrics gathering: enabled
+# Since Boot: Submissions: 234 Accepted: 234
+# Records Discarded: 0 (by Count: 0 by Expiration: 0)
+# records_total=0
+# 注意: 0 条 finalized 记录 ≠ 解码健康（指标有结算周期）

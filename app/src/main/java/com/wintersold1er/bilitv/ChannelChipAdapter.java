@@ -8,32 +8,62 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * pgcstruct-p1：频道页左列 chips 适配器（官方 mGroupRv chip 复刻；垂直口径 dump
  * 页面内实测 chip 48px 高/pitch 59，横向口径资源 tvName 178.67px 宽——reviewer-31
  * B1 r19 口径统一，见 item_channel_chip.xml/dimens.xml 注释）。
  *
- * <p>官方频道列表由服务端 CategoryManager（region.json）下发，无可用拉取 API；
- * chips 数据 = off_tab_pd dump 实证的 11 个频道名（UI 静态数据，同 HomeTabs.DEFAULT_TITLES 惯例）。</p>
+ * <p>数据源：官方 GET /x/tv/channel/v2/list（UGCSquareApiService.getUGCSquareGroups，
+ * 字段 channel_list[].id/title）。由 {@link ChannelPage} 拉取后经 {@link #setItems}
+ * 注入：官方 dump 可见的前 11 项与接口前 11 项一致（搞笑 242/游戏 241/…/美妆穿搭 235），
+ * 其余频道经 chips 列滚动可达（官方 mGroupRv 同为 RecyclerView 可滚动）。</p>
  *
- * <p>焦点/选中态：焦点即选中（replica 统一约定），官方频道切换无对应内容 API →
- * 选中仅更新视觉（bg_card_focus 白描边 + grey_70 文字，焦点不切白——官方无焦点
- * 切白证据，item_channel_chip.xml 注释），右侧列表不过滤（记录于对照表）。</p>
+ * <p>焦点/选中态：焦点即选中（replica 统一约定），官方频道切换内容按服务端分组 id
+ * 拉取（/x/tv/channel/v2/content，由 {@link ChannelPage} 在回调中加载）；选中仅更新
+ * 视觉（bg_card_focus 白描边 + grey_70 文字，焦点不切白——官方无焦点切白证据，
+ * item_channel_chip.xml 注释）。</p>
  */
 public class ChannelChipAdapter extends RecyclerView.Adapter<ChannelChipAdapter.Holder> {
 
-    /** chip 选中回调（position + 频道名）。 */
+    /** chip 选中回调（position + 分组对象）。 */
     public interface OnChipSelectListener {
-        void onChipSelected(int position, String name);
+        void onChipSelected(int position, BiliClient.ChannelGroup group);
     }
 
-    private final String[] chips;
+    private final List<BiliClient.ChannelGroup> chips = new ArrayList<>();
     private final OnChipSelectListener listener;
-    private int selected = 0;
+    private int selected = -1;
 
-    public ChannelChipAdapter(String[] chips, OnChipSelectListener listener) {
-        this.chips = chips;
+    public ChannelChipAdapter(OnChipSelectListener listener) {
         this.listener = listener;
+    }
+
+    /** 整体替换频道列表（null 视为空列表；选中态复位，由页面 setSelected 指定目标项）。 */
+    public void setItems(List<BiliClient.ChannelGroup> list) {
+        chips.clear();
+        if (list != null) {
+            chips.addAll(list);
+        }
+        selected = -1;
+        notifyDataSetChanged();
+    }
+
+    /** 仅更新选中态（不触发回调；页面程序化指定初始/目标频道时使用）。 */
+    public void setSelected(int position) {
+        if (position < -1 || position >= chips.size() || position == selected) {
+            return;
+        }
+        int old = selected;
+        selected = position;
+        if (old >= 0 && old < chips.size()) {
+            notifyItemChanged(old);
+        }
+        if (selected >= 0) {
+            notifyItemChanged(selected);
+        }
     }
 
     static class Holder extends RecyclerView.ViewHolder {
@@ -65,7 +95,8 @@ public class ChannelChipAdapter extends RecyclerView.Adapter<ChannelChipAdapter.
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         final int pos = position;
-        holder.name.setText(chips[pos]);
+        final BiliClient.ChannelGroup item = chips.get(pos);
+        holder.name.setText(item == null || item.title == null ? "" : item.title);
         holder.itemView.setSelected(pos == selected);
         // G-13 选中态 = 官方胶囊 indicator（药丸，资源证据 0x7f080416）；焦点即选中约定不变。
         holder.indicator.setVisibility(pos == selected ? View.VISIBLE : View.INVISIBLE);
@@ -87,20 +118,22 @@ public class ChannelChipAdapter extends RecyclerView.Adapter<ChannelChipAdapter.
     }
 
     private void select(int position) {
-        if (position == selected) {
+        if (position < 0 || position >= chips.size() || position == selected) {
             return;
         }
         int old = selected;
         selected = position;
-        notifyItemChanged(old);
+        if (old >= 0 && old < chips.size()) {
+            notifyItemChanged(old);
+        }
         notifyItemChanged(selected);
-        if (listener != null && selected < chips.length) {
-            listener.onChipSelected(selected, chips[selected]);
+        if (listener != null) {
+            listener.onChipSelected(selected, chips.get(selected));
         }
     }
 
     @Override
     public int getItemCount() {
-        return chips == null ? 0 : chips.length;
+        return chips.size();
     }
 }

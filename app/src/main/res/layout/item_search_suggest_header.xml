@@ -10,13 +10,43 @@
        :517-519 setFakeBoldText(isBold) 生效——textStyle=bold 即等效 fakeBold 视觉）；
      - 高度 44dp 固定 → wrap_content + marginBottom 0x7f07029b=16px=10.67dp；
      - 左起点 paddingLeft 0x7f0703e8=32px=21.33dp（不变）。 -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/suggest_header_text"
+<!-- 官方 decoded 0x7f0c029f suggest_title 行：BoldTextView(suggest_title) 12.8sp
+     white_text_40 + 右侧 clear_history_btn（官方 0x7f0c029f 内 Text=keyboard_clear=清空；
+     仅搜索历史列头可见，其余列头隐藏）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10.67dp"
-    android:paddingLeft="21.33dp"
-    android:singleLine="true"
-    android:textColor="@color/white_text_40"
-    android:textSize="12.8sp"
-    android:textStyle="bold" />
+    android:layout_marginBottom="10.67dp">
+
+    <TextView
+        android:id="@+id/suggest_header_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="21.33dp"
+        android:singleLine="true"
+        android:textColor="@color/white_text_40"
+        android:textSize="12.8sp"
+        android:textStyle="bold" />
+
+    <FrameLayout
+        android:id="@+id/clear_history_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:layout_marginRight="30.22dp"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:visibility="invisible">
+
+        <TextView
+            android:id="@+id/clear_history_text"
+            android:layout_width="48.36dp"
+            android:layout_height="17.78dp"
+            android:background="@drawable/bg_key"
+            android:duplicateParentState="true"
+            android:gravity="center"
+            android:singleLine="true"
+            android:textColor="@color/search_suggest_text"
+            android:textSize="9.95sp" />
+    </FrameLayout>
+</FrameLayout>

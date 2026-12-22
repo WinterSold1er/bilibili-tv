@@ -28,6 +28,11 @@ public class LiveRoomInfo {
     /** 分区标签：逗号分隔字符串（如 "舞蹈,二次元,COS"）。 */
     public String tags;
     public int pk_status;
+    // ⚠️ 无 chat_title / popularity_text：二者仅属官方 AutoPlayCard.live_ext
+    // （Models.LiveExt，由 SearchActivity 搜索直播卡解析并经 Intent extras
+    // 透传给 PlayerActivity），Room/get_info data 无此二字段
+    // （API-EXTRA.md §3.2 清单 + live_room_info.json 实测样本均无）
+    // ——曾误挂于此导致生产恒 null 的假接线已移除。
 
     public boolean isLive() {
         return live_status == 1;

@@ -22,7 +22,7 @@
     （round-001-draft 根因：两个 harness 实例同设备并发互相污染，guard 对同包并发全盲）。
   * 安全红线（内置，人工复跑同样遵守）：
       - 绝不发送 POWER(26)/任何待机键（keycode 层硬拒绝）；
-      - 绝不点「退出登录」（btn_mine_logout）、绝不点退出弹窗「确定」（exit_confirm）；
+      - 绝不点退出弹窗「确定」（exit_confirm）；覆盖页仅锚点 tap，不发 OK/CENTER；
       - 04 我的覆盖页 / 15 / 16 全程禁 OK/CENTER；09 分区管理只读禁 OK；17 弹窗禁 OK；
       - 不卸载 / 不 pm clear / 不清数据（模拟器登录态 uname=lsCoco 不可恢复）；
       - 不 adb kill-server；报告中不泄露 token/SESSDATA/cookie 明文。
@@ -99,6 +99,13 @@ KEY_MAP = {
 # 等待/阈值（env 可覆盖；默认按模拟器节奏，无 TCL 看家狗 6s cold settle）
 HOME_WAIT = float(os.environ.get("E2E_HOME_WAIT", "5"))
 SEARCH_WAIT = float(os.environ.get("E2E_SEARCH_WAIT", "5"))
+# step07 动态区有界轮询：进入搜索页后 rec_words 经 HomeFetchGate 串行门可能
+# 延迟到达（round-009 根因），固定 sleep 后单次 dump 易落空。用 07-search-wait
+# 轮询至多 SEARCH_DYNAMIC_WAIT_S 秒、每 SEARCH_DYNAMIC_POLL_S 秒一次，直到
+# 出现动态标记（大家都在搜 / 猜你想搜）才停；超时/ dump 失败仍走最终
+# 07-search 断言（UNVERIFIED 诚实语义不变，轮询本身不记断言）。
+SEARCH_DYNAMIC_WAIT_S = float(os.environ.get("E2E_SEARCH_DYNAMIC_WAIT", "9"))
+SEARCH_DYNAMIC_POLL_S = float(os.environ.get("E2E_SEARCH_DYNAMIC_POLL", "1"))
 PLAYER_WAIT = float(os.environ.get("E2E_PLAYER_WAIT", "20"))
 HOME_DATA_WAIT = float(os.environ.get("E2E_HOME_DATA_WAIT", "8"))
 DIFF_PAGE = float(os.environ.get("E2E_DIFF_PAGE", "2.0"))
@@ -148,6 +155,18 @@ MENU_KA_JOIN_TIMEOUT_S = 5.0
 # reviewer-8(缺陷2)：菜单唤出重试轮数上限——attempts 须 1..10 整数
 # （≤0 旧实现静默返回空结果、非整数抛裸 TypeError，均显式拒绝）。
 MENU_KA_MAX_ATTEMPTS = 10
+# step14/Round-005 根因修复（idle-state 冲突）：
+# 保活线程每 ka_interval 秒注入 DPAD_UP，虽然能重置 3s 自动隐藏计时，但持续
+# 的 input 注入让 uiautomator 的空闲判定（waitForIdle）永远等不到静默窗口，
+# `uiautomator dump` 报 "ERROR: could not get idle state." 取不到快照 → dump
+# 全失败、step13/14 假 UNVERIFIED。修复：uidump 前先挂起保活线程（pause 标志
+# + 取 tick 锁等待在飞 tick 结束），静置 MENU_KA_DUMP_SETTLE_S 等输入事件排空，
+# 再以空闲窗口执行 dump；dump 后恢复保活并补发一发保活键重置 3s 计时，给调用
+# 方（step13/14 随即断言/tap 设置项）留足菜单可见窗口。轮次未命中/异常时按
+# 指数退避（base*2^(n-1)，封顶 max）重试，避免短周期连续 DOWN/UP 轰炸。
+MENU_KA_DUMP_SETTLE_RAW = os.environ.get("E2E_MENU_KA_DUMP_SETTLE", "0.25")
+MENU_DUMP_BACKOFF_BASE_RAW = os.environ.get("E2E_MENU_DUMP_BACKOFF", "0.5")
+MENU_DUMP_BACKOFF_MAX_RAW = os.environ.get("E2E_MENU_DUMP_BACKOFF_MAX", "2.0")
 # - 清晰度按钮实际标签 = Prefs.qualityLabelDesc(displayQuality())：「360P 流畅/480P 标清/
 #   720P 高清/1080P 蓝光/4K」——「清晰度」三字永不出现，断言改 quality label 正则；
 # - 菜单形态分化 applyMenuVisibilityForContent（PlayerActivity:7618）：
@@ -178,6 +197,62 @@ PLAYBACK_RETRY_ATTEMPTS = int(os.environ.get("E2E_PLAYBACK_RETRY_ATTEMPTS", "2")
 FG_POLL_INTERVAL_S = 1.0
 LIVE_PLAY_WAIT = float(os.environ.get("E2E_LIVE_PLAY_WAIT", "12"))
 PLAYER_MENU_WAIT = float(os.environ.get("E2E_PLAYER_MENU_WAIT", "8"))
+# 菜单捕获前暂停的状态核验（Round-007 step12 根因修复）：
+# 短视频自然播完进入 STATE_ENDED 后，隐藏态 DPAD_CENTER 走 togglePlayPause 的
+# 「播完按 OK 从头再播」分支（PlayerActivity.togglePlayPause：STATE_ENDED 被排除在
+# 暂停意图外 → seekTo(0)+play()），并没有暂停；重播期间 UI 持续刷新，uiautomator
+# 等空闲态耗时 >3s，快照落在菜单自动隐藏之后 → 菜单 rid 消失假 UNVERIFIED。
+# 暂停 helper 读取 BiliTV.Player 日志（onPlaybackStateChanged / onIsPlayingChanged /
+# onPlayWhenReadyChanged（若应用挂出）/ menu shown|hidden）确认当前进程播放状态；
+# ENDED 时执行有界「CENTER 重播 → MENU 收菜单 → CENTER 暂停」流程，并核验
+# playWhenReady=false 后再进入菜单 dump。
+PLAYER_STATE_LOG_TAG = "BiliTV.Player"
+PLAYER_STATE_LOG_TAIL_N = 200
+PAUSE_STATE_POLL_S = 0.25
+PAUSE_LOG_CMD_TIMEOUT_S = 10.0
+PAUSE_ENDED_MAX_ROUNDS = 4
+try:
+    PAUSE_RESTART_TIMEOUT_S = float(os.environ.get("E2E_PAUSE_RESTART_TIMEOUT", "5.0"))
+    PAUSE_VERIFY_TIMEOUT_S = float(os.environ.get("E2E_PAUSE_VERIFY_TIMEOUT", "3.0"))
+except ValueError:
+    raise ValueError("E2E_PAUSE_RESTART_TIMEOUT / E2E_PAUSE_VERIFY_TIMEOUT 须为数字（秒）: "
+                     + repr((os.environ.get("E2E_PAUSE_RESTART_TIMEOUT"),
+                             os.environ.get("E2E_PAUSE_VERIFY_TIMEOUT"))))
+if PAUSE_RESTART_TIMEOUT_S <= 0 or PAUSE_VERIFY_TIMEOUT_S <= 0:
+    raise ValueError("E2E_PAUSE_RESTART_TIMEOUT / E2E_PAUSE_VERIFY_TIMEOUT 须 > 0: "
+                     + repr((PAUSE_RESTART_TIMEOUT_S, PAUSE_VERIFY_TIMEOUT_S)))
+
+# P0 封面预览页（GM-038，activity_player.xml preview_overlay）：VOD 进
+# PlayerActivity 后官方默认先展示封面预览页（preview_overlay / btn_preview_play
+# 「播放」），按 OK 或点击「播放」才进入真实播放。step12–14 进入播放器后须先
+# 确认并按需起播，否则菜单/进度断言落在预览页上（round-004 step12–14 UNVERIFIED 根因）。
+# 锚点（源码 resource-id 末段口径）：preview_overlay / btn_preview_play /
+# tv_preview_title / preview_cover；无 rid 的精确「播放」文本作兜底。播放态底栏
+# 图标 btn_play_state content-desc 亦为「播放」、标题节点文本可任意——须排除，
+# 否则直进播放器（或标题恰为「播放」）会误判为预览页。
+PREVIEW_RID_TAILS = ("preview_overlay", "btn_preview_play", "tv_preview_title",
+                     "preview_cover")
+PREVIEW_PLAY_TEXT = "播放"
+PREVIEW_TEXT_EXCLUDE_RIDS = ("btn_play_state", "tv_player_title")
+# P1-D4：播放态专属 chrome/容器锚点（预览页 showPreview 时 topBar/bottomBar/菜单
+# 等均置 GONE，dump 不含；与 preview_overlay 互斥）。根/子树出现任一 → 精确
+# 「播放」文本兜底失效，避免全屏播放态内容文本被误判为预览页。
+PLAYBACK_CHROME_RIDS = ("top_bar", "bottom_bar", "player_progress_row", "player_seek_bar",
+                        "btn_play_state", "player_menu_row", "player_menu_row2",
+                        "player_icon_row", "center_state")
+# 起播就绪：预览锚点全消失 + 播放界面锚点在場。优先认控制条/进度锚点
+# （bottom_bar/player_progress_row/player_seek_bar/btn_play_state）；加载态两栏
+# 收起（syncStateOverlayBars）时须等加载锚点消失；菜单 3s 自动隐藏后 dump 可能
+# 只剩 player 面锚点，非加载态下仍视为已起播，避免 uiautomator dump 耗时（2–5s）
+# 跨过自动隐藏导致误超时。
+PLAYBACK_CONTROL_RIDS = ("bottom_bar", "player_progress_row", "player_seek_bar",
+                         "btn_play_state")
+PLAYBACK_SURFACE_RIDS = ("root_player", "player_view")
+PLAYBACK_READY_RIDS = PLAYBACK_CONTROL_RIDS + PLAYBACK_SURFACE_RIDS
+PREVIEW_OK_STATES = ("not_preview", "started")
+PREVIEW_WAIT_TIMEOUT_S = float(os.environ.get("E2E_PREVIEW_WAIT_TIMEOUT", "20"))
+PREVIEW_POLL_INTERVAL_S = float(os.environ.get("E2E_PREVIEW_POLL_INTERVAL", "1.0"))
+PREVIEW_TRIGGER_ATTEMPTS = int(os.environ.get("E2E_PREVIEW_TRIGGER_ATTEMPTS", "2"))
 
 # H7 logcat 切片 tag 白名单（精确 tag，logcat 原生 *:S 静默 + 显式 :V）：
 # 绝不用裸 'BiliTV' -i 匹配——大小写不敏感会命中每一行含包名 com.wintersold1er.bilitv
@@ -207,8 +282,22 @@ STEPS = [
     ("14", "player-settings-panel", "播放器设置面板", "PlayerActivity", PKG + "/.PlayerActivity", "high"),
     ("15", "about-page", "关于页", "AboutActivity", PKG + "/.AboutActivity", ""),
     ("16", "legal-agreement", "用户协议页", "LegalTextActivity", PKG + "/.LegalTextActivity", ""),
-    ("17", "exit-dialog", "首页 BACK 退出确认弹窗", "MainActivity(弹窗)", PKG + "/.MainActivity", ""),
+    ("17", "exit-dialog", "首页两段 BACK（go2Top→退出确认弹窗）", "MainActivity(弹窗)", PKG + "/.MainActivity", ""),
 ]
+
+# 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
+# 与 app 单测 SettingsPanelRowsTest 同口径）：播放方式/弹幕设置/线路/
+# 全屏长按【OK】效果/更多。断言按节点精确文案匹配，避免值文案（主线路等）
+# 或视频标题里的同名子串造成假命中。
+SETTINGS_PANEL_OFFICIAL_ROWS = (
+    "播放方式",
+    "弹幕设置",
+    "线路",
+    "全屏长按【OK】效果",
+    "更多",
+)
+# P0 已移除的自研多余行：面板 dump 出现该精确行节点即判 FAIL。
+SETTINGS_PANEL_REMOVED_ROWS = ("自动播放",)
 
 # 断言 id 前缀 → 缺陷归类（tool/environment 与 app 分开）
 ASSERT_CATEGORY = {
@@ -276,9 +365,51 @@ def validate_menu_attempts(attempts):
     return attempts
 
 
+def parse_nonneg_seconds(raw, name="interval"):
+    """step14 修复新增参数校验：非负有限秒数（拒绝负数/NaN/Inf/非数字）。"""
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        raise RoundError(f"{name}={raw!r} 非数字（须为 ≥0 的秒数）")
+    if not (v >= 0) or v == float("inf"):
+        raise RoundError(f"{name}={v} 非法：须为有限非负数（秒）")
+    return v
+
+
+def _menu_retry_backoff(attempt, base=None, cap=None):
+    """菜单 dump 未命中/异常后的指数退避秒数：attempt（≥1）轮 → base*2^(attempt-1)，
+    封顶 cap。避免失败时短周期连续唤出+保活导致设备/工具通道被高频按键淹没。"""
+    base = (MENU_DUMP_BACKOFF_BASE_S if base is None
+            else parse_nonneg_seconds(base, "ka_backoff"))
+    cap = (MENU_DUMP_BACKOFF_MAX_S if cap is None
+           else parse_nonneg_seconds(cap, "ka_backoff_max"))
+    if cap < base:
+        raise RoundError(f"ka_backoff_max={cap} < ka_backoff={base} 非法")
+    if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
+        raise RoundError(f"attempt={attempt!r} 非法：须为 ≥1 整数")
+    delay = base
+    for _ in range(attempt - 1):
+        delay *= 2
+        if delay >= cap:
+            return cap
+    return min(delay, cap)
+
+
 # reviewer-8(缺陷2)：import fail-fast——env 保活间隔非法立即报错（消息含原值与
 # 合法区间），不等 step13/14 运行期才暴露。
 MENU_KEEPALIVE_INTERVAL_S = parse_keepalive_interval(MENU_KEEPALIVE_INTERVAL_S)
+MENU_KA_DUMP_SETTLE_S = parse_nonneg_seconds(
+    MENU_KA_DUMP_SETTLE_RAW, "E2E_MENU_KA_DUMP_SETTLE")
+if MENU_KA_DUMP_SETTLE_S >= MENU_KEEPALIVE_MAX_S:
+    raise RoundError(f"E2E_MENU_KA_DUMP_SETTLE={MENU_KA_DUMP_SETTLE_S} 非法："
+                     f"须 <{MENU_KEEPALIVE_MAX_S}s（菜单 3s 自动隐藏，静置过长菜单已收起）")
+MENU_DUMP_BACKOFF_BASE_S = parse_nonneg_seconds(
+    MENU_DUMP_BACKOFF_BASE_RAW, "E2E_MENU_DUMP_BACKOFF")
+MENU_DUMP_BACKOFF_MAX_S = parse_nonneg_seconds(
+    MENU_DUMP_BACKOFF_MAX_RAW, "E2E_MENU_DUMP_BACKOFF_MAX")
+if MENU_DUMP_BACKOFF_MAX_S < MENU_DUMP_BACKOFF_BASE_S:
+    raise RoundError(f"E2E_MENU_DUMP_BACKOFF_MAX={MENU_DUMP_BACKOFF_MAX_S} "
+                     f"< E2E_MENU_DUMP_BACKOFF={MENU_DUMP_BACKOFF_BASE_S} 非法")
 
 
 class CmdResult:
@@ -984,6 +1115,10 @@ class Device:
         """uiautomator dump → 取回字节。→ bytes 或 None（rc≠0/无 dumped to 均失败）。"""
         r = self.shr(f"uiautomator dump '{remote}'", timeout=45)
         if not r.ok or "dumped to" not in r.stdout:
+            detail = "timeout" if r.timed_out else (
+                (r.stderr or r.stdout or "<无输出>").strip().replace("\n", " ")[:200])
+            self.log(f"uidump 失败（{remote.rsplit('/', 1)[-1]}）rc={r.rc} "
+                     f"timed_out={r.timed_out}: {detail}")
             return None
         try:
             data = self._run(["exec-out", "cat", remote], timeout=30, binary=True)
@@ -1100,7 +1235,13 @@ class Round:
         remote = f"/sdcard/e2e-uidump-{os.getpid()}-{self.uid_seq}.xml"
         local = self.out / "dumps" / f"{tag}.xml"
         for attempt in (1, 2):
-            data = self.dev.uidump(remote)
+            try:
+                data = self.dev.uidump(remote)
+            except Exception as e:
+                # 通道异常（如 uiautomator 报 could not get idle state / adb 故障）
+                # 优雅降级为一次失败尝试，交下一次重试/上层退避，绝不炸步骤主流程。
+                data = None
+                self.slog(f"dump {tag} 第 {attempt} 次尝试异常: {e!r}")
             if data:
                 try:
                     root = ET.fromstring(data)
@@ -1710,7 +1851,7 @@ def step_04(rnd):
         rnd.end()
         return
     time.sleep(2)
-    # ⚠️ 红线：进入覆盖页后绝不发 OK/CENTER（btn_mine_logout 登出钮紧邻直播广场钮）
+    # ⚠️ 红线：覆盖页仅锚点 tap / DOWN 滚动，绝不发 OK/CENTER 盲操作
     ok, root, _ = rnd.dump("04-home")
     if not ok:
         rnd.unverified("nav_mine_overlay", "home dump 通道不可用")
@@ -1732,7 +1873,7 @@ def step_04(rnd):
     shot_top = _shot_assert(rnd, "04-bubble-mine-overlay")
     _assert_activity(rnd, PKG + "/.MainActivity", label="覆盖页在 MainActivity 内")
     _no_new_crash(rnd, "04-bubble-mine-overlay")
-    # 分步滚动采集（顶部 VIP 卡区 / 下滚后底部常用功能区；单次 dump 无法同时满足两组）
+    # 分步滚动采集（顶部 VIP 卡区 / 下滚后会员影视榜区；单次 dump 无法同时满足两组）
     ok_top, root_top, _ = rnd.dump("04-overlay-top")
     _deep_text(rnd, "直播广场", root=root_top if ok_top else None,
                label="覆盖页顶部VIP卡")
@@ -1741,8 +1882,8 @@ def step_04(rnd):
     time.sleep(1)
     shot_bot = rnd.shot("04-bubble-mine-overlay-bottom")
     ok_bot, root_bot, _ = rnd.dump("04-overlay-bottom")
-    _deep_text(rnd, "关于我们|用户协议|隐私政策", root=root_bot if ok_bot else None,
-               label="覆盖页底部常用功能")
+    _deep_text(rnd, "会员影视榜", root=root_bot if ok_bot else None,
+               label="覆盖页底部会员影视榜")
     # 底部截图失败不再跳过断言：_pixel_diff 内置 None → UNVERIFIED（不得静默缺失）
     _pixel_diff(rnd, shot_top, shot_bot, DIFF_PAGE, "覆盖页滚动视觉变化", fail_verdict="UNVERIFIED")
     # ⚠️ 到此绝不发 OK/CENTER；BACK 关闭覆盖页
@@ -1910,6 +2051,47 @@ def _enter_search(rnd, tag_prefix):
     return act_matches(rnd.fg_activity(), PKG + "/.SearchActivity")
 
 
+# step07 动态区标记（任一出现即认为 rec_words 动态区已上屏）：
+# - 「大家都在搜」：hotwords 区块标题——官方本地 title_hot_search
+#   （decoded/res/values/strings.xml:1068；smali defaults/e.smali:1146），
+#   SearchActivity.rebuildSuggestRows（:888-893）按官方用本地文案，
+#   不采用服务端 hotwords.title「热门搜索」（旧文案断言已废）；
+# - 「猜你想搜」：hot_guess 区块标题，数据为空即隐藏（dynamic 语义）。
+SEARCH_DYNAMIC_MARKERS = ("大家都在搜", "猜你想搜")
+
+
+def _search_dynamic_ready(root):
+    """纯判定：dump root 文本中是否已出现任一动态区标记。root=None → False
+    （无证据不判就绪）；仅静态区文案 → False。"""
+    if root is None:
+        return False
+    return any(m in node_label(n) for m in SEARCH_DYNAMIC_MARKERS
+               for n in iter_nodes(root))
+
+
+def _wait_search_dynamic(rnd, timeout_s=None, interval=None):
+    """进入搜索页后有界轮询动态区上屏（dump 名 07-search-wait，最终断言
+    仍用独立的 07-search dump）。→ True=窗口内命中动态标记；超时或 dump
+    通道持续失败 → False（不记断言，交最终 07-search 断言按 UNVERIFIED
+    诚实裁决）。dump 失败轮继续等待至窗口结束（Round.dump 已内部重试）。"""
+    timeout_s = SEARCH_DYNAMIC_WAIT_S if timeout_s is None else timeout_s
+    interval = SEARCH_DYNAMIC_POLL_S if interval is None else interval
+    deadline = time.time() + timeout_s
+    polls = 0
+    while True:
+        polls += 1
+        ok, root, _ = rnd.dump("07-search-wait")
+        if ok and root is not None and _search_dynamic_ready(root):
+            rnd.slog(f"搜索页动态区轮询: 第 {polls} 次 dump 命中动态标记"
+                     f"（大家都在搜/猜你想搜）")
+            return True
+        if time.time() >= deadline:
+            rnd.slog(f"搜索页动态区轮询: {timeout_s}s/{polls} 次内未命中动态标记"
+                     f"（dump ok={ok}）——交最终 07-search 断言裁决")
+            return False
+        time.sleep(interval)
+
+
 def step_07(rnd):
     rnd.begin(STEPS[7])
     if rnd.ensure_home("07") == "residue":
@@ -1921,6 +2103,10 @@ def step_07(rnd):
         return
     time.sleep(2)
     _enter_search(rnd, "07")
+    # 有界轮询等待 rec_words 动态区上屏（HomeFetchGate 串行门可能延迟；
+    # round-009 时序根因）。轮询只等待、不记断言、不改静态区判据；
+    # 最终断言仍取独立的 07-search dump。
+    _wait_search_dynamic(rnd)
     _shot_assert(rnd, "07-search-page")
     _assert_activity(rnd, PKG + "/.SearchActivity")
     # 软键盘区域断言：dump 键位节点包围盒优先（数据驱动），回退设计区×scale 换算
@@ -1967,11 +2153,16 @@ def step_07(rnd):
     root_s = root if ok else None
     # 静态区（非数据驱动）：缺失=FAIL；dump 不可用 → _deep_text 内置 UNVERIFIED
     _deep_text(rnd, "综合|默认排序", root=root_s, label="搜索页静态区")
-    # 动态区：SearchActivity.rebuildSuggestRows——「猜你想搜」「热门搜索」两分区
-    # 各自数据为空即整体隐藏（独立条件渲染，源码口径），不得合并成一条断言：
-    # 拆独立断言后任一分区缺席 → 该分区 UNVERIFIED（数据态，不判 FAIL）
+    # 动态区：SearchActivity.rebuildSuggestRows——「猜你想搜」「大家都在搜」
+    # 两分区各自数据为空即整体隐藏（独立条件渲染，源码口径），不得合并成
+    # 一条断言：拆独立断言后任一分区缺席 → 该分区 UNVERIFIED（数据态，
+    # 不判 FAIL）。hotwords 标题断言官方本地 title_hot_search「大家都在搜」
+    # （strings.xml:1068 / defaults/e.smali:1146；SearchActivity:888-893
+    # 注释明示不采用服务端 hotwords.title「热门搜索」——旧断言文案已废，
+    # round-007 的 PASS 系旧构建偏差行为）。「猜你想搜」保持 dynamic：
+    # hot_guess.list 为空即隐藏 → UNVERIFIED，非恒真 PASS/FAIL。
     _deep_text(rnd, "猜你想搜", root=root_s, label="搜索页动态区:猜你想搜", dynamic=True)
-    _deep_text(rnd, "热门搜索", root=root_s, label="搜索页动态区:热门搜索", dynamic=True)
+    _deep_text(rnd, "大家都在搜", root=root_s, label="搜索页动态区:大家都在搜", dynamic=True)
     rnd.key("BACK")
     rnd.end()
 
@@ -2043,6 +2234,31 @@ def step_08(rnd):
     rnd.end()
 
 
+def _region_manage_state(root):
+    """分区管理页官方化后的真实锚点（activity_region_manage.xml）：页面无页标题
+    （tv_page_title 已剥离），仅 region_manage_root / region_list_container /
+    rv_region_manage 列表 + item_region_manage 行内 tv_region_name 分类名。
+    → dict|None（root 为 None 时 None）。"""
+    if root is None:
+        return None
+    tails = _rid_tails(root)
+    rows = []
+    for n in iter_nodes(root):
+        tail = (n.get("resource-id") or "").rsplit("/", 1)[-1]
+        if tail != "tv_region_name":
+            continue
+        lbl = node_label(n)
+        if lbl and lbl not in rows:
+            rows.append(lbl)
+    return {
+        "root": "region_manage_root" in tails,
+        "container": "region_list_container" in tails,
+        "list": "rv_region_manage" in tails,
+        "rows": rows,
+        "title": "tv_page_title" in tails,
+    }
+
+
 def step_09(rnd):
     rnd.begin(STEPS[9])
     if rnd.ensure_home("09") == "residue":
@@ -2075,33 +2291,74 @@ def step_09(rnd):
     _shot_assert(rnd, "09-region-manage")
     _assert_activity(rnd, PKG + "/.RegionManageActivity")
     _no_new_crash(rnd, "09-region-manage")
-    ok2, root2, _ = rnd.dump("09-region")
-    _deep_text(rnd, "分区管理", root=root2 if ok2 else None)
+    ok2, root2, p2 = rnd.dump("09-region")
+    st2 = _region_manage_state(root2 if ok2 else None)
+    if st2 is None:
+        rnd.unverified("region_manage_list",
+                       f"09-region dump 通道不可用，分区列表锚点断言未执行（{p2}）")
+    elif st2["title"]:
+        rnd.record("region_manage_list", "FAIL",
+                   "分区管理页残留 tv_page_title 页标题（官方页无页标题；dump 已留档）",
+                   expected="无 tv_page_title", actual="tv_page_title 在场")
+    elif not (st2["root"] and st2["container"] and st2["list"]):
+        rnd.record("region_manage_list", "FAIL",
+                   f"09-region dump 缺官方列表锚点（root={st2['root']} "
+                   f"container={st2['container']} list={st2['list']}；dump 已留档；{p2}）",
+                   expected="region_manage_root+region_list_container+rv_region_manage",
+                   actual=(f"root={st2['root']} container={st2['container']} "
+                           f"list={st2['list']}"))
+    elif not st2["rows"]:
+        rnd.record("region_manage_list", "FAIL",
+                   f"rv_region_manage 列表内无 tv_region_name 分区行（dump 已留档；{p2}）",
+                   expected="≥1 个 tv_region_name 分类项", actual="rows=0")
+    else:
+        rnd.record("region_manage_list", "PASS",
+                   f"分区列表锚点命中: region_list_container/rv_region_manage，"
+                   f"分类行 {len(st2['rows'])} 个（{'/'.join(st2['rows'][:4])}；{p2}）")
     rnd.key("BACK")
     rnd.end()
 
 
 def _enter_live_square(rnd, tag_prefix):
+    """官方路径：顶栏气泡「个人中心/账号」→ 我的覆盖页（VIP 中心）→ VIP 卡
+    「直播广场」live_square_entry → LiveSquareActivity。
+    官方气泡由服务端 topbar/combine 动态下发，无本地硬编码顶栏「直播」气泡；
+    直播真实入口 = 我的页 VIP 卡 live_square_entry（page_account.xml）。
+    → (ok, reason)。"""
     ok, root, _ = rnd.dump(f"{tag_prefix}-home")
     if not ok or root is None:
-        return False
+        return False, "home dump 通道不可用"
     w, h, scale = rnd.geometry
     band = (0, int(BUBBLE_BAND[1] * scale))
-    hit = find_anchor(iter_nodes(root), "直播", rid_suffix="bubble_server", band=band)
+    hit = find_anchor(iter_nodes(root), "个人中心", rid_suffix="bubble_server", band=band)
     if hit is None:
-        hit = find_anchor(iter_nodes(root), "直播", band=band)
+        hit = find_anchor(iter_nodes(root), "账号", rid_suffix="bubble_server", band=band)
     if hit is None:
-        return False
+        present, _cb = detect_exit_dialog(root)
+        if present:
+            return False, ("home dump 为退出弹窗（exit_cancel/exit_confirm 在场）"
+                           "——判弹窗污染，非顶栏「个人中心」气泡缺失")
+        return False, "home dump 无顶栏「个人中心」气泡锚点（dump 已留档）"
     cx, cy = center_of(hit[0])
     rnd.tap(cx, cy)
+    time.sleep(4)
+    ok2, root2, _ = rnd.dump(f"{tag_prefix}-mine")
+    if not ok2 or root2 is None:
+        return False, "我的覆盖页 dump 通道不可用"
+    hit2 = find_anchor(iter_nodes(root2), "直播广场", rid_suffix="live_square_entry")
+    if hit2 is None:
+        return False, ("我的覆盖页 dump 无 VIP 卡「直播广场」live_square_entry 入口锚点"
+                       "（dump 已留档）")
+    cx2, cy2 = center_of(hit2[0])
+    rnd.tap(cx2, cy2)
     time.sleep(7)
-    return True
+    return True, ""
 
 
 def _live_square_confirmed(rnd, root, ok):
     """直播广场到达校验（reviewer-3 缺陷 2 + reviewer-4 缺陷 3）：
-    _enter_live_square 返回 True 只证明找到并 tap 了「直播」气泡，不证明到达
-    LiveSquareActivity。双确认：fg==LiveSquareActivity，或 dump 命中**页面专属
+    _enter_live_square 返回 True 只证明沿官方路径（我的页 live_square_entry）
+    完成 tap，不证明到达 LiveSquareActivity。双确认：fg==LiveSquareActivity，或 dump 命中**页面专属
     resource-id**（live_square_title 顶栏 / live_square_body 卡片容器——
     activity_live_square.xml 源码级锚点，仅该页存在）。
     reviewer-4 缺陷 3：废弃通用文案子串兜底（「直播广场/全部推荐」）——
@@ -2157,8 +2414,9 @@ def step_10(rnd):
         rnd.end()
         return
     time.sleep(2)
-    if not _enter_live_square(rnd, "10"):
-        rnd.unverified("nav_live_bubble", "home dump 无顶栏「直播」气泡锚点（dump 已留档）")
+    ok_nav, why_nav = _enter_live_square(rnd, "10")
+    if not ok_nav:
+        rnd.unverified("nav_live_entry", why_nav)
         _no_new_crash(rnd, "10-live-square")
         rnd.end()
         return
@@ -2477,8 +2735,9 @@ def step_11(rnd):
         rnd.end()
         return
     time.sleep(2)
-    if not _enter_live_square(rnd, "11"):
-        rnd.unverified("nav_live_bubble", "home dump 无顶栏「直播」气泡锚点")
+    ok_nav, why_nav = _enter_live_square(rnd, "11")
+    if not ok_nav:
+        rnd.unverified("nav_live_entry", why_nav)
         _no_new_crash(rnd, "11-live-room")
         rnd.end()
         return
@@ -2620,6 +2879,14 @@ def step_12(rnd):
         rnd.ensure_home("12")
         rnd.end()
         return
+    # P0 封面预览页（GM-038）：VOD 进 PlayerActivity 后官方默认停预览页
+    # （preview_overlay/btn_preview_play）；须先确认并按需起播（tap 播放/DPAD_CENTER），
+    # 再等 PLAYER_WAIT 供解码稳定——不得在预览页上直接截帧/菜单探针误判。
+    pv_status, pv_detail = _dismiss_preview_if_needed(rnd, "12")
+    if pv_status in PREVIEW_OK_STATES:
+        rnd.slog(f"封面预览适配: status={pv_status}（{pv_detail}）")
+    else:
+        rnd.slog(f"封面预览适配失败: status={pv_status}（{pv_detail}）")
     time.sleep(PLAYER_WAIT)
     # H4/H5+reviewer-5(H5/H12)：fg 只查询一次——activity 断言与画面/形态探针
     # 共用同一门控（同 step_11）；门控不过时 playback_screens /
@@ -2627,11 +2894,20 @@ def step_12(rnd):
     # （旧实现：metrics 静默省略 + 形态探针不受 activity 结果门控）。
     cur_fg = rnd.fg_activity()
     in_player = _assert_activity(rnd, PKG + "/.PlayerActivity", label="播放器", cur=cur_fg)
-    if in_player:
+    if in_player and pv_status in PREVIEW_OK_STATES:
         # H4/H5：画面断言在 activity 确认之后（避免非播放器页面误判）
         _playback_screen_assert(rnd, "12-player-vod")
         # H6：VOD/直播形态判别（菜单探针）——直播形态 → UNVERIFIED，不拿直播页当 VOD 测
-        _vod_form_probe(rnd, "12")
+        _vod_form_probe(rnd, "12", pause_playback=(pv_status == "started"))
+    elif in_player:
+        rnd.dump("12-preview-fail")
+        rnd.shot("12-preview-fail")
+        rnd.unverified("playback_screens",
+                       f"封面预览页未能确认起播（status={pv_status}: {pv_detail}）——"
+                       f"画面断言未执行（避免在预览页误判）")
+        rnd.unverified("content_type_vod_form",
+                       f"封面预览页未能确认起播（status={pv_status}: {pv_detail}）——"
+                       f"VOD/直播形态未判别（形态探针未执行）")
     else:
         rnd.unverified("playback_screens",
                        f"activity 门控未通过（fg={cur_fg or '<未知>'}）——画面断言未执行"
@@ -2702,6 +2978,257 @@ def _node_by_rid(root, rid_tail):
     return None
 
 
+# ------------------------------------------------------------------ P0 封面预览页适配
+
+def _preview_text_fallback_ok(root_tails):
+    """无 rid 精确「播放」文本兜底的门控（reviewer-P1-4）：
+    ① 根内出现播放态 chrome 锚点（top_bar/bottom_bar/进度/菜单行/center_state/
+       btn_play_state 等，showPreview 时均 GONE，与 preview_overlay 互斥）→
+       文本可能来自全屏播放态内容/控制条，禁止判预览；
+    ② 根含播放器面容器（root_player/player_view）但无 preview_overlay 容器 →
+       处于播放/加载态（GONE preview_overlay 不进 dump），禁止仅凭文本「播放」
+       判预览。→ bool。"""
+    if root_tails & set(PLAYBACK_CHROME_RIDS):
+        return False
+    if (root_tails & set(PLAYBACK_SURFACE_RIDS)) and "preview_overlay" not in root_tails:
+        return False
+    return True
+
+
+def _preview_markers(root):
+    """封面预览页锚点命中（源码口径 activity_player.xml）：resource-id 末段
+    preview_overlay/btn_preview_play/tv_preview_title/preview_cover，或精确
+    「播放」文本（无 rid 兜底，受 _preview_text_fallback_ok 播放态门控）；
+    排除播放态图标 btn_play_state 与标题节点 tv_player_title（content-desc/文本
+    同为「播放」时不得误判预览）。→ list[str]。"""
+    if root is None:
+        return []
+    tails = _rid_tails(root)
+    text_ok = _preview_text_fallback_ok(tails)
+    hits = []
+    for n in iter_nodes(root):
+        rid = n.get("resource-id") or ""
+        tail = rid.rsplit("/", 1)[-1] if rid else ""
+        if tail in PREVIEW_RID_TAILS:
+            hit = tail
+        elif tail in PREVIEW_TEXT_EXCLUDE_RIDS:
+            continue
+        elif node_label(n) == PREVIEW_PLAY_TEXT and text_ok:
+            hit = f"text:{PREVIEW_PLAY_TEXT}"
+        else:
+            continue
+        if hit not in hits:
+            hits.append(hit)
+    return hits
+
+
+def _preview_play_target(root):
+    """预览页起播点击目标：优先 btn_preview_play 节点 bounds 中心（源码 setClick
+    PREVIEW_PLAY）；其次精确「播放」文本节点（排除 preview_cover 全屏封面——无
+    点击接线、居中 tap 不是官方按钮；排除 btn_play_state/tv_player_title；
+    同一播放态门控 _preview_text_fallback_ok）。
+    → (x, y) 或 None（None 时调用方走 DPAD_CENTER 预览 OK 键起播路径）。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        rid = n.get("resource-id") or ""
+        if rid.rsplit("/", 1)[-1] == "btn_preview_play":
+            b = parse_bounds(n.get("bounds"))
+            if b:
+                return center_of(b)
+    text_ok = _preview_text_fallback_ok(_rid_tails(root))
+    for n in iter_nodes(root):
+        rid = n.get("resource-id") or ""
+        tail = rid.rsplit("/", 1)[-1] if rid else ""
+        if tail in ("preview_cover",) + PREVIEW_TEXT_EXCLUDE_RIDS:
+            continue
+        if node_label(n) == PREVIEW_PLAY_TEXT and text_ok:
+            b = parse_bounds(n.get("bounds"))
+            if b:
+                return center_of(b)
+    return None
+
+
+def _loading_markers(root):
+    """加载/缓冲态锚点（H4 同口径）：loading_scrim / tv_player_loading rid 或
+    「加载中」文案 → True。UGC 进 PlayerActivity 后先 showLoading 再异步
+    fetchView → showPreview，加载过渡帧不得误判为直进播放器。"""
+    if root is None:
+        return False
+    for n in iter_nodes(root):
+        rid = n.get("resource-id") or ""
+        tail = rid.rsplit("/", 1)[-1] if rid else ""
+        if tail in ("loading_scrim", "tv_player_loading"):
+            return True
+        if LOADING_TEXT_MARK in node_label(n):
+            return True
+    return False
+
+
+def _playback_ready(root):
+    """预览退场后的播放界面就绪判据：预览锚点全消失，且
+    ① 控制条/进度锚点（bottom_bar/player_progress_row/player_seek_bar/
+       btn_play_state）在场（加载态两栏由 syncStateOverlayBars 收起，出现即已
+       起播/控制条可见）；或
+    ② 非加载态（loading 锚点消失）+ player 面锚点在場（vod-playing 实测形态：
+       控制条 3s 自动隐藏后 dump 可能只剩 player 面）。
+    → (ready, anchors)。"""
+    if root is None or _preview_markers(root):
+        return False, []
+    tails = _rid_tails(root)
+    ctrl = [r for r in PLAYBACK_CONTROL_RIDS if r in tails]
+    surf = [r for r in PLAYBACK_SURFACE_RIDS if r in tails]
+    if ctrl:
+        return True, ctrl + surf
+    if _loading_markers(root):
+        return False, []
+    return bool(surf), surf
+
+
+def _dismiss_preview_if_needed(rnd, tag, timeout_s=None, interval=None,
+                               attempts=None):
+    """step12–14 进入 PlayerActivity 后适配官方封面预览页（GM-038）：
+    若当前处于 preview_overlay/btn_preview_play 预览态，则点击「播放」按钮
+    （无坐标/重试改 DPAD_CENTER——源码 onKeyDown previewShowing → enterPlayback），
+    轮询等待预览锚点消失且播放界面锚点（bottom_bar/进度/player 面）出现后再放行；
+    未处于预览态（直进播放器/直播）不发送任何起播键，直接兼容旧流程。
+
+    UGC 异步时序防御：进入 PlayerActivity 后可能先停在 showLoading（fetchView
+    未回），预览页尚未上屏——此时在 timeout_s 窗口内等待 preview_overlay 出现，
+    或等待直进播放器就绪；两者皆未出现按直进播放器兼容（不误发预览键）。
+    预览页本身出现后按阶段二起播（触发 ≤attempts 次、等待 ≤timeout_s、轮询
+    interval），全部可注入（离线自测用），值域显式校验（非法 → RoundError）。
+    初始检查 dump 不可用 → 不发送任何按键（避免在播放态误触播/暂），返回
+    "unknown" 交调用方如实记 UNVERIFIED。
+    → (status, detail)：not_preview | started | timeout | unknown。"""
+    if timeout_s is None:
+        timeout_s = PREVIEW_WAIT_TIMEOUT_S
+    if interval is None:
+        interval = PREVIEW_POLL_INTERVAL_S
+    if attempts is None:
+        attempts = PREVIEW_TRIGGER_ATTEMPTS
+    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or timeout_s <= 0:
+        raise RoundError(f"封面预览等待超时须 > 0（当前 {timeout_s!r}）")
+    if isinstance(interval, bool) or not isinstance(interval, (int, float)) or interval <= 0:
+        raise RoundError(f"封面预览轮询间隔须 > 0（当前 {interval!r}）")
+    if isinstance(attempts, bool) or not isinstance(attempts, int) or not (1 <= attempts <= 10):
+        raise RoundError(f"封面预览触发次数须为 1..10 整数（当前 {attempts!r}）")
+
+    ok, root, p = rnd.dump(f"{tag}-preview-check")
+    if not ok or root is None:
+        rnd.slog("封面预览态检查: dump 通道不可用——无法判别是否预览页，"
+                 "不发送预览起播键（避免在播放态误触播/暂）")
+        return "unknown", f"dump 通道不可用（{p}）"
+    marks = _preview_markers(root)
+    if not marks:
+        ready, anchors = _playback_ready(root)
+        if ready:
+            rnd.slog(f"封面预览态检查: 未处于预览页且已见播放界面锚点"
+                     f"（{'/'.join(anchors)}）——直进播放器，直接执行后续断言（{p}）")
+            return "not_preview", f"dump={p}; detect_polls=0; anchors={'/'.join(anchors)}"
+        # 首帧既无预览锚点也无有效播放界面（UGC 进页先 showLoading，fetchView
+        # 异步回调后才 showPreview；直进播放器也可能仍在加载）——窗口内观察
+        # 预览页是否上屏；出现 → 转起播流程，直进播放器就绪 → not_preview。
+        rnd.slog(f"封面预览态检查: 首帧未见预览锚点也未见已起播证据"
+                 f"（loading={_loading_markers(root)}）——{timeout_s}s 内等待预览页"
+                 f"上屏（UGC fetchView 异步回调）或直进播放器就绪（{p}）")
+        deadline = time.time() + timeout_s
+        detect_polls = 0
+        valid_detect_polls = 0
+        seen_loading = _loading_markers(root)
+        found_preview = False
+        while time.time() < deadline:
+            time.sleep(interval)
+            detect_polls += 1
+            ok2, root2, p2 = rnd.dump(f"{tag}-preview-detect{detect_polls}")
+            if not ok2 or root2 is None:
+                rnd.slog(f"封面预览观察: 轮询 {detect_polls} dump 通道不可用——继续等待（{p2}）")
+                continue
+            valid_detect_polls += 1
+            seen_loading = seen_loading or _loading_markers(root2)
+            marks2 = _preview_markers(root2)
+            if marks2:
+                root, p, marks = root2, p2, marks2
+                found_preview = True
+                rnd.slog(f"封面预览观察: 第 {detect_polls} 轮检测到预览页（锚点 "
+                         f"{'/'.join(marks)}）——转起播流程（{p2}）")
+                break
+            ready2, anchors2 = _playback_ready(root2)
+            if ready2:
+                rnd.slog(f"封面预览观察: 第 {detect_polls} 轮未见预览页且播放界面锚点在場"
+                         f"（{'/'.join(anchors2)}）——直进播放器（{p2}）")
+                return "not_preview", (f"dump={p2}; detect_polls={detect_polls}; "
+                                       f"anchors={'/'.join(anchors2)}")
+        if not found_preview:
+            if valid_detect_polls == 0:
+                rnd.slog(f"封面预览观察: 观察窗 {timeout_s}s/{detect_polls} 轮内 dump "
+                         "通道持续不可用——无法判别预览页是否上屏，返回 unknown")
+                return "unknown", (f"观察窗 dump 通道持续不可用（wait={timeout_s}s; "
+                                   f"detect_polls={detect_polls}; {p}）")
+            rnd.slog(f"封面预览观察: {timeout_s}s/{detect_polls} 轮内未出现预览页"
+                     f"（loading={seen_loading}）——按直进播放器兼容，不发送预览键")
+            return "not_preview", (f"未出现预览页（wait={timeout_s}s; "
+                                   f"detect_polls={detect_polls}; "
+                                   f"loading={seen_loading}; {p}）")
+
+    rnd.slog(f"封面预览态检查: 检测到封面预览页（锚点 {'/'.join(marks)}）——触发起播"
+             f"（最多 {attempts} 次/等待上限 {timeout_s}s；{p}）")
+    deadline = time.time() + timeout_s
+    triggered = polls = 0
+    last_root, last_p = root, p
+    # fresh：last_root 是否来自最近一轮成功 dump。dump 失败轮必须置 False ——
+    # 严禁沿用陈旧 last_root 盲发下一次 DPAD_CENTER（视频可能已起播，此时
+    # DPAD_CENTER 会暂停播出；reviewer-P1-2）。
+    fresh = True
+    while True:
+        if time.time() >= deadline:
+            break
+        if fresh and _preview_markers(last_root) and triggered < attempts:
+            triggered += 1
+            # 首次优先点击 btn_preview_play 坐标；重试/无坐标走 DPAD_CENTER 兜底
+            target = _preview_play_target(last_root) if triggered == 1 else None
+            if target is not None:
+                rnd.slog(f"封面预览起播: 第 {triggered}/{attempts} 次 tap btn_preview_play "
+                         f"中心 ({target[0]},{target[1]})")
+                rnd.tap(*target)
+            else:
+                rnd.slog(f"封面预览起播: 第 {triggered}/{attempts} 次 DPAD_CENTER"
+                         f"（预览页 OK 键 enterPlayback 路径）")
+                rnd.key("DPAD_CENTER")
+        if time.time() >= deadline:
+            break
+        time.sleep(interval)
+        polls += 1
+        ok2, root2, p2 = rnd.dump(f"{tag}-preview-wait{polls}")
+        if not ok2 or root2 is None:
+            fresh = False
+            rnd.slog(f"封面预览起播: 轮询 {polls} dump 通道不可用——标记陈旧态，"
+                     f"不沿用上一轮 dump 重发起播键，继续等待（{p2}）")
+            continue
+        last_root, last_p = root2, p2
+        fresh = True
+        if not _preview_markers(root2):
+            ready, anchors = _playback_ready(root2)
+            if ready:
+                rnd.slog(f"封面预览起播确认: 预览锚点已消失，播放界面锚点在場"
+                         f"（{'/'.join(anchors)}；触发 {triggered} 次/轮询 {polls} 次；{p2}）")
+                return "started", (f"dump={p2}; triggers={triggered}; polls={polls}; "
+                                   f"anchors={'/'.join(anchors)}")
+            rnd.slog("封面预览起播: 预览锚点已消失但尚未确认起播"
+                     f"（loading={_loading_markers(root2)}，未见 bottom_bar/进度或非加载"
+                     "播放面锚点）——继续等待播放界面")
+    if fresh and _preview_markers(last_root):
+        return "timeout", (f"触发 {triggered} 次后 {timeout_s}s 内仍处预览页"
+                           f"（锚点 {'/'.join(_preview_markers(last_root))}；"
+                           f"轮询 {polls} 次；{last_p}）")
+    if not fresh:
+        return "timeout", (f"最后轮询 dump 通道不可用（陈旧 root 不复用；最近成功 dump "
+                           f"{last_p or '<无>'}；触发 {triggered} 次/轮询 {polls} 次）")
+    return "timeout", (f"预览锚点已消失但 {timeout_s}s 内未检测到播放界面锚点"
+                       f"（{'/'.join(PLAYBACK_READY_RIDS)}；触发 {triggered} 次/"
+                       f"轮询 {polls} 次；{last_p}）")
+
+
 def _quality_label_text(root):
     """清晰度菜单项标签文本（tv_menu_quality_label 源码级锚点）——避免标题/
     其它行含同词（如视频标题含「高清」）假满足正则。实际标签 =
@@ -2737,8 +3264,28 @@ def _menu_keepalive_tick(rnd):
         raise RoundError(f"保活键发送失败 rc={r.rc}: {r.stderr[:200] or '<无 stderr>'}")
 
 
+def _menu_keepalive_send(rnd, tick, stats, stats_lock):
+    """发一次保活键并实时记账（attempts/success 分离，失败不计 success）。
+    失败不向主流程抛出：WARN（含第 N 次尝试/已成功数/原因）后返回 False。"""
+    with stats_lock:
+        stats["attempts"] += 1
+        att, suc = stats["attempts"], stats["success"]
+    try:
+        tick(rnd)
+    except Exception as e:
+        msg = (f"WARN: 菜单保活键发送失败（第 {att} 次尝试/已成功 {suc}）：{e}"
+               "——保活失效，交重试轮兜底")
+        log = getattr(rnd, "log", None)
+        if log:
+            log(msg)
+        return False
+    with stats_lock:
+        stats["success"] += 1
+    return True
+
+
 def _menu_keepalive_loop(rnd, stop_evt, interval=None, tick=None, stats=None,
-                         stats_lock=None):
+                         stats_lock=None, pause_evt=None, tick_lock=None):
     """后台保活循环：每 interval 秒发一次键直到 stop_evt 置位，返回成功次数。
     interval 必须显著小于菜单自动隐藏延时（3s），保证每次重置都先于上一个
     计时到期（parse_keepalive_interval 区间校验）；tick 可注入（离线自测用
@@ -2750,7 +3297,10 @@ def _menu_keepalive_loop(rnd, stop_evt, interval=None, tick=None, stats=None,
     主取证流程。
     reviewer-8(缺陷3)：stats（dict {attempts,success}）与 stats_lock 在循环内
     实时累加——主线程 join 超时、线程未返回时也能读到真实计数（旧实现只在
-    循环返回后赋值 state["n"]，join 超时记 0 次而实际已发按键）。"""
+    循环返回后赋值 state["n"]，join 超时记 0 次而实际已发按键）。
+    step14/Round-005：pause_evt 置位（uidump 空闲窗口）期间不发键；tick_lock
+    供主线程在 pause 置位后等待在飞 tick 结束并独占捕获窗口（避免 keyevent
+    注入与 uiautomator dump 并发）；stop_evt 置位后即使在锁上排队也不再发键。"""
     interval = parse_keepalive_interval(
         MENU_KEEPALIVE_INTERVAL_S if interval is None else interval, name="ka_interval")
     tick = tick or _menu_keepalive_tick
@@ -2759,26 +3309,26 @@ def _menu_keepalive_loop(rnd, stop_evt, interval=None, tick=None, stats=None,
     if stats_lock is None:
         stats_lock = threading.Lock()
     while not stop_evt.wait(interval):
-        with stats_lock:
-            stats["attempts"] += 1
-            att, suc = stats["attempts"], stats["success"]
-        try:
-            tick(rnd)
-        except Exception as e:
-            msg = (f"WARN: 菜单保活键发送失败（第 {att} 次尝试/已成功 {suc}）：{e}"
-                   "——保活失效，交重试轮兜底")
-            log = getattr(rnd, "log", None)
-            if log:
-                log(msg)
-            break
-        with stats_lock:
-            stats["success"] += 1
+        if pause_evt is not None and pause_evt.is_set():
+            continue
+        if tick_lock is None:
+            if not _menu_keepalive_send(rnd, tick, stats, stats_lock):
+                break
+            continue
+        with tick_lock:
+            if stop_evt.is_set():
+                break
+            if pause_evt is not None and pause_evt.is_set():
+                continue
+            if not _menu_keepalive_send(rnd, tick, stats, stats_lock):
+                break
     with stats_lock:
         return stats["success"]
 
 
 def _open_menu_and_dump(rnd, base_tag, attempts=3, ka_interval=None,
-                        ka_tick=None, ka_join_timeout=None):
+                        ka_tick=None, ka_join_timeout=None, ka_settle=None,
+                        ka_backoff=None, ka_backoff_max=None):
     """H3（round-001 根因修复）：唤出菜单 → 保活期「截图+dump」→ 命中即停。
 
     根因（round-001 实测）：uiautomator dump 单次 2–5s（step13 三轮 DOWN→dump
@@ -2789,27 +3339,47 @@ def _open_menu_and_dump(rnd, base_tag, attempts=3, ka_interval=None,
 
     修复（源码口径，不松判）：dispatchKeyEvent 唯一收口点——menuVisible 期间
     任意键 ACTION_DOWN 重置 3s 自动隐藏计时；后台线程每 ka_interval 秒发
-    DPAD_UP(19) 覆盖截图+dump 全程（menuVisible 期纯焦点移动；隐藏态重新
-    唤出控制条，见 _menu_keepalive_tick 源码口径），菜单恒 VISIBLE → dump
-    快照必然命中菜单容器 rid。循环「DOWN→保活(截图+dump)→命中即停」
+    DPAD_UP(19)（menuVisible 期纯焦点移动；隐藏态重新唤出控制条，见
+    _menu_keepalive_tick 源码口径）。循环「DOWN→保活(截图+dump)→命中即停」
     （≤attempts 轮）；保活尝试/成功数与覆盖时长记入步骤日志（诚实证据）。
 
+    step14/Round-005 修复（idle-state 并发冲突）：保活键在 uidump 期间持续注入
+    会使 uiautomator 永远等不到空闲态（ERROR: could not get idle state.）。
+    现在 uidump 前先挂起保活：pause 置位 + 取 tick 锁等在飞 tick 结束 +
+    末发一发保活键重置 3s 自动隐藏计时 + 静置 ka_settle 等输入排空，再在
+    无按键注入的空闲窗口执行 dump；dump 后解除挂起并补发一发保活键给调用方
+    随即断言/tap 留足菜单可见窗口。轮次未命中/异常时按指数退避（ka_backoff
+    base*2^(n-1)，封顶 ka_backoff_max）重试，避免短周期连续轰炸。
+
     reviewer-8(缺陷2)：attempts（1..10 整数）与 interval（0 < iv < 3.0）入口
-    显式校验（RoundError），软下限以下 WARN。
+    显式校验（RoundError），软下限以下 WARN；ka_settle/ka_backoff/
+    ka_backoff_max 同样入口校验（先于任何设备操作）。
     reviewer-8(缺陷3)：保活线程生命周期防御——tick 单发 adb 往返 ≤2s
     （明确小于 join 宽限 5s）；stop 置位后循环不再发新键；join 超时 →
     二次宽限 + WARN（在飞 tick 至多一发自然结束，adb 子进程由超时 kill）；
     计数经 stats+锁实时累加，主线程按读取时刻如实记录（不再只在线程返回
-    后赋值）。ka_interval/ka_tick/ka_join_timeout 仅离线自测注入（确定性
-    覆盖慢 tick/join 超时路径；真实执行走默认值）。
+    后赋值）。ka_interval/ka_tick/ka_join_timeout/ka_settle/ka_backoff/
+    ka_backoff_max 仅离线自测注入（真实执行走默认值/环境变量）。
     → (ok, root, path, 轮数)。"""
     attempts = validate_menu_attempts(attempts)
     iv = parse_keepalive_interval(
         MENU_KEEPALIVE_INTERVAL_S if ka_interval is None else ka_interval, name="ka_interval")
+    settle = (MENU_KA_DUMP_SETTLE_S if ka_settle is None
+              else parse_nonneg_seconds(ka_settle, "ka_settle"))
+    if settle >= MENU_KEEPALIVE_MAX_S:
+        raise RoundError(f"ka_settle={settle} 非法：须 <{MENU_KEEPALIVE_MAX_S}s"
+                         "（菜单 3s 自动隐藏，静置过长菜单已收起）")
+    backoff_base = (MENU_DUMP_BACKOFF_BASE_S if ka_backoff is None
+                    else parse_nonneg_seconds(ka_backoff, "ka_backoff"))
+    backoff_cap = (MENU_DUMP_BACKOFF_MAX_S if ka_backoff_max is None
+                   else parse_nonneg_seconds(ka_backoff_max, "ka_backoff_max"))
+    if backoff_cap < backoff_base:
+        raise RoundError(f"ka_backoff_max={backoff_cap} < ka_backoff={backoff_base} 非法")
     if iv < MENU_KEEPALIVE_MIN_S:
         rnd.log(f"WARN: 保活间隔 {iv}s < 软下限 {MENU_KEEPALIVE_MIN_S}s——adb 往返"
                 "高频发键可能干扰 dump（自测注入场景）")
     jt = MENU_KA_JOIN_TIMEOUT_S if ka_join_timeout is None else ka_join_timeout
+    tick_fn = ka_tick or _menu_keepalive_tick
     last = (False, None, None)
     used = 0
     for attempt in range(1, attempts + 1):
@@ -2817,23 +3387,55 @@ def _open_menu_and_dump(rnd, base_tag, attempts=3, ka_interval=None,
         used = attempt
         tag = base_tag if attempt == 1 else f"{base_tag}-r{attempt}"
         stop = threading.Event()
+        pause = threading.Event()
+        tick_lock = threading.Lock()
         ka_stats = {"attempts": 0, "success": 0}
         ka_lock = threading.Lock()
 
         # 默认参数绑定当轮对象：杜绝循环闭包晚绑定——若上一轮线程病存（两次
         # join 宽限后仍活），其闭包仍指向旧 stop（已置位）而非下一轮新 Event，
         # 返回后绝不会再发新保活键。
-        def _ka(_stop=stop, _stats=ka_stats, _lock=ka_lock, _iv=iv, _tick=ka_tick):
+        def _ka(_stop=stop, _stats=ka_stats, _lock=ka_lock, _iv=iv, _tick=ka_tick,
+                _pause=pause, _tlock=tick_lock):
             _menu_keepalive_loop(rnd, _stop, _iv, tick=_tick,
-                                 stats=_stats, stats_lock=_lock)
+                                 stats=_stats, stats_lock=_lock,
+                                 pause_evt=_pause, tick_lock=_tlock)
 
         ka = threading.Thread(target=_ka, daemon=True, name=f"menu-ka-{tag}")
         t0 = time.monotonic()
+        ok, root, p, shot = False, None, None, None
+        pause_locked = False
         ka.start()
         try:
             shot = rnd.shot(f"{tag}-shot")
-            ok, root, p = rnd.dump(tag)
+            # uidump 前挂起保活：pause 置位 + 取 tick 锁等在飞 tick 结束 →
+            # 独占无按键注入的空闲窗口；末发一发键重置 3s 自动隐藏计时后静置。
+            pause.set()
+            pause_locked = tick_lock.acquire(timeout=jt)
+            if pause_locked:
+                if _menu_keepalive_send(rnd, tick_fn, ka_stats, ka_lock):
+                    rnd.slog(f"保活挂起: {MENU_KEEPALIVE_KEY} 重置自动隐藏计时，"
+                             f"静置 {settle}s 后 uidump（空闲窗口）")
+            else:
+                rnd.log(f"WARN: 保活线程在飞 tick 未在 {jt}s 内结束——已置 pause "
+                        "不再发新键，本轮 dump 可能受在飞键干扰（交退避重试）")
+            if settle > 0:
+                time.sleep(settle)
+            try:
+                ok, root, p = rnd.dump(tag)
+            except Exception as e:
+                ok, root, p = False, None, None
+                rnd.log(f"WARN: dump {tag} 异常 {e!r}——按失败处理，交退避重试")
+            if pause_locked:
+                # dump 完成后再补发一发保活键重置自动隐藏计时（此键晚于 uidump，
+                # 不干扰已捕获快照），给调用方随即断言/tap 留足菜单可见窗口。
+                _menu_keepalive_send(rnd, tick_fn, ka_stats, ka_lock)
+                rnd.slog("保活恢复: uidump 已完成，补发保活键并解除挂起")
         finally:
+            # dump 结束恢复保活（清 pause + 放 tick 锁），再停本轮保活线程
+            pause.clear()
+            if pause_locked:
+                tick_lock.release()
             stop.set()
             ka.join(timeout=jt)
             if ka.is_alive():
@@ -2857,10 +3459,316 @@ def _open_menu_and_dump(rnd, base_tag, attempts=3, ka_interval=None,
             return ok, root, p, used
         last = (ok, root, p)
         rnd.slog(f"菜单 dump 第 {attempt} 轮未命中菜单节点——重新唤出重试")
+        if attempt < attempts:
+            delay = _menu_retry_backoff(attempt, base=backoff_base, cap=backoff_cap)
+            if delay > 0:
+                rnd.slog(f"退避 {delay:.2f}s 后重试菜单唤出（第 {attempt + 1} 轮）")
+                time.sleep(delay)
     return last[0], last[1], last[2], used
 
 
-def _vod_form_probe(rnd, tag):
+_PLAYER_LOG_LINE_RE = re.compile(
+    r"\b[VDIWEF]/(BiliTV\.Player)\s*\(\s*(\d+)\):\s*(.*)$")
+_PLAYER_STATE_RE = re.compile(
+    r"^onPlaybackStateChanged:\s*([A-Z]+),\s*playWhenReady=(true|false)\b")
+_PLAYER_PLAYING_RE = re.compile(r"^onIsPlayingChanged:\s*(true|false)\b")
+# onPlayWhenReadyChanged：应用日志若挂出按 `onPlayWhenReadyChanged: false` /
+# `onPlayWhenReadyChanged(playWhenReady=false, reason=...)` 解析；无该日志时
+# state 行内的 playWhenReady 字段仍是同源权威值。
+_PLAYER_PWR_RE = re.compile(
+    r"^onPlayWhenReadyChanged\s*(?::\s*|\(\s*)(?:playWhenReady\s*=\s*)?(true|false)\b")
+_PLAYER_MENU_RE = re.compile(r"^menu (shown|hidden)\b")
+
+
+def parse_player_log_state(text, pid=None):
+    """解析 BiliTV.Player logcat 切片为当前播放器状态快照（纯函数）。
+
+    只取最后一条 onPlaybackStateChanged / onIsPlayingChanged /
+    onPlayWhenReadyChanged / menu shown|hidden。pwr 为两路 playWhenReady 信号的
+    末态（state 行内 playWhenReady 与 onPlayWhenReadyChanged 行按日志顺序
+    last-wins），pwr_line 记录该末态来源行以便判定“是否出现新 pwr 证据”。
+    pid 给定时仅采信该进程行：logcat -d 保留历史进程日志（Round-007 实证：上一
+    步骤直播播放器 pid 65243 的 READY/暂停行仍在 buffer 中），旧进程状态不得污染
+    当前 PlayerActivity 判定。→ dict 或 None（无匹配行）。"""
+    if not text:
+        return None
+    snap = {"pid": str(pid) if pid else "", "state": None, "pwr": None,
+            "state_line": "", "pwr_line": "",
+            "is_playing": None, "playing_line": "",
+            "pwr_changed": None, "pwr_changed_line": "",
+            "menu": None, "menu_line": ""}
+    seen = False
+    for line in text.splitlines():
+        m = _PLAYER_LOG_LINE_RE.search(line)
+        if not m:
+            continue
+        line_pid, msg = m.group(2), m.group(3).strip()
+        if pid and line_pid != str(pid):
+            continue
+        seen = True
+        ms = _PLAYER_STATE_RE.match(msg)
+        if ms:
+            snap["state"] = ms.group(1)
+            snap["pwr"] = ms.group(2) == "true"
+            snap["state_line"] = line.rstrip("\r\n")
+            snap["pwr_line"] = snap["state_line"]
+            continue
+        mw = _PLAYER_PWR_RE.match(msg)
+        if mw:
+            snap["pwr_changed"] = mw.group(1) == "true"
+            snap["pwr_changed_line"] = line.rstrip("\r\n")
+            snap["pwr"] = snap["pwr_changed"]
+            snap["pwr_line"] = snap["pwr_changed_line"]
+            continue
+        mp = _PLAYER_PLAYING_RE.match(msg)
+        if mp:
+            snap["is_playing"] = mp.group(1) == "true"
+            snap["playing_line"] = line.rstrip("\r\n")
+            continue
+        mm = _PLAYER_MENU_RE.match(msg)
+        if mm:
+            snap["menu"] = mm.group(1)
+            snap["menu_line"] = line.rstrip("\r\n")
+    return snap if seen else None
+
+
+def _player_log_snapshot(rnd):
+    """读取当前 App 进程的播放器日志状态快照。→ dict 或 None（通道不可用/无日志）。
+
+    失败/超时一律返回 None（调用方退回旧单次 CENTER 行为，不因日志通道异常
+    阻塞或误操作）；pid 由 pidof 实时取得，避免历史进程日志串台。"""
+    if not getattr(rnd, "logcat_ok", False):
+        return None
+    r = rnd.dev.shr(f"pidof {PKG}", timeout=PAUSE_LOG_CMD_TIMEOUT_S)
+    if not r.ok or r.timed_out:
+        return None
+    pids = re.findall(r"\d+", r.stdout or "")
+    if not pids:
+        return None
+    lr = rnd.dev.shr(
+        f"logcat -d -v time *:S {PLAYER_STATE_LOG_TAG}:V | "
+        f"tail -n {PLAYER_STATE_LOG_TAIL_N}", timeout=PAUSE_LOG_CMD_TIMEOUT_S)
+    if not lr.ok or lr.timed_out:
+        return None
+    return parse_player_log_state(lr.stdout or "", pid=pids[0])
+
+
+def _wait_player_log(rnd, pred, timeout_s, interval_s=None):
+    """有界轮询播放器日志快照直至 pred(snap) 为真 → 最后快照（可能 None）。
+    每轮 sleep interval_s（虚拟时钟自测同样推进），超时即返回，不无限等待。"""
+    iv = PAUSE_STATE_POLL_S if interval_s is None else interval_s
+    deadline = time.monotonic() + timeout_s
+    snap = None
+    while True:
+        snap = _player_log_snapshot(rnd)
+        if snap is not None and pred(snap):
+            return snap
+        if time.monotonic() >= deadline:
+            return snap
+        time.sleep(iv)
+
+
+def _pause_playback_for_menu_capture(rnd, tag):
+    """菜单 dump 前的播放暂停（E2E 工具稳定化，不改 App/不改判定口径）：
+    播放中 PlayerActivity 每秒 updateProgress 会改写 tv_time_current/seek_bar
+    并产生无障碍事件，uiautomator 在菜单 3s 自动隐藏前等不到空闲态（实测
+    dump 耗时 4–5s，快照落在菜单收起后 → 菜单 rid 消失）；暂停后进度不再
+    变化，dump ~2s 即可在菜单可见期内捕获（manual-supplement 实测口径）。
+    菜单隐藏态下 DPAD_CENTER = handleOkKey → togglePlayPause + showMenu
+    （PlayerActivity:5387-5423），即暂停播放并顺带唤出控制条；随后
+    _open_menu_and_dump 的 DPAD_DOWN 仅作菜单内焦点移动/重置计时，不点任何项。
+    调用前提：菜单处于隐藏态（_enter_player_menu 等满 PLAYER_MENU_WAIT 后 /
+    _vod_form_probe 开头），避免 CENTER 被菜单焦点条目消费。
+
+    Round-007 step12 修复（ENDED 短视频）：播放自然播完进入 STATE_ENDED 时，
+    隐藏态 DPAD_CENTER 的 togglePlayPause 判定 playIntent=false（STATE_ENDED
+    显式排除在暂停意图外）→ 走「播完按 OK 从头再播」else 分支 seekTo(0)+play()
+    并 showMenu。旧实现到此即止，误以为已暂停，实际在重播（logcat: BUFFERING/
+    READY playWhenReady=true → menu shown → 3s 后 menu hidden），uidump 等空闲态
+    5.3s 超过自动隐藏窗口 → 菜单 rid 消失假 UNVERIFIED。现以当前进程的播放器
+    日志状态为据：ENDED 时执行有界「CENTER 重播 → MENU 收菜单（menuVisible 分支
+    hideMenu，不喂退出流程）→ 待重播起播 → CENTER 暂停」流程，仅在
+    playWhenReady=false / onIsPlayingChanged=false 新事件落地后返回；非 ENDED
+    且播放意图在时保持既有单次 CENTER 不变；已暂停时跳过 CENTER 防止误续播；
+    日志通道不可用时退回旧单次 CENTER。
+
+    reviewer-r4b 缺陷整改（盲发键 + 暂停核验误判/误续播）：
+    - MENU 只在快照 menu=="shown" 时发；menu=="hidden"（3s 自动隐藏）跳过 MENU
+      直接进 CENTER；menu is None（无 menu shown/hidden 日志、可见性未知）WARN
+      停止不发任何键。隐藏态短按 MENU 在 PlayerActivity.handleMenuKey 走
+      toggleDanmaku()（menuVisible=false 分支），盲发会误切弹幕开关。
+    - MENU 收条后再次快照必须确认 menu=="hidden" 才发 CENTER，否则停止。
+    - 暂停核验：出现新 pwr 行（onPlaybackStateChanged 内 playWhenReady 或
+      onPlayWhenReadyChanged）时以该值为准——新 state 行且 pwr=true（重播后
+      短暂 BUFFERING 等）判未暂停；新 pwr=false 判暂停。无新 pwr 行时，
+      新 onIsPlayingChanged=false 判暂停（media3 READY 暂停不改 state 行），
+      新 onIsPlayingChanged=true 判未暂停。缓冲中暂停（isPlaying 已 false，
+      media3 不发新 state/false 行）的等价权威信号：隐藏态 CENTER 走
+      handleOkKey→togglePlayPause（前置 state!=ENDED 且 pwr=true 必进 pause
+      分支）→showMenu，新 menu shown 行 + 无新 pwr=true/isPlaying=true 证据。
+    - 核验失败且 state!=ENDED 立即停止，不再发 CENTER（避免 togglePlayPause
+      else→play() 误续播）；仅 state==ENDED 才进下一轮重播。"""
+    snap = _player_log_snapshot(rnd)
+    if snap is None or snap.get("state") is None:
+        why = ("日志通道未启用" if not getattr(rnd, "logcat_ok", False)
+               else "未读到当前进程播放器状态日志")
+        rnd.key("DPAD_CENTER", settle=0.5)
+        rnd.slog(f"菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu；"
+                 f"{why}，沿用单次切换）：{tag}")
+        return
+    state, pwr = snap.get("state"), snap.get("pwr")
+    rnd.slog(f"菜单捕获前播放器状态（logcat 当前进程）：state={state} "
+             f"playWhenReady={pwr} isPlaying={snap.get('is_playing')} "
+             f"menu={snap.get('menu')}（{tag}）")
+    if state != "ENDED" and (pwr is False
+                             or (state == "READY" and snap.get("is_playing") is False)):
+        # 已暂停：再发 CENTER 会走 play() 误续播并唤出菜单（菜单 dump 仍会慢）。
+        # 注：media3 暂停不改 playbackState，onPlaybackStateChanged 状态行可能仍是
+        # READY/playWhenReady=true（实跑 Round-007 修复验证日志实证），权威信号是
+        # 新落地的 onIsPlayingChanged=false。
+        rnd.slog(f"播放器已暂停（state={state} playWhenReady={pwr} "
+                 f"isPlaying={snap.get('is_playing')}）——跳过 CENTER，"
+                 f"避免误续播（{tag}）")
+        return
+    if state != "ENDED":
+        # 非 ENDED 且播放意图在（READY/BUFFERING, playWhenReady=true）：既有单次
+        # CENTER 即暂停 + showMenu，行为保持不变。
+        rnd.key("DPAD_CENTER", settle=0.5)
+        rnd.slog(f"菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：{tag}")
+        return
+    rnd.slog(f"检测到播放已 ENDED（playWhenReady={pwr}；{tag}）——ENDED 隐藏态 CENTER "
+             f"会走「从头再播」+showMenu 不会暂停；执行有界「重播→MENU 收菜单→"
+             f"CENTER 暂停」流程（≤{PAUSE_ENDED_MAX_ROUNDS} 轮）")
+    for attempt in range(1, PAUSE_ENDED_MAX_ROUNDS + 1):
+        cur = _player_log_snapshot(rnd)
+        if cur is None or cur.get("state") is None:
+            rnd.slog(f"WARN: ENDED 暂停流程第 {attempt} 轮读取播放器状态失败——"
+                     f"停止后续按键（{tag}）")
+            return
+        st, cpwr = cur.get("state"), cur.get("pwr")
+        if st != "ENDED" and cpwr is False:
+            rnd.slog(f"ENDED→重播后暂停成功（第 {attempt} 轮）：state={st} "
+                     f"playWhenReady=false isPlaying={cur.get('is_playing')}（{tag}）")
+            return
+        menu = cur.get("menu")
+        if menu is None:
+            rnd.slog(f"WARN: ENDED 暂停流程第 {attempt} 轮菜单可见性未知（快照无 "
+                     f"menu shown/hidden 日志）——不盲发 MENU/CENTER，停止后续按键"
+                     f"（{tag}）")
+            return
+        if menu == "shown":
+            # 菜单可见时 CENTER 会被焦点菜单项消费：仅快照 menu=="shown" 才用
+            # MENU 收条（onKeyDown menuVisible 分支 hideMenu + 吞 UP；不触发
+            # BACK 退出提示/不点菜单项）。隐藏态短按 MENU 会 toggleDanmaku()，
+            # 故 menu=="hidden" 分支不得发 MENU。
+            rnd.key("MENU", settle=0.4)
+            rnd.slog(f"暂停流程第 {attempt} 轮：控制条可见，MENU 收条"
+                     f"（menuVisible→hideMenu，不喂退出流程）")
+            cur = _player_log_snapshot(rnd)
+            if cur is None or cur.get("state") is None:
+                rnd.slog(f"WARN: 暂停流程第 {attempt} 轮收条后状态读取失败——"
+                         f"停止后续按键（{tag}）")
+                return
+            if cur.get("menu") != "hidden":
+                rnd.slog(f"WARN: 暂停流程第 {attempt} 轮 MENU 收条后菜单未确认隐藏"
+                         f"（menu={cur.get('menu')!r}）——不盲发 CENTER，停止后续按键"
+                         f"（{tag}）")
+                return
+            st, cpwr = cur.get("state"), cur.get("pwr")
+            if st != "ENDED" and cpwr is False:
+                rnd.slog(f"ENDED→重播后暂停成功（第 {attempt} 轮）：state={st} "
+                         f"playWhenReady=false isPlaying={cur.get('is_playing')}（{tag}）")
+                return
+        # menu=="hidden"：控制条已 3s 自动隐藏，跳过 MENU 直接进 CENTER 暂停。
+        ref_state_line = cur.get("state_line") or ""
+        ref_play_line = cur.get("playing_line") or ""
+        ref_pwr_line = cur.get("pwr_line") or ref_state_line
+        ref_menu_line = cur.get("menu_line") or ""
+        rnd.key("DPAD_CENTER", settle=0.5)
+        if st == "ENDED":
+            rnd.slog(f"第 {attempt} 轮 CENTER 命中 ENDED「从头再播」——等待重播起播"
+                     f"日志（≤{PAUSE_RESTART_TIMEOUT_S}s）")
+
+            def _restarted(s, _sline=ref_state_line, _pline=ref_play_line):
+                if not s:
+                    return False
+                if (s.get("state") == "READY" and s.get("pwr") is True
+                        and (s.get("state_line") or "") != _sline):
+                    return True
+                return (s.get("is_playing") is True
+                        and (s.get("playing_line") or "") != _pline)
+
+            restarted = _wait_player_log(rnd, _restarted, PAUSE_RESTART_TIMEOUT_S)
+            if restarted is None or not _restarted(restarted):
+                rnd.slog(f"WARN: 第 {attempt} 轮 CENTER 后未观测到重播起播证据"
+                         f"（state=None）——停止后续按键以免误操作（{tag}）")
+                return
+            rnd.slog(f"重播已起播（第 {attempt} 轮）：state={restarted.get('state')} "
+                     f"playWhenReady={restarted.get('pwr')} "
+                     f"isPlaying={restarted.get('is_playing')} "
+                     f"menu={restarted.get('menu')}")
+            continue
+        # 非 ENDED 且播放意图在：此 CENTER = 暂停 + showMenu，核验暂停日志证据。
+
+        def _paused(s, _sline=ref_state_line, _pline=ref_play_line,
+                    _plline=ref_pwr_line, _mline=ref_menu_line):
+            if not s:
+                return False
+            # ① 新 pwr 行（state 行内 playWhenReady 或 onPlayWhenReadyChanged）：
+            # 以其值为准。新 state 行且 pwr=true（重播后短暂 BUFFERING 等）→ 未暂停。
+            if (s.get("pwr") is not None
+                    and (s.get("pwr_line") or "") != _plline):
+                return s.get("pwr") is False
+            # ② 新 onIsPlayingChanged=false（READY 暂停无新 state 行时的权威信号）；
+            # 缓冲转换误报的新 false 行已在 ① 被新 state 行 pwr=true 拦下。
+            if (s.get("is_playing") is False
+                    and (s.get("playing_line") or "") != _pline):
+                return True
+            if (s.get("is_playing") is True
+                    and (s.get("playing_line") or "") != _pline):
+                return False
+            # ③ 等价权威信号（缓冲中暂停无新播放器事件）：隐藏态 CENTER 走
+            # handleOkKey→togglePlayPause（前置 state!=ENDED 且 pwr=true ⇒ 必进
+            # pause 分支）→showMenu；新 menu shown 行 + ① 无新 pwr=true 证据。
+            return (s.get("menu") == "shown"
+                    and (s.get("menu_line") or "") != _mline)
+
+        paused = _wait_player_log(rnd, _paused, PAUSE_VERIFY_TIMEOUT_S)
+        if paused is not None and _paused(paused):
+            new_pwr = (paused.get("pwr") is not None
+                       and (paused.get("pwr_line") or "") != ref_pwr_line)
+            new_play_false = (paused.get("is_playing") is False
+                              and (paused.get("playing_line") or "") != ref_play_line)
+            if new_pwr and paused.get("pwr_changed_line") == paused.get("pwr_line"):
+                ev = ("新 onPlayWhenReadyChanged 行（playWhenReady=false 权威信号）")
+            elif new_pwr:
+                ev = ("新 onPlaybackStateChanged 行（playWhenReady=false 权威信号）")
+            elif new_play_false:
+                ev = ("新 onIsPlayingChanged=false 行（权威暂停信号；state 行仍是旧值 "
+                      "playWhenReady=true——media3 暂停不发新 state 行）")
+            else:
+                ev = ("等价权威信号：新 menu shown 行（缓冲中暂停无新播放事件；隐藏态 "
+                      "CENTER→handleOkKey→togglePlayPause 暂停分支→showMenu）+ "
+                      "无新 pwr=true/isPlaying=true 证据")
+            rnd.slog(f"ENDED→重播后暂停成功（logcat 证据，第 {attempt} 轮）：{ev}；"
+                     f"state={paused.get('state')} pwr={paused.get('pwr')} "
+                     f"isPlaying={paused.get('is_playing')} menu={paused.get('menu')}"
+                     f"（{tag}）")
+            return
+        rnd.slog(f"WARN: 第 {attempt} 轮 CENTER 后未观测到暂停日志证据"
+                 f"（state={None if paused is None else paused.get('state')} "
+                 f"playWhenReady={None if paused is None else paused.get('pwr')} "
+                 f"isPlaying={None if paused is None else paused.get('is_playing')} "
+                 f"menu={None if paused is None else paused.get('menu')}）")
+        if paused is not None and paused.get("state") == "ENDED":
+            continue
+        rnd.slog(f"WARN: 暂停核验失败且 state!=ENDED——停止，不再发 CENTER"
+                 f"（避免 togglePlayPause else→play() 误续播；{tag}）")
+        return
+    rnd.slog(f"WARN: ENDED 暂停流程 {PAUSE_ENDED_MAX_ROUNDS} 轮内未完成暂停（{tag}）")
+
+
+def _vod_form_probe(rnd, tag, pause_playback=False):
     """H6（reviewer-5 修复）：VOD/直播形态判别（菜单探针）。复用
     _open_menu_and_dump 多轮时序（DOWN→保活(截图+dump)→菜单容器 rid 命中即停，
     ≤attempts 轮；菜单 3s 自动隐藏，保活键保证捕获期间恒可见），
@@ -2872,6 +3780,8 @@ def _vod_form_probe(rnd, tag):
     冲突或缺失/dump 不可用 → UNVERIFIED。收尾 BACK 关闭菜单（菜单态
     BACK=hideMenu，不退播放器）；菜单未成功唤出时该 BACK 可能落在播放器主体
     （退出播放器）——后续清理链路（双 BACK+ensure_home）幂等，不受影响。"""
+    if pause_playback:
+        _pause_playback_for_menu_capture(rnd, f"{tag}-vod-probe")
     ok, root, p, used = _open_menu_and_dump(rnd, f"{tag}-menu-probe")
     aid = "content_type_vod_form"
     rnd.key("BACK", settle=0.5)
@@ -2900,9 +3810,11 @@ def _vod_form_probe(rnd, tag):
 
 def _enter_player_menu(rnd, tag_prefix):
     """13/14 共用：冷启动 → CENTER 进播放器 → 轮询 fg 确认 PlayerActivity（≤10s）
-    → 等起播。菜单唤出移至 _open_menu_and_dump（H3：保活期捕获，菜单 3s
-    自动隐藏，保活键保证捕获期间恒可见）。→ True=到达 PlayerActivity；False=未达（调用方记
-    UNVERIFIED 中止，dump/截图已留档）。"""
+    → P0 封面预览页适配（_dismiss_preview_if_needed：预览态点播放/OK 起播；
+    直进播放器不发多余键）→ 等起播。菜单唤出移至 _open_menu_and_dump（H3：
+    保活期捕获，菜单 3s 自动隐藏，保活键保证捕获期间恒可见）。
+    → (ok, why)：True=到达 PlayerActivity 且已确认起播；False=未达/预览起播失败
+    （调用方记 UNVERIFIED 中止，dump/截图已留档）。"""
     rnd.cold_home()
     time.sleep(HOME_DATA_WAIT)
     rnd.key("DPAD_CENTER")
@@ -2910,17 +3822,28 @@ def _enter_player_menu(rnd, tag_prefix):
         rnd.dump(f"{tag_prefix}-not-player")
         rnd.shot(f"{tag_prefix}-not-player")
         rnd.slog(f"首卡 CENTER 未达 PlayerActivity: fg={rnd.fg_activity() or '<未知>'}")
-        return False
+        return False, "首页首卡 CENTER 后 10s 轮询未达 PlayerActivity"
+    pv_status, pv_detail = _dismiss_preview_if_needed(rnd, tag_prefix)
+    if pv_status not in PREVIEW_OK_STATES:
+        rnd.dump(f"{tag_prefix}-preview-fail")
+        rnd.shot(f"{tag_prefix}-preview-fail")
+        why = (f"封面预览页未能确认起播（status={pv_status}: {pv_detail}）——"
+               f"仍处预览页或未检测到播放界面")
+        rnd.slog(why)
+        return False, why
+    rnd.slog(f"封面预览适配: status={pv_status}（{pv_detail}）")
     time.sleep(PLAYER_MENU_WAIT)
-    return True
+    if pv_status == "started":
+        _pause_playback_for_menu_capture(rnd, tag_prefix)
+    return True, ""
 
 
 def step_13(rnd):
     rnd.begin(STEPS[13])
-    if not _enter_player_menu(rnd, "13"):
+    ok_enter, why_enter = _enter_player_menu(rnd, "13")
+    if not ok_enter:
         rnd.unverified("nav_player_menu",
-                       "首页首卡 CENTER 后 10s 轮询未达 PlayerActivity——dump/截图已留档，"
-                       "菜单断言未执行")
+                       f"{why_enter}——dump/截图已留档，菜单断言未执行")
         _no_new_crash(rnd, "13-player-menu")
         rnd.ensure_home("13")
         rnd.end()
@@ -3003,10 +3926,10 @@ def step_13(rnd):
 
 def step_14(rnd):
     rnd.begin(STEPS[14])
-    if not _enter_player_menu(rnd, "14"):
+    ok_enter, why_enter = _enter_player_menu(rnd, "14")
+    if not ok_enter:
         rnd.unverified("nav_player_menu",
-                       "首页首卡 CENTER 后 10s 轮询未达 PlayerActivity——dump/截图已留档，"
-                       "面板断言未执行")
+                       f"{why_enter}——dump/截图已留档，面板断言未执行")
         _no_new_crash(rnd, "14-player-settings-panel")
         rnd.ensure_home("14")
         rnd.end()
@@ -3065,14 +3988,18 @@ def step_14(rnd):
                     # `"设置" in joined2` 整页文案可被标题污染）
                     joined2 = "\n".join(
                         lbl for lbl in (node_label(n) for n in iter_nodes(root2)) if lbl)
-                    miss = [t for t in ("播放方式", "弹幕设置", "自动播放")
-                            if t not in joined2]
-                    if not miss:
+                    labels2 = {node_label(n) for n in iter_nodes(root2) if node_label(n)}
+                    miss = [t for t in SETTINGS_PANEL_OFFICIAL_ROWS
+                            if t not in labels2]
+                    extra = [t for t in SETTINGS_PANEL_REMOVED_ROWS
+                             if t in labels2]
+                    if not miss and not extra:
                         rnd.record("settings_panel", "PASS",
-                                   f"设置面板行全命中（菜单唤出轮次 {used}；面板行文案源码口径 "
-                                   f"PlayerSettingsPanel.rebuildRows: 播放方式/弹幕设置/线路/"
-                                   f"全屏长按/自动播放/更多；{p2}）")
-                    elif _menu_visible(root2) and "播放方式" not in joined2:
+                                   f"设置面板官方 5 行全命中（菜单唤出轮次 {used}；面板行文案源码口径 "
+                                   f"PlayerSettingsPanel.rebuildRows: "
+                                   f"{'/'.join(SETTINGS_PANEL_OFFICIAL_ROWS)}，"
+                                   f"无已移除行；{p2}）")
+                    elif _menu_visible(root2) and "播放方式" not in labels2:
                         # 面板未打开：dump 仍为菜单形态（菜单容器 rid 在场、面板行
                         # 缺席）——tap 可能未生效，不记面板内容 FAIL（区分「面板开
                         # 了但缺行」）
@@ -3080,10 +4007,18 @@ def step_14(rnd):
                                        f"tap 设置后 dump 仍为菜单形态（菜单容器 rid 在场、"
                                        f"面板行缺席）——tap 可能未生效（dump 已留档；{p2}）")
                     else:
+                        detail = []
+                        if miss:
+                            detail.append(f"面板行缺失: {miss}")
+                        if extra:
+                            detail.append(f"不应出现的多余行: {extra}")
+                        actual = "missing=" + "|".join(miss)
+                        if extra:
+                            actual += "; extra=" + "|".join(extra)
                         rnd.record("settings_panel", "FAIL",
-                                   f"面板行缺失: {miss}（{p2}）",
-                                   expected="播放方式|弹幕设置|自动播放",
-                                   actual="missing=" + "|".join(miss))
+                                   f"{'；'.join(detail)}（{p2}）",
+                                   expected="|".join(SETTINGS_PANEL_OFFICIAL_ROWS),
+                                   actual=actual)
     _no_new_crash(rnd, "14-player-settings-panel")
     rnd.key("BACK"); rnd.key("BACK"); rnd.key("BACK")
     rnd.ensure_home("14")
@@ -3116,100 +4051,76 @@ def _enter_mine_overlay(rnd, tag_prefix):
 
 def step_15(rnd):
     rnd.begin(STEPS[15])
-    if rnd.ensure_home("15") == "residue":
-        rnd.unverified("exit_dialog_residue",
-                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键，"
-                       "避免把弹窗误判为页面异常（弹窗 dump 已留档）")
-        _no_new_crash(rnd, "15-about-page")
-        rnd.end()
-        return
-    time.sleep(2)
-    ok, why = _enter_mine_overlay(rnd, "15")
-    if not ok:
-        rnd.unverified("nav_mine_overlay", why)
-        _no_new_crash(rnd, "15-about-page")
-        rnd.end()
-        return
-    ok2, root2, _ = rnd.dump("15-overlay")
-    hit = find_anchor(iter_nodes(root2), "关于我们") if ok2 and root2 is not None else None
-    if hit is None:
-        _anchor_missing(rnd, "nav_about_row",
-                        "覆盖页下滚后 dump 无「关于我们」行锚点（dump 已留档）",
-                        root2 if ok2 else None)
-        _no_new_crash(rnd, "15-about-page")
-        rnd.key("BACK")
-        rnd.end()
-        return
-    cx, cy = center_of(hit[0])
-    rnd.tap(cx, cy)
-    time.sleep(3)
-    _shot_assert(rnd, "15-about-page")
-    _assert_activity(rnd, PKG + "/.AboutActivity")
+    # 官方 VIP 中心页（我的页）无「常用功能」区块与「关于我们」入口——自研入口已移除，
+    # AboutActivity 当前无官方 UI 导航路径；显式 UNVERIFIED，不伪造导航/断言。
+    rnd.unverified("nav_about_entry",
+                   "官方 VIP 中心页无「关于我们」入口（自研常用功能区块已移除）——"
+                   "AboutActivity 当前无官方 UI 导航路径（未执行页面断言）")
     _no_new_crash(rnd, "15-about-page")
-    ok3, root3, _ = rnd.dump("15-about")
-    _deep_text(rnd, "关于我们|检查更新|用户协议", root=root3 if ok3 else None)
-    if rnd.app_version:
-        # dump 失败不再静默跳过：_deep_text 内置 None → UNVERIFIED
-        _deep_text(rnd, rnd.app_version, root=root3 if ok3 else None,
-                   label="版本号在屏", aid="deep_text")
-    else:
-        # reviewer-3 缺陷 5：版本号为空时断言不得静默省略（原实现整条跳过，
-        # step_15 可能少断言仍 PASS）——显式记 UNVERIFIED 保留断言痕迹。
-        rnd.unverified("deep_text:版本号在屏",
-                       "rnd.app_version 为空（step_00 未读到 versionName），版本号在屏无法核对")
-    rnd.key("BACK")
     rnd.end()
 
 
 def step_16(rnd):
     rnd.begin(STEPS[16])
-    if rnd.ensure_home("16") == "residue":
-        rnd.unverified("exit_dialog_residue",
-                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键，"
-                       "避免把弹窗误判为页面异常（弹窗 dump 已留档）")
-        _no_new_crash(rnd, "16-legal-agreement")
-        rnd.end()
-        return
-    time.sleep(2)
-    ok, why = _enter_mine_overlay(rnd, "16")
-    if not ok:
-        rnd.unverified("nav_mine_overlay", why)
-        _no_new_crash(rnd, "16-legal-agreement")
-        rnd.end()
-        return
-    ok2, root2, _ = rnd.dump("16-overlay")
-    hit = find_anchor(iter_nodes(root2), "用户协议") if ok2 and root2 is not None else None
-    if hit is None:
-        _anchor_missing(rnd, "nav_agreement_row",
-                        "覆盖页下滚后 dump 无「用户协议」行锚点（dump 已留档）",
-                        root2 if ok2 else None)
-        _no_new_crash(rnd, "16-legal-agreement")
-        rnd.key("BACK")
-        rnd.end()
-        return
-    cx, cy = center_of(hit[0])
-    rnd.tap(cx, cy)
-    time.sleep(3)
-    _shot_assert(rnd, "16-legal-agreement")
-    _assert_activity(rnd, PKG + "/.LegalTextActivity")
+    # 官方 VIP 中心页（我的页）无「常用功能」区块与「用户协议」入口——自研入口已移除，
+    # LegalTextActivity 当前无官方 UI 导航路径；显式 UNVERIFIED，不伪造导航/断言。
+    rnd.unverified("nav_agreement_entry",
+                   "官方 VIP 中心页无「用户协议」入口（自研常用功能区块已移除）——"
+                   "LegalTextActivity 当前无官方 UI 导航路径（未执行页面断言）")
     _no_new_crash(rnd, "16-legal-agreement")
-    ok3, root3, _ = rnd.dump("16-legal")
-    _deep_text(rnd, "用户协议", root=root3 if ok3 else None)
-    rnd.key("BACK")
-    rnd.ensure_home("16")
     rnd.end()
 
 
-def step_17(rnd):
-    rnd.begin(STEPS[17])
-    rnd.cold_home()
-    time.sleep(HOME_WAIT + 1)
-    before = rnd.shot("17-exit-dialog-before")
-    rnd.key("BACK")   # 首页 BACK → ExitConfirmDialog（独立窗口，Activity 不变）
-    time.sleep(2)
+# 顶栏（tab 行 + 气泡行）持焦判据：dump 中 focused="true" 节点的 resource-id
+# 后缀集合。对应本 App MainActivity.isFocusInTopChrome()（MainActivity.java:1822-1827：
+# 仅 tabScroll / bubbleList 容器内持焦）与官方 MainFragment.f2()（标题栏持焦）。
+# 集合只含这两个容器内、layout 根 focusable="true" 的可持焦根（已逐一核对）：
+#   tabScroll/tabRow 内：tab_item（item_tab.xml:22-30 根 focusable；
+#     MainActivity.buildTabs 逐 tab inflate 进 tabRow）、region_tab
+#     （item_region_tab.xml:12-21 根 focusable；MainActivity:990 inflate 进 tabRow）
+#   bubbleList 内：bubble（item_bubble.xml:7-17 根 focusable；
+#     MainActivity.addBubble:467-474 inflate 进 bubbleList）、bubble_server
+#     （item_bubble_server.xml:11-19 根 focusable）、bubble_marketing
+#     （item_bubble_marketing.xml:9-20 根 focusable；addMarketingBubble:437-443
+#     inflate 进 bubbleList）
+# 明确排除：tab_title（item_tab.xml:36-45 子 TextView，无 focusable）与
+# bubble_text（item_bubble*.xml 子 TextView）永不持 focused=true；
+# follow_tab_root（item_follow_tab.xml:9-15）是 FollowPage 左竖内容 tab，
+# inflate 进 tabCol 内容容器而非 tabScroll/bubbleList——持此焦点 App 返回
+# GO_TOP（内容区语义），误列顶栏会假 FAIL。go2Top 落点：restoreTabFocus
+# （MainActivity.java:1434-1453）只对 tabViews（tab_item 根）requestFocus，
+# 不落气泡行。故 after-go2top 判据以此集合为准即可。
+TOP_BAR_FOCUS_RIDS = frozenset((
+    "tab_item", "region_tab", "bubble", "bubble_server", "bubble_marketing",
+))
+
+
+def focused_rid(root):
+    """dump 中 focused="true" 节点的 resource-id 后缀；无 focused 节点 → None。"""
+    if root is None:
+        return None
+    for n in root.iter("node"):
+        if (n.get("focused") or "").lower() == "true":
+            rid = n.get("resource-id") or ""
+            if rid:
+                return rid.rsplit("/", 1)[-1]
+            # 首个 focused 节点 rid 为空：继续找下一个有 rid 的 focused 节点，
+            # 绝不因空 rid 提前判 None（所有 focused 节点均无 rid 才返回 None）。
+    return None
+
+
+def is_top_bar_focus(root):
+    """起始/回顶后焦点是否落在顶栏（tab 行或气泡行）。"""
+    return focused_rid(root) in TOP_BAR_FOCUS_RIDS
+
+
+def _verify_exit_dialog(rnd, base_shot):
+    """弹窗段公共验证（顶栏直达路径与 go2Top 后第二 BACK 共用）：截图非黑 +
+    前台仍 MainActivity + 与 base_shot 的 pixel_diff + 无新崩溃 + dump 弹窗判据。
+    ⚠️ 绝不发送 OK/CENTER（确定=退出 App）；收尾用 BACK 关闭弹窗。"""
     _shot_assert(rnd, "17-exit-dialog")
     _assert_activity(rnd, PKG + "/.MainActivity", label="弹窗挂在 MainActivity")
-    _pixel_diff(rnd, before, rnd.cur.screenshot, DIFF_PAGE, "退出弹窗出现")
+    _pixel_diff(rnd, base_shot, rnd.cur.screenshot, DIFF_PAGE, "退出弹窗出现")
     _no_new_crash(rnd, "17-exit-dialog")
     ok, root, p = rnd.dump("17-dialog")
     if not ok or root is None:
@@ -3224,8 +4135,90 @@ def step_17(rnd):
             rnd.record("exit_dialog", "FAIL",
                        "BACK 后 dump 未见退出弹窗（exit_cancel/exit_confirm id 与 取消/确定 文案均缺失）",
                        expected="exit_cancel+exit_confirm 或 取消|确定 文案", actual=str(p))
-    # ⚠️ 绝不发送 OK/CENTER（确定=退出 App）；BACK 关闭弹窗
+    rnd.key("BACK")   # 关闭弹窗（不发 OK/ENTER）
+    return ok
+
+
+def step_17(rnd):
+    """官方两段 BACK 语义（MainActivity.decideBackAction / 官方 dispatchKeyEvent
+    :cond_24 + onBackPressed）：
+    - 内容区持焦 → 第 1 次 BACK 触发 go2Top（列表回顶 + 焦点收至顶栏 tab 行）
+      并消费按键，不出退出弹窗；第 2 次 BACK 才出 ExitConfirmDialog。
+    - 顶栏持焦 → 第 1 次 BACK 即出 ExitConfirmDialog。
+    旧假设「冷启动后按一次 BACK 必出弹窗」已过时（round-008 FAIL 根因，
+    见 docs/e2e/rounds/round-008/DIAGNOSIS-step17.md）。"""
+    rnd.begin(STEPS[17])
+    rnd.cold_home()
+    time.sleep(HOME_WAIT + 1)
+    before = rnd.shot("17-exit-dialog-before")
+    # 起始前置：冷启动已 force-stop，弹窗随进程灭；仍 dump 复核，不假设干净。
+    ok, root, p = rnd.dump("17-pre")
+    if not ok or root is None:
+        rnd.unverified("back_precondition", "17-pre dump 通道不可用，起始焦点/弹窗存在性不可判")
+        rnd.unverified("back_go_top_official", "起始 dump 不可用，未执行 go2Top 断言")
+        rnd.unverified("exit_dialog", "起始 dump 不可用，弹窗断言未执行")
+        _no_new_crash(rnd, "17-exit-dialog")
+        rnd.end()
+        return
+    present, _cb = detect_exit_dialog(root)
+    if present:
+        rnd.unverified("back_precondition",
+                       "冷启动后起始 dump 已含退出弹窗（弹窗污染）——中止该步："
+                       "不发 BACK 导航，避免把残留弹窗误判为页面异常（dump 已留档）")
+        rnd.unverified("back_go_top_official",
+                       "起始残留弹窗污染，未执行 go2Top 断言")
+        rnd.unverified("exit_dialog",
+                       "起始残留弹窗污染，弹窗断言未执行（不发 BACK）")
+        _no_new_crash(rnd, "17-exit-dialog")
+        rnd.end()
+        return
+    if is_top_bar_focus(root):
+        rnd.record("back_precondition", "PASS",
+                   f"起始焦点已在顶栏（{focused_rid(root)}），首 BACK 应直接出退出弹窗")
+        rnd.key("BACK")   # 顶栏持焦 BACK → ExitConfirmDialog
+        time.sleep(2)
+        _verify_exit_dialog(rnd, before)
+        rnd.end()
+        return
+    # 内容区持焦（含 row_card_root 等非顶栏 / 无 focused 节点）：第 1 次 BACK → go2Top。
+    rnd.record("back_precondition", "PASS",
+               f"起始焦点在内容区（{focused_rid(root) or '无 focused 节点'}），"
+               "首 BACK 应 go2Top 并消费")
     rnd.key("BACK")
+    time.sleep(2)
+    ok2, root2, p2 = rnd.dump("17-after-go2top")
+    if not ok2 or root2 is None:
+        # dump 不可用：无法区分首 BACK 已弹窗 / go2Top 失败，绝不盲发第二 BACK
+        # （若首 BACK 实际已弹窗，第二 BACK 会把它关掉造成假 FAIL）。
+        # 成对 UNVERIFIED 中止，仅保留无新崩溃复核。
+        rnd.unverified("back_go_top_official",
+                       "17-after-go2top dump 通道不可用，go2Top 断言未执行")
+        rnd.unverified("exit_dialog",
+                       "17-after-go2top dump 不可用，弹窗断言未执行（未盲发第二 BACK）")
+        _no_new_crash(rnd, "17-exit-dialog")
+        rnd.end()
+        return
+    else:
+        present2, _cb2 = detect_exit_dialog(root2)
+        texts2 = _dump_text(rnd, root2, "取消") and _dump_text(rnd, root2, "确定")
+        if present2 or texts2:
+            rnd.record("back_go_top_official", "FAIL",
+                       "第 1 次 BACK 后已出现退出弹窗（内容区 BACK 应 go2Top 消费，"
+                       "不应直接弹窗）",
+                       expected="无退出弹窗 + 焦点落顶栏",
+                       actual=f"双 id 判据={present2}，取消/确定文案={texts2}（{p2}）")
+        elif is_top_bar_focus(root2):
+            rnd.record("back_go_top_official", "PASS",
+                       f"第 1 次 BACK: 无退出弹窗 + 焦点落顶栏（{focused_rid(root2)}；{p2}）")
+        else:
+            rnd.record("back_go_top_official", "FAIL",
+                       "第 1 次 BACK 后焦点未落顶栏（go2Top 未生效）",
+                       expected="顶栏焦点（tab_item/bubble_server 等）",
+                       actual=f"focused={focused_rid(root2) or '无'}（{p2}）")
+    go2top_shot = rnd.shot("17-go2top")   # go2Top 后基准，供弹窗段 pixel_diff 对比
+    rnd.key("BACK")   # 第 2 次 BACK（顶栏持焦）→ 退出弹窗；不发 OK/CENTER
+    time.sleep(2)
+    _verify_exit_dialog(rnd, go2top_shot)
     rnd.end()
 
 
@@ -3845,6 +4838,48 @@ def selftest():
                    "<node text='直播广场' bounds='[1010,605][1110,635]'/>"
                    "</node>"
                    "</node></hierarchy>")
+    # P0 封面预览页（GM-038）真 dump 口径 fixture（round-004 实测形态）：
+    # preview_overlay + preview_cover(desc 播放) + tv_preview_title +
+    # btn_preview_play(text/desc 播放, focused=true, bounds [60,605][208,645])。
+    preview_x = ("<hierarchy>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/root_player' bounds='[0,0][1280,720]'>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/player_view' bounds='[0,0][1280,720]'/>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/preview_overlay' bounds='[0,0][1280,720]'>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/preview_cover' content-desc='播放' bounds='[0,0][1280,720]'/>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/tv_preview_title' text='某 VOD 标题' bounds='[60,470][640,510]'/>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/btn_preview_play' text='播放' bounds='[60,605][208,645]' clickable='true' focused='true'/>"
+                 "</node>"
+                 "</node>"
+                 "</hierarchy>")
+    # P0 播放态（直进播放器/预览关闭后）：无预览锚点；btn_play_state desc 同为
+    # 「播放」、标题可为任意文本——用于验证不误判预览页且不误发起播键。
+    playing_x = ("<hierarchy>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/root_player' bounds='[0,0][1280,720]'>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/player_view' bounds='[0,0][1280,720]'/>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/bottom_bar' bounds='[0,500][1280,720]'>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/player_progress_row' bounds='[60,485][1220,525]'>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/btn_play_state' content-desc='播放' bounds='[60,494][84,515]'/>"
+                 "<node resource-id='com.wintersold1er.bilitv:id/player_seek_bar' bounds='[104,485][1220,525]'/>"
+                 "</node>"
+                 "</node>"
+                 "</node>"
+                 "</hierarchy>")
+    # 播放态但控制条自动隐藏（vod-playing 实测形态）：仅 player 面锚点。
+    playing_plain_x = ("<hierarchy>"
+                       "<node resource-id='com.wintersold1er.bilitv:id/root_player' bounds='[0,0][1280,720]'>"
+                       "<node resource-id='com.wintersold1er.bilitv:id/player_view' bounds='[0,0][1280,720]'/>"
+                       "</node>"
+                       "</hierarchy>")
+    # UGC 进 PlayerActivity 首帧加载态（showLoading → fetchView 异步回调 → showPreview）：
+    # 预览页尚未上屏，须等待而不能误判直进播放器。
+    preview_loading_x = ("<hierarchy>"
+                         "<node resource-id='com.wintersold1er.bilitv:id/root_player' bounds='[0,0][1280,720]'>"
+                         "<node resource-id='com.wintersold1er.bilitv:id/player_view' bounds='[0,0][1280,720]'/>"
+                         "<node resource-id='com.wintersold1er.bilitv:id/loading_scrim' bounds='[0,0][1280,720]'/>"
+                         "<node text='加载中...' resource-id='com.wintersold1er.bilitv:id/tv_player_loading' "
+                         "bounds='[600,400][680,430]'/>"
+                         "</node>"
+                         "</hierarchy>")
     _mv_root = ET.fromstring(menu_vod_x)
     _fv, _fl = _menu_form_hits(_mv_root)
     expect("H6(R5) _menu_form_hits: VOD fixture → vod={btn_menu_next,btn_menu_speed}、live 空",
@@ -3997,6 +5032,86 @@ def selftest():
                str(_ka_hits["n"]))
         rnd.close()
 
+    # ---- step14/Round-005：保活挂起闸门（uidump 空闲窗口）----
+    # A) 循环 pause 闸门：挂起期间不发键，恢复后继续保活；stop 后线程退出。
+    _pz_stop = threading.Event()
+    _pz_pause = threading.Event()
+    _pz_n = {"n": 0}
+
+    def _pz_tick(_rnd):
+        _pz_n["n"] += 1
+
+    _pz_pause.set()
+    _pz_th = threading.Thread(
+        target=lambda: _menu_keepalive_loop(
+            None, _pz_stop, interval=0.005, tick=_pz_tick, pause_evt=_pz_pause),
+        daemon=True)
+    _pz_th.start()
+    real_time_mod.sleep(0.06)
+    _pz_paused_n = _pz_n["n"]
+    _pz_pause.clear()
+    real_time_mod.sleep(0.06)
+    _pz_resumed_n = _pz_n["n"]
+    _pz_stop.set()
+    _pz_th.join(timeout=1.0)
+    expect("KA-pause 循环: 挂起期间不发保活键（n==0，uidump 空闲窗口）",
+           _pz_paused_n == 0, str(_pz_paused_n))
+    expect("KA-pause 循环: 恢复后继续保活且 stop 后线程退出",
+           _pz_resumed_n > 0 and not _pz_th.is_alive(),
+           str((_pz_resumed_n, _pz_th.is_alive())))
+
+    # B) 集成：uidump 执行期间不得有任何按键注入；dump 前末发保活键、dump 后
+    #    补发保活键（给调用方留足 3s 菜单可见窗口）；结束后无保活线程泄漏。
+    class _KaDumpProbeDev(FakeDev):
+        def __init__(self):
+            super().__init__()
+            self.during_dump_keys = []
+
+        def uidump(self, remote):
+            def _key_n():
+                return sum(1 for e in self.events
+                           if e[0] == "sh" and str(e[1]).startswith("input keyevent"))
+            before = _key_n()
+            real_time_mod.sleep(0.08)     # interval=0.01 下若未挂起必发多枚键
+            after = _key_n()
+            self.during_dump_keys.append(after - before)
+            return super().uidump(remote)
+
+    with tempfile.TemporaryDirectory() as td:
+        dev = _KaDumpProbeDev()
+        dev.fg = PKG + "/.PlayerActivity"
+        dev.uidump_responses = [menu_vod_x.encode()]
+        dev.screencap_plan = [True]
+        rnd = Round(td, dev)
+        rnd.geometry = (1280, 720, 1.25)
+        rnd.begin(STEPS[13])
+        _th_before = {t.name for t in threading.enumerate()}
+        ok_p, root_p, _p_p, used_p = _open_menu_and_dump(
+            rnd, "ka-pause", attempts=1, ka_interval=0.01, ka_settle=0.01)
+        _th_after = {t.name for t in threading.enumerate()}
+        ev = dev.events
+        _uid_idx = next((i for i, e in enumerate(ev) if e[0] == "uidump"), None)
+        _key_ev = [e[1] for e in ev if e[0] == "sh"
+                   and str(e[1]).startswith("input keyevent ")]
+        _keys_pre = (sum(1 for e in ev[:_uid_idx] if e[0] == "sh"
+                         and str(e[1]).startswith("input keyevent "))
+                     if _uid_idx is not None else 0)
+        _keys_post = (sum(1 for e in ev[_uid_idx + 1:] if e[0] == "sh"
+                          and str(e[1]).startswith("input keyevent "))
+                      if _uid_idx is not None else 0)
+        expect("KA-dump: 挂起保活后 uidump 期间 0 次按键注入（idle 窗口）",
+               ok_p and used_p == 1 and dev.during_dump_keys == [0],
+               str((ok_p, dev.during_dump_keys)))
+        expect("KA-dump: dump 前末发保活键重置自动隐藏 + dump 后补发保活键；键集⊆{UP,DOWN}",
+               _keys_pre >= 2 and _keys_post >= 1
+               and {int(c.rsplit(" ", 1)[-1]) for c in _key_ev} <= {19, 20},
+               str((_keys_pre, _keys_post, _key_ev)))
+        expect("KA-dump: 结束后无 menu-ka 保活线程泄漏",
+               not [n for n in (_th_after - _th_before) if n.startswith("menu-ka-")]
+               and not [t for t in threading.enumerate() if t.name.startswith("menu-ka-")],
+               str(_th_after - _th_before))
+        rnd.close()
+
     # ---- reviewer-8 缺陷1：保活键走 shr 结构化通道——真实失败语义（rc≠0/超时）----
     # 旧实现 Device.sh 只取 stdout、丢弃 rc/stderr、超时返回空串：未送达的键
     # 被计为成功保活、循环不 WARN 不停止。以下用 FakeDev.shr_override 注入
@@ -4058,6 +5173,30 @@ def selftest():
             expect(f"R8-2 attempts={bad_att!r} → RoundError", True)
     expect("R8-2 attempts=1/10 边界合法",
            validate_menu_attempts(1) == 1 and validate_menu_attempts(10) == 10)
+    # ---- step14/Round-005：退避参数域与指数退避策略 ----
+    expect("KA-retry 常量: 0 ≤ settle < 3s（菜单自动隐藏）且 0 ≤ backoff ≤ max",
+           0 <= MENU_KA_DUMP_SETTLE_S < MENU_KEEPALIVE_MAX_S
+           and 0 <= MENU_DUMP_BACKOFF_BASE_S <= MENU_DUMP_BACKOFF_MAX_S,
+           str((MENU_KA_DUMP_SETTLE_S, MENU_DUMP_BACKOFF_BASE_S,
+                MENU_DUMP_BACKOFF_MAX_S)))
+    for bad_sec in ("-0.1", "nan", "inf", "abc", None):
+        try:
+            parse_nonneg_seconds(bad_sec, "ka_settle")
+            expect(f"KA-retry parse_nonneg_seconds({bad_sec!r}) → RoundError", False)
+        except RoundError:
+            expect(f"KA-retry parse_nonneg_seconds({bad_sec!r}) → RoundError", True)
+    expect("KA-retry 退避: attempt 1/2/3 指数增长并封顶 cap（非固定短周期）",
+           _menu_retry_backoff(1, base=0.5, cap=2.0) == 0.5
+           and _menu_retry_backoff(2, base=0.5, cap=2.0) == 1.0
+           and _menu_retry_backoff(3, base=0.5, cap=2.0) == 2.0
+           and _menu_retry_backoff(9, base=0.5, cap=2.0) == 2.0,
+           str([_menu_retry_backoff(i, base=0.5, cap=2.0) for i in range(1, 10)]))
+    for bad_att_b in (0, -1, 1.5, True):
+        try:
+            _menu_retry_backoff(bad_att_b, base=0.5, cap=2.0)
+            expect(f"KA-retry attempt={bad_att_b!r} → RoundError", False)
+        except RoundError:
+            expect(f"KA-retry attempt={bad_att_b!r} → RoundError", True)
     # _open_menu_and_dump 入口校验：拒绝必须发生在接触设备之前——tripwire 替身
     # 任何属性访问即失败（比 rnd=None 更强：证明校验先于任何设备操作）。
     class _KaTripwire:
@@ -4065,7 +5204,10 @@ def selftest():
             raise AssertionError(f"校验前访问了 {name}（校验须先于设备接触）")
 
     for kw in ({"attempts": 0}, {"attempts": 2.5}, {"attempts": True},
-               {"ka_interval": 0}, {"ka_interval": -0.5}, {"ka_interval": 3.0}):
+               {"ka_interval": 0}, {"ka_interval": -0.5}, {"ka_interval": 3.0},
+               {"ka_settle": -0.1}, {"ka_settle": 3.0}, {"ka_settle": "nan"},
+               {"ka_backoff": -1}, {"ka_backoff": "abc"},
+               {"ka_backoff": 0.5, "ka_backoff_max": 0.1}):
         try:
             _open_menu_and_dump(_KaTripwire(), "r8-x", **kw)
             expect(f"R8-2 入口 {kw} → RoundError（接触设备前）", False)
@@ -4107,7 +5249,16 @@ def selftest():
     # 慢 tick + 短 join 注入（确定性）：join 超时 → WARN 与二次宽限；返回后除
     # 至多一发在飞自然结束外不再发新键；保活计数行按读取时刻如实记录。
     with tempfile.TemporaryDirectory() as td:
-        dev = _SlowUidumpDev()
+        # 确定性：截图阶段等保活线程先进入慢 tick（持 tick 锁在飞），再让主线程
+        # 走到 pause/取锁——稳定覆盖「在飞 tick 阻塞 uidump 挂起」的超时路径。
+        _slow_started = threading.Event()
+
+        class _SlowShotDev(_SlowUidumpDev):
+            def screencap(self, path):
+                _slow_started.wait(timeout=1.0)
+                return super().screencap(path)
+
+        dev = _SlowShotDev()
         dev.fg = PKG + "/.PlayerActivity"
         dev.uidump_responses = [menu_hidden_x.encode()]   # 单轮收起形态 → attempts=1 返回
         dev.screencap_plan = [True] * 4
@@ -4121,6 +5272,7 @@ def selftest():
 
         def _slow_ka_tick(_rnd):
             _r8_slow_n["n"] += 1
+            _slow_started.set()
             real_time_mod.sleep(0.5)   # 在飞时长 > join 宽限(0.05×2)
 
         _open_menu_and_dump(rnd, "ka-slow", attempts=1, ka_interval=0.01,
@@ -4158,6 +5310,30 @@ def selftest():
         expect("H7 切片命令: 空白名单 → RoundError", False)
     except RoundError:
         expect("H7 切片命令: 空白名单 → RoundError", True)
+
+    # ---- Round-007 step12：播放器日志状态解析（当前进程过滤 + 末态口径）----
+    _p_log = "\n".join([
+        "12-19 19:29:49.428 I/BiliTV.Player(65243): onPlaybackStateChanged: READY, "
+        "playWhenReady=false, buffered=19500, duration=-9223372036854775807",
+        "12-19 19:30:21.391 I/BiliTV.Player( 9602): onPlaybackStateChanged: READY, "
+        "playWhenReady=true, buffered=14883, duration=31300",
+        "12-19 19:30:46.478 I/BiliTV.Player( 9602): onPlaybackStateChanged: ENDED, "
+        "playWhenReady=true, buffered=31300, duration=31300",
+        "12-19 19:30:46.478 I/BiliTV.Player( 9602): onIsPlayingChanged: false",
+        "12-19 19:30:49.047 I/BiliTV.Player( 9602): menu shown",
+        "12-19 19:30:53.238 I/BiliTV.Player( 9602): menu hidden",
+    ])
+    _snap = parse_player_log_state(_p_log, pid="9602")
+    expect("R7 step12: 播放器日志解析取当前 pid 末态（ENDED/pwr=true/isPlaying=false/menu=hidden）",
+           _snap is not None and _snap["state"] == "ENDED" and _snap["pwr"] is True
+           and _snap["is_playing"] is False and _snap["menu"] == "hidden"
+           and _snap["state_line"].endswith("duration=31300"), str(_snap))
+    _snap_old = parse_player_log_state(_p_log, pid="65243")
+    expect("R7 step12: 按 pid 精确过滤（旧进程 65243 仅见其 READY playWhenReady=false）",
+           _snap_old is not None and _snap_old["state"] == "READY"
+           and _snap_old["pwr"] is False, str(_snap_old))
+    expect("R7 step12: 无当前进程日志 → None（不采信历史进程状态）",
+           parse_player_log_state(_p_log, pid="9999") is None)
 
     # ---- reviewer-4 缺陷 1：指纹含时间戳 + kv 无损 ----
     m_hdr = "Dump of the media.metrics process:\nMetrics gathering: enabled\n"
@@ -4253,6 +5429,23 @@ def selftest():
     expect("shr: 超时 → rc=None/timed_out（绝不静默空串）",
            r_to.rc is None and r_to.timed_out and r_to.stdout == "")
     expect("sh: 文本兼容（超时 → 空串；关键通道必须走 shr）", dev_to.sh("x") == "")
+    # step14/Round-005：uidump 失败时必须把设备侧真实报错（如 could not get idle
+    # state）写入日志，而不是静默返回 None；返回语义仍为 None。
+    _ud_logs = []
+
+    def _idle_fail_runner(cmd, capture_output=True, timeout=None):
+        if "uiautomator dump" in " ".join(cmd):
+            return _types.SimpleNamespace(
+                returncode=0, stdout=b"",
+                stderr=b"ERROR: could not get idle state.\n")
+        return _types.SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
+
+    dev_ud_fail = Device("emulator-5556", log=_ud_logs.append,
+                         runner=_idle_fail_runner)
+    expect("KA-dump Device.uidump: 失败返回 None 且日志留存 could not get idle state",
+           dev_ud_fail.uidump("/sdcard/x.xml") is None
+           and any("could not get idle state" in m for m in _ud_logs),
+           str(_ud_logs))
 
     # 缺陷6：dropbox 计数结构化校验（远端 grep -c 的 0 伪装被根除）
     db_ok_txt = ("Drop box contents: 2 entries\n" + "=" * 40 + "\nProcess: " + PKG +
@@ -4319,11 +5512,28 @@ def selftest():
     real_time = time
     globals()["time"] = _FakeTime()
     try:
+        # step07 动态区就绪纯判定 _search_dynamic_ready（轮询出口）
+        _mk_root = lambda txt: ET.fromstring(
+            f'<hierarchy><node text="{txt}" bounds="[0,0][10,10]"/></hierarchy>')
+        expect("step07 动态判定: 大家都在搜 → 就绪",
+               _search_dynamic_ready(_mk_root("大家都在搜")) is True)
+        expect("step07 动态判定: 猜你想搜 → 就绪",
+               _search_dynamic_ready(_mk_root("猜你想搜")) is True)
+        expect("step07 动态判定: 仅静态区文案 → 未就绪",
+               _search_dynamic_ready(_mk_root("综合")) is False
+               and _search_dynamic_ready(_mk_root("默认排序")) is False)
+        expect("step07 动态判定: root=None → 未就绪（无证据不判就绪）",
+               _search_dynamic_ready(None) is False)
+        expect("step07 动态判定: 空 hierarchy → 未就绪",
+               _search_dynamic_ready(ET.fromstring("<hierarchy/>")) is False)
+
         # 缺陷1：step07 dump 全失败 → 文案断言显式 UNVERIFIED，步骤不得 PASS
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
             dev.fg = PKG + "/com.wintersold1er.bilitv.SearchActivity"
-            dev.uidump_responses = [None] * 4   # 07-home ×2 重试 + 07-search ×2 重试全失败
+            # 07-home ×2 + 07-search-wait 轮询（dump 失败轮继续至窗口）+ 07-search ×2
+            # 全部失败；超出列表 FakeDev 恒返 None，24 条留足轮询重试消耗。
+            dev.uidump_responses = [None] * 24
             dev.screencap_plan = [False]
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
@@ -4333,12 +5543,14 @@ def selftest():
                    aids.get("deep_text:搜索页静态区") == "UNVERIFIED", str(sorted(aids)))
             expect("step07 dump 全失败: 动态区两分区均记 UNVERIFIED",
                    aids.get("deep_text:搜索页动态区:猜你想搜") == "UNVERIFIED"
-                   and aids.get("deep_text:搜索页动态区:热门搜索") == "UNVERIFIED")
+                   and aids.get("deep_text:搜索页动态区:大家都在搜") == "UNVERIFIED")
             expect("step07 dump 全失败: 步骤 verdict 非 PASS",
                    rnd.steps[0]["verdict"] != "PASS", rnd.steps[0]["verdict"])
             rnd.close()
 
         # 缺陷4：仅静态区有数据 → 动态区 UNVERIFIED 而非误报 FAIL
+        # （轮询窗口内 07-search-wait 均无动态标记 → 超时，07-search 最终
+        # dump 同为静态-only；多供 static_only 保证轮询次数变化不耗尽最终 dump）
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
             dev.fg = PKG + "/com.wintersold1er.bilitv.SearchActivity"
@@ -4347,7 +5559,7 @@ def selftest():
                       "bounds=\"[100,29][138,58]\" clickable=\"true\"/></hierarchy>")
             static_only = ("<hierarchy><node text=\"综合\" bounds=\"[10,100][80,130]\"/>"
                            "<node text=\"默认排序\" bounds=\"[90,100][200,130]\"/></hierarchy>")
-            dev.uidump_responses = [home_x.encode(), static_only.encode()]
+            dev.uidump_responses = [home_x.encode()] + [static_only.encode()] * 20
             dev.screencap_plan = [True]
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
@@ -4357,8 +5569,65 @@ def selftest():
                    aids.get("deep_text:搜索页静态区") == "PASS")
             expect("step07 动态区无数据 → UNVERIFIED 而非 FAIL（缺陷4回归）",
                    aids.get("deep_text:搜索页动态区:猜你想搜") == "UNVERIFIED"
-                   and aids.get("deep_text:搜索页动态区:热门搜索") == "UNVERIFIED"
+                   and aids.get("deep_text:搜索页动态区:大家都在搜") == "UNVERIFIED"
                    and "FAIL" not in set(aids.values()), str(aids))
+            rnd.close()
+
+        # 轮询延迟到达：首轮 wait 无标记、次轮 wait 命中「大家都在搜」即停
+        # （不烧满窗口），最终 07-search dump 仍独立产出并断言 PASS；
+        # 「猜你想搜」本例无数据 → UNVERIFIED（数据空即隐藏，不恒真）。
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/com.wintersold1er.bilitv.SearchActivity"
+            home_x = ("<hierarchy><node text=\"搜索\" "
+                      "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
+                      "bounds=\"[100,29][138,58]\" clickable=\"true\"/></hierarchy>")
+            static_only = ("<hierarchy><node text=\"综合\" bounds=\"[10,100][80,130]\"/>"
+                           "<node text=\"默认排序\" bounds=\"[90,100][200,130]\"/></hierarchy>")
+            hot_x = ("<hierarchy><node text=\"综合\" bounds=\"[10,100][80,130]\"/>"
+                     "<node text=\"默认排序\" bounds=\"[90,100][200,130]\"/>"
+                     "<node text=\"大家都在搜\" bounds=\"[10,200][200,230]\"/></hierarchy>")
+            # 消费序：07-home / wait#1(静态-only) / wait#2(命中) / 07-search
+            dev.uidump_responses = [home_x.encode(), static_only.encode(),
+                                    hot_x.encode(), hot_x.encode()]
+            dev.screencap_plan = [True]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_07(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step07 轮询命中大家都在搜: hotwords PASS + 猜你想搜 UNVERIFIED + 静态 PASS",
+                   aids.get("deep_text:搜索页动态区:大家都在搜") == "PASS"
+                   and aids.get("deep_text:搜索页动态区:猜你想搜") == "UNVERIFIED"
+                   and aids.get("deep_text:搜索页静态区") == "PASS", str(aids))
+            expect("step07 轮询命中即停: 仅 wait×2 + 最终 dump（共 4 次 uidump）且 wait/07-search 证据均留档",
+                   dev._uid == 4
+                   and (Path(td) / "dumps" / "07-search-wait.xml").exists()
+                   and (Path(td) / "dumps" / "07-search.xml").exists(),
+                   f"uid={dev._uid}")
+            rnd.close()
+
+        # 轮询 OR 标记：仅「猜你想搜」到达 → 猜你想搜 PASS、大家都在搜仍 UNVERIFIED
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/com.wintersold1er.bilitv.SearchActivity"
+            home_x = ("<hierarchy><node text=\"搜索\" "
+                      "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
+                      "bounds=\"[100,29][138,58]\" clickable=\"true\"/></hierarchy>")
+            static_only = ("<hierarchy><node text=\"综合\" bounds=\"[10,100][80,130]\"/>"
+                           "<node text=\"默认排序\" bounds=\"[90,100][200,130]\"/></hierarchy>")
+            guess_x = ("<hierarchy><node text=\"综合\" bounds=\"[10,100][80,130]\"/>"
+                       "<node text=\"默认排序\" bounds=\"[90,100][200,130]\"/>"
+                       "<node text=\"猜你想搜\" bounds=\"[10,200][200,230]\"/></hierarchy>")
+            dev.uidump_responses = [home_x.encode(), guess_x.encode(), guess_x.encode()]
+            dev.screencap_plan = [True]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_07(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step07 轮询命中猜你想搜: 猜你想搜 PASS + 大家都在搜 UNVERIFIED",
+                   aids.get("deep_text:搜索页动态区:猜你想搜") == "PASS"
+                   and aids.get("deep_text:搜索页动态区:大家都在搜") == "UNVERIFIED"
+                   and aids.get("deep_text:搜索页静态区") == "PASS", str(aids))
             rnd.close()
 
         # 缺陷1：step04 底部截图失败 → 滚动 diff 断言记 UNVERIFIED（不静默缺失）
@@ -4369,10 +5638,12 @@ def selftest():
             home_mine = ("<hierarchy><node text=\"个人中心\" "
                          "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
                          "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
-            top_x = "<hierarchy><node text=\"直播广场\" bounds=\"[100,200][300,260]\"/></hierarchy>"
-            bot_x = ("<hierarchy><node text=\"关于我们\" bounds=\"[100,600][200,640]\"/>"
-                     "<node text=\"用户协议\" bounds=\"[210,600][300,640]\"/>"
-                     "<node text=\"隐私政策\" bounds=\"[310,600][420,640]\"/></hierarchy>")
+            top_x = ("<hierarchy>"
+                     "<node text=\"直播广场\" "
+                     "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
+                     "bounds=\"[100,200][300,260]\"/></hierarchy>")
+            bot_x = ("<hierarchy><node text=\"会员影视榜奉上~精彩一键直达\" "
+                     "bounds=\"[100,600][420,640]\"/></hierarchy>")
             dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
                                     top_x.encode(), bot_x.encode()]
             dev.screencap_plan = [True, False]   # 顶部 OK、底部失败
@@ -4384,7 +5655,7 @@ def selftest():
                    aids.get("pixel_diff:覆盖页滚动视觉变化") == "UNVERIFIED", str(sorted(aids)))
             expect("step04 底部截图失败: 顶/底文案断言仍执行且 PASS",
                    aids.get("deep_text:覆盖页顶部VIP卡") == "PASS"
-                   and aids.get("deep_text:覆盖页底部常用功能") == "PASS")
+                   and aids.get("deep_text:覆盖页底部会员影视榜") == "PASS")
             rnd.close()
 
         # 缺陷3：step11 基线先于播放触发 + 播放会话证据 PASS
@@ -4402,9 +5673,12 @@ def selftest():
             dev.dropbox_raw = ("Drop box contents: 1 entries\n" + "=" * 40 +
                                "\nProcess: system_server\nSubject: x\n")
             nodlg = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
-            home_live = ("<hierarchy><node text=\"直播\" "
+            home_mine = ("<hierarchy><node text=\"个人中心\" "
                          "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
-                         "bounds=\"[165,24][256,64]\" clickable=\"true\"/></hierarchy>")
+                         "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
+            mine_x = ("<hierarchy><node text=\"直播广场\" "
+                      "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
+                      "bounds=\"[100,400][300,460]\" clickable=\"true\"/></hierarchy>")
             square = ("<hierarchy>"
                       "<node text=\"直播广场\" bounds=\"[20,20][120,50]\"/>"
                       "<node text=\"全部推荐\" bounds=\"[20,80][110,110]\"/>"
@@ -4414,11 +5688,12 @@ def selftest():
                       "clickable=\"true\" bounds=\"[400,300][700,420]\"/>"
                       "</node>"
                       "</hierarchy>")
-            dev.uidump_responses = [nodlg.encode(), home_live.encode(), square.encode()]
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
+                                    mine_x.encode(), square.encode()]
             dev.screencap_plan = [True, True]
             dev.on_tap = lambda n: setattr(
                 dev, "fg",
-                PKG + "/com.wintersold1er.bilitv.PlayerActivity") if n == 2 else None
+                PKG + "/com.wintersold1er.bilitv.PlayerActivity") if n == 3 else None
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = True
@@ -4434,7 +5709,7 @@ def selftest():
             tap_idx = [i for i, e in enumerate(dev.events)
                        if e[0] == "sh" and str(e[1]).startswith("input tap")]
             expect("step11 基线快照先于播放触发（卡片 tap）",
-                   len(tap_idx) >= 2 and m_idx < tap_idx[1],
+                   len(tap_idx) >= 3 and m_idx < tap_idx[2],
                    f"metrics@{m_idx} taps@{tap_idx}")
             pre_txt = (rnd.out / "evidence" / "11-metrics-pre.txt").read_text(encoding="utf-8")
             expect("step11 pre 基线文件带 baseline_ok=1 标记",
@@ -4517,17 +5792,23 @@ def selftest():
 
         # 缺陷2：气泡点击无效仍停 MainActivity（fg 未证实 + dump 无标记）→ 中止不选卡
         nodlg = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
-        home_vod = ("<hierarchy>"
-                    "<node text=\"直播\" resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
-                    "bounds=\"[165,24][256,64]\" clickable=\"true\"/>"
-                    "<node text=\"某 VOD 内容卡\" clickable=\"true\" bounds=\"[500,300][800,420]\"/>"
-                    "</hierarchy>")
+        home_mine = ("<hierarchy><node text=\"个人中心\" "
+                     "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
+                     "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
+        mine_x = ("<hierarchy>"
+                  "<node text=\"直播广场\" "
+                  "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
+                  "bounds=\"[100,400][300,460]\" clickable=\"true\"/>"
+                  "<node text=\"某 VOD 内容卡\" clickable=\"true\" bounds=\"[500,300][800,420]\"/>"
+                  "</hierarchy>")
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
-            # dump#1=11-exitdlg（无弹窗）、dump#2=11-home（有气泡）、
-            # dump#3=11-livesquare（气泡点击无效：仍是首页内容）
-            dev.uidump_responses = [nodlg.encode(), home_vod.encode(), home_vod.encode()]
-            dev.on_tap = lambda n: None   # 气泡点击无效：fg 始终 MainActivity
+            # dump#1=11-exitdlg（无弹窗）、dump#2=11-home（个人中心气泡）、
+            # dump#3=11-mine（我的覆盖页 live_square_entry）、
+            # dump#4=11-livesquare（live_square_entry 点击无效：仍停覆盖页）
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
+                                    mine_x.encode(), mine_x.encode()]
+            dev.on_tap = lambda n: None   # 入口点击无效：fg 始终 MainActivity
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -4538,8 +5819,8 @@ def selftest():
                            if e[0] == "sh" and "keyevent 23" in str(e[1])]
             expect("step11(缺陷2): 气泡点击无效仍 MainActivity → nav_live_square UNVERIFIED",
                    aids.get("nav_live_square") == "UNVERIFIED", str(sorted(aids)))
-            expect("step11(缺陷2): 中止后未发卡片 tap/盲键（仅 1 次气泡 tap）",
-                   len(taps) == 1 and not center_keys, str(taps))
+            expect("step11(缺陷2): 中止后未发卡片 tap/盲键（仅入口 2 次 tap）",
+                   len(taps) == 2 and not center_keys, str(taps))
             expect("step11(缺陷2): activity 断言未记 PASS（VOD 假导航被拦截）",
                    aids.get("activity") != "PASS")
             expect("step11(缺陷2): 步骤 verdict 非 PASS",
@@ -4552,12 +5833,13 @@ def selftest():
                      "clickable=\"true\" bounds=\"[420,300][760,420]\"/></node></hierarchy>")
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
-            dev.uidump_responses = [nodlg.encode(), home_vod.encode(), square_fg.encode()]
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
+                                    mine_x.encode(), square_fg.encode()]
 
             def _tap_fg(n):
-                if n == 1:
+                if n == 2:
                     dev.fg = PKG + "/.LiveSquareActivity"
-                elif n == 2:
+                elif n == 3:
                     dev.fg = PKG + "/.PlayerActivity"
             dev.on_tap = _tap_fg
             rnd = Round(td, dev)
@@ -4569,7 +5851,7 @@ def selftest():
             expect("step11(缺陷2): fg=LiveSquare → 校验通过（不记 nav_live_square）",
                    "nav_live_square" not in aids, str(sorted(aids)))
             expect("step11(缺陷2): 卡片 tap 发且 activity=PlayerActivity PASS",
-                   len(taps) == 2 and aids.get("activity") == "PASS", str(aids))
+                   len(taps) == 3 and aids.get("activity") == "PASS", str(aids))
             rnd.close()
 
         # 缺陷3：pidof 通道错误分流——超时/异常 rc → UNVERIFIED；rc=1 空输出 → FAIL
@@ -4635,7 +5917,7 @@ def selftest():
         U = ("UNVERIFIED", "pngstat 判据异常")
         F = ("FAIL", "全黑")
         P = ("PASS", "非黑")
-        playing_x = "<hierarchy><node text='title' bounds='[10,10][200,40]'/></hierarchy>"
+        screens_playing_x = "<hierarchy><node text='title' bounds='[10,10][200,40]'/></hierarchy>"
         loading_x = ("<hierarchy>"
                      "<node resource-id='com.wintersold1er.bilitv:id/loading_scrim' bounds='[0,0][1280,720]'/>"
                      "<node text='加载中...' resource-id='com.wintersold1er.bilitv:id/tv_player_loading' bounds='[600,400][680,430]'/>"
@@ -4643,9 +5925,9 @@ def selftest():
         expect("playback_screens(缺陷4): 两帧 UNVERIFIED → UNVERIFIED（工具异常不装 App 黑屏 FAIL）",
                _run_screens([U, U]) == "UNVERIFIED")
         expect("playback_screens(缺陷4): 一 FAIL（播放态无加载标记）→ FAIL",
-               _run_screens([F, U], dumps=[playing_x]) == "FAIL")
+               _run_screens([F, U], dumps=[screens_playing_x]) == "FAIL")
         expect("playback_screens(缺陷4): 一 PASS 一 FAIL → FAIL（FAIL 优先，黑帧不被掩盖）",
-               _run_screens([P, F], dumps=[playing_x]) == "FAIL")
+               _run_screens([P, F], dumps=[screens_playing_x]) == "FAIL")
         expect("playback_screens(缺陷4): 任一非黑且无 FAIL → PASS",
                _run_screens([P, U]) == "PASS")
         # H4 新用例（round-001-draft step12 教训：BUFFERING 截帧假 FAIL）
@@ -4654,9 +5936,9 @@ def selftest():
         expect("H4: 黑帧+加载态 → 第 1 轮重试已起播（帧非黑）→ PASS",
                _run_screens([F, F, P], dumps=[loading_x] * 2) == "PASS")
         expect("H4: 黑帧+加载态 → 重试帧黑且加载标记消失 → FAIL（真黑屏）",
-               _run_screens([F, F, F], dumps=[loading_x, playing_x]) == "FAIL")
+               _run_screens([F, F, F], dumps=[loading_x, screens_playing_x]) == "FAIL")
         expect("H4: 黑帧+播放态（dump 无加载标记）→ FAIL（真黑屏候选）",
-               _run_screens([F, F], dumps=[playing_x]) == "FAIL")
+               _run_screens([F, F], dumps=[screens_playing_x]) == "FAIL")
         expect("H4: 黑帧+加载态不可证（dump 通道不可用）→ UNVERIFIED",
                _run_screens([F, F], dumps=[None]) == "UNVERIFIED")
         # reviewer-5(H4)：重试循环内 unknown 分支可达性——旧实现
@@ -4743,9 +6025,12 @@ def selftest():
 
         # ---- H5：step_11 卡片 tap 未达播放器（含重试）→ 留证 UNVERIFIED ----
         nodlg = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
-        home_live = ("<hierarchy><node text=\"直播\" "
+        home_mine = ("<hierarchy><node text=\"个人中心\" "
                      "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
-                     "bounds=\"[165,24][256,64]\" clickable=\"true\"/></hierarchy>")
+                     "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
+        mine_x = ("<hierarchy><node text=\"直播广场\" "
+                  "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
+                  "bounds=\"[100,400][300,460]\" clickable=\"true\"/></hierarchy>")
         square_x = ("<hierarchy><node text=\"直播广场\" bounds=\"[20,20][120,50]\"/>"
                     "<node resource-id=\"com.wintersold1er.bilitv:id/live_square_body\">"
                     "<node text=\"直播间：直播中精彩现场\" "
@@ -4754,13 +6039,13 @@ def selftest():
                     "</node></hierarchy>")
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
-            # dump 消费序：11-exitdlg / 11-home / 11-livesquare / 11-retry / 11-not-reached
-            dev.uidump_responses = [nodlg.encode(), home_live.encode(), square_x.encode(),
-                                    square_x.encode(), nodlg.encode()]
+            # dump 消费序：11-exitdlg / 11-home / 11-mine / 11-livesquare / 11-retry / 11-not-reached
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(), mine_x.encode(),
+                                    square_x.encode(), square_x.encode(), nodlg.encode()]
             def _tap_live1(n):
-                if n == 1:
+                if n == 2:
                     dev.fg = PKG + "/.LiveSquareActivity"
-                # 卡片 tap（n=2/3）无效：fg 停 LiveSquare
+                # 卡片 tap（n=3/4）无效：fg 停 LiveSquare
             dev.on_tap = _tap_live1
             dev.sh_map = [("logcat",
                            "12-17 11:00:00.000 I/BiliTV.Player( 3246): live flow: room=123")]
@@ -4776,7 +6061,7 @@ def selftest():
                    aids.get("nav_live_room") == "UNVERIFIED", str(sorted(aids)))
             expect("H5: 未达时播放断言不执行（playback_screens UNVERIFIED，绝不在非播放器页误判）",
                    aids.get("playback_screens") == "UNVERIFIED")
-            expect("H5: 卡片共 tap 两次（首次+重试）+ 气泡 1 次", len(taps) == 3, str(taps))
+            expect("H5: 卡片共 tap 两次（首次+重试）+ 入口 2 次", len(taps) == 4, str(taps))
             slice_p = rnd.out / "evidence" / "11-live-slice.log"
             expect("H5: 未达现场 logcat 切片留存（tag 精确，含 live flow 行）",
                    slice_p.exists() and "live flow" in slice_p.read_text(encoding="utf-8"))
@@ -4785,12 +6070,12 @@ def selftest():
             rnd.close()
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
-            dev.uidump_responses = [nodlg.encode(), home_live.encode(), square_x.encode(),
-                                    square_x.encode()]
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(), mine_x.encode(),
+                                    square_x.encode(), square_x.encode()]
             def _tap_live2(n):
-                if n == 1:
+                if n == 2:
                     dev.fg = PKG + "/.LiveSquareActivity"
-                elif n == 3:
+                elif n == 4:
                     dev.fg = PKG + "/.PlayerActivity"   # 重试 tap 生效
             dev.on_tap = _tap_live2
             rnd = Round(td, dev)
@@ -4813,8 +6098,9 @@ def selftest():
                               PKG + "/.LiveSquareActivity",   # _live_square_confirmed
                               PKG + "/.PlayerActivity",       # _wait_player_fg 到达
                               PKG + "/.LiveSquareActivity"])  # 门控查询：播放器秒退
-            dev.uidump_responses = [nodlg.encode(), home_live.encode(), square_x.encode()]
-            # dump 消费序：11-exitdlg / 11-home / 11-livesquare
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
+                                    mine_x.encode(), square_x.encode()]
+            # dump 消费序：11-exitdlg / 11-home / 11-mine / 11-livesquare
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -4850,48 +6136,29 @@ def selftest():
                    rnd.steps[0]["verdict"])
             rnd.close()
 
-        # 缺陷5：step15 版本号为空 → 显式 UNVERIFIED（不再静默省略该断言）
-        nodlg15 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
-        home_mine15 = ("<hierarchy><node text=\"个人中心\" "
-                       "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
-                       "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
-        overlay15 = ("<hierarchy><node text=\"关于我们\" bounds=\"[100,600][200,640]\"/></hierarchy>")
-        about_x = ("<hierarchy><node text=\"关于我们\" bounds=\"[100,200][200,230]\"/>"
-                   "<node text=\"检查更新\" bounds=\"[100,240][200,270]\"/>"
-                   "<node text=\"用户协议\" bounds=\"[100,280][200,310]\"/></hierarchy>")
-        about_ver = about_x.replace("</hierarchy>",
-                                    "<node text=\"7.9.0\" bounds=\"[100,320][180,350]\"/></hierarchy>")
-
-        def _run_step15(version):
+        # step15/16：官方 VIP 中心页无「常用功能」区块 → 关于/协议页无官方 UI 入径，
+        # 显式 UNVERIFIED，绝不伪造导航/盲操（tap/键事件均为 0）。
+        for sid, fn, aid in (("15", step_15, "nav_about_entry"),
+                             ("16", step_16, "nav_agreement_entry")):
             with tempfile.TemporaryDirectory() as td:
                 dev = FakeDev()
-                dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
-                                        overlay15.encode(),
-                                        (about_ver if version else about_x).encode()]
-                dev.screencap_plan = [True, True]
                 dev.dropbox_raw = "Drop box contents: 0 entries\n"
-                dev.on_tap = lambda n: setattr(
-                    dev, "fg", PKG + "/.AboutActivity") if n == 2 else None
                 rnd = Round(td, dev)
                 rnd.geometry = (1280, 720, 1.25)
-                rnd.app_version = version
                 rnd.crash_channel_ok = True
                 rnd.crash_baseline_n = 0
-                step_15(rnd)
+                fn(rnd)
                 aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
-                verd = rnd.steps[0]["verdict"]
+                taps = [e for e in dev.events
+                        if e[0] == "sh" and str(e[1]).startswith("input tap")]
+                keys = [e for e in dev.events
+                        if e[0] == "sh" and "keyevent" in str(e[1])]
+                expect(f"step{sid}: 官方我的页无入口 → {aid} 显式 UNVERIFIED 且无盲操",
+                       aids.get(aid) == "UNVERIFIED" and not taps and not keys,
+                       str(sorted(aids)))
+                expect(f"step{sid}: 步骤 verdict 非 PASS",
+                       rnd.steps[0]["verdict"] != "PASS", rnd.steps[0]["verdict"])
                 rnd.close()
-                return aids, verd
-
-        aids15, verd15 = _run_step15("")
-        expect("step15(缺陷5): app_version 空 → deep_text:版本号在屏 显式 UNVERIFIED",
-               aids15.get("deep_text:版本号在屏") == "UNVERIFIED", str(sorted(aids15)))
-        expect("step15(缺陷5): 步骤 verdict 非 PASS（断言未被静默省略）",
-               verd15 != "PASS", verd15)
-        aids15b, verd15b = _run_step15("7.9.0")
-        expect("step15(正向对照): 版本号非空且在屏 → 版本号在屏 PASS 且步骤 PASS",
-               aids15b.get("deep_text:版本号在屏") == "PASS" and verd15b == "PASS",
-               str(sorted(aids15b.items())))
 
         # ---- H6：step_12 确定性 VOD 导航（未达/弹窗守卫/形态探针）----
         nodlg12 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
@@ -4934,8 +6201,10 @@ def selftest():
             dev.fg = PKG + "/.PlayerActivity"   # 预置已达播放器
             # reviewer-5(H6)：fixture 改用真 dump 口径 menu_vod_x（容器 rid+子
             # label，H3 段定义）——旧合成 fixture 无容器 rid，与新判据脱节
-            dev.uidump_responses = [nodlg12.encode(), menu_vod_x.encode()]
-            # dump 消费序：12-home / 12-menu-probe
+            # P0：进入播放器后先做封面预览态检查（playing_x=直进播放器兼容路径）
+            dev.uidump_responses = [nodlg12.encode(), playing_x.encode(),
+                                    menu_vod_x.encode()]
+            # dump 消费序：12-home / 12-preview-check / 12-menu-probe
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -4945,11 +6214,20 @@ def selftest():
                    aids.get("content_type_vod_form") == "PASS", str(sorted(aids)))
             expect("H6: step_12 播放画面（合成渐变帧）PASS",
                    aids.get("playback_screens") == "PASS")
+            taps12_direct = [e for e in dev.events
+                             if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            center12_direct = [e for e in dev.events
+                               if e[0] == "sh" and str(e[1]) == "input keyevent 23"]
+            expect("P0: step_12 非预览态（直进播放器）→ 不触发预览 tap/额外 CENTER，照常 PASS",
+                   not taps12_direct and len(center12_direct) == 1
+                   and aids.get("playback_screens") == "PASS",
+                   f"taps={taps12_direct} centers={center12_direct} aids={sorted(aids)}")
             rnd.close()
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
             dev.fg = PKG + "/.PlayerActivity"
-            dev.uidump_responses = [nodlg12.encode(), menu_live_x.encode()]
+            dev.uidump_responses = [nodlg12.encode(), playing_x.encode(),
+                                    menu_live_x.encode()]
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -4969,8 +6247,9 @@ def selftest():
                           "<node text='倍速入门：一文学会倍速播放' bounds='[20,20][900,60]'/>"
                           "<node text='简介：本视频详解各档倍速的适用场景' bounds='[20,70][900,110]'/>"
                           "</hierarchy>")
-            # dump 消费序：12-home / 12-menu-probe(-r2/-r3)——3 轮均无菜单 rid
-            dev.uidump_responses = [nodlg12.encode()] + [polluted12.encode()] * 3
+            # dump 消费序：12-home / 12-preview-check / 12-menu-probe(-r2/-r3)
+            dev.uidump_responses = ([nodlg12.encode(), playing_x.encode()]
+                                    + [polluted12.encode()] * 3)
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -4980,11 +6259,441 @@ def selftest():
                    aids.get("content_type_vod_form") == "UNVERIFIED", str(sorted(aids)))
             rnd.close()
 
+        # ---- Round-007 step12 回归：短视频 ENDED → 重播 → 暂停 → 菜单 dump ----
+        class _EndedReplayDev(FakeDev):
+            """播放器状态机替身（PlayerActivity 源码口径：togglePlayPause 在 ENDED
+            走 seekTo(0)+play() 而非暂停；handleOkKey showMenu；menuVisible 分支
+            MENU→hideMenu，隐藏态 MENU→toggleDanmaku()（handleMenuKey 短按，
+            不再忽略）；隐藏态 DOWN→showMenu；隐藏态 BACK 走双次退出流程；
+            控制条 3s 自动隐藏（auto_hide_after_s 注入加速）。uidump 记录快照
+            时刻播放器状态，用于验证菜单 dump 确实发生在暂停态（而非重播播放中）。
+
+            可选故障/时序注入（仅自测用，默认关闭）：
+            - auto_hide_after_s: 菜单显示后超过该虚拟秒数即在下次 logcat 读取时
+              自动隐藏（menu hidden）；None=不自动隐藏。
+            - silent_pause: 暂停 CENTER 不产生任何日志/状态变化（核验失败用例）。
+            - pause_into_buffering: 暂停 CENTER 实际转入 BUFFERING playWhenReady=true
+              + onIsPlayingChanged=false（假暂停误判用例）。
+            - pause_via_pwr_changed: 暂停 CENTER 仅落 onPlayWhenReadyChanged:false
+              日志（应用挂出该回调时的权威新 pwr 行用例）。
+            - buffering_before_pause: MENU 收条后立即转入 BUFFERING（isPlaying=false,
+              pwr=true），随后 CENTER 命中缓冲中暂停（仅新 menu shown 等价信号）。"""
+            def __init__(self):
+                super().__init__()
+                self.app_pid_txt = "3246\n"
+                self.in_player = False
+                self.pstate = "IDLE"
+                self.pwr = False
+                self.playing = False
+                self.menu_shown = False
+                self.danmaku_enabled = True
+                self.menu_shown_at = None
+                self.auto_hide_after_s = None
+                self.exit_back_presses = 0
+                self.silent_pause = False
+                self.pause_into_buffering = False
+                self.pause_via_pwr_changed = False
+                self.buffering_before_pause = False
+                self.log_lines = []
+                self._ts = 0
+                self.applied_keys = []
+                self.dump_states = []
+                self._append_log("onPlaybackStateChanged: IDLE, playWhenReady=false, "
+                                 "buffered=0, duration=-1")
+
+            def _append_log(self, msg):
+                self._ts += 1
+                self.log_lines.append(
+                    f"12-19 19:30:{self._ts:02d}.000 I/BiliTV.Player( 3246): {msg}")
+
+            def _set_menu(self, shown):
+                self.menu_shown = shown
+                if shown:
+                    self.menu_shown_at = (time.monotonic()
+                                          if self.auto_hide_after_s is not None else None)
+                    self._append_log("menu shown")
+                else:
+                    self.menu_shown_at = None
+                    self._append_log("menu hidden")
+
+            def _maybe_auto_hide(self):
+                if (self.menu_shown and self.auto_hide_after_s is not None
+                        and self.menu_shown_at is not None
+                        and time.monotonic() - self.menu_shown_at >= self.auto_hide_after_s):
+                    self._set_menu(False)
+
+            def _start_then_end(self):
+                """预览 tap 起播 → PLAYER_WAIT 内短视频自然播完（Round-007 31.3s 形态）。"""
+                self._append_log("onPlaybackStateChanged: READY, playWhenReady=true, "
+                                 "buffered=14883, duration=31300")
+                self._append_log("onIsPlayingChanged: true")
+                self.pstate, self.pwr, self.playing = "ENDED", True, False
+                self.menu_shown = False
+                self.menu_shown_at = None
+                self._append_log("onPlaybackStateChanged: ENDED, playWhenReady=true, "
+                                 "buffered=31300, duration=31300")
+                self._append_log("onIsPlayingChanged: false")
+                self._append_log("menu hidden")
+
+            def _apply_key(self, code):
+                if not self.in_player or code not in (19, 23, 82, 20, 4):
+                    return
+                self.applied_keys.append(code)
+                if code == 19:  # DPAD_UP：菜单可见=焦点移动（重置自动隐藏计时）；隐藏=showMenu
+                    if self.menu_shown:
+                        if self.menu_shown_at is not None:
+                            self.menu_shown_at = time.monotonic()
+                    else:
+                        self._set_menu(True)
+                elif code == 23:  # DPAD_CENTER
+                    if self.menu_shown:
+                        return   # 菜单可见：OK 被焦点条目消费，不改播/暂
+                    if self.pstate == "ENDED":
+                        self.pstate, self.pwr = "BUFFERING", True
+                        self._append_log("onPlaybackStateChanged: BUFFERING, "
+                                         "playWhenReady=true, buffered=0, duration=31300")
+                        self.pstate, self.pwr, self.playing = "READY", True, True
+                        self._append_log("onPlaybackStateChanged: READY, "
+                                         "playWhenReady=true, buffered=13653, duration=31300")
+                        self._append_log("onIsPlayingChanged: true")
+                        self._set_menu(True)
+                    elif self.pwr:
+                        if self.silent_pause:
+                            return   # 暂停无任何日志/状态落地（核验失败用例）
+                        if self.pause_into_buffering:
+                            self.pause_into_buffering = False
+                            self.pstate, self.pwr, self.playing = "BUFFERING", True, False
+                            self._append_log("onPlaybackStateChanged: BUFFERING, "
+                                             "playWhenReady=true, buffered=0, duration=31300")
+                            self._append_log("onIsPlayingChanged: false")
+                            self._set_menu(True)
+                            return
+                        if self.pause_via_pwr_changed:
+                            self.pwr, self.playing = False, False
+                            self._append_log("onPlayWhenReadyChanged: false")
+                            self._set_menu(True)
+                            return
+                        was_playing = self.playing
+                        self.pwr, self.playing = False, False
+                        if was_playing:
+                            self._append_log("onIsPlayingChanged: false")
+                        self._set_menu(True)
+                    else:
+                        self.pwr, self.playing = True, True
+                        self._append_log("onPlaybackStateChanged: READY, "
+                                         "playWhenReady=true, buffered=31300, duration=31300")
+                        self._append_log("onIsPlayingChanged: true")
+                        self._set_menu(True)
+                elif code == 82:  # MENU
+                    if self.menu_shown:
+                        self._set_menu(False)
+                        if self.buffering_before_pause:
+                            self.buffering_before_pause = False
+                            was_playing = self.playing
+                            self.pstate, self.pwr, self.playing = "BUFFERING", True, False
+                            self._append_log("onPlaybackStateChanged: BUFFERING, "
+                                             "playWhenReady=true, buffered=0, duration=31300")
+                            if was_playing:
+                                self._append_log("onIsPlayingChanged: false")
+                    else:
+                        # 真实 PlayerActivity.handleMenuKey：menuVisible=false 短按
+                        # MENU → toggleDanmaku()（controls 不弹出）
+                        self.danmaku_enabled = not self.danmaku_enabled
+                        self._append_log("danmaku toggled: "
+                                         + ("on" if self.danmaku_enabled else "off"))
+                elif code == 20:  # DPAD_DOWN
+                    if not self.menu_shown:
+                        self._set_menu(True)
+                elif code == 4:  # BACK
+                    if self.menu_shown:
+                        self._set_menu(False)
+                    else:
+                        # 隐藏态 BACK = handleExitBackKey 双次退出（首次提示/二次退出）
+                        self.exit_back_presses += 1
+                        if self.exit_back_presses >= 2:
+                            self.in_player = False
+
+            def _sh_resp(self, cmd):
+                if cmd.startswith("logcat"):
+                    self._maybe_auto_hide()
+                    return "\n".join(self.log_lines[-PLAYER_STATE_LOG_TAIL_N:])
+                if cmd.startswith("input tap") and not self.in_player:
+                    self.in_player = True
+                    self._start_then_end()
+                    return ""
+                m = re.fullmatch(r"input keyevent (\d+)", cmd)
+                if m:
+                    self._apply_key(int(m.group(1)))
+                    return ""
+                return super()._sh_resp(cmd)
+
+            def uidump(self, remote):
+                i = self._uid
+                if i < len(self.uidump_responses) and self.uidump_responses[i]:
+                    self.dump_states.append(
+                        (i, self.pstate, self.pwr, self.playing, self.menu_shown))
+                return super().uidump(remote)
+
+        with tempfile.TemporaryDirectory() as td:
+            dev = _EndedReplayDev()
+            dev.fg = PKG + "/.PlayerActivity"
+            # 真实时序：12-home / 12-preview-check(preview_x) → tap 起播预览消失 /
+            # 12-preview-wait1(playing_x, started) / 12-menu-probe(menu_vod_x)
+            dev.uidump_responses = [nodlg12.encode(), preview_x.encode(),
+                                    playing_x.encode(), menu_vod_x.encode()]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = False
+            rnd.logcat_ok = True
+            step_12(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("R7 step12: ENDED 短视频→CENTER 重播→MENU 收条→CENTER 暂停→菜单 dump(bottom_bar) → content_type_vod_form PASS",
+                   aids.get("content_type_vod_form") == "PASS",
+                   f"aids={sorted(aids.items())} keys={dev.applied_keys} "
+                   f"dumps={dev.dump_states}")
+            expect("R7 step12: ENDED 暂停流程键序=CENTER→MENU→CENTER→DPAD_DOWN（无菜单态误点）",
+                   dev.applied_keys[:4] == [23, 82, 23, 20],
+                   str(dev.applied_keys))
+            _menu_dumps = [d for d in dev.dump_states if d[4]]
+            expect("R7 step12: 菜单 dump 时刻播放器确为暂停（READY/playWhenReady=false/isPlaying=false/menu=shown）",
+                   bool(_menu_dumps) and _menu_dumps[-1][1] == "READY"
+                   and _menu_dumps[-1][2] is False and _menu_dumps[-1][3] is False,
+                   str(dev.dump_states))
+            expect("R7 step12: 菜单 dump XML 含 bottom_bar（捕获到菜单容器 rid）",
+                   "bottom_bar" in (rnd.out / "dumps" / "12-menu-probe.xml")
+                   .read_text(encoding="utf-8"))
+            rnd.close()
+
+        # 非 ENDED 路径不受影响：READY+playWhenReady=true 仍保持既有单次 CENTER；
+        # 已暂停（READY+playWhenReady=false）跳过 CENTER，避免误续播。
+        _ready_play_log = (
+            "12-19 19:30:21.391 I/BiliTV.Player( 3246): onPlaybackStateChanged: READY, "
+            "playWhenReady=true, buffered=14883, duration=31300\n"
+            "12-19 19:30:21.392 I/BiliTV.Player( 3246): onIsPlayingChanged: true")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.sh_map = [("logcat", _ready_play_log)]
+            rnd = Round(td, dev)
+            rnd.begin(STEPS[12])
+            rnd.logcat_ok = True
+            _pause_playback_for_menu_capture(rnd, "r7-ready")
+            keys = [e[1] for e in dev.events
+                    if e[0] == "sh" and "keyevent" in str(e[1])]
+            expect("R7 pause 非 ENDED: READY playWhenReady=true 保持旧行为=仅一次 CENTER",
+                   keys == ["input keyevent 23"], str(keys))
+            rnd.end()
+            rnd.close()
+        _ready_paused_log = (
+            "12-19 19:30:21.391 I/BiliTV.Player( 3246): onPlaybackStateChanged: READY, "
+            "playWhenReady=false, buffered=14883, duration=31300\n"
+            "12-19 19:30:21.392 I/BiliTV.Player( 3246): onIsPlayingChanged: false")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.sh_map = [("logcat", _ready_paused_log)]
+            rnd = Round(td, dev)
+            rnd.begin(STEPS[12])
+            rnd.logcat_ok = True
+            _pause_playback_for_menu_capture(rnd, "r7-paused")
+            keys = [e[1] for e in dev.events
+                    if e[0] == "sh" and "keyevent" in str(e[1])]
+            expect("R7 pause 已暂停: READY playWhenReady=false → 跳过 CENTER 不误续播",
+                   not keys, str(keys))
+            rnd.end()
+            rnd.close()
+        # media3 暂停不发新 onPlaybackStateChanged（状态行仍 READY/playWhenReady=true，
+        # 实跑日志实证）——新落地的 onIsPlayingChanged=false 即暂停权威信号，仍须跳过。
+        _ready_paused_stale_log = (
+            "12-19 19:59:33.724 I/BiliTV.Player( 3246): onPlaybackStateChanged: READY, "
+            "playWhenReady=true, buffered=12863, duration=420900\n"
+            "12-19 19:59:34.720 I/BiliTV.Player( 3246): onIsPlayingChanged: false")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.sh_map = [("logcat", _ready_paused_stale_log)]
+            rnd = Round(td, dev)
+            rnd.begin(STEPS[12])
+            rnd.logcat_ok = True
+            _pause_playback_for_menu_capture(rnd, "r7-paused-stale")
+            keys = [e[1] for e in dev.events
+                    if e[0] == "sh" and "keyevent" in str(e[1])]
+            expect("R7 pause 已暂停（状态行滞后）: READY/playWhenReady=true + onIsPlayingChanged=false → 跳过 CENTER",
+                   not keys, str(keys))
+            rnd.end()
+            rnd.close()
+        # ENDED 后异常设备始终不产生重播日志（快照 menu=hidden 已知）：有界停止，
+        # 只发一次 CENTER，不盲发 MENU/二次 CENTER（防止在未知 UI 态误点菜单项）。
+        _ended_log = (
+            "12-19 19:30:46.478 I/BiliTV.Player( 3246): onPlaybackStateChanged: ENDED, "
+            "playWhenReady=true, buffered=31300, duration=31300\n"
+            "12-19 19:30:46.478 I/BiliTV.Player( 3246): onIsPlayingChanged: false\n"
+            "12-19 19:30:46.478 I/BiliTV.Player( 3246): menu hidden")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.sh_map = [("logcat", _ended_log)]
+            rnd = Round(td, dev)
+            rnd.begin(STEPS[12])
+            rnd.logcat_ok = True
+            _pause_playback_for_menu_capture(rnd, "r7-ended-stuck")
+            keys = [e[1] for e in dev.events
+                    if e[0] == "sh" and "keyevent" in str(e[1])]
+            expect("R7 pause ENDED（menu=hidden）无重播证据: 有界停止（仅 1 次 CENTER，无盲发 MENU/二次 CENTER）",
+                   keys == ["input keyevent 23"], str(keys))
+            rnd.end()
+            rnd.close()
+        # reviewer-r4b：快照无 menu shown/hidden 日志（menu=None，可见性未知）→
+        # WARN 停止，不盲发任何键（MENU 隐藏态会 toggleDanmaku；CENTER 可能被
+        # 可见菜单焦点条目消费）。
+        _ended_menu_unknown_log = (
+            "12-19 19:30:46.478 I/BiliTV.Player( 3246): onPlaybackStateChanged: ENDED, "
+            "playWhenReady=true, buffered=31300, duration=31300\n"
+            "12-19 19:30:46.478 I/BiliTV.Player( 3246): onIsPlayingChanged: false")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.sh_map = [("logcat", _ended_menu_unknown_log)]
+            rnd = Round(td, dev)
+            rnd.begin(STEPS[12])
+            rnd.logcat_ok = True
+            _pause_playback_for_menu_capture(rnd, "r7-ended-menu-unknown")
+            keys = [e[1] for e in dev.events
+                    if e[0] == "sh" and "keyevent" in str(e[1])]
+            _log_txt = (rnd.out / "logs" / "12-player-vod.log").read_text(encoding="utf-8")
+            expect("R4b-1: ENDED + 快照 menu=None（可见性未知）→ WARN 停止，零按键（不盲发）",
+                   not keys and "菜单可见性未知" in _log_txt, f"keys={keys}")
+            rnd.end()
+            rnd.close()
+        # reviewer-r4b：onPlayWhenReadyChanged 日志捕获（格式 + pid 精确过滤）
+        _pwr_log = "\n".join([
+            "12-19 19:30:21.391 I/BiliTV.Player( 3246): onPlaybackStateChanged: READY, "
+            "playWhenReady=true, buffered=14883, duration=31300",
+            "12-19 19:30:21.392 I/BiliTV.Player( 9999): onPlayWhenReadyChanged: false",
+            "12-19 19:30:21.393 I/BiliTV.Player( 3246): onPlayWhenReadyChanged: false, "
+            "reason=PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST",
+        ])
+        _snap_pwr = parse_player_log_state(_pwr_log, pid="3246")
+        expect("R4b-2: onPlayWhenReadyChanged 解析（pid=3246 取当前进程 false，忽略旧 pid 9999）",
+               _snap_pwr is not None and _snap_pwr["pwr_changed"] is False
+               and _snap_pwr["pwr"] is False
+               and _snap_pwr["pwr_line"] == _snap_pwr["pwr_changed_line"]
+               and _snap_pwr["pwr_line"].endswith("reason=PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST"),
+               str(_snap_pwr))
+        _snap_pwr_old = parse_player_log_state(_pwr_log, pid="9999")
+        expect("R4b-2: 旧进程日志中 onPlayWhenReadyChanged:false 只归属 9999（3246 侧为 false 来自自身行）",
+               _snap_pwr_old is not None and _snap_pwr_old["pwr_changed"] is False
+               and _snap_pwr_old["pwr_changed_line"] != _snap_pwr["pwr_changed_line"],
+               str(_snap_pwr_old))
+        _snap_pwr_alt = parse_player_log_state(
+            "12-19 19:30:21.394 I/BiliTV.Player( 3246): "
+            "onPlayWhenReadyChanged(playWhenReady=false, reason=USER_REQUEST)", pid="3246")
+        expect("R4b-2: onPlayWhenReadyChanged 括号格式（playWhenReady=false）亦可解析",
+               _snap_pwr_alt is not None and _snap_pwr_alt["pwr_changed"] is False
+               and _snap_pwr_alt["pwr"] is False, str(_snap_pwr_alt))
+
+        # reviewer-r4b：fake 隐藏态 MENU → toggleDanmaku（真实 handleMenuKey 口径），
+        # 菜单可见时 MENU 才收条。
+        _dk_dev = _EndedReplayDev()
+        _dk_dev.in_player = True
+        _dk_dev.sh("input keyevent 82")   # 隐藏态 MENU
+        _dk_hidden_menu_ok = (_dk_dev.danmaku_enabled is False
+                              and _dk_dev.menu_shown is False
+                              and _dk_dev.log_lines[-1].endswith("danmaku toggled: off"))
+        _dk_dev.sh("input keyevent 20")   # 隐藏态 DOWN → showMenu
+        _dk_dev.sh("input keyevent 82")   # 菜单可见 MENU → hideMenu（不动弹幕）
+        expect("R4b-3 fake: 隐藏态 MENU 触发 toggleDanmaku（弹幕 off 日志）、菜单态 MENU 仅收条不切弹幕",
+               _dk_hidden_menu_ok and _dk_dev.menu_shown is False
+               and _dk_dev.danmaku_enabled is False
+               and _dk_dev.log_lines[-1].endswith("menu hidden"),
+               f"danmaku={_dk_dev.danmaku_enabled} menu={_dk_dev.menu_shown} "
+               f"log={_dk_dev.log_lines[-3:]}")
+
+        # reviewer-r4b：自动隐藏 + 盲发回归（真实时序：重播 READY 期间控制条 3s
+        # 已自动隐藏 → 旧 must_close_menu=True 在 menu=hidden 时仍发 MENU →
+        # toggleDanmaku 误切弹幕）。现仅 menu=="shown" 才发 MENU，隐藏态跳过。
+        with tempfile.TemporaryDirectory() as td:
+            dev = _EndedReplayDev()
+            dev.auto_hide_after_s = 0.2   # 虚拟时钟：键后 settle 0.5s > 0.2s 即自动隐藏
+            dev.fg = PKG + "/.PlayerActivity"
+            dev.uidump_responses = [nodlg12.encode(), preview_x.encode(),
+                                    playing_x.encode(), menu_vod_x.encode()]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = False
+            rnd.logcat_ok = True
+            step_12(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            _log_txt = (rnd.out / "logs" / "12-player-vod.log").read_text(encoding="utf-8")
+            expect("R4b-4: 自动隐藏+盲发：重播后菜单自动隐藏→不发 MENU（不切弹幕），直接 CENTER 暂停并 PASS",
+                   aids.get("content_type_vod_form") == "PASS"
+                   and 82 not in dev.applied_keys
+                   and dev.danmaku_enabled is True
+                   and dev.applied_keys[:3] == [23, 23, 20],
+                   f"aids={sorted(aids.items())} keys={dev.applied_keys} "
+                   f"danmaku={dev.danmaku_enabled} dumps={dev.dump_states}")
+            expect("R4b-4: 自动隐藏后重播日志确认 menu=hidden（流程未依赖 must_close_menu）",
+                   "重播已起播" in _log_txt and "menu=hidden" in _log_txt, _log_txt[-400:])
+            rnd.close()
+
+        def _run_pause_helper(setup):
+            with tempfile.TemporaryDirectory() as td:
+                dev = _EndedReplayDev()
+                dev.in_player = True
+                dev._start_then_end()
+                setup(dev)
+                rnd = Round(td, dev)
+                rnd.begin(STEPS[12])
+                rnd.logcat_ok = True
+                _pause_playback_for_menu_capture(rnd, "r4b-pause")
+                log = (rnd.out / "logs" / "12-player-vod.log").read_text(encoding="utf-8")
+                centers = sum(1 for e in dev.events
+                              if e[0] == "sh" and e[1] == "input keyevent 23")
+                menus = sum(1 for e in dev.events
+                            if e[0] == "sh" and e[1] == "input keyevent 82")
+                rnd.end()
+                rnd.close()
+                return dev, log, centers, menus
+
+        # 重播 READY 后短暂 BUFFERING（新 state 行 playWhenReady=true 带来的新
+        # onIsPlayingChanged:false）不得假判暂停成功；核验失败且 state!=ENDED
+        # 立即停止（不再发 CENTER）。
+        _dev, _log, _centers, _menus = _run_pause_helper(
+            lambda d: setattr(d, "pause_into_buffering", True))
+        expect("R4b-5: BUFFERING 转换误判防护：新 state 行 pwr=true + 新 false 行→不判暂停成功，核验失败即停（CENTER=2 无重试）",
+               "暂停成功" not in _log and "核验失败且 state!=ENDED" in _log
+               and _centers == 2 and _menus == 1,
+               f"centers={_centers} menus={_menus} log_tail={_log[-400:]}")
+
+        # 静默暂停（无任何新日志落地）：缓冲/静默场景核验超时 → 失败即停，
+        # 绝不进入下一轮再发 CENTER（旧实现会 4 轮抖动并 togglePlayPause else→play 误续播）。
+        _dev, _log, _centers, _menus = _run_pause_helper(
+            lambda d: setattr(d, "silent_pause", True))
+        expect("R4b-6: 暂停核验失败(state!=ENDED)→停止不再发 CENTER（旧实现 4 轮重试；新实现 CENTER=2）",
+               _centers == 2 and "暂停成功" not in _log
+               and "核验失败且 state!=ENDED" in _log,
+               f"centers={_centers} menus={_menus} log_tail={_log[-400:]}")
+
+        # 缓冲中暂停（isPlaying 已 false、media3 不发新 state/false 行）：
+        # 等价权威信号（隐藏态 CENTER→handleOkKey→togglePlayPause 暂停分支→
+        # showMenu 新 menu shown 行）判暂停成功，不超时、不重试。
+        _dev, _log, _centers, _menus = _run_pause_helper(
+            lambda d: setattr(d, "buffering_before_pause", True))
+        expect("R4b-7: 缓冲中暂停等价权威信号（新 menu shown + 无新 pwr=true）→暂停成功（CENTER=2）",
+               "暂停成功" in _log and "核验失败" not in _log and _centers == 2
+               and _menus == 1,
+               f"centers={_centers} menus={_menus} log_tail={_log[-400:]}")
+
+        # 应用日志若挂出 onPlayWhenReadyChanged:false（新 pwr 行权威信号）→
+        # 直接判暂停成功，不依赖 onIsPlayingChanged/menu 兜底。
+        _dev, _log, _centers, _menus = _run_pause_helper(
+            lambda d: setattr(d, "pause_via_pwr_changed", True))
+        expect("R4b-8: onPlayWhenReadyChanged:false 新 pwr 行 → 直接判暂停成功（日志标注来源行）",
+               "暂停成功" in _log and "onPlayWhenReadyChanged 行" in _log
+               and _centers == 2,
+               f"centers={_centers} log_tail={_log[-400:]}")
+
         # ---- H3：step_13 菜单断言（实际文案）+ VOD 形态判别 ----
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
             dev.fg = PKG + "/.PlayerActivity"
-            dev.uidump_responses = [menu_vod_x.encode()]   # 13-menu 首轮命中
+            # P0：dump 消费序：13-preview-check（playing_x 直进播放器）/ 13-menu
+            dev.uidump_responses = [playing_x.encode(), menu_vod_x.encode()]
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -4996,11 +6705,18 @@ def selftest():
                    aids.get("menu_vod_form") == "PASS")
             expect("H3: 截图取自菜单可见窗口（13-menu-shot）",
                    (rnd.out / "screenshots" / "13-menu-shot.png").exists())
+            taps13_direct = [e for e in dev.events
+                             if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            centers13_direct = [e for e in dev.events
+                                if e[0] == "sh" and str(e[1]) == "input keyevent 23"]
+            expect("P0: step_13 非预览态（直进播放器）→ 不触发预览 tap，仅入口 CENTER 一次",
+                   not taps13_direct and len(centers13_direct) == 1,
+                   f"taps={taps13_direct} centers={centers13_direct}")
             rnd.close()
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
             dev.fg = PKG + "/.PlayerActivity"
-            dev.uidump_responses = [menu_live_x.encode()]
+            dev.uidump_responses = [playing_x.encode(), menu_live_x.encode()]
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -5016,7 +6732,8 @@ def selftest():
             dev.fg = PKG + "/.PlayerActivity"
             polluted13 = ("<hierarchy>"
                           "<node text='倍速纪元：影视倍速播放教程' bounds='[20,20][900,60]'/></hierarchy>")
-            dev.uidump_responses = [polluted13.encode()] * 3   # 13-menu 3 轮均未唤出
+            dev.uidump_responses = ([playing_x.encode()]
+                                    + [polluted13.encode()] * 3)   # 13-menu 3 轮均未唤出
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -5039,7 +6756,7 @@ def selftest():
                        "<node text='直播广场' bounds='[1010,605][1110,635]'/>"
                        "</node>"
                        "</node></hierarchy>")
-            dev.uidump_responses = [mixed13.encode()]   # 13-menu 首轮命中（直播 rid）
+            dev.uidump_responses = [playing_x.encode(), mixed13.encode()]   # 13-menu 首轮命中（直播 rid）
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -5058,10 +6775,13 @@ def selftest():
                        "<node text='设置' bounds='[960,40][1060,70]'/>"
                        "<node text='播放方式' bounds='[960,80][1100,110]'/>"
                        "<node text='弹幕设置' bounds='[960,120][1100,150]'/>"
-                       "<node text='自动播放' bounds='[960,160][1100,190]'/>"
+                       "<node text='线路' bounds='[960,160][1100,190]'/>"
+                       "<node text='全屏长按【OK】效果' bounds='[960,200][1160,230]'/>"
+                       "<node text='更多' bounds='[960,240][1100,270]'/>"
                        "</hierarchy>")
-            # dump 消费序：14-menu（menu_vod_x 首轮命中）/ 14-panel
-            dev.uidump_responses = [menu_vod_x.encode(), panel14.encode()]
+            # P0 dump 消费序：14-preview-check（playing_x）/ 14-menu / 14-panel
+            dev.uidump_responses = [playing_x.encode(), menu_vod_x.encode(),
+                                    panel14.encode()]
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -5075,6 +6795,64 @@ def selftest():
                    aids.get("settings_panel") == "PASS"
                    and aids.get("menu_vod_form") == "PASS", str(sorted(aids.items())))
             rnd.close()
+
+        # ---- P0：设置面板官方 5 行（移除多余「自动播放」行）回归 ----
+        def _run_step14_panel(panel_xml):
+            with tempfile.TemporaryDirectory() as td:
+                dev = FakeDev()
+                dev.fg = PKG + "/.PlayerActivity"
+                # P0 dump 消费序：14-preview-check（playing_x）/ 14-menu / 14-panel
+                dev.uidump_responses = [playing_x.encode(), menu_vod_x.encode(),
+                                        panel_xml.encode()]
+                rnd = Round(td, dev)
+                rnd.geometry = (1280, 720, 1.25)
+                rnd.crash_channel_ok = False
+                step_14(rnd)
+                aids = {a["id"]: a for a in rnd.steps[0]["assertions"]}
+                rnd.close()
+                return aids
+
+        legacy_panel14 = ("<hierarchy>"
+                          "<node text='设置' bounds='[960,40][1060,70]'/>"
+                          "<node text='播放方式' bounds='[960,80][1100,110]'/>"
+                          "<node text='弹幕设置' bounds='[960,120][1100,150]'/>"
+                          "<node text='自动播放' bounds='[960,160][1100,190]'/>"
+                          "</hierarchy>")
+        a14 = _run_step14_panel(legacy_panel14).get("settings_panel", {})
+        expect("P0: step_14 旧三行夹具（含已移除「自动播放」、缺官方行）→ settings_panel FAIL",
+               a14.get("verdict") == "FAIL"
+               and "线路" in a14.get("detail", "")
+               and "全屏长按" in a14.get("detail", "")
+               and "自动播放" in a14.get("detail", "")
+               and a14.get("expected") == "|".join(SETTINGS_PANEL_OFFICIAL_ROWS),
+               str(a14))
+
+        official_plus_autoplay14 = ("<hierarchy>"
+                                    "<node text='播放方式' bounds='[960,80][1100,110]'/>"
+                                    "<node text='弹幕设置' bounds='[960,120][1100,150]'/>"
+                                    "<node text='线路' bounds='[960,160][1100,190]'/>"
+                                    "<node text='全屏长按【OK】效果' bounds='[960,200][1160,230]'/>"
+                                    "<node text='更多' bounds='[960,240][1100,270]'/>"
+                                    "<node text='自动播放' bounds='[960,280][1100,310]'/>"
+                                    "</hierarchy>")
+        a14 = _run_step14_panel(official_plus_autoplay14).get("settings_panel", {})
+        expect("P0: step_14 官方 5 行 + 多余「自动播放」行 → settings_panel FAIL（多余行不容忍）",
+               a14.get("verdict") == "FAIL"
+               and "自动播放" in a14.get("detail", "")
+               and "extra=自动播放" in a14.get("actual", ""),
+               str(a14))
+
+        missing_one14 = ("<hierarchy>"
+                         "<node text='播放方式' bounds='[960,80][1100,110]'/>"
+                         "<node text='弹幕设置' bounds='[960,120][1100,150]'/>"
+                         "<node text='线路' bounds='[960,160][1100,190]'/>"
+                         "<node text='全屏长按【OK】效果' bounds='[960,200][1160,230]'/>"
+                         "</hierarchy>")
+        a14 = _run_step14_panel(missing_one14).get("settings_panel", {})
+        expect("P0: step_14 缺官方「更多」行 → settings_panel FAIL",
+               a14.get("verdict") == "FAIL" and "更多" in a14.get("detail", ""),
+               str(a14))
+
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
             dev.fg = PKG + "/.PlayerActivity"
@@ -5087,7 +6865,8 @@ def selftest():
                                  "<node text='720P 高清' resource-id='com.wintersold1er.bilitv:id/tv_menu_quality_label' bounds='[310,605][410,635]'/>"
                                  "</node>"
                                  "</node></hierarchy>")
-            dev.uidump_responses = [menu_nosettings14.encode()]   # 14-menu 首轮命中
+            # P0 dump 消费序：14-preview-check（playing_x）/ 14-menu
+            dev.uidump_responses = [playing_x.encode(), menu_nosettings14.encode()]
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -5115,6 +6894,505 @@ def selftest():
                    aids.get("nav_player_menu") == "UNVERIFIED"
                    and "menu_items" not in aids, str(sorted(aids)))
             rnd.close()
+
+        # ---- P0：官方封面预览页（GM-038）适配：检测 → 起播 → 再断言 ----
+        _pv_root = ET.fromstring(preview_x)
+        expect("P0 preview: 真实 dump 锚点命中 preview_overlay/btn_preview_play/"
+               "tv_preview_title/preview_cover",
+               set(_preview_markers(_pv_root)) == {
+                   "preview_overlay", "btn_preview_play",
+                   "tv_preview_title", "preview_cover"},
+               str(_preview_markers(_pv_root)))
+        expect("P0 preview: 播放态（bottom_bar+btn_play_state desc 播放）不误判预览页",
+               _preview_markers(ET.fromstring(playing_x)) == [],
+               str(_preview_markers(ET.fromstring(playing_x))))
+        expect("P0 preview: 标题含「播放方式」不误判（精确文本口径）",
+               _preview_markers(ET.fromstring(
+                   "<hierarchy><node text='播放方式' bounds='[0,0][10,10]'/></hierarchy>")) == [])
+        expect("P0 preview: 无 rid 精确「播放」文本节点 → 兜底判预览",
+               _preview_markers(ET.fromstring(
+                   "<hierarchy><node text='播放' bounds='[60,605][208,645]'/></hierarchy>"))
+               == ["text:播放"])
+        expect("P0 preview: None root → 无锚点", _preview_markers(None) == [])
+        expect("P0 preview: btn_preview_play bounds 中心 = (134,625)",
+               _preview_play_target(_pv_root) == (134, 625),
+               str(_preview_play_target(_pv_root)))
+        expect("P0 preview: 仅 preview_cover（全屏封面）不误作点击目标",
+               _preview_play_target(ET.fromstring(
+                   "<hierarchy><node resource-id='com.wintersold1er.bilitv:id/preview_cover' "
+                   "content-desc='播放' bounds='[0,0][1280,720]'/></hierarchy>")) is None)
+        expect("P0 preview: 播放态 btn_play_state desc 播放不误作预览按钮目标",
+               _preview_play_target(ET.fromstring(playing_x)) is None)
+        expect("P0 preview: _playback_ready 预览锚点在场 → False",
+               _playback_ready(_pv_root)[0] is False)
+        expect("P0 preview: _playback_ready 控制条隐藏态（player 面锚点）→ True",
+               _playback_ready(ET.fromstring(playing_plain_x))[0] is True)
+        expect("P0 preview: 加载态（loading_scrim/tv_player_loading）→ _loading_markers True 且未起播",
+               _loading_markers(ET.fromstring(preview_loading_x)) is True
+               and _playback_ready(ET.fromstring(preview_loading_x))[0] is False)
+        # P1-D4：全屏播放态内容含精确「播放」文本不得误判预览页/误作点击目标
+        playing_play_text_x = ("<hierarchy>"
+                               "<node resource-id='com.wintersold1er.bilitv:id/root_player' "
+                               "bounds='[0,0][1280,720]'>"
+                               "<node resource-id='com.wintersold1er.bilitv:id/player_view' "
+                               "bounds='[0,0][1280,720]'/>"
+                               "<node resource-id='com.wintersold1er.bilitv:id/bottom_bar' "
+                               "bounds='[0,500][1280,720]'>"
+                               "<node resource-id='com.wintersold1er.bilitv:id/btn_play_state' "
+                               "content-desc='播放' bounds='[60,494][84,515]'/>"
+                               "</node>"
+                               "<node text='播放' bounds='[400,300][460,330]'/>"
+                               "</node></hierarchy>")
+        playing_plain_play_text_x = ("<hierarchy>"
+                                     "<node resource-id='com.wintersold1er.bilitv:id/root_player' "
+                                     "bounds='[0,0][1280,720]'>"
+                                     "<node resource-id='com.wintersold1er.bilitv:id/player_view' "
+                                     "bounds='[0,0][1280,720]'/>"
+                                     "<node text='播放' bounds='[400,300][460,330]'/>"
+                                     "</node></hierarchy>")
+        expect("P1-D4: 全屏播放态（bottom_bar chrome + 内容文本「播放」）→ 不误判预览页",
+               _preview_markers(ET.fromstring(playing_play_text_x)) == []
+               and _preview_play_target(ET.fromstring(playing_play_text_x)) is None,
+               str(_preview_markers(ET.fromstring(playing_play_text_x))))
+        expect("P1-D4: 播放态控制条隐藏（仅 root_player/player_view + 内容文本「播放」）→ 不误判预览页",
+               _preview_markers(ET.fromstring(playing_plain_play_text_x)) == []
+               and _preview_play_target(ET.fromstring(playing_plain_play_text_x)) is None,
+               str(_preview_markers(ET.fromstring(playing_plain_play_text_x))))
+
+        # UGC 异步时序：首帧加载态 → 预览页异步上屏 → tap 起播 → 播放态
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_loading_x.encode(), preview_x.encode(),
+                                    playing_x.encode()]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv0", timeout_s=2.0,
+                                                 interval=0.5, attempts=2)
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            dumps = [e for e in dev.events if e[0] == "uidump"]
+            expect("P0 preview: 首帧加载态 → 观察窗等预览页上屏 → tap (134,625) → started",
+                   st == "started" and len(taps) == 1
+                   and taps[0][1] == "input tap 134 625" and len(dumps) == 3
+                   and "triggers=1" in det and "polls=1" in det,
+                   f"st={st} det={det} taps={taps} dumps={len(dumps)}")
+            expect("P0 preview: 异步观察期 dump 留证（pv0-preview-detect1）",
+                   (rnd.out / "dumps" / "pv0-preview-detect1.xml").exists())
+            rnd.close()
+
+        # 直进播放器（首帧加载 → 加载结束进入播放面，无预览页）→ not_preview 且不发键
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_loading_x.encode(),
+                                    playing_plain_x.encode()]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv0b", timeout_s=2.0,
+                                                 interval=0.5, attempts=2)
+            sh_events = [e for e in dev.events if e[0] == "sh"]
+            expect("P0 preview: 首帧加载 → 直进播放面就绪 → not_preview 且零按键",
+                   st == "not_preview" and not sh_events and "detect_polls=1" in det,
+                   f"st={st} det={det} sh={sh_events}")
+            rnd.close()
+
+        # 观察窗内一直加载且无预览页 → 按直进播放器兼容（不误记 timeout/不盲发键）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_loading_x.encode()] * 6
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv0c", timeout_s=1.0,
+                                                 interval=0.5, attempts=2)
+            sh_events = [e for e in dev.events if e[0] == "sh"]
+            expect("P0 preview: 观察窗内持续加载无预览页 → not_preview（兼容直进，零按键）",
+                   st == "not_preview" and not sh_events
+                   and "loading=True" in det and "detect_polls=2" in det,
+                   f"st={st} det={det} sh={sh_events}")
+            rnd.close()
+
+        # 首帧加载态后 dump 通道持续不可用 → 观察窗内不可证 → unknown（零盲键）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_loading_x.encode()] + [None] * 8
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv0e", timeout_s=1.0,
+                                                 interval=0.5, attempts=2)
+            sh_events = [e for e in dev.events if e[0] == "sh"]
+            expect("P0 preview: 观察窗内 dump 持续不可用 → unknown（不假定直进、零按键）",
+                   st == "unknown" and not sh_events
+                   and "持续不可用" in det and "detect_polls=" in det,
+                   f"st={st} det={det} sh={sh_events}")
+            rnd.close()
+
+        # 点预览播放后进入加载态（preview 消失但 loading 锚点仍在）→ 等加载消失才 started
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_x.encode(), preview_loading_x.encode(),
+                                    playing_x.encode()]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv0d", timeout_s=3.0,
+                                                 interval=0.5, attempts=2)
+            expect("P0 preview: 预览起播后加载态不算就绪 → 轮询至播放面才 started",
+                   st == "started" and "triggers=1" in det and "polls=2" in det
+                   and "anchors=" in det,
+                   f"st={st} det={det}")
+            rnd.close()
+
+        # 辅助函数：单击 btn_preview_play 起播 → 首次轮询见播放态即 started
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_x.encode(), playing_x.encode()]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv1", timeout_s=2.0,
+                                                 interval=0.5, attempts=2)
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            keys = [e for e in dev.events
+                    if e[0] == "sh" and "keyevent" in str(e[1])]
+            dumps = [e for e in dev.events if e[0] == "uidump"]
+            expect("P0 preview: 预览态 → tap btn_preview_play 中心 (134,625)，轮询见播放态 → started",
+                   st == "started" and len(taps) == 1
+                   and taps[0][1] == "input tap 134 625" and not keys
+                   and len(dumps) == 2 and "anchors=" in det,
+                   f"st={st} det={det} taps={taps} keys={keys} dumps={len(dumps)}")
+            expect("P0 preview: 检查/轮询 dump 证据落盘",
+                   (rnd.out / "dumps" / "pv1-preview-check.xml").exists()
+                   and (rnd.out / "dumps" / "pv1-preview-wait1.xml").exists())
+            rnd.close()
+
+        # 预览持续（首次 tap 未生效）→ 第 2 次 DPAD_CENTER 兜底 → 轮询见播放态 started
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_x.encode(), preview_x.encode(),
+                                    playing_x.encode()]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv2", timeout_s=10.0,
+                                                 interval=1.0, attempts=2)
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            centers = [e for e in dev.events
+                       if e[0] == "sh" and str(e[1]) == "input keyevent 23"]
+            expect("P0 preview: 首次 tap 后仍预览 → 第 2 次 DPAD_CENTER 兜底并 started",
+                   st == "started" and len(taps) == 1 and len(centers) == 1
+                   and "triggers=2" in det and "polls=2" in det,
+                   f"st={st} det={det} taps={taps} centers={centers}")
+            rnd.close()
+
+        # 仅 preview_overlay 锚点、无 btn_preview_play 坐标 → 直接 DPAD_CENTER（不盲 tap）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            preview_no_btn_x = ("<hierarchy>"
+                                "<node resource-id='com.wintersold1er.bilitv:id/preview_overlay' "
+                                "bounds='[0,0][1280,720]'>"
+                                "<node resource-id='com.wintersold1er.bilitv:id/tv_preview_title' "
+                                "text='某 VOD 标题' bounds='[60,470][640,510]'/>"
+                                "</node></hierarchy>")
+            dev.uidump_responses = [preview_no_btn_x.encode(), playing_x.encode()]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv3", timeout_s=2.0,
+                                                 interval=0.5, attempts=2)
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            centers = [e for e in dev.events
+                       if e[0] == "sh" and str(e[1]) == "input keyevent 23"]
+            expect("P0 preview: 无 btn_preview_play 坐标 → DPAD_CENTER 起播（不盲 tap）→ started",
+                   st == "started" and not taps and len(centers) == 1,
+                   f"st={st} det={det} taps={taps} centers={centers}")
+            rnd.close()
+
+        # P1-D2：轮询 dump 失败（None）不得沿用陈旧 last_root 盲发 DPAD_CENTER——
+        # 首次 tap 后轮询失败（两轮重试均 None），随后 dump 显示已起播：修复前会在
+        # 失败轮后按陈旧预览根补发 DPAD_CENTER，若视频已起播会把视频暂停。
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_x.encode(), None, None, playing_x.encode()]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv-stale", timeout_s=10.0,
+                                                 interval=0.5, attempts=2)
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            centers = [e for e in dev.events
+                       if e[0] == "sh" and str(e[1]) == "input keyevent 23"]
+            expect("P1-D2: 轮询 dump 失败（None）→ 置陈旧态，不盲发 DPAD_CENTER，后续起播 started",
+                   st == "started" and len(taps) == 1 and not centers
+                   and "triggers=1" in det,
+                   f"st={st} det={det} taps={taps} centers={centers}")
+            rnd.close()
+
+        # P1-D2 正向：失败轮后重新获得新鲜预览 dump → 仍允许重试（门控不误杀重试）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_x.encode(), preview_x.encode(),
+                                    None, None, preview_x.encode(), playing_x.encode()]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv-stale2", timeout_s=10.0,
+                                                 interval=0.5, attempts=3)
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            centers = [e for e in dev.events
+                       if e[0] == "sh" and str(e[1]) == "input keyevent 23"]
+            ev = list(dev.events)
+            uid_pos = [i for i, e in enumerate(ev) if e[0] == "uidump"]
+            center_pos = [i for i, e in enumerate(ev)
+                          if e[0] == "sh" and e[1] == "input keyevent 23"]
+            expect("P1-D2 正向: dump 失败轮不触发，新成功预览 dump 后重试仍生效（triggers=3）",
+                   st == "started" and len(taps) == 1 and len(centers) == 2
+                   and "triggers=3" in det,
+                   f"st={st} det={det} taps={taps} centers={centers}")
+            expect("P1-D2 正向: 重试键在失败轮之后的新鲜预览 dump 之后发出（非盲发）",
+                   len(center_pos) == 2 and len(uid_pos) >= 6
+                   and center_pos[1] > uid_pos[4] and center_pos[1] < uid_pos[5],
+                   f"centers={center_pos} uids={uid_pos}")
+            rnd.close()
+
+        # 预览一直不消失（如起播失败）→ 触发次数上限 + 超时返回 timeout（有界）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [preview_x.encode()] * 8
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv4", timeout_s=3.0,
+                                                 interval=1.0, attempts=2)
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            centers = [e for e in dev.events
+                       if e[0] == "sh" and str(e[1]) == "input keyevent 23"]
+            dumps = [e for e in dev.events if e[0] == "uidump"]
+            expect("P0 preview: 预览持续 → timeout（触发 2 次上限=1 tap + 1 DPAD_CENTER，轮询有界）",
+                   st == "timeout" and len(taps) == 1 and len(centers) == 1
+                   and len(dumps) == 4 and "仍处预览页" in det and "触发 2 次" in det,
+                   f"st={st} det={det} taps={taps} centers={centers} dumps={len(dumps)}")
+            rnd.close()
+
+        # 初始检查 dump 不可用 → unknown 且零按键（避免播放态误触播/暂）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.uidump_responses = [None, None]
+            rnd = Round(td, dev)
+            st, det = _dismiss_preview_if_needed(rnd, "pv5", timeout_s=2.0,
+                                                 interval=0.5, attempts=2)
+            sh_events = [e for e in dev.events if e[0] == "sh"]
+            expect("P0 preview: 初始 dump 不可用 → unknown 且零按键（不盲发 OK/tap）",
+                   st == "unknown" and not sh_events and "dump 通道不可用" in det,
+                   f"st={st} det={det} sh={sh_events}")
+            rnd.close()
+
+        # 参数校验：非法 timeout/interval/attempts 显式 RoundError（不静默放行）
+        for bad_kw, bad_val in (("timeout_s", 0), ("interval", -1),
+                                ("attempts", 0), ("attempts", 11)):
+            with tempfile.TemporaryDirectory() as td:
+                _r = Round(td, FakeDev())
+                try:
+                    _dismiss_preview_if_needed(_r, "pvbad", **{bad_kw: bad_val})
+                    expect(f"P0 preview: 非法 {bad_kw}={bad_val} → RoundError（拒绝执行）", False)
+                except RoundError:
+                    expect(f"P0 preview: 非法 {bad_kw}={bad_val} → RoundError（拒绝执行）", True)
+                finally:
+                    _r.close()
+
+        # 集成：step_12 预览页 → 起播后再做画面/形态断言
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.PlayerActivity"
+            # 真实 UGC 时序：12-home / 首帧 loading → 异步 showPreview →
+            # tap 起播后 playing / 菜单探针
+            dev.uidump_responses = [nodlg12.encode(), preview_loading_x.encode(),
+                                    preview_x.encode(), playing_x.encode(),
+                                    menu_vod_x.encode()]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = False
+            step_12(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            ev_sh = [e[1] for e in dev.events if e[0] == "sh"]
+            expect("P0 preview: step_12 预览页 → tap btn_preview_play(134,625) 起播后画面/形态断言 PASS",
+                   aids.get("playback_screens") == "PASS"
+                   and aids.get("content_type_vod_form") == "PASS"
+                   and len(taps) == 1 and taps[0][1] == "input tap 134 625",
+                   f"aids={sorted(aids.items())} taps={taps}")
+            try:
+                order_ok = (ev_sh.index("input tap 134 625")
+                            < ev_sh.index("input keyevent 20"))
+            except ValueError:
+                order_ok = False
+            expect("P0 preview: step_12 起播 tap 先于菜单探针 DPAD_DOWN", order_ok, str(ev_sh))
+            expect("P0 preview: step_12 异步加载→预览页观察 dump 留证（12-preview-detect1）",
+                   (rnd.out / "dumps" / "12-preview-detect1.xml").exists())
+            rnd.close()
+
+        # 集成：step_12 预览页起播超时 → 显式 UNVERIFIED（不硬跑断言）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.PlayerActivity"
+            dev.uidump_responses = ([nodlg12.encode(), preview_x.encode()]
+                                    + [preview_x.encode()] * 40)
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = False
+            step_12(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            details = {a["id"]: a["detail"] for a in rnd.steps[0]["assertions"]}
+            downs = [e for e in dev.events
+                     if e[0] == "sh" and str(e[1]) == "input keyevent 20"]
+            expect("P0 preview: step_12 预览页起播超时 → playback_screens/content_type_vod_form UNVERIFIED",
+                   aids.get("playback_screens") == "UNVERIFIED"
+                   and aids.get("content_type_vod_form") == "UNVERIFIED"
+                   and "封面预览页未能确认起播" in details.get("playback_screens", "")
+                   and "timeout" in details.get("playback_screens", ""),
+                   f"aids={sorted(aids.items())} detail={details.get('playback_screens')}")
+            expect("P0 preview: step_12 预览页起播超时 → 不发菜单 DPAD_DOWN、留证 12-preview-fail",
+                   not downs and (rnd.out / "dumps" / "12-preview-fail.xml").exists(),
+                   f"downs={downs}")
+            rnd.close()
+
+        # 集成：step_13 预览页 → tap 起播 → 菜单断言 PASS
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.PlayerActivity"
+            dev.uidump_responses = [preview_x.encode(), playing_x.encode(),
+                                    menu_vod_x.encode()]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = False
+            step_13(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            ev_sh = [e[1] for e in dev.events if e[0] == "sh"]
+            try:
+                order_ok = (ev_sh.index("input tap 134 625")
+                            < ev_sh.index("input keyevent 20"))
+            except ValueError:
+                order_ok = False
+            expect("P0 preview: step_13 预览页 → tap 起播后 OSD 菜单断言 PASS",
+                   aids.get("menu_items") == "PASS"
+                   and aids.get("menu_vod_form") == "PASS"
+                   and len(taps) == 1 and order_ok,
+                   f"aids={sorted(aids.items())} taps={taps} sh={ev_sh}")
+            rnd.close()
+
+        # 集成：step_14 预览页 → tap 起播 → 设置面板 5 行断言 PASS
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.PlayerActivity"
+            dev.uidump_responses = [preview_x.encode(), playing_x.encode(),
+                                    menu_vod_x.encode(), panel14.encode()]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = False
+            step_14(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            taps = [e for e in dev.events
+                    if e[0] == "sh" and str(e[1]).startswith("input tap")]
+            expect("P0 preview: step_14 预览页 → 预览起播 tap 后再 tap 设置并断言 5 行 PASS",
+                   aids.get("settings_panel") == "PASS"
+                   and aids.get("menu_vod_form") == "PASS"
+                   and len(taps) == 2
+                   and taps[0][1] == "input tap 134 625"
+                   and taps[1][1] == "input tap 950 620",
+                   f"aids={sorted(aids.items())} taps={taps}")
+            rnd.close()
+
+        # 集成：step_13 预览页起播超时 → nav_player_menu UNVERIFIED，不误发菜单键
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.PlayerActivity"
+            dev.uidump_responses = [preview_x.encode()] + [preview_x.encode()] * 30
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = False
+            step_13(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            details = {a["id"]: a["detail"] for a in rnd.steps[0]["assertions"]}
+            downs = [e for e in dev.events
+                     if e[0] == "sh" and str(e[1]) == "input keyevent 20"]
+            expect("P0 preview: step_13 预览页起播超时 → nav_player_menu UNVERIFIED 且菜单断言未执行",
+                   aids.get("nav_player_menu") == "UNVERIFIED"
+                   and "menu_items" not in aids
+                   and "封面预览页未能确认起播" in details.get("nav_player_menu", ""),
+                   f"aids={sorted(aids.items())} detail={details.get('nav_player_menu')}")
+            expect("P0 preview: step_13 预览页超时 → 不发菜单 DPAD_DOWN、留证 13-preview-fail",
+                   not downs and (rnd.out / "dumps" / "13-preview-fail.xml").exists(),
+                   f"downs={downs}")
+            rnd.close()
+
+        # 集成：step_14 初始 dump 不可用 → unknown → nav_player_menu UNVERIFIED 且零盲键
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.PlayerActivity"
+            dev.uidump_responses = [None] * 6
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = False
+            step_14(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            details = {a["id"]: a["detail"] for a in rnd.steps[0]["assertions"]}
+            keys = [e for e in dev.events
+                    if e[0] == "sh" and "keyevent" in str(e[1])]
+            expect("P0 preview: step_14 预览态检查 dump 不可用 → unknown → nav_player_menu UNVERIFIED（无预览盲键）",
+                   aids.get("nav_player_menu") == "UNVERIFIED"
+                   and "封面预览页未能确认起播" in details.get("nav_player_menu", "")
+                   and "unknown" in details.get("nav_player_menu", "")
+                   and len(keys) == 1
+                   and keys[0][1] == "input keyevent 23",
+                   f"aids={sorted(aids.items())} keys={keys} detail={details.get('nav_player_menu')}")
+            rnd.close()
+
+        # ---- P1-D1：step_09 分区管理页官方化后真实锚点（无页标题）----
+        tabrow_region_x = ("<hierarchy>"
+                           "<node resource-id='com.wintersold1er.bilitv:id/region_tab' "
+                           "bounds='[1040,81][1180,121]'>"
+                           "<node resource-id='com.wintersold1er.bilitv:id/tv_region_title' "
+                           "text='分区管理' bounds='[1060,90][1160,112]'/>"
+                           "</node></hierarchy>")
+        region_page_x = ("<hierarchy>"
+                         "<node resource-id='com.wintersold1er.bilitv:id/region_manage_root' "
+                         "bounds='[0,0][1280,720]'>"
+                         "<node resource-id='com.wintersold1er.bilitv:id/region_list_container' "
+                         "bounds='[35,2][1245,718]'>"
+                         "<node resource-id='com.wintersold1er.bilitv:id/rv_region_manage' "
+                         "bounds='[35,2][1245,718]'>"
+                         "<node resource-id='com.wintersold1er.bilitv:id/tv_region_name' "
+                         "text='动画' bounds='[80,10][400,40]'/>"
+                         "<node resource-id='com.wintersold1er.bilitv:id/tv_region_name' "
+                         "text='游戏' bounds='[80,60][400,90]'/>"
+                         "</node></node></node></hierarchy>")
+        region_title_only_x = ("<hierarchy>"
+                               "<node resource-id='com.wintersold1er.bilitv:id/region_manage_root' "
+                               "bounds='[0,0][1280,720]'>"
+                               "<node resource-id='com.wintersold1er.bilitv:id/tv_page_title' "
+                               "text='分区管理' bounds='[60,40][400,90]'/>"
+                               "</node></hierarchy>")
+
+        class _RegionNavDev(FakeDev):
+            """DPAD_CENTER 后前台切到 RegionManageActivity 的替身。"""
+
+            def sh(self, cmd, timeout=60):
+                out = super().sh(cmd, timeout)
+                if cmd == "input keyevent 23":
+                    self.fg = PKG + "/.RegionManageActivity"
+                return out
+
+        def _run_step09(region_resp):
+            with tempfile.TemporaryDirectory() as td:
+                dev = _RegionNavDev()
+                dev.uidump_responses = [nodlg12.encode(), tabrow_region_x.encode(),
+                                        region_resp]
+                rnd = Round(td, dev)
+                rnd.geometry = (1280, 720, 1.25)
+                rnd.crash_channel_ok = False
+                step_09(rnd)
+                aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+                rnd.close()
+                return aids
+
+        aids09 = _run_step09(region_page_x.encode())
+        expect("P1-D1: step_09 官方化分区页（region_list_container/rv_region_manage + "
+               "tv_region_name 行）→ region_manage_list PASS 且不再断言「分区管理」文案",
+               aids09.get("region_manage_list") == "PASS" and "deep_text" not in aids09,
+               str(sorted(aids09.items())))
+        aids09b = _run_step09(region_title_only_x.encode())
+        expect("P1-D1: step_09 仅旧页标题 tv_page_title（无官方列表锚点）→ FAIL",
+               aids09b.get("region_manage_list") == "FAIL" and "deep_text" not in aids09b,
+               str(sorted(aids09b.items())))
 
         # ---- H8：step_08 keyword 上屏校验 ----
         home_search8 = ("<hierarchy><node text=\"搜索\" "
@@ -5205,6 +7483,330 @@ def selftest():
             v4, d4 = _run_step00(CmdResult(0, "1 file pulled", ""), pre_file=cz.read_bytes())
         expect("step00(缺陷6): 洁净 APK 正向 → build_clean PASS（收口路径不误伤正向）",
                v4 == "PASS", d4[:100])
+
+        # ---- step14/Round-005：dump 异常退避重试（虚拟时钟，不碰设备）----
+        class _BoomDumpDev(FakeDev):
+            """前 boom_calls 次 uidump 抛异常，其后返回菜单 XML——验证 Round.dump
+            异常降级重试 + 外层轮次退避重试不会炸穿步骤。"""
+
+            def __init__(self, boom_calls, then_bytes):
+                super().__init__()
+                self._boom_calls = boom_calls
+                self._then_bytes = then_bytes
+                self._calls = 0
+
+            def uidump(self, remote):
+                self._calls += 1
+                if self._calls <= self._boom_calls:
+                    self.events.append(("uidump-boom", self._calls))
+                    raise RoundError("模拟 uiautomator dump 异常: could not get idle state")
+                self.events.append(("uidump", self._uid))
+                self._uid += 1
+                return self._then_bytes
+
+        with tempfile.TemporaryDirectory() as td:
+            dev = _BoomDumpDev(2, menu_vod_x.encode())
+            dev.fg = PKG + "/.PlayerActivity"
+            dev.screencap_plan = [True, True]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.begin(STEPS[14])
+            _logs_rt = []
+            _orig_rt_log = rnd.log
+            rnd.log = lambda m: (_logs_rt.append(m), _orig_rt_log(m))[1]
+            t_rt0 = time.monotonic()
+            ok_rt, root_rt, _p_rt, used_rt = _open_menu_and_dump(
+                rnd, "ka-rt", attempts=2, ka_interval=0.02,
+                ka_settle=0.0, ka_backoff=0.25, ka_backoff_max=1.0)
+            t_rt1 = time.monotonic()
+            _boom_n = sum(1 for e in dev.events if e[0] == "uidump-boom")
+            expect("KA-retry: Round.dump 捕获通道异常（2 次 boom）→ 外层第 2 轮命中",
+                   ok_rt and used_rt == 2 and _boom_n == 2
+                   and "btn_menu_next" in Path(_p_rt).read_text(encoding="utf-8"),
+                   str((ok_rt, used_rt, _boom_n)))
+            expect("KA-retry: 异常/未命中后真实退避（虚拟耗时 ≥ 2+0.25s，非紧循环）",
+                   t_rt1 - t_rt0 >= 2.25
+                   and any("退避 0.25s" in m for m in _logs_rt),
+                   str((t_rt1 - t_rt0, [m for m in _logs_rt if "退避" in m])))
+            rnd.close()
+
+        # 外层 dump 自身抛异常（防御）→ 记录 WARN、本轮按失败退避，下一轮命中。
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.PlayerActivity"
+            dev.uidump_responses = [menu_vod_x.encode()]
+            dev.screencap_plan = [True, True]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.begin(STEPS[14])
+            _logs_ex = []
+            _orig_ex_log = rnd.log
+            rnd.log = lambda m: (_logs_ex.append(m), _orig_ex_log(m))[1]
+            _orig_rdump = rnd.dump
+            _ex_n = {"n": 0}
+
+            def _flaky_rdump(tag):
+                _ex_n["n"] += 1
+                if _ex_n["n"] == 1:
+                    raise RoundError("模拟 Round.dump 自身异常")
+                return _orig_rdump(tag)
+
+            rnd.dump = _flaky_rdump
+            ok_ex, root_ex, _p_ex, used_ex = _open_menu_and_dump(
+                rnd, "ka-ex", attempts=2, ka_interval=0.02,
+                ka_settle=0.0, ka_backoff=0.1, ka_backoff_max=0.2)
+            expect("KA-retry: dump 抛异常被捕获并退避重试（不炸步骤），第 2 轮命中",
+                   ok_ex and used_ex == 2 and root_ex is not None
+                   and any("WARN: dump ka-ex 异常" in m for m in _logs_ex),
+                   str((ok_ex, used_ex, [m for m in _logs_ex if "异常" in m])))
+            rnd.close()
+
+        # ---- step17 官方两段 BACK（内容区 go2Top → 顶栏弹窗 / 顶栏直达）----
+        class _VaryCapDev(FakeDev):
+            """逐次 screencap 亮度递增（真实 pixel_diff 可 PASS，非恒真）。"""
+            def screencap(self, path):
+                self._sc += 1
+                self.events.append(("screencap", self._sc))
+                try:
+                    import numpy as np
+                    from PIL import Image
+                    base = np.tile(np.arange(64, dtype=np.uint8), (64, 1))
+                    Image.fromarray(np.clip(base.astype(int) + self._sc * 20,
+                                            0, 255).astype(np.uint8), "L").convert("RGB").save(path)
+                except Exception:
+                    Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 200 + b"IEND......")
+                return True
+
+        def _keys(dev, code):
+            return [e for e in dev.events if e[0] == "sh" and f"keyevent {code}" in str(e[1])]
+
+        _content_x = ("<hierarchy><node text='卡' "
+                      "resource-id='com.wintersold1er.bilitv:id/row_card_root' "
+                      "bounds='[54,140][486,254]' focused='true'/></hierarchy>")
+        _topbar_x = ("<hierarchy><node text='推荐' "
+                     "resource-id='com.wintersold1er.bilitv:id/tab_item' "
+                     "bounds='[449,79][541,125]' focused='true'/></hierarchy>")
+        _bubble_x = ("<hierarchy><node text='搜索' "
+                     "resource-id='com.wintersold1er.bilitv:id/bubble_server' "
+                     "bounds='[60,24][151,64]' focused='true'/></hierarchy>")
+        _dialog_x = ("<hierarchy><node resource-id='com.wintersold1er.bilitv:id/exit_cancel' "
+                     "text='取消' bounds='[500,400][600,440]'/>"
+                     "<node resource-id='com.wintersold1er.bilitv:id/exit_confirm' "
+                     "text='确定' bounds='[680,400][780,440]'/></hierarchy>")
+        expect("step17 顶栏判据: tab_item/bubble_server → 顶栏",
+               is_top_bar_focus(ET.fromstring(_topbar_x))
+               and is_top_bar_focus(ET.fromstring(_bubble_x)))
+        expect("step17 顶栏判据: row_card_root → 内容区；None → 非顶栏",
+               not is_top_bar_focus(ET.fromstring(_content_x))
+               and not is_top_bar_focus(None)
+               and focused_rid(ET.fromstring(_topbar_x)) == "tab_item")
+        # 缺陷1回归：漏判真实顶栏可聚焦根（bubble/bubble_marketing）与误判
+        # 内容区节点（follow_tab_root）、死条目（子 TextView tab_title/bubble_text）。
+        _bubble_plain_x = ("<hierarchy><node text='推荐' "
+                           "resource-id='com.wintersold1er.bilitv:id/bubble' "
+                           "bounds='[60,24][151,64]' focused='true'/></hierarchy>")
+        _bubble_mkt_x = ("<hierarchy><node text='年卡' "
+                         "resource-id='com.wintersold1er.bilitv:id/bubble_marketing' "
+                         "bounds='[700,24][900,64]' focused='true'/></hierarchy>")
+        _region_x = ("<hierarchy><node text='分区管理' "
+                     "resource-id='com.wintersold1er.bilitv:id/region_tab' "
+                     "bounds='[1100,79][1200,125]' focused='true'/></hierarchy>")
+        _follow_x = ("<hierarchy><node text='在追' "
+                     "resource-id='com.wintersold1er.bilitv:id/follow_tab_root' "
+                     "bounds='[0,320][109,363]' focused='true'/></hierarchy>")
+        _tab_title_x = ("<hierarchy><node text='推荐' "
+                        "resource-id='com.wintersold1er.bilitv:id/tab_title' "
+                        "bounds='[449,79][541,125]' focused='true'/></hierarchy>")
+        _bubble_text_x = ("<hierarchy><node text='搜索' "
+                          "resource-id='com.wintersold1er.bilitv:id/bubble_text' "
+                          "bounds='[60,24][151,64]' focused='true'/></hierarchy>")
+        expect("step17 顶栏判据: bubble/bubble_marketing/region_tab → 顶栏",
+               is_top_bar_focus(ET.fromstring(_bubble_plain_x))
+               and is_top_bar_focus(ET.fromstring(_bubble_mkt_x))
+               and is_top_bar_focus(ET.fromstring(_region_x)))
+        expect("step17 顶栏判据: follow_tab_root/tab_title/bubble_text → 非顶栏",
+               not is_top_bar_focus(ET.fromstring(_follow_x))
+               and not is_top_bar_focus(ET.fromstring(_tab_title_x))
+               and not is_top_bar_focus(ET.fromstring(_bubble_text_x)))
+        # focused_rid：首个 focused 节点 rid 为空时继续找下一个有 rid 的。
+        _empty_then_real_x = ("<hierarchy><node resource-id='' focused='true'/>"
+                              "<node resource-id='com.wintersold1er.bilitv:id/tab_item' "
+                              "focused='true'/></hierarchy>")
+        _empty_only_x = ("<hierarchy><node resource-id='' focused='true'/></hierarchy>")
+        expect("step17 focused_rid: 空 rid 的 focused 节点跳过取下一个；全空 → None",
+               focused_rid(ET.fromstring(_empty_then_real_x)) == "tab_item"
+               and focused_rid(ET.fromstring(_empty_only_x)) is None)
+        # 内容区路径：pre=内容 → BACK → go2Top（顶栏、无弹窗）→ BACK → 弹窗 → BACK 关闭
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [_content_x.encode(), _topbar_x.encode(),
+                                    _dialog_x.encode()]
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 内容区: back_go_top_official PASS（首 BACK 无弹窗+落顶栏）",
+                   aids.get("back_go_top_official") == "PASS", str(sorted(aids)))
+            expect("step17 内容区: exit_dialog PASS（第二 BACK 弹窗）",
+                   aids.get("exit_dialog") == "PASS", str(sorted(aids)))
+            expect("step17 内容区: pixel_diff 弹窗出现 PASS",
+                   aids.get("pixel_diff:退出弹窗出现") == "PASS", str(sorted(aids)))
+            expect("step17 内容区: BACK×3 且无 OK(23)/ENTER(66)",
+                   len(_keys(dev, 4)) == 3 and not _keys(dev, 23) and not _keys(dev, 66),
+                   f"BACK={len(_keys(dev, 4))} CENTER={len(_keys(dev, 23))} ENTER={len(_keys(dev, 66))}")
+            expect("step17 内容区: 步骤 PASS", rnd.steps[0]["verdict"] == "PASS",
+                   rnd.steps[0]["verdict"])
+            rnd.close()
+        # 顶栏直达路径：pre=顶栏 → 单 BACK 即弹窗
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [_topbar_x.encode(), _dialog_x.encode()]
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 顶栏直达: exit_dialog PASS 且无 go2Top 断言",
+                   aids.get("exit_dialog") == "PASS"
+                   and "back_go_top_official" not in aids, str(sorted(aids)))
+            expect("step17 顶栏直达: back_precondition PASS + pixel_diff 弹窗出现 PASS",
+                   aids.get("back_precondition") == "PASS"
+                   and aids.get("pixel_diff:退出弹窗出现") == "PASS", str(sorted(aids)))
+            expect("step17 顶栏直达: BACK×2 且无 OK(23)/ENTER(66)",
+                   len(_keys(dev, 4)) == 2 and not _keys(dev, 23) and not _keys(dev, 66),
+                   f"BACK={len(_keys(dev, 4))}")
+            expect("step17 顶栏直达: 步骤 PASS", rnd.steps[0]["verdict"] == "PASS",
+                   rnd.steps[0]["verdict"])
+            rnd.close()
+        # bubble_marketing 顶栏直达（缺陷1：漏判会被误走内容区分支假 FAIL）。
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [_bubble_mkt_x.encode(), _dialog_x.encode()]
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 bubble_marketing 直达: back_precondition/exit_dialog/pixel_diff PASS 且无 go2Top 断言",
+                   aids.get("back_precondition") == "PASS"
+                   and aids.get("exit_dialog") == "PASS"
+                   and aids.get("pixel_diff:退出弹窗出现") == "PASS"
+                   and "back_go_top_official" not in aids, str(sorted(aids)))
+            expect("step17 bubble_marketing 直达: BACK×2 且无 OK(23)/ENTER(66)",
+                   len(_keys(dev, 4)) == 2 and not _keys(dev, 23) and not _keys(dev, 66),
+                   f"BACK={len(_keys(dev, 4))}")
+            expect("step17 bubble_marketing 直达: 步骤 PASS", rnd.steps[0]["verdict"] == "PASS",
+                   rnd.steps[0]["verdict"])
+            rnd.close()
+        # follow_tab_root 内容区（缺陷1：误列顶栏会期望立即可弹窗假 FAIL）：
+        # 首 BACK 应 go2Top 落顶栏，第二 BACK 才弹窗。
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [_follow_x.encode(), _topbar_x.encode(),
+                                    _dialog_x.encode()]
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 follow_tab_root 内容区: back_precondition/go2Top/exit_dialog PASS",
+                   aids.get("back_precondition") == "PASS"
+                   and aids.get("back_go_top_official") == "PASS"
+                   and aids.get("exit_dialog") == "PASS", str(sorted(aids)))
+            expect("step17 follow_tab_root 内容区: BACK×3 且无 OK(23)/ENTER(66)",
+                   len(_keys(dev, 4)) == 3 and not _keys(dev, 23) and not _keys(dev, 66),
+                   f"BACK={len(_keys(dev, 4))}")
+            expect("step17 follow_tab_root 内容区: 步骤 PASS", rnd.steps[0]["verdict"] == "PASS",
+                   rnd.steps[0]["verdict"])
+            rnd.close()
+        # 起始残留弹窗：三项成对 UNVERIFIED 且不发任何 BACK。
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [_dialog_x.encode()]
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 起始残留弹窗: back_precondition/go2Top/exit_dialog 三项 UNVERIFIED 且未发 BACK",
+                   aids.get("back_precondition") == "UNVERIFIED"
+                   and aids.get("back_go_top_official") == "UNVERIFIED"
+                   and aids.get("exit_dialog") == "UNVERIFIED"
+                   and not _keys(dev, 4) and not _keys(dev, 23) and not _keys(dev, 66),
+                   str(sorted(aids)))
+            rnd.close()
+        # 17-after-go2top dump 不可用（两次尝试均 None）：成对 UNVERIFIED，
+        # 绝不盲发第二 BACK（仅首 BACK×1），保留 no_new_crash。
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [_content_x.encode(), None, None]
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 17-after-go2top 不可用: go2Top/exit_dialog UNVERIFIED + no_new_crash 在场 + 仅首 BACK×1",
+                   aids.get("back_go_top_official") == "UNVERIFIED"
+                   and aids.get("exit_dialog") == "UNVERIFIED"
+                   and "no_new_crash" in aids
+                   and len(_keys(dev, 4)) == 1
+                   and not _keys(dev, 23) and not _keys(dev, 66),
+                   f"{sorted(aids)} BACK={len(_keys(dev, 4))}")
+            rnd.close()
+        # 首 BACK 已弹窗（内容区误弹窗）：back_go_top_official FAIL（不恒真）。
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [_content_x.encode(), _dialog_x.encode(),
+                                    _dialog_x.encode()]
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 首 BACK 已弹窗: back_go_top_official FAIL 且步骤非 PASS",
+                   aids.get("back_go_top_official") == "FAIL"
+                   and rnd.steps[0]["verdict"] != "PASS",
+                   f"{sorted(aids)} {rnd.steps[0]['verdict']}")
+            expect("step17 首 BACK 已弹窗: BACK×3 且无 OK(23)/ENTER(66)",
+                   len(_keys(dev, 4)) == 3 and not _keys(dev, 23) and not _keys(dev, 66),
+                   f"BACK={len(_keys(dev, 4))}")
+            rnd.close()
+        # go2Top 未生效：首 BACK 后仍内容持焦 → back_go_top_official FAIL（不恒真）
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [_content_x.encode(), _content_x.encode(),
+                                    _dialog_x.encode()]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 go2Top 未生效: back_go_top_official FAIL",
+                   aids.get("back_go_top_official") == "FAIL", str(sorted(aids)))
+            expect("step17 go2Top 未生效: 步骤非 PASS", rnd.steps[0]["verdict"] != "PASS",
+                   rnd.steps[0]["verdict"])
+            rnd.close()
+        # 起始 dump 不可用 → 诚实 UNVERIFIED 且不发任何 BACK
+        with tempfile.TemporaryDirectory() as td:
+            dev = _VaryCapDev()
+            dev.uidump_responses = [None, None]   # 17-pre 两次尝试均失败
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_17(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step17 起始 dump 不可用: go2Top/弹窗 UNVERIFIED 且未发 BACK",
+                   aids.get("back_go_top_official") == "UNVERIFIED"
+                   and aids.get("exit_dialog") == "UNVERIFIED"
+                   and not _keys(dev, 4), str(sorted(aids)))
+            rnd.close()
     finally:
         globals()["time"] = real_time
 

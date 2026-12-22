@@ -1,0 +1,63 @@
+[emu-e2e 23:50:40] 轮次目录: docs/e2e/rounds/round-005-step14-rerun；serial=emulator-5556；计划步骤=['14']；设备锁: /tmp/emulator-e2e-emulator-5556.lock（独占持有中）
+[emu-e2e 23:50:40] ▶ [00] 轮次准备：冷启动+体检+构建洁净+通道基线+崩溃基线
+[emu-e2e 23:50:40]   [00] device_online PASS — adb devices: emulator-5556 state=device
+[emu-e2e 23:50:40]   [00] geometry PASS — 1280x720 density=Physical density: 240 scale=1.2500（画布 1024x576）
+[emu-e2e 23:50:42] cold start: Status: ok | TotalTime: 702
+[emu-e2e 23:50:44]   [00] cold_launch PASS — force-stop + am start -W 稳定到前台 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 23:50:49]   [00] app_version PASS — versionName=0.10.0-beta
+[emu-e2e 23:50:49]   [00] build_clean PASS — CLEAN: 扫描 3 个 dex + 0 个 so + resources.arsc（成功读取 4 个目标），关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 无命中（sha256=01bedc7f43a10795…，留档 docs/e2e/rounds/ro
+[emu-e2e 23:50:50]   [00] logcat_probe PASS — 注入日志 EMU_E2E_PROBE_425664 读回成功，写入→读取路径贯通
+[emu-e2e 23:50:50]   [00] crash_baseline PASS — dropbox 目标包条目基线 N=0（rc=0+有效头校验，本地计数；本轮只判增量）
+[emu-e2e 23:50:50]   [00] metrics_channel PASS — dumpsys media.metrics 可读（有效头命中；Dump of the media.metrics process:）
+[emu-e2e 23:50:51]   [00] screen_channel PASS — screencap 可拍（00-screen-probe.png 906717B）
+[emu-e2e 23:50:53] dump 00-probe OK (43204B -> docs/e2e/rounds/round-005-step14-rerun/dumps/00-probe.xml)
+[emu-e2e 23:50:53]   [00] dump_channel PASS — uiautomator dump 可用（116 节点）
+[emu-e2e 23:50:53]   [00] network_reachability PASS — api.bilibili.com ping 0 丢包
+[emu-e2e 23:50:53] ◀ [00] PASS（12s，断言 P11/F0/U0）
+[emu-e2e 23:50:53] ▶ [14] 播放器设置面板
+[emu-e2e 23:50:55] cold start: Status: ok | TotalTime: 713
+[emu-e2e 23:51:04] key DPAD_CENTER(23)
+[emu-e2e 23:51:07] dump 14-preview-check OK (9096B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-check.xml)
+[emu-e2e 23:51:07] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-check.xml）
+[emu-e2e 23:51:07] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[emu-e2e 23:51:07] tap 134,625
+[emu-e2e 23:51:14] dump 14-preview-wait1 OK (5398B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-wait1.xml)
+[emu-e2e 23:51:14] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-wait1.xml）
+[emu-e2e 23:51:14] 封面预览适配: status=started（dump=docs/e2e/rounds/round-005-step14-rerun/dumps/14-preview-wait1.xml; triggers=1; polls=1; anchors=root_player/player_view）
+[emu-e2e 23:51:22] key DPAD_DOWN(20)
+[emu-e2e 23:51:22] screenshot 14-menu-shot -> OK (docs/e2e/rounds/round-005-step14-rerun/screenshots/14-menu-shot.png)
+[emu-e2e 23:51:34] dump 14-menu 第 1 次尝试失败
+[emu-e2e 23:51:47] dump 14-menu 第 2 次尝试失败
+[emu-e2e 23:51:47] 保活: 24×DPAD_UP(尝试 24，间隔 1.0s，覆盖截图+dump 25.1s)
+[emu-e2e 23:51:47] 菜单 dump 第 1 轮未命中菜单节点——重新唤出重试
+[emu-e2e 23:51:47] key DPAD_DOWN(20)
+[emu-e2e 23:51:48] screenshot 14-menu-r2-shot -> OK (docs/e2e/rounds/round-005-step14-rerun/screenshots/14-menu-r2-shot.png)
+[emu-e2e 23:51:59] dump 14-menu-r2 第 1 次尝试失败
+[emu-e2e 23:52:12] dump 14-menu-r2 第 2 次尝试失败
+[emu-e2e 23:52:12] 保活: 23×DPAD_UP(尝试 23，间隔 1.0s，覆盖截图+dump 24.6s)
+[emu-e2e 23:52:12] 菜单 dump 第 2 轮未命中菜单节点——重新唤出重试
+[emu-e2e 23:52:12] key DPAD_DOWN(20)
+[emu-e2e 23:52:13] screenshot 14-menu-r3-shot -> OK (docs/e2e/rounds/round-005-step14-rerun/screenshots/14-menu-r3-shot.png)
+[emu-e2e 23:52:24] dump 14-menu-r3 第 1 次尝试失败
+[emu-e2e 23:52:38] dump 14-menu-r3 第 2 次尝试失败
+[emu-e2e 23:52:38] 保活: 24×DPAD_UP(尝试 24，间隔 1.0s，覆盖截图+dump 25.5s)
+[emu-e2e 23:52:38] 菜单 dump 第 3 轮未命中菜单节点——重新唤出重试
+[emu-e2e 23:52:38] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[emu-e2e 23:52:38]   [14] activity PASS — 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+[emu-e2e 23:52:38]   [14] settings_panel UNVERIFIED — 菜单 dump 通道不可用
+[emu-e2e 23:52:38]   [14] menu_vod_form UNVERIFIED — 菜单 dump 通道不可用，VOD/直播形态未判别
+[emu-e2e 23:52:38]   [14] no_new_crash PASS — dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+[emu-e2e 23:52:39] key BACK(4)
+[emu-e2e 23:52:39] key BACK(4)
+[emu-e2e 23:52:40] key BACK(4)
+[emu-e2e 23:52:43] dump 14-exitdlg OK (3353B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-exitdlg.xml)
+[emu-e2e 23:52:43] [14] 检测到残留退出弹窗——tap「取消」关闭（红线：绝不 tap「确定」）
+[emu-e2e 23:52:43] tap 747,360
+[emu-e2e 23:52:46] dump 14-exitdlg-r1 OK (3353B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-exitdlg-r1.xml)
+[emu-e2e 23:52:46] [14] 检测到残留退出弹窗——tap「取消」关闭（红线：绝不 tap「确定」）
+[emu-e2e 23:52:46] tap 747,360
+[emu-e2e 23:52:49] dump 14-exitdlg-r2 OK (43050B -> docs/e2e/rounds/round-005-step14-rerun/dumps/14-exitdlg-r2.xml)
+[emu-e2e 23:52:49] [14] 取消后复验：弹窗已关闭（第 2 轮）
+[emu-e2e 23:52:49] ◀ [14] UNVERIFIED（116s，断言 P2/F0/U2）
+[emu-e2e 23:52:52] 收尾前台: com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 23:52:52] 汇总: docs/e2e/rounds/round-005-step14-rerun/summary.json / summary.tsv / defects.json / defects.md

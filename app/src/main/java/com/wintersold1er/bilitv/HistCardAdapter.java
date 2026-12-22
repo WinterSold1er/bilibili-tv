@@ -107,9 +107,20 @@ public class HistCardAdapter extends FeedAdapter<Models.HistoryItem> {
         });
     }
 
-    /** 连载/番剧系 business（副标题"看到第X集"与子 tab「连载」过滤共用判定）。 */
+    /**
+     * 连载/番剧系 business（副标题"看到第X集"与历史点击播放分流共用判定）。
+     *
+     * <p>官方 decoded Business 常量：HISTORY_SERIES="series"、HISTORY_PGC="pgc"
+     * （历史页 HistoryJumpKt.goto 以 PlayHistory.isSeries()=business=="series" 走
+     * jumpToSerial）；history/cursor 实测 PGC 条目 business="pgc"、旧数据/兼容路径
+     * 可能为 "bangumi" 别名——三者同属连载系，统一在此判定，确保「连载」(series)
+     * 与「影视」(pgc) tab 命中的条目播放分流一致（series/pgc 条目 epid&gt;0 走
+     * PGC/剧集播放而非 TOAST）。
+     */
     static boolean isSerialBusiness(String business) {
-        return "bangumi".equals(business) || "pgc".equals(business);
+        return "series".equals(business)
+                || "pgc".equals(business)
+                || "bangumi".equals(business);
     }
 
     /** 官方相对时间："N分钟前/N小时前/N天前"；≥7 天 → "M月d日"。 */

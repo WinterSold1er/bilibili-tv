@@ -1,0 +1,28 @@
+[tvlock] 已持有设备锁，执行: bash -c 
+S=127.0.0.1:15555
+adb -s $S shell "input keyevent 4; sleep 0.3; dumpsys activity top > /sdcard/c1.txt 2>&1; input keyevent 20; input keyevent 20; input keyevent 20; sleep 0.3; dumpsys activity top > /sdcard/c2.txt 2>&1"
+adb -s $S exec-out cat /sdcard/c1.txt > docs/e2e/tv-verify-008/dumps/56-panel-after-overlay-top.txt 2>/dev/null
+adb -s $S exec-out cat /sdcard/c2.txt > docs/e2e/tv-verify-008/dumps/57-panel-row4-top.txt 2>/dev/null
+adb -s $S shell rm -f /sdcard/c1.txt /sdcard/c2.txt
+python3 tools/tv-e2e/tvhier.py docs/e2e/tv-verify-008/dumps/56-panel-after-overlay-top.txt panel-settings; echo c1_rc=$?
+python3 tools/tv-e2e/tvhier.py docs/e2e/tv-verify-008/dumps/57-panel-row4-top.txt panel-settings; echo c2_rc=$?
+python3 - <<PY
+import sys; sys.path.insert(0,"tools/tv-e2e"); import tvhier
+for f in ["56-panel-after-overlay","57-panel-row4"]:
+ nodes=tvhier.parse_player_tree(f"docs/e2e/tv-verify-008/dumps/{f}-top.txt")
+ print(f, "overlay:", [(n["vischar"],n["bounds"]) for n in nodes if n["id"]=="dm_settings_overlay"], "panel:", [(n["vischar"],n["bounds"]) for n in nodes if "SettingsPanel" in n["cls"]])
+ for i,n in enumerate(nodes):
+  if "SettingsPanel" in n["cls"]:
+   sub=tvhier.subtree(nodes,i); rows=[x for x in sub if x["indent"]==n["indent"]+6]
+   print("  row-containers:", [(x["bounds"],x["vischar"]) for x in rows])
+PY
+
+PlayerSettingsPanel VISIBLE bounds=708,40-976,342 rows=7 textviews=11
+c1_rc=0
+PlayerSettingsPanel VISIBLE bounds=708,40-976,342 rows=7 textviews=11
+c2_rc=0
+56-panel-after-overlay overlay: [('G', (0, 0, 1024, 576))] panel: [('V', (708, 40, 976, 342))]
+  row-containers: [((0, 6, 268, 49), 'V'), ((0, 49, 268, 60), 'V'), ((0, 60, 268, 103), 'V'), ((0, 103, 268, 114), 'V'), ((0, 114, 268, 157), 'V'), ((0, 157, 268, 168), 'V'), ((0, 168, 268, 211), 'V'), ((0, 211, 268, 222), 'V'), ((0, 222, 268, 265), 'V')]
+57-panel-row4 overlay: [('G', (0, 0, 1024, 576))] panel: [('V', (708, 40, 976, 342))]
+  row-containers: [((0, 6, 268, 49), 'V'), ((0, 49, 268, 60), 'V'), ((0, 60, 268, 103), 'V'), ((0, 103, 268, 114), 'V'), ((0, 114, 268, 157), 'V'), ((0, 157, 268, 168), 'V'), ((0, 168, 268, 211), 'V'), ((0, 211, 268, 222), 'V'), ((0, 222, 268, 265), 'V')]
+[tvlock] 命令结束（rc=0），释放设备锁

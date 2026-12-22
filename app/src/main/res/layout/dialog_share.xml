@@ -26,9 +26,9 @@
        ystui_share_tip「使用哔哩哔哩 / 微信扫码查看更多」原文；
      - 官方无 URL 行/关闭提示/按钮 → 自研旧版 URL 文本行/扫码提示/关闭提示全部移除。
      交互（官方面板不可聚焦）：panel focusable=false；焦点锚点=root scrim（面板外部，
-     PlayerActivity.openShareDialog requestFocus）；BACK/MENU 关闭（onKeyDown
-     shareOpen 分支），关闭后焦点回「分享」菜单项；其余键模态吞掉（不暂停播放、
-     不 seek，同 OGV 简介浮层语义）。
+      PlayerActivity.openShareDialog requestFocus）；BACK/MENU 关闭（onKeyDown
+      shareOpen 分支），关闭后焦点回「分享」菜单项；其余键模态吞掉（不暂停播放、
+      不 seek）。
      画布预算：抽屉宽 334.93dp < 画布宽 682dp；内容高 ≈35.56+20+27.02+248.18
      ≈330.8dp < 画布高 384dp，不越界。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"

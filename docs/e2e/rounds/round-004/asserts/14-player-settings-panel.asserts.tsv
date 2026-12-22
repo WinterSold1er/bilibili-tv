@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+menu_vod_form	UNVERIFIED	菜单 dump 形态 rid 冲突/缺失（vod=无；live=无）——形态未判别（docs/e2e/rounds/round-004/dumps/14-menu-r3.xml）
+settings_panel	UNVERIFIED	dump 未找到 btn_menu_settings 菜单项（或无 bounds），引导 tap 未执行（dump 已留档）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
