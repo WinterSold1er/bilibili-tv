@@ -333,6 +333,44 @@ worker-harness-014-fix → reviewer-60 APPROVE。数字以各轮 `summary.json`
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.6、`docs/alignment/PHASE2_BACKLOG.md` §7.4 | Round 7 清单、审查 / 单测 / round-021/022 验证状态；剩余：mode（code 8）、`player_check` 完整页、HelpFeedback type1/3、myinfo / combine 实测、vip / coupon、已登录 `switch_account` 账号管理（不建议实现）、watch_later 极简页 / hot 点击（未证实不派）、`his_favo_guide_model`、播放实验室远程 / TopSpeed 延后项 |
 | TV 部署 round-022 | `evidence/tv-deploy-round022.md` | **BLOCKED**：2026-12-23 04:42 跳板机 `weather` ssh 超时 / `tailscale` offline（last seen 5h ago）未建隧道，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…`（round-021 无部署记录） |
 
+## 13. Round 8 + round-023/024/025 证据索引（2026-12-23）
+
+2026-12-23，commit `a737a86`（父 `9cea277`）：稍后再看
+`WatchLaterActivity`（`WatchLaterLogic` `/x/tv/to_views` 分页 ps=100、
+4 列网格、触底分页防重入、点击 `EXTRA_AID` 或 Toast；Mine 统一谓词
+未登录 → `LoginActivity`、已登录 → `WatchLaterActivity`；容器可见性
+依赖 `access_key` 数据）与 HelpFeedback type1/3 展示版（无提交；6 分类
++ `short_feedback_docs` 首条匹配 `HtmlCompat` 渲染 + 双 QR；type3
+标题 → QR → 设备信息 →「扫码反馈问题」+ `feed_link`）及 E2E 工具扩至
+23 步（step22 `player-lab-page`）。审查：WatchLater reviewer-66
+APPROVE；HelpFeedback reviewer-67 APPROVE → fix → reviewer-68
+APPROVE → round-024 零宽实测 → fix2 → reviewer-69 APPROVE；step22
+reviewer-64 REJECT → worker-harness-015-fix → reviewer-65 APPROVE；
+reviewer-57/63：change_mode 不实现待 `access_key`、AccountManager 不
+建议、container_hot 未证实不派。数字以各轮 `summary.json` 为最终依据。
+`docs/e2e/evidence/tv-deploy-round025.md` 由另一成员尝试生成（可能刚
+生成），本文只读引用、未修改；round-023 / round-024 无 TV 部署记录；
+电视当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-023 | 2026-12-23 | **21/0/2** | **140/0/2** | **0** | **`4a78a378…`**（7,874,455 B，`4a78a378a2b08a9043da23ade72c822ff241d76acff96eaf829e7b29b1a76ce6`） | **936/0/0/0**（65 个 XML） | `REPORT.md`（05:16–05:26）；`defects.json=[]`；step22 `player-lab-page` PASS（P10）；`evidence/build-and-tests.txt`（selftest 459/459 + 12/12）；`evidence/phase2c-supplement.md` + `phase2c-dumps/`（WatchLater 直启 cards=2、Mine 容器无 access_key 隐藏、type1 崩溃 + 冷启 Prefs 崩溃） |
+| round-024 | 2026-12-23 | **21/0/2** | **140/0/2** | **0** | **`fdf2d6d9…`**（7,873,695 B，`fdf2d6d97ade5cd97b6647e09362efab3701d5c8e83f32a8a05439584a8e45bc`） | **940/0/0/0**（65 个 XML） | `REPORT.md`（05:38–05:48）；`defects.json=[]`；`evidence/build-and-tests.txt`（selftest 459/459 + 12/12）；`evidence/phase2c-recheck.md` + `phase2c-dumps/`（崩溃已修、type1 零宽 / HTML 直显残留、WatchLater cards=0）；`evidence/type1-fix-verify.md` + `type1-fix-dumps/`（fix2：6 分类 378/379 px、切换 doc 更新、HTML 正常、941/941） |
+| round-025 | 2026-12-23 | **21/0/2** | **140/0/2** | **0** | **`e0b6a337…`**（7,873,586 B，`e0b6a33739152cad3f0ae158496dfcc7964ff5a251981c101368d349ce5c1a77`） | **941/0/0/0**（65 个 XML） | **最终验收**（06:02–06:12）；`defects.json=[]`；`evidence/build-and-tests.txt`（selftest 459/459 + 12/12）；`evidence/type1-recheck.md` + `type1-dumps/` + `type1-screenshots/`（6 分类非零宽、切换「音画不同步」doc 更新、HTML 正常、冷启 COLD、dropbox 2→2） |
+
+### 13.1 phase2c-supplement / phase2c-recheck / type1-fix-verify / type1-recheck 指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| round-023 补充实测 | `rounds/round-023/evidence/phase2c-supplement.md` | Mine 容器无 `access_key` 不渲染（`TvAuthStore` 仅 `tv_local_id` 键）、WatchLater 直启 `cards=2` 正常；type1 `GridLayout.spec(-1)` 渲染崩溃（自动选中兜底加载失败、手动点选进程崩溃）、冷态直启 `Prefs.init` 崩溃；type3 展示 PASS（设备信息 + QR） |
+| round-024 补充复测 | `rounds/round-024/evidence/phase2c-recheck.md` | 崩溃已修（手动 tap 不再 FATAL）、冷态直启 PASS、type3 PASS；type1 6 分类零宽（`6→6` / `18→18`）不可切换、doc HTML 直显残留；WatchLater 直启 `cards=0` 空列表（数据态） |
+| type1 fix2 验证 | `rounds/round-024/evidence/type1-fix-verify.md` | 根因（GridLayout 列权重 + `setText(raw)`）与修复（2 行 × 3 列 `LinearLayout` weight + `HtmlCompat.fromHtml`）；冷启 6 分类非零宽（378/379 px）、tap「音画不同步」doc 刷新、HTML 正常、941/941、无新增崩溃 |
+| round-025 type1 复核 | `rounds/round-025/evidence/type1-recheck.md` | 冷启 COLD + 6 分类非零宽（378/379 px）、tap「音画不同步」选中态与 doc 更新、HTML 正常、dropbox 2→2 无新增崩溃；零宽 / 不可切换残留缺陷确认已消除 |
+| step22 断言 | `rounds/round-023/asserts/22-player-lab-page.asserts.tsv`（round-024/025 同名文件一致） | ensure_home → Mine → 播放实验室 → rows → reset → 倍速「开启」tap → BACK 脏对话框 →「重新设置」→ 对话框消失 → reset → BACK 回 Mine；屏内门控 / 无盲 CENTER / 不点确定；P10/F0/U0 |
+| Round 8 审查 | reviewer-66（WatchLater）；reviewer-67 → fix → reviewer-68 → fix2 → reviewer-69（HelpFeedback）；reviewer-64 → worker-harness-015-fix → reviewer-65（step22）；reviewer-57/63 调查 | WatchLater / HelpFeedback 展示版 / step22 整改后 APPROVE；change_mode 不实现待 `access_key`、AccountManager 不建议、HelpFeedback 无提交、container_hot 未证实不派；单测 907 → 936 → 940 → 941 |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.7、`docs/alignment/PHASE2_BACKLOG.md` §7.5 | Round 8 清单、审查 / 单测 / round-023~025 验证状态；剩余：change_mode（待 `access_key`）、WatchLater 容器可见性（待 `access_key` 数据）、help 提交（不可做）、AccountManager（不建议）、vip / coupon、myinfo / combine、`his_favo_guide_model`、`container_hot`（未证实不派）、播放器检测完整页（code 12 仅 uri 门控） |
+| TV 部署 round-025 | `evidence/tv-deploy-round025.md` | 由另一成员尝试生成（可能刚生成），**只读引用、未修改**；round-022 亦 BLOCKED，电视当前仍为 round-011 APK `bdc2f7ea…`（round-023 / round-024 无部署记录） |
+
 ## 5. 检索建议
 
 - 复核某轮数字：先读该轮 `summary.json` 的 `totals`/`overall`/`exit_code`/`defects`，

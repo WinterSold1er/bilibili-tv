@@ -523,6 +523,107 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   轻量 smoke（`evidence/smoke-supplement.md`）：Mine→播放实验室→标题 / 行
   齐备、prefs 未变、BACK 直接回 Mine（无对话框）→Main。
 
+## 1.7 Round 8（2026-12-23，`a737a86`，父 `9cea277`）
+
+> 本节为 §1.6 之后 Round 8 收口：稍后再看 `WatchLaterActivity` 与
+> HelpFeedback type1 / type3 展示版 + 两轮修复，以及 E2E 工具 23 步
+> （step22 `player-lab-page`）和 round-023~025 验证轮。数字以
+> `docs/e2e/rounds/round-023/`、`round-024/`、`round-025/` 产物为准。
+> `isImplementedCode` 不变（WatchLater 为容器点击、HelpFeedback 为既有
+> code 11 的展示补齐，非新 setting code）；单测 907 → 936 → 940 → **941**。
+
+### 稍后再看 WatchLaterActivity（已实现；容器可见性待 access_key 数据）
+
+- Mine `container_watch_later` 点击：统一登录谓词（`webLogin ||
+  tvValid`）未登录 → `LoginActivity`；已登录 → `WatchLaterActivity`。
+- `WatchLaterLogic`：`buildUrl`（pn≥1、ps=100、guide 缺省 `"0"`）；
+  解析 `/x/tv/to_views` → `WatchLaterContent{cards,page}`（`AutoPlayCard`
+  的 card_id / card_type / title / desc / subtitle / horizontal_url /
+  vertical_url / cornermark / uploader；`WatchPage` 裸 int）；`hasMore`
+  （有 pages 时 `pn<pages`，否则 `pn*ps<total`，注明偏离官方
+  `ceil(total/32)` quirk）；`dedupeAppend`；`coverUrl`（horizontal 优先 /
+  vertical 兜底）；`clickAction`（card_id>0 → PLAY，否则 TOAST）；
+  `emptyKey`（`no_watch_later_data` / `not_login_watch_later`）；
+  `accessKeyForRequest` 仅 `TvAuthStore` 有效取 key，否则 `""` 照调。
+- `BiliClient`：`watchLaterUrl` 三参重载 + `fetchWatchLaterPaged`
+  （`getRaw` + 解析）；Activity 4 列网格复用 `item_fav_card` /
+  `PgcAdapter.loadCover`，滚动 / 末卡触底分页防重入，首屏
+  loading / 空 / 错 + 重试，追加失败保留列表 + Toast；点击 →
+  `PlayerActivity` `EXTRA_AID` 或 Toast；Manifest 注册。
+- **未做**：时长 / 进度 / 集数派生字段、PGC / 课堂 / 直播分流、删除长按。
+- 审查：reviewer-66 **APPROVE**。实测：round-023 直启 `cards=2`、
+  round-024 直启 `cards=0`（服务端数据态变化，非页面故障）；
+  Mine 容器可见性依赖 `access_key` 数据——模拟器 Web Cookie 登录
+  （`uname=lsCoco`）无 TV `access_key` 时 `MineActivity` 不请求
+  `fetchWatchLater`、容器保持 GONE，Mine→WatchLater 跳转未实测
+  （round-023 `evidence/phase2c-supplement.md` §1）。
+
+### HelpFeedback type1 / type3 展示版（已实现：无提交）
+
+- type1「快捷反馈」：6 分类（播放卡顿 483 / 音画不同步 484 /
+  黑屏 花屏 482 / 频繁加载失败 486 / 闪退、设备响应慢 487 /
+  无法播放 488，以源码 `HelpPageLogic.FEEDBACK_CATEGORIES` 为准）；
+  `short_feedback_docs`（GET，`FeedbackDoc{type,doc}`）首条 type 匹配
+  doc 经 `HtmlCompat` 渲染；官方双 QR 图片 URL（`sl7TuSshsP.png`
+  反馈 QQ 群 / `IZxSBvcSK4.png` 微信公众号）Glide 加载；无提交。
+- type3「联系客服」：标题 → QR → 设备信息（设备型号 / 设备 ID / MID /
+  当前版本，缺值「-」；编码格式无来源不显示）→ 「扫码反馈问题」+
+  `feed_link`（合法 https 可点跳 / 可图）；客服 QR 默认 URL
+  （`service.bilibili.com…robotFlag=32`）ZXing 生成或 `feed_link`；
+  无提交。
+- **修复链**：reviewer-67 APPROVE（小项）→ worker-help-display-fix
+  （reviewer-68 APPROVE）→ round-024 实测发现 GridLayout 权重零宽
+  （6 分类宽 0 / 不可点）与 HTML 原样直显 → worker-help-display-fix2
+  → reviewer-69 **APPROVE**。修复内容：分类网格改为 2 行 × 3 列
+  `LinearLayout` weight 均分（`feedbackGridCell` 保留）；`HtmlCompat.fromHtml`
+  渲染 doc；`Prefs.init` 于 `HelpFeedbackActivity.onCreate`（修冷态直启崩）；
+  `feedbackDocForType` 首条匹配即定；kefu 布局顺序标题 → QR → 设备信息；
+  两 pane 加 `ScrollView`；清理死代码 / 字符串 / 注释。
+- 实测：round-023 发现 type1 `GridLayout.spec(-1)` 渲染崩溃 + 冷启
+  `Prefs.init` 崩溃；round-024 崩溃已修但仍零宽 / HTML 直显；
+  round-025 type1 复核 6 分类非零宽（378/379 px）、切换「音画不同步」
+  doc 更新、HTML 正常、无新增崩溃（dropbox 2→2，见
+  `round-025/evidence/type1-recheck.md`）。
+
+### E2E 工具 23 步（step22 `player-lab-page`）
+
+- step22 `player-lab-page`：ensure_home → Mine → 播放实验室 → rows →
+  reset → 倍速「开启」tap → BACK 脏对话框 → 「重新设置」→ 对话框消失
+  → reset → BACK 回 Mine；全程屏内门控 / 无盲 CENTER / 不点确定。
+- 审查：reviewer-64 REJECT（假 PASS / 轮询等）→ worker-harness-015-fix
+  → reviewer-65 **APPROVE**。工具 selftest **459/459**（较 443 增长
+  +16），`pngstat.py` 12/12。
+
+### reviewer-57 / 63 调查结论（供后续）
+
+- **change_mode（code 8）不实现**：无 `access_key` 时官方模式切换均为
+  服务端 POST / 扫码；现态只空壳半屏 → 失败关闭（no-op）；保持 no-op，
+  等 `access_key`。**AccountManager 不建议**：删当前账号 = 退出登录
+  红线。HelpFeedback 已做展示版、无提交。`container_hot` 目标未证实
+  （不派）；WatchLater 已做（见上）。
+
+### 测试 / round-023 / round-024 / round-025
+
+- round-023：23 步 **PASS 21 / FAIL 0 / UNVERIFIED 2**（step03 / step07
+  数据态），断言 **P140 / F0 / U2**，`defects.json=[]`；单测 **936/0/0/0**
+  （65 个 XML）；APK 7,874,455 B，sha256
+  `4a78a378a2b08a9043da23ade72c822ff241d76acff96eaf829e7b29b1a76ce6`；
+  补充实测发现 type1 崩溃与冷启崩溃（见上）。
+- round-024：23 步 **PASS 21 / FAIL 0 / UNVERIFIED 2**，断言 P140/F0/U2，
+  `defects.json=[]`；单测 **940/0/0/0**（65 个 XML）；APK 7,873,695 B，
+  sha256 `fdf2d6d97ade5cd97b6647e09362efab3701d5c8e83f32a8a05439584a8e45bc`；
+  补充复测崩溃已修、零宽 / HTML 直显残留（见上）。
+- round-025：最终验收；23 步 **PASS 21 / FAIL 0 / UNVERIFIED 2**，
+  断言 P140/F0/U2，`defects.json=[]`；单测 **941/0/0/0**（65 个 XML）；
+  APK 7,873,586 B，sha256
+  `e0b6a33739152cad3f0ae158496dfcc7964ff5a251981c101368d349ce5c1a77`；
+  type1 复核通过（6 分类非零宽、切换 doc 更新、HTML 正常、dropbox 2→2）。
+  说明：type1-fix-verify 中间态已记 941（940 + 新增 1），与 round-025
+  新鲜重跑 941 一致。
+- TV 部署：round-022 **BLOCKED**；round-025 部署由另一成员尝试
+  （`docs/e2e/evidence/tv-deploy-round025.md`，只读引用、本文未修改，
+  文件不存在时不虚构结论）；电视仍为 round-011 APK。
+
 ## 2. reviewer-4 额外缺口（`docs/alignment` 仅 vectr note #1380 留档）
 
 | 缺口 | 状态 | 证据 / 原因 | 解锁条件 |
@@ -601,6 +702,17 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   UNVERIFIED 2**、断言 P130/F0/U2、exit 0、`defects.json=[]`；APK
   `64a6abb6…`（7,857,671 B）/ `b03c16ee…`（7,857,742 B）；PlayerLab
   补充实测全通过（见 §1.6）。
+- **Round 8（WatchLater + HelpFeedback type1/3 展示版 + E2E 23 步 step22）**：
+  WatchLater reviewer-66 **APPROVE**；HelpFeedback reviewer-67 APPROVE →
+  fix → reviewer-68 APPROVE → round-024 零宽实测 → fix2 → reviewer-69
+  **APPROVE**；step22 reviewer-64 REJECT → worker-harness-015-fix →
+  reviewer-65 **APPROVE**。单测 **936 → 940 → 941**（65 个 XML）；工具
+  selftest **459/459**、`pngstat.py` 12/12。round-023~025 23 步均
+  **PASS 21 / FAIL 0 / UNVERIFIED 2**、断言 P140/F0/U2、exit 0、
+  `defects.json=[]`；APK `4a78a378…`（7,874,455 B）/ `fdf2d6d9…`
+  （7,873,695 B）/ `e0b6a337…`（7,873,586 B）；round-025 type1 复核
+  6 分类非零宽（378/379 px）、切换 doc 更新、HTML 正常、dropbox 2→2
+  （见 §1.7）。
 - **Phase 2b（903 + 通知中心 code 14）**：reviewer-39 / 41（play 903）REJECT →
   整改 → reviewer-41 REJECT（启动异常）→ fix2 → reviewer-43 **APPROVE**；
   reviewer-40 / 42 / 44（通知）REJECT → fix → reviewer-42 REJECT（code 小数）
@@ -644,11 +756,12 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
 2. **端点 / 数据未证实**：TRI-05（DSP 能力）、06、09、10、11、12、14、15、16。
    TRI-18（903）已随 Phase 2b 实现（打开官方 `/faq` 页，见 §1.3）。
 3. **数据态（非缺陷）**：step03 气泡、step07「猜你想搜」随服务端数据变化而 UNVERIFIED。
-4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的模式（code 8）、
-   播放器检测完整页（code 12 目前仅 uri 门控）、
-   帮助反馈 FEEDBACK / KEFU 提交端点、已登录态 `switch_account` 账号
-   管理页（未登录态已接 `LoginActivity`）、vip_bar 中 vip_buy / coupon
-   与 `cl_my_asset` → `/coupon`、watch_later / hot 点击、
+4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的模式（code 8，
+   待 `access_key`、不实现）、播放器检测完整页（code 12 目前仅 uri
+   门控）、帮助反馈 FEEDBACK / KEFU 提交端点（type1/3 展示版已做，
+   提交不可做）、已登录态 `switch_account` 账号管理页（不建议实现；
+   未登录态已接 `LoginActivity`）、vip_bar 中 vip_buy / coupon 与
+   `cl_my_asset` → `/coupon`、`container_hot` 点击（目标未证实）、
    `his_favo_guide_model`——任务清单见
    `docs/alignment/PHASE2_BACKLOG.md`。首批已完成：WebView / H5 宿主 +
    code 7/15/privilege/capital 门控、code 5 net_diagnosis、code 11
@@ -666,9 +779,17 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    Round 7 已完成：code 6 `PlayerLabActivity`（仅本地项；远程
    `GET /x/tv/setting/player` 追加项与 TopSpeed 版本切换延后）与 E2E
    22 步 step21 `setting-pages`（`isImplementedCode={0,1,4,5,6,7,11,12,13,14,15}`；
-   见 §1.6）。reviewer-57 剩余建议：已登录账号管理不建议实现、mode（code 8）
-   可派半屏 + 本地存储、watch_later 可派极简页（复用 to_views）、hot 目标
-   URI 未证实不派、HelpFeedback type1/3 维持占位。
+   见 §1.6）。Round 8 已完成：`WatchLaterActivity`（`to_views` 分页，
+   容器可见性待 `access_key` 数据）与 HelpFeedback type1/3 展示版
+   （无提交；零宽 / HTML / 冷启崩溃已修）及 E2E 23 步 step22
+   `player-lab-page`（见 §1.7）。
+   剩余：change_mode（code 8）**不实现、待 `access_key`**（无
+   `access_key` 时官方切换均为服务端 POST / 扫码，现态失败关闭 no-op）；
+   WatchLater 容器可见性（待 `access_key` 数据，或说明）；help 提交
+   （不可做，端点未证实）；已登录账号管理（AccountManager **不建议**，
+   退出登录红线）；vip / coupon 与 `cl_my_asset` → `/coupon`；
+   myinfo / combine 实测；`his_favo_guide_model`；`container_hot`
+   目标未证实不派；播放器检测完整页（code 12 仅 uri 门控）。
 5. **TV 部署**：round-014 APK 未入电视（两次尝试均 BLOCKED，电视不可达，
    见 `tv-deploy-round014.md` §1–§6 与 §7 重试）；round-015 部署亦 BLOCKED
    （2026-12-23 00:33–00:34，跳板机 `weather` 离线，两轮未安装，见
@@ -686,6 +807,9 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    `docs/e2e/evidence/tv-deploy-round022.md`（2026-12-23 04:42，
    跳板机 `weather` 离线，**BLOCKED**、未安装，只读引用）；
    电视仍为 round-011 APK。
+   round-023 / round-024 无 TV 部署记录；round-025 部署由另一成员尝试
+   （`docs/e2e/evidence/tv-deploy-round025.md` 可能刚生成，只读引用、
+   本文未修改；文件不存在时不虚构结论）。
    电视当前为 round-011 APK。
 
 > 本表为对齐阶段收口文档；后续若解锁条件满足，应逐项补实现并以新一轮 E2E 复验，
