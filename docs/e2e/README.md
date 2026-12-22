@@ -111,6 +111,7 @@ python3 tools/emulator-e2e/run_round.py \
 | round-024 | 2026-12-23 | UNVERIFIED（P21/F0/U2，断言 P140/F0/U2，exit 0） | 0（23 步；940 tests；APK `fdf2d6d9` 7,873,695 B；补充复测崩溃已修但 type1 分类零宽 / HTML 直显残留；WatchLater 直启 cards=0 数据态） | [REPORT.md](rounds/round-024/REPORT.md) |
 | round-025 | 2026-12-23 | UNVERIFIED（P21/F0/U2，断言 P140/F0/U2，exit 0） | 0（**最终验收**：941 tests；APK `e0b6a337` 7,873,586 B；type1 复核 6 分类非零宽（378/379 px）、切换「音画不同步」doc 更新、HTML 正常、dropbox 2→2） | [REPORT.md](rounds/round-025/REPORT.md) |
 | round-026 | 2026-12-23 | UNVERIFIED（P23/F0/U2，断言 P150/F0/U2，exit 0） | 0（Round 9：25 步，step23 watch-later-page PASS（4/0/0，kind=list）、step24 help-feedback-panels PASS（6/0/0）；941 tests；APK `91dbb202` 7,873,593 B，commit `13f161c`；selftest 480/480；APK 与 round-025 差异仅 git revision 嵌入，dex/资源不变；dropbox 2→2） | [REPORT.md](rounds/round-026/REPORT.md) |
+| round-027 | 2026-12-23 | UNVERIFIED（P23/F0/U2，断言 P150/F0/U2，exit 0） | 0（Round 10：25 步，step19/20/21/22/23/24 全部保持 PASS；943 tests；APK `883d64b4` 7,874,442 B，commit `7721f9a`；selftest 480/480；APK 与 round-026 `91dbb202…` +849 B（本轮源码变更）；HelpFeedback 6 分类宽 378–379 px、选中视觉 smoke 粉色背景、selected 转移；dropbox 2→2） | [REPORT.md](rounds/round-027/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -318,4 +319,27 @@ git revision `9cea277` → `db2f94b`，dex / 资源不变）；step23 PASS
 4/0/0（kind=list）、step24 PASS 6/0/0；dropbox 2→2 无新崩溃。
 TV 部署：round-026 部署记录 `evidence/tv-deploy-round026.md`
 （2026-12-23 06:54，跳板机 `weather` 离线，**BLOCKED**、未安装，
+只读引用、本段未修改）；电视当前仍为 round-011 APK。
+
+**2026-12-23 Round 10 + round-027（commit `7721f9a`，父 `2ab3408`）**：
+reviewer 次要项收口（worker-ui-polish）：HelpFeedback 分类新增
+`bg_feedback_category` selector（selected / focused 粉色填充 + 描边，
+替换 `bg_acct_btn`）；`WatchLaterLogic.hasMore` 加 `page.num<=0`
+边界守卫（退回 total / 满页口径）；`WatchLaterActivity` loading 显示
+`R.string.loading`；`MineActivity` 注释更新；新增 2 测试。审查
+reviewer-75 **APPROVE**。reviewer-73 TV playurl / `AutoPlayCard`
+取证（vectr #1594）：纠正数据源——39/42/53/59 来自
+`GET /x/tv/card/view_v2` 的 `AutoPlayCard`（无 TV `access_key` 时
+阻塞），907 来自 `GET /x/tv/playurl` 的 `data.clip`（待游客态探针）。
+全量单测 **943/0/0/0**（65 个 XML），selftest **480/480** + 12/12。
+round-027 25 步 **PASS 23 / FAIL 0 / UNVERIFIED 2**（step03 / step07
+数据态），断言 P150/F0/U2，`defects.json=[]`，exit 0（07:04:42→07:15:19，
+637s）；step19/20/21/22/23/24 全部保持 PASS；APK 7,874,442 B，sha256
+`883d64b422a04f087da3e76f94d49d1771d205cf5e87830148ee471319cf6012`
+（与 round-026 `91dbb202…` +849 B）。轻量冒烟
+（`rounds/round-027/evidence/ui-polish-smoke.md`）：HelpFeedback「快捷反馈」
+6 分类宽 378–379 px、初始「播放卡顿」`selected=true`、点「音画不同步」
+`selected` 转移、截图目视粉色选中背景、无崩溃；dropbox 2→2。
+TV 部署：round-027 部署记录 `evidence/tv-deploy-round027.md`
+（2026-12-23 07:19，跳板机 `weather` 离线，**BLOCKED**、未安装，
 只读引用、本段未修改）；电视当前仍为 round-011 APK。

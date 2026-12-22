@@ -398,6 +398,34 @@ reviewer-71 REJECT → worker-harness-016-fix → reviewer-72 APPROVE。
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.8、`docs/alignment/PHASE2_BACKLOG.md` §7.6 | Round 9 清单、审查 / 单测 / round-026 验证状态；剩余：TRI-05/09/10/11/12/14/15/16 阻塞（P1 TV playurl / `AutoPlayCard` 探针解锁 39/42/53/59/907，15/12/05/59 维持阻塞）、change_mode（待 `access_key`）、WatchLater 容器可见性、help 提交（不可做）、vip / coupon、myinfo / combine、`his_favo_guide_model`、`container_hot`（未证实不派）、播放器检测完整页（code 12 仅 uri 门控） |
 | TV 部署 round-026 | `evidence/tv-deploy-round026.md` | **BLOCKED**：2026-12-23 06:54 跳板机 `weather` 离线，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…`（只读引用、未修改） |
 
+## 15. Round 10 + round-027 证据索引（2026-12-23）
+
+2026-12-23，commit `7721f9a`（父 `2ab3408`）：reviewer 次要项收口
+（worker-ui-polish，`bg_feedback_category` selector / `WatchLaterLogic.hasMore`
+`page.num<=0` 守卫 / loading 显示 `R.string.loading` / `MineActivity`
+注释，+2 测试 → 943），reviewer-75 **APPROVE**；reviewer-73 TV playurl /
+`AutoPlayCard` 取证（vectr #1594）：39/42/53/59 数据源纠正为
+`GET /x/tv/card/view_v2` 的 `AutoPlayCard`（无 TV `access_key` 时阻塞），
+907 数据源为 `GET /x/tv/playurl` 的 `data.clip`（待游客态探针）。
+数字以 `summary.json` 为最终依据。`docs/e2e/evidence/tv-deploy-round027.md`
+已由另一成员生成（2026-12-23 07:19，**BLOCKED**：跳板机 `weather`
+离线，未安装），本文只读引用、未修改；电视当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-027 | 2026-12-23 | **23/0/2** | **150/0/2** | **0** | **`883d64b4…`**（7,874,442 B，`883d64b422a04f087da3e76f94d49d1771d205cf5e87830148ee471319cf6012`） | **943/0/0/0**（65 个 XML） | `REPORT.md`（07:04:42→07:15:19，637s）；`defects.json=[]`；step19/20/21/22/23/24 全部保持 PASS；`evidence/build-and-tests.txt`（selftest 480/480 + 12/12）；APK 与 round-026 `91dbb202…` +849 B（本轮源码变更）；dropbox 2→2 |
+
+### 15.1 round-027 与 Round 10 审查指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| step23 断言 | `rounds/round-027/asserts/23-watch-later-page.asserts.tsv` | 直启 `WatchLaterActivity`：`watchlater_open` 前台 + `watch_later_title`「稍后再看」、`watchlater_state` 终态 kind=list（`card_root` + `tv_title`）、`watchlater_back` BACK ≤3s 回 `MainActivity`、`no_new_crash`（2→2）；P4/F0/U0（WatchLater 小改回归通过） |
+| step24 断言 | `rounds/round-027/asserts/24-help-feedback-panels.asserts.tsv` | Mine → `HelpFeedbackActivity`：tabs 有界轮询命中 `help_tab_title`、type1 6 分类全在场且宽 > 0 + doc 异步轮询（占位 → 真实）、切「音画不同步」doc 变化、type3「扫码反馈问题」+ `help_kefu_qr` + 设备信息 4 行（swipe 上滚 1 次后屏内可见）、`no_new_crash`（2→2）；P6/F0/U0（HelpFeedback selector 小改回归通过） |
+| 轻量冒烟 | `rounds/round-027/evidence/ui-polish-smoke.md`（+ `ui-polish-smoke-switch.md`、截图 `smoke-sw-type1-before-switch.png` / `smoke-sw-type1-after-switch.png`） | 直启 `HelpFeedbackActivity` → 「快捷反馈」：6 分类宽 378–379 px、初始「播放卡顿」`selected=true`；点「音画不同步」`selected` 转移、doc 文案变化、无崩溃；截图目视选中项粉色填充背景 |
+| Round 10 审查 | reviewer-75（次要项收口，APPROVE）；reviewer-73（TV playurl / `AutoPlayCard` 取证，vectr #1594） | reviewer-75 APPROVE；reviewer-73：两条独立链路（`card/view_v2` → `AutoPlayCard` 解锁 39/42/53/59；`playurl` `data.clip` 解锁 907），无 `access_key` 时 39/42/53/59 阻塞、907 待游客探针 |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.9、`docs/alignment/PHASE2_BACKLOG.md` §7.7 | Round 10 清单、审查 / 单测 / round-027 验证状态；剩余：两个 P1 探针（`fetchTvCardView` 解锁 39/42/53/59、`fetchTvPlayUrlMeta` 游客态 `data.clip` 解锁 907）、TRI-05/12/14/15 维持阻塞、change_mode（待 `access_key`）、WatchLater 容器可见性、help 提交（不可做）、vip / coupon、myinfo / combine、`his_favo_guide_model`、`container_hot`（未证实不派）、播放器检测完整页（code 12 仅 uri 门控） |
+| TV 部署 round-027 | `evidence/tv-deploy-round027.md` | **BLOCKED**：2026-12-23 07:19 跳板机 `weather` 离线，未安装、未发 POWER；APK `883d64b4…` 本地核对一致；电视当前仍为 round-011 APK `bdc2f7ea…`（只读引用、未修改） |
+
 ## 5. 检索建议
 
 - 复核某轮数字：先读该轮 `summary.json` 的 `totals`/`overall`/`exit_code`/`defects`，

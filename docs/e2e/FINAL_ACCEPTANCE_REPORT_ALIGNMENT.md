@@ -764,3 +764,96 @@ TV 部署：round-026 部署记录 `docs/e2e/evidence/tv-deploy-round026.md`
 （2026-12-23 06:54，BLOCKED：跳板机 `weather` 离线，未安装，
 只读引用、本文未修改）；电视当前仍为 round-011 APK
 （`bdc2f7ea…`）。
+
+## 19. 增补（2026-12-23）：Round 10 与 round-027（最终验收）
+
+> 本节为增补，不改写 §1~§18 的收口记录。代码基线：`7721f9a`
+> （父 `2ab3408`，已推送）。数字以 `docs/e2e/rounds/round-027/`
+> （`REPORT.md` / `summary.json` / `defects.json` /
+> `evidence/build-and-tests.txt` / `evidence/ui-polish-smoke.md`）
+> 与 reviewer-73 TV playurl / `AutoPlayCard` 取证（vectr #1594）
+> 为准。`docs/e2e/evidence/tv-deploy-round027.md` 已由另一成员
+> 生成（2026-12-23 07:19，BLOCKED：跳板机 `weather` 离线，未
+> 安装），本文只读引用、未修改；电视当前仍为 round-011 APK。
+> §19.2 对 §18.2「TV playurl 下发 `AutoPlayCard`」的共同根因口径
+> 作数据源纠正，以 §19.2 为准。
+
+### 19.1 reviewer 次要项收口（worker-ui-polish）
+
+- HelpFeedback 分类新增 `res/drawable/bg_feedback_category.xml`
+  selector（selected / focused 粉色填充 + 描边，替换 `bg_acct_btn`）；
+  `WatchLaterLogic.hasMore` 加 `page.num<=0` 边界守卫（退回
+  total / 满页口径）；`WatchLaterActivity` loading 显示
+  `R.string.loading`；`MineActivity` 注释更新。新增 2 测试
+  （`HelpFeedbackTest` / `WatchLaterTest`），单测 **941 → 943**。
+- 审查：reviewer-75 **APPROVE**。round-027 E2E 后轻量冒烟
+  （`rounds/round-027/evidence/ui-polish-smoke.md`）：直启
+  `HelpFeedbackActivity` → 点「快捷反馈」，6 分类全在场且宽
+  **378–379 px**、初始「播放卡顿」`selected=true`；点「音画不同步」
+  后 `selected` 转移、doc 文案变化、无崩溃；截图目视确认选中项
+  粉色填充背景。
+
+### 19.2 reviewer-73 TV playurl / AutoPlayCard 取证（vectr #1594）：两条独立链路
+
+- **纠正**：`AutoPlayCard` **不是** `/x/tv/playurl` 响应字段；39/42/53/59
+  与 907 分属两条独立链路：
+  - (a) `GET /x/tv/playurl`（`PlayUrlServiceApi`，`@BaseUrl
+    http://api.bilibili.com`，query map；仅 `TvAuthStore` 有
+    `access_key` 时携带；`playurl_type` / `cid` / `object_id` /
+    `ogv_aid` / `fnver` / `fnval` / `qn` / `source_type` /
+    `play_model` 等 + `DefaultRequestInterceptor` 公共参数 +
+    `LibBili.signQuery`）：响应 `data` → `MediaResource`；
+    `data.clip{switch,clip_list_info[]}` → `ClipPoint{start,end,
+    toastText,clipType,tv_toast,clip_type,tv_toast_done}`。
+    **907（TRI-16）数据源在此**。
+  - (b) `GET /x/tv/card/view_v2`（`VideoPlayApiService`，
+    `GeneralResponse<AutoPlayCard>`；参数 `view_type` / `card_type` /
+    `object_id` / `access_key` 等；官方 `BiliAccount.getAccessKey()`
+    直传、无 null 守卫）：`AutoPlayCard` 字段含 `pgc_ext`
+    （`entrance` / `entrance_v2` / `entrance_v3` 的 `buttons[].schema`
+    / `jump_url`）、`ugc_ext.up_ext.live_room`、`ad_ext.blue_link_ad`
+    （`LinkAd`）、`purchase_entry`（`button_style` / `jump_type` /
+    `schema` 等）、`uploader` 等。**39（TRI-10）/ 42（TRI-11）/
+    53（TRI-09）/ 59（TRI-15）数据源在此**。
+- **可行性**：无 TV `access_key`（Web Cookie）时 `card/view_v2`
+  服务端行为未证实，且 TV 族 Web Cookie 恒 -101（需 `access_key` +
+  appkey/sign）→ **39/42/53/59 阻塞**；907 仅待「游客态
+  `/x/tv/playurl` 是否下发 `data.clip`」探针判定。
+- **建议最小实现**（待 TV 可达 / `access_key` 可用时）：并行异步只取
+  元数据（不改现有 web playurl 播放链）——`fetchTvPlayUrlMeta`（带
+  `TvAuthStore` `access_key` 若有效，复用 TV 公共参数 + `signParams`；
+  解析 `data.clip`）；`fetchTvCardView`（必带 `access_key`，无则
+  `onError`）；播放后按 39/42/53/59 门控重判菜单显隐（现
+  `PlayerActivity` 无这些按钮 / 布局）。优先级：①42 正在直播
+  （`live_room` → `roomId` → 现有直播入口）②907 clip seek + 设置行
+  907 ③39 原片（`entrance` `jumpUrl` + 深链解析）④53 蓝链二维码
+  ⑤59 充值（`cashier_desk` 原生收银台，涉资金禁止假入口）。
+- TRI 汇总不变：已实现 **20**、阻塞 **8**（TRI-05、09、10、11、12、
+  14、15、16）、不适用 3、记录差异 3，20+8+3+3=34；阻塞项解锁条件
+  按 §19.2 拆为两个探针。
+
+### 19.3 round-027 结果
+
+| 轮次 | 步骤 P/F/U | 断言 P/F/U | exit | 单测 | APK | 要点 |
+|---|---|---|---|---|---|---|
+| round-027 | **23/0/2** | **150/0/2** | **0** | **943/0/0/0**（65 个 XML） | **7,874,442 B**，`883d64b422a04f087da3e76f94d49d1771d205cf5e87830148ee471319cf6012` | **最终验收**（07:04:42→07:15:19，637s）；25 步；`defects.json=[]`；step19/20/21/22/23/24 全部保持 PASS；selftest 480/480 + 12/12；APK 与 round-026 `91dbb202…` +849 B（本轮源码变更）；HelpFeedback 6 分类宽 378–379 px、选中视觉 smoke 粉色背景 / `selected` 转移；dropbox 2→2 |
+
+两步 UNVERIFIED 均为数据态（step03 气泡、step07「猜你想搜」
+`hot_guess` 空），与 round-026 一致，非缺陷。
+
+### 19.4 剩余阻塞与 TV 部署现状
+
+剩余：TRI-05、09、10、11、12、14、15、16 仍阻塞（两个 P1 探针
+见 §19.2：`fetchTvCardView` 解锁 39/42/53/59、`fetchTvPlayUrlMeta`
+游客态 `data.clip` 探针解锁 907；15/12/05 维持阻塞、59 涉资金不
+做假入口）；change_mode（code 8）**不实现、待 `access_key`**；
+WatchLater 容器可见性（待 `access_key` 数据）；help 提交（不可做，
+端点未证实）；已登录 `switch_account` 账号管理（AccountManager
+**不建议**）；vip / coupon 与 `cl_my_asset` → `/coupon`；myinfo /
+combine 实测；`his_favo_guide_model`；`container_hot`（目标未证实
+不派）；播放器检测完整页（code 12 仅 uri 门控）。任务清单见
+`docs/alignment/PHASE2_BACKLOG.md` §7.7。
+TV 部署：round-027 部署记录 `docs/e2e/evidence/tv-deploy-round027.md`
+（2026-12-23 07:19，BLOCKED：跳板机 `weather` 离线，未安装，
+只读引用、本文未修改）；电视当前仍为 round-011 APK
+（`bdc2f7ea…`）。
