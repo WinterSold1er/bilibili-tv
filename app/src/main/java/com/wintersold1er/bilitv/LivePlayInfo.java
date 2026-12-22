@@ -8,7 +8,8 @@ import java.util.List;
  * URL 构造规则（实测，最大坑点）：
  *   完整 URL = url_info[].host + codec[].base_url + url_info[].extra
  *   - base_url 挂在 codec 对象上（不在 url_info 上），以 "?" 结尾，已含路径；
- *   - url_info[] 有 2 个条目 = 2 个 CDN host，互为 fallback（第一个失败切第二个）；
+ *   - url_info[] 每条 = 1 个 CDN host 线路（实测每 codec 2 条；全部保留为 lineUrls，
+ *     第一个失败切下一个，官方直播线路下标切换同语义）；
  *   - extra 内 expires 约 12h 有效，播放中断/超时需重新拉取。
  * 协议：protocol_name "http_stream"=FLV（TV 端推荐）、"http_hls"=HLS；
  * 清晰度 current_qn：250=原画、400=蓝光 1080P（弱网降级用）。
@@ -16,10 +17,20 @@ import java.util.List;
  */
 public class LivePlayInfo {
 
-    /** 主 CDN 播放地址（host + base_url + extra）。 */
+    /** 主 CDN 播放地址（host + base_url + extra）。兼容旧用法：恒为 {@link #lineUrls} 首条。 */
     public String url;
-    /** 备用 CDN 地址（url_info 第二个条目；无备用时为 null）。 */
+    /** 备用 CDN 地址（url_info 第二个条目；无备用时为 null）。兼容旧用法：恒为 {@link #lineUrls} 第 2 条。 */
     public String backupUrl;
+    /**
+     * 选中 codec 的全部 url_info 线路（按响应顺序、过滤 buildUrl 为 null 的条目）。
+     * 官方对齐近似：官方 TV 直播线路来自 live_stream_v2 的 flv/ts/fmp4 数组
+     * （每项 url/order/line_name），切换取列表下标对应 mUrl；app 侧数据源是
+     * getRoomPlayInfo 的 url_info 数组（实测每 codec 2 条 host+extra），故把
+     * 全部 url_info 视作线路列表，顺序与官方下标语义一致（0=主、其余=备用）。
+     * 官方 n06.s() 按 cdn 参数去重；app 侧 url_info 互为不同 host，保留全部
+     * （pick 评分选 codec 不变）。
+     */
+    public java.util.List<String> lineUrls = new java.util.ArrayList<>();
     /** "flv"（http_stream）或 "hls"（http_hls）。 */
     public String format;
     /** current_qn：250=原画 400=蓝光 1080P。 */
@@ -109,15 +120,22 @@ public class LivePlayInfo {
                     if (score <= bestScore) {
                         continue;
                     }
-                    String url = buildUrl(c.url_info.get(0), c.base_url);
-                    if (url == null) {
+                    // 保留选中 codec 的全部 url_info 线路（顺序保留、过滤无效条目）。
+                    java.util.List<String> lines = new java.util.ArrayList<>();
+                    for (RawUrlInfo ui : c.url_info) {
+                        String built = buildUrl(ui, c.base_url);
+                        if (built != null) {
+                            lines.add(built);
+                        }
+                    }
+                    if (lines.isEmpty()) {
                         continue;
                     }
                     LivePlayInfo info = new LivePlayInfo();
-                    info.url = url;
+                    info.lineUrls = lines;
+                    info.url = lines.get(0);
                     // url_info 第二条目为备用 CDN（主 host 失败时切换）
-                    info.backupUrl = c.url_info.size() > 1
-                            ? buildUrl(c.url_info.get(1), c.base_url) : null;
+                    info.backupUrl = lines.size() > 1 ? lines.get(1) : null;
                     info.format = format;
                     info.qn = c.current_qn;
                     info.codec = c.codec_name;
@@ -127,6 +145,55 @@ public class LivePlayInfo {
             }
         }
         return best;
+    }
+
+    /**
+     * 官方线路命名（LineMenuData$a.f()：mName 非空用 mName，否则 index 0 →「主线路」、
+     * &gt;0 →「备用线路」+index（1-based）。app 侧 url_info 无 line_name 字段，
+     * 恒走官方硬编码命名分支。
+     */
+    public static String lineName(int index) {
+        return index <= 0 ? "主线路" : "备用线路" + index;
+    }
+
+    /** size 条线路的名称数组（与 {@link #lineName(int)} 同源；size&lt;=0 返回空数组）。 */
+    public static String[] lineNames(int size) {
+        if (size <= 0) {
+            return new String[0];
+        }
+        String[] names = new String[size];
+        for (int i = 0; i < size; i++) {
+            names[i] = lineName(i);
+        }
+        return names;
+    }
+
+    /** 本实例线路名称数组（按 {@link #lineUrls} 条数）。 */
+    public String[] lineNames() {
+        return lineNames(lineUrls == null ? 0 : lineUrls.size());
+    }
+
+    /**
+     * 官方 LineMenuData.m() 选线归一：index&lt;0 → 0，&gt;=size → %size。
+     * size&lt;=0 返回 -1（无效，无可用线路）。
+     */
+    public static int wrapLineIndex(int index, int size) {
+        if (size <= 0) {
+            return -1;
+        }
+        if (index < 0) {
+            return 0;
+        }
+        return index % size;
+    }
+
+    /** 按 wrap 归一后的下标取线路 URL；无线路/越界返回 null。 */
+    public static String lineUrlAt(java.util.List<String> lines, int index) {
+        if (lines == null || lines.isEmpty()) {
+            return null;
+        }
+        int idx = wrapLineIndex(index, lines.size());
+        return idx < 0 ? null : lines.get(idx);
     }
 
     /** 拼直播 URL：host + base_url（以 "?" 结尾）+ extra（签名查询串）。 */

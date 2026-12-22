@@ -663,11 +663,41 @@ public class PlayerActivity extends ScaledActivityBase {
     // 仅作初始化）见 BiliClient.tvFollowBangumi / verifyFollowEffect。
     private View btnMenuFollow;
     private TextView tvMenuFollowLabel;
-    /** TRI-29：底栏行2 末尾一级「线路」（官方 type=14，几乎所有页为独立 tab 行）。
-     *  VOD/PGC 可见、直播 GONE（直播切线 switchLiveLine 未接，onLineChanged 直播分支
-     *  为 no-op——不做假入口，见 handleLineToggle）；OK 翻转主/备线并与设置面板
-     *  线路行同源（PlayerSettingsPanel.nextLineIndex + setLineIndex + handleLineChanged）。 */
+    /** TRI-29/线路14：底栏行2 末尾一级「线路」（官方 type=14，几乎所有页为独立 tab 行）。
+     *  直播：liveLineList 非空可见（官方 i() size&gt;0；单线亦显示，见
+     *  refreshLineEntryVisibility 注释）；VOD/PGC：线路数 &gt;=2 可见。
+     *  OK 按 N 线路 wrap 步进并与设置面板线路行同源（PlayerSettingsPanel
+     *  nextLineIndex(cur,size,dir) + setLineIndex + handleLineChanged）。 */
     private View btnMenuLine;
+    /** 最近一次成功解析的直播播放信息（线路切换复用其 lineUrls，不重取 URL，官方 m() 同语义）。 */
+    @Nullable
+    private LivePlayInfo currentLivePlayInfo;
+    /** VOD/PGC 最近一次 prepare 的线路候选数（门控/钳制/面板回填用；未取流前默认 2 保旧可见行为）。 */
+    private int currentLineCount = 2;
+    /**
+     * VOD 线路切换待恢复位置意图（单次消费、带代际）：仅 handleLineChanged 的
+     * VOD 分支 arm；下一次 prepareDash/prepareSource 消费一次后即失效。切集/
+     * 切清晰度/enterPlayback/所有取流失败与错误页/非线路 restartPlayback
+     * 均 invalidate——失败或换内容后不得把旧集位置 seek 到新源（reviewer-11 #1）。
+     */
+    private final LineSwitchIntent pendingLineSwitch = new LineSwitchIntent();
+    /** restartPlayback 是否由线路切换触发（arm 后紧随其后调用时置位；其余调用清意图）。 */
+    private boolean lineSwitchRestartPending;
+    /**
+     * 同内容重 prepare 保位意图（停滞自愈 / 解码降级 / 手动切档重启）：与
+     * {@link #pendingLineSwitch} 共用 {@link LineSwitchIntent} 状态机（cid+位置+
+     * 代际、单次消费），但 arm 触发点互斥——线路切换只 arm 前者，其余同内容
+     * 重 prepare 只 arm 本者，prepare 消费点统一先读线路意图、再读本意图，
+     * 不双重 arm、不重复保存同一位置。直播/换内容/切集/失败路径均 invalidate
+     * 两者（见 {@link #invalidateRestoreIntents()}）。
+     */
+    private final LineSwitchIntent pendingReprepareRestore = new LineSwitchIntent();
+    /** restartPlayback 是否由切集触发（切集=换内容：不 arm 保位意图，restartPlayback 读后清）。 */
+    private boolean restartSuppressRestoreArm;
+    /** prepare 时刻时长未知、待 READY 兜底消费的恢复位置（-1=无待办）；READY 后清。 */
+    private long pendingRestoreSeekMs = -1L;
+    /** {@link #pendingRestoreSeekMs} 所属内容身份（currentCid，PGC 回退 epId）。 */
+    private long pendingRestoreCid = -1L;
     /** TRI-13：底栏行2 末尾一级「播放列表」（官方 type=33，仅 carousel 页行0）。
      *  队列 = 当前可播列表（PGC pgcEpisodes / UGC episodePages），队列 <2 或直播时
      *  GONE（playlistEntryVisible 门控）；OK 打开复用选集面板的队列芯片浮层，
@@ -1916,8 +1946,9 @@ public class PlayerActivity extends ScaledActivityBase {
                 String detail = "错误码 " + error.errorCode + "(" + error.getErrorCodeName() + ")"
                         + (error.getMessage() == null ? "" : "：" + error.getMessage());
                 android.util.Log.w(TAG, "player error: " + detail, error);
-                if (isLive && liveFlvAttempted && !liveHlsAttempted) {
-                    if (!liveFlvBackupTried && fallbackUrl != null) {
+                if (isLive && liveHlsGate(liveFlvAttempted, liveHlsAttempted)) {
+                    if (liveFlvBackupGate(liveFlvAttempted, liveHlsAttempted,
+                            liveFlvBackupTried, fallbackUrl != null)) {
                         // FLV 主 CDN 失败：先换备用 CDN（多 CDN fallback），仍失败才降级 HLS
                         liveFlvBackupTried = true;
                         android.util.Log.i(TAG, "live FLV primary CDN failed, "
@@ -2027,6 +2058,10 @@ public class PlayerActivity extends ScaledActivityBase {
                     // seek 一次；停滞重取/切清晰度再触发的 READY 不重复 seek——
                     // 为什么只 seek 一次见 applyResumeSeekIfNeeded 注释）。置于本分支
                     // 最前：seek 不依赖 UI 态，且先于 hideState/起播 HUD 恢复执行。
+                    // 重 prepare 保位优先于初始续播：重 prepare 位置为播放中较新
+                    // 位置，成功后压制初始续播点（applyReprepareRestoreSeekIfNeeded
+                    // 内处理）；无待办时惰性返回，初始续播语义不变。
+                    applyReprepareRestoreSeekIfNeeded();
                     applyResumeSeekIfNeeded();
                     // fix-scrim-block-menu：加载叠层→起播瞬间恢复 HUD 顶/底栏
                     // （enterPlayback「显示控制区」意图）：loading_scrim 移至两栏
@@ -2608,6 +2643,8 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     private void startPlaybackFlow() {
+        // 新内容入口：任何上一内容的恢复意图作废（fetching 守卫短路亦然）。
+        invalidateRestoreIntents();
         // fix-pgc-cdn：可信播放链路模式——playurl/liveinfo URL 无条件注入
         // UA/Referer（B 站 CDN 与合作 CDN 均需浏览器头，无头 403），Cookie
         // 仅 B 站域注入（隐私最小化）。置于 fetching 守卫之前：守卫短路
@@ -3021,6 +3058,8 @@ public class PlayerActivity extends ScaledActivityBase {
                     fetching = false;
                     noteSourceAcceptQuality(playData); // 回写源支持档（面板按此过滤；陈旧代已在上文丢弃）
                     if (playData == null) {
+                        // DASH 取流失败回退 durl：线路意图作废（回退从头播）。
+                        invalidateRestoreIntents();
                         fallbackToDurl(cid, "该清晰度未返回 DASH 流");
                         return;
                     }
@@ -3034,6 +3073,8 @@ public class PlayerActivity extends ScaledActivityBase {
                         prepareDash(playData, pick);
                     } else {
                         // 仅无任何可播 DASH 视频轨（无候选/缺音频轨）才回退 durl
+                        // （线路意图作废：回退从头播，不带旧集位置）。
+                        invalidateRestoreIntents();
                         fallbackToDurl(cid, "该清晰度未返回 DASH 流");
                     }
                 }
@@ -3045,6 +3086,8 @@ public class PlayerActivity extends ScaledActivityBase {
                         return;
                     }
                     fetching = false;
+                    // 线路切换重取失败：意图作废（durl 回退不带旧位置）。
+                    invalidateRestoreIntents();
                     if (isVipRequiredReason(reason)) {
                         showVipRequired("该内容需要大会员，请登录大会员账号后观看");
                         return;
@@ -3090,7 +3133,16 @@ public class PlayerActivity extends ScaledActivityBase {
                 if (actual < requestedQn) {
                     showCenterHintCritical(qualitySourceCappedHint(actual));
                 }
-                String[] sel = applyLineSelection(url, backupUrlOf(playData, url));
+                String[] sel = selectLineFromCandidates(durlLineCandidates(playData),
+                        PlayerSettingsPanel.getLineIndex(PlayerActivity.this));
+                if (sel == null) {
+                    showError(isFallback
+                            ? "未获取到播放地址（回退 durl 仍为空）"
+                            : "未获取到播放地址（durl 为空，可能需要登录）");
+                    return;
+                }
+                currentLineCount = durlLineCandidates(playData).size();
+                refreshLineEntryVisibility();
                 prepareSource(sel[0], sel[1]);
                 // P2-6：起播后拉取 VOD 在线人数（顶栏「N人正在看」）
                 scheduleVodOnlineFetch();
@@ -3103,6 +3155,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     return;
                 }
                 fetching = false;
+                invalidateRestoreIntents(); // 取流失败：线路意图作废（showError 同口径）
                 if (isVipRequiredReason(reason)) {
                     showVipRequired("该内容需要大会员，请登录大会员账号后观看");
                     return;
@@ -3177,7 +3230,14 @@ public class PlayerActivity extends ScaledActivityBase {
                 if (actual < requestedQn) {
                     showCenterHintCritical(qualitySourceCappedHint(actual));
                 }
-                String[] sel = applyLineSelection(url, backupUrlOf(data, url));
+                String[] sel = selectLineFromCandidates(durlLineCandidates(data),
+                        PlayerSettingsPanel.getLineIndex(PlayerActivity.this));
+                if (sel == null) {
+                    showError("未获取到播放地址（pgc 返回为空）");
+                    return;
+                }
+                currentLineCount = durlLineCandidates(data).size();
+                refreshLineEntryVisibility();
                 prepareSource(sel[0], sel[1]);
                 if (vipPreviewActive) {
                     showVipPreviewOverlay();
@@ -3191,6 +3251,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     return;
                 }
                 fetching = false;
+                invalidateRestoreIntents(); // 取流失败：线路意图作废（showError 同口径）
                 if (isVipRequiredReason(reason)) {
                     showVipRequired("该内容需要大会员，请登录大会员账号后观看");
                     return;
@@ -3236,7 +3297,14 @@ public class PlayerActivity extends ScaledActivityBase {
                 if (actual < requestedQn) {
                     showCenterHintCritical(qualitySourceCappedHint(actual));
                 }
-                String[] sel = applyLineSelection(url, backupUrlOf(data, url));
+                String[] sel = selectLineFromCandidates(durlLineCandidates(data),
+                        PlayerSettingsPanel.getLineIndex(PlayerActivity.this));
+                if (sel == null) {
+                    showError("未获取到播放地址（pgc 返回为空）");
+                    return;
+                }
+                currentLineCount = durlLineCandidates(data).size();
+                refreshLineEntryVisibility();
                 prepareSource(sel[0], sel[1]);
                 if (vipPreviewActive) {
                     showVipPreviewOverlay();
@@ -3250,6 +3318,7 @@ public class PlayerActivity extends ScaledActivityBase {
                     return;
                 }
                 fetching = false;
+                invalidateRestoreIntents(); // 取流失败：线路意图作废（showError 同口径）
                 if (isVipRequiredReason(reason)) {
                     showVipRequired("该内容需要大会员，请登录大会员账号后观看");
                     return;
@@ -3441,6 +3510,9 @@ public class PlayerActivity extends ScaledActivityBase {
                     + MAX_DECODER_FALLBACK_ACTIONS + " failures remediated), surfacing error");
             return false;
         }
+        // 预算内才派发降级：派发前保存当前播放头，级联（同档换编码/降档）至
+        // prepare 消费一次；预算耗尽/无更低档落错误页时 showError invalidate。
+        armReprepareRestore();
         Format failedFormat = player != null ? player.getVideoFormat() : null;
         int failedBit = failedFormat != null ? capBitOfCodec(failedFormat.codecs) : 0;
         if (failedBit == 0 && lastPrepareWasDash) {
@@ -3701,6 +3773,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 会员受限提示：显示“该内容需要大会员”+ 去登录按钮。 */
     private void showVipRequired(String message) {
+        // 线路切换重取失败（会员受限）：意图作废，勿把旧位置带入下一次 prepare。
+        invalidateRestoreIntents();
         android.util.Log.w(TAG, "vip required: " + message);
         // GM-043：中心受限态与底部试看叠层不同时显示（避免双重提示）
         hideVipPreviewOverlay();
@@ -4162,6 +4236,7 @@ public class PlayerActivity extends ScaledActivityBase {
      */
     private void prepareDash(Models.PlayurlData data, DashPickResult pick) {
         if (player == null || dataSourceFactory == null || data == null) {
+            invalidateRestoreIntents(); // early-return：无 prepare 可消费，防意图悬挂残留
             return;
         }
         lastPrepareWasDash = true; // fix-4003：降级动作分支依据（DASH vs durl 源）
@@ -4169,7 +4244,9 @@ public class PlayerActivity extends ScaledActivityBase {
         lastPickedVideoCapBit = v != null ? capBitOfVideo(v) : 0; // fix-4003 失败编码族兜底
         Models.DashAudio a = pickDashAudio(data.dash);
         if (v == null || a == null) {
-            // 理论上调用前已检查，双保险：回退 durl
+            // 理论上调用前已检查，双保险：回退 durl。DASH 选流失败属于本次
+            // （线路）重取失败：意图作废，durl 回退从头播，不带旧位置。
+            invalidateRestoreIntents();
             if (epId <= 0 && currentCid > 0) {
                 fallbackToDurl(currentCid, "DASH 选流失败");
             } else {
@@ -4177,11 +4254,40 @@ public class PlayerActivity extends ScaledActivityBase {
             }
             return;
         }
+        // 线路（官方 o()/p()）：当前清晰度视频轨候选 = [base_url] + backup_url，
+        // 按持久化 line_index 选址（0 主、i backup[i-1]）；fallback = 另一条线
+        // （非 null——旧实现忽略 backup_url）。app 每次 prepareDash 均持最新
+        // PlayurlData，故与官方“已解析选址不重取”行为等价（重取发生在
+        // handleLineChanged 的 restartPlayback，不在此）。
+        java.util.List<String> lineCandidates = dashVideoLineCandidates(v);
+        // currentLineCount 取视频轨候选数（官方 g() 以当前清晰度 DashMediaIndex
+        // 的 backup_url 计数，面板/入口门控以视频轨为准）；音频只跟随同一
+        // dashLine 选址、越界回退主址，不反向扩大线路数（否则面板会显示
+        // 无对应视频线的假线路）。
+        currentLineCount = lineCandidates.size();
+        refreshLineEntryVisibility();
+        // 与直播/切换同口径 wrap（官方 m() %size），不 clamp：持久化 4、候选 3
+        // 时落 1 而非 2，与 handleLineChanged 切换结果一致。
+        int dashLine = LivePlayInfo.wrapLineIndex(
+                PlayerSettingsPanel.getLineIndex(this), lineCandidates.size());
+        if (dashLine < 0) {
+            dashLine = 0;
+        }
+        if (dashLine != PlayerSettingsPanel.getLineIndex(this)) {
+            PlayerSettingsPanel.setLineIndex(this, dashLine);
+        }
+        String selectedVideoUrl = lineUrlAt(lineCandidates, dashLine);
+        if (selectedVideoUrl == null) {
+            selectedVideoUrl = v.base_url;
+        }
+        // 音频轨按同一 dashLine 选址（[base_url]+backup_url 去重；越界回退
+        // base_url）——切线路时音频不再留在失效的旧 CDN（reviewer-11 #3）。
+        String selectedAudioUrl = selectDashAudioUrl(a, dashLine);
         stallTicks = 0;
         bufferingTicks = 0;
         lastPosition = -1;
-        currentUrl = v.base_url;
-        fallbackUrl = null; // DASH 无备用切换，停滞时走重新拉取
+        currentUrl = selectedVideoUrl;
+        fallbackUrl = fallbackForLine(lineCandidates, selectedVideoUrl);
         boolean downgraded = pick != null && pick.downgraded;
         boolean rejected = pick != null && pick.rejected;
         boolean sourceCapped = pick != null && pick.sourceCapped;
@@ -4252,10 +4358,10 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         ProgressiveMediaSource videoSource =
                 new ProgressiveMediaSource.Factory(dataSourceFactory)
-                        .createMediaSource(MediaItem.fromUri(v.base_url));
+                        .createMediaSource(MediaItem.fromUri(selectedVideoUrl));
         ProgressiveMediaSource audioSource =
                 new ProgressiveMediaSource.Factory(dataSourceFactory)
-                        .createMediaSource(MediaItem.fromUri(a.base_url));
+                        .createMediaSource(MediaItem.fromUri(selectedAudioUrl));
         player.setMediaSource(new MergingMediaSource(videoSource, audioSource));
         player.prepare();
         // fix-resume-armed：真实源 prepare 已下发——续播点自此才允许被消费（预览期的
@@ -4270,6 +4376,9 @@ public class PlayerActivity extends ScaledActivityBase {
         } else {
             player.setPlayWhenReady(true);
         }
+        // 同内容重 prepare 保进度（线路切换 / 停滞自愈 / 解码降级 / 手动切档）：
+        // 统一单次消费（时长未知待 READY 兜底），意图已被失效时无操作。
+        consumeRestoreSeekAfterPrepare();
         scheduleSelectedFormatLog(); // 一次性打印实际解析格式，TV 侧定性硬解
         actualQualityQn = actual; // 会话级回写实际生效档（面板 ✓ / 底栏标签经 displayQuality() 读取）
         hideState();
@@ -4504,35 +4613,388 @@ public class PlayerActivity extends ScaledActivityBase {
         return null;
     }
 
-    /** durl 的备用地址（与主地址不同才返回，用于 CDN 停滞时切换）。 */
-    @Nullable
-    private static String backupUrlOf(Models.PlayurlData data, String mainUrl) {
+    /**
+     * VOD 线路候选构造（纯逻辑，单测覆盖）：[主址] + backup_url，空串过滤、
+     * 按 URL 去重保序（官方 p() 语义：0=reset 主址、i=backup[i-1]；官方对空/
+     * 越界返回 null 不播，此处构造阶段先去重/过滤使下标与候选一一对应）。
+     */
+    static java.util.List<String> buildLineCandidates(@Nullable String primary,
+                                                      @Nullable java.util.List<String> backups) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (primary != null && !primary.isEmpty()) {
+            out.add(primary);
+        }
+        if (backups != null) {
+            for (String u : backups) {
+                if (u != null && !u.isEmpty() && !out.contains(u)) {
+                    out.add(u);
+                }
+            }
+        }
+        return out;
+    }
+
+    static java.util.List<String> durlLineCandidates(@Nullable Models.PlayurlData data) {
         if (data == null || data.durl == null || data.durl.isEmpty()) {
-            return null;
+            return new java.util.ArrayList<>();
         }
         Models.Durl d = data.durl.get(0);
-        if (d == null || d.backup_url == null) {
+        return d == null ? new java.util.ArrayList<String>()
+                : buildLineCandidates(d.url, d.backup_url);
+    }
+
+    static java.util.List<String> dashVideoLineCandidates(@Nullable Models.DashVideo v) {
+        return v == null ? new java.util.ArrayList<String>()
+                : buildLineCandidates(v.base_url, v.backup_url);
+    }
+
+    /** DASH 音频轨线路候选（与视频轨同构：[base_url] + backup_url 去重保序）。 */
+    static java.util.List<String> dashAudioLineCandidates(@Nullable Models.DashAudio a) {
+        return a == null ? new java.util.ArrayList<String>()
+                : buildLineCandidates(a.base_url, a.backup_url);
+    }
+
+    /**
+     * 按线路 index 选音频地址（纯逻辑，单测覆盖）：同一 dashLine 作用于音频
+     * 候选；越界/无候选 → 回退 {@code a.base_url}（官方 o()/p() 越界返回 null
+     * 不 play 的保守化：音频缺 backup 时视频已选线，音频留在主址不阻断播放）。
+     */
+    @Nullable
+    static String selectDashAudioUrl(@Nullable Models.DashAudio a, int lineIndex) {
+        if (a == null) {
             return null;
         }
-        for (String u : d.backup_url) {
-            if (!TextUtils.isEmpty(u) && !u.equals(mainUrl)) {
+        String selected = lineUrlAt(dashAudioLineCandidates(a), lineIndex);
+        return selected != null ? selected : a.base_url;
+    }
+
+    /**
+     * 按线路 index 选址（纯逻辑，单测覆盖）：候选空/越界/负数 → null；
+     * 0 → 主址，i → 第 i 个候选（即 backup[i-1]）。
+     */
+    @Nullable
+    static String lineUrlAt(@Nullable java.util.List<String> candidates, int index) {
+        if (candidates == null || index < 0 || index >= candidates.size()) {
+            return null;
+        }
+        String u = candidates.get(index);
+        return (u == null || u.isEmpty()) ? null : u;
+    }
+
+    /** 停滞切换用 fallback：候选中首个与选中地址不同的地址，无则 null。 */
+    @Nullable
+    static String fallbackForLine(@Nullable java.util.List<String> candidates,
+                                  @Nullable String selected) {
+        if (candidates == null) {
+            return null;
+        }
+        for (String u : candidates) {
+            if (u != null && !u.isEmpty() && !u.equals(selected)) {
                 return u;
             }
         }
         return null;
     }
 
-    /** 线路选择（设置面板「线路」行）：备用线路 → 备用地址作主地址，原主地址降级为备。 */
-    private String[] applyLineSelection(String url, String backupUrl) {
-        if (PlayerSettingsPanel.getLineIndex(this) == 1 && !TextUtils.isEmpty(backupUrl)) {
-            return new String[]{backupUrl, url};
+    /**
+     * durl 线路选址（纯逻辑，单测覆盖）：返回 {选中地址, fallback}；候选空 → null。
+     * index 按候选数 wrap（官方 m() %size，与直播/prepareDash/切换同口径）：
+     * 持久化 4、候选 3 时落 1，不 clamp 到 2。
+     */
+    @Nullable
+    static String[] selectLineFromCandidates(@Nullable java.util.List<String> candidates,
+                                             int lineIndex) {
+        if (candidates == null || candidates.isEmpty()) {
+            return null;
         }
-        return new String[]{url, backupUrl};
+        int idx = LivePlayInfo.wrapLineIndex(lineIndex, candidates.size());
+        String selected = lineUrlAt(candidates, idx);
+        if (selected == null) {
+            return null;
+        }
+        return new String[]{selected, fallbackForLine(candidates, selected)};
+    }
+
+    /** VOD 线路切换保进度（纯逻辑，单测覆盖）：直播恒 0（从边缘重播）；VOD 保留当前播放位置。 */
+    static long lineSwitchResumePosition(long currentPosition, boolean isLive) {
+        return isLive ? 0L : Math.max(0L, currentPosition);
+    }
+
+    /**
+     * 线路切换保进度意图（单次消费 + 代际失效，纯逻辑状态机，单测覆盖）：
+     * <ul>
+     *   <li>{@link #arm} 仅由 handleLineChanged(VOD) 调用，记录位置并自增代际；</li>
+     *   <li>{@link #consume} 仅首次返回位置（随后自增代际并 disarm），第二次恒 -1；</li>
+     *   <li>{@link #invalidate} 在一切非线路重启/切集/切清晰度/失败路径调用，
+     *       使已 arm 的意图作废（代际自增，旧 arm 不可能再被消费）。</li>
+     * </ul>
+     * 代际只用于证明「arm 后被 invalidate 过的意图不可消费」这一不变量，
+     * 消费判定本身以 armed 标志为准（invalidate 后 armed=false）。
+     */
+    static final class LineSwitchIntent {
+        /** 一次 arm 的快照（prepare 消费点统一读取；cid&lt;=0=未记录身份，按旧线路语义不限定）。 */
+        static final class Snapshot {
+            final long cid;
+            final long position;
+
+            Snapshot(long cid, long position) {
+                this.cid = cid;
+                this.position = position;
+            }
+        }
+
+        private long cid = -1;
+        private long position = -1;
+        private boolean armed;
+        private int generation;
+
+        void arm(long pos) {
+            arm(-1L, pos);
+        }
+
+        /** arm 记录内容身份 + 位置并自增代际；同内容重 prepare 触发点专用。 */
+        void arm(long cid, long pos) {
+            this.cid = cid;
+            position = Math.max(0L, pos);
+            armed = true;
+            generation++;
+        }
+
+        void invalidate() {
+            cid = -1;
+            position = -1;
+            armed = false;
+            generation++;
+        }
+
+        /** 首次消费返回位置并 disarm；未 arm / 已消费 / 已失效返回 -1。 */
+        long consume() {
+            if (!armed) {
+                return -1;
+            }
+            Snapshot snap = consumeSnapshot();
+            return snap == null ? -1L : snap.position;
+        }
+
+        /** 首次消费返回 (cid, position) 快照并 disarm；未 arm / 已消费 / 已失效返回 null。 */
+        Snapshot consumeSnapshot() {
+            if (!armed) {
+                return null;
+            }
+            armed = false;
+            Snapshot snap = new Snapshot(cid, position);
+            cid = -1;
+            position = -1;
+            generation++;
+            return snap;
+        }
+
+        boolean isArmed() {
+            return armed;
+        }
+
+        int generation() {
+            return generation;
+        }
+    }
+
+    /**
+     * 同内容重 prepare 恢复 seek 目标判定（纯逻辑，JVM 可单测）：返回 -1 = 不恢复。
+     * <ul>
+     *   <li>不恢复：cid 不匹配、savedMs&lt;=0、时长未知（durationMs&lt;=0 含
+     *       {@code C.TIME_UNSET}=Long.MIN_VALUE）、savedMs&gt;=duration、距结尾
+     *       &lt;{@link #RESUME_TAIL_GUARD_MS}（10s）。</li>
+     *   <li>时长未知保守不恢复：首个 READY 时长常未就绪，调用侧在 prepare 时刻
+     *       时长未知时暂存待 READY 重判（见 consumeRestoreSeekAfterPrepare），
+     *       READY 仍未知则放弃——避免盲 seek 拽回已前进的播放头。</li>
+     *   <li>否则返回 savedMs（已由 arm 钳制 &gt;=0）。</li>
+     * </ul>
+     */
+    static long resolveRestoreSeekMs(long savedMs, long durationMs, boolean cidMatch) {
+        if (!cidMatch || savedMs <= 0 || durationMs <= 0 || durationMs == C.TIME_UNSET) {
+            return -1L;
+        }
+        if (savedMs >= durationMs || durationMs - savedMs < RESUME_TAIL_GUARD_MS) {
+            return -1L;
+        }
+        return Math.max(0L, savedMs);
+    }
+
+    /** 当前内容身份：currentCid 优先，PGC cid 未就绪时回退 epId；无身份返回 -1。 */
+    private long restoreIdentity() {
+        return currentCid > 0 ? currentCid : (epId > 0 ? epId : -1L);
+    }
+
+    /** arm 快照身份与当前内容是否同一：未记录身份（cid&lt;=0，旧线路 arm）不限定。 */
+    private boolean restoreIdentityMatches(long snapshotCid) {
+        return snapshotCid <= 0 || snapshotCid == restoreIdentity();
+    }
+
+    /** 作废两套恢复意图 + READY 待办：所有换内容/切集/失败/错误页/直播路径统一收口。 */
+    private void invalidateRestoreIntents() {
+        pendingLineSwitch.invalidate();
+        pendingReprepareRestore.invalidate();
+        pendingRestoreSeekMs = -1L;
+        pendingRestoreCid = -1L;
+    }
+
+    /**
+     * arm 同内容重 prepare 保位（直播/无身份/无 player 时不 arm）：保存当前
+     * player 位置（调用方在 prepare/fetch 派发前调用，位置为重 prepare 前的
+     * 播放头）。handleLineChanged 的线路 arm 不走此处（保位来源唯一）。
+     */
+    private void armReprepareRestore() {
+        if (isLive || player == null) {
+            return;
+        }
+        long id = restoreIdentity();
+        if (id <= 0) {
+            return;
+        }
+        pendingReprepareRestore.arm(id, player.getCurrentPosition());
+    }
+
+    /** 同 {@link #armReprepareRestore()}，但位置取调用方已捕获值（detectStall 的 tick 位置）。 */
+    private void armReprepareRestore(long positionMs) {
+        if (isLive || player == null) {
+            return;
+        }
+        long id = restoreIdentity();
+        if (id <= 0) {
+            return;
+        }
+        pendingReprepareRestore.arm(id, positionMs);
+    }
+
+    /**
+     * prepare 成功（player.prepare() 已下发）后统一消费恢复意图：线路意图优先、
+     * 其次重 prepare 意图，恰好一次。时长已知且合法则立即 seekTo（与既有线路
+     * 切换保位同口径）；时长未知则暂存待 READY 重判（applyReprepareRestoreSeek-
+     * IfNeeded）；已知时长但尾部/越界则放弃。直播一律作废不 seek。
+     */
+    private void consumeRestoreSeekAfterPrepare() {
+        if (player == null) {
+            return;
+        }
+        if (isLive) {
+            invalidateRestoreIntents();
+            return;
+        }
+        LineSwitchIntent.Snapshot snap = pendingLineSwitch.consumeSnapshot();
+        boolean fromLine = snap != null;
+        if (!fromLine || !restoreIdentityMatches(snap.cid)) {
+            // 线路意图未 arm 或 cid 不匹配（已消费丢弃）：回退重 prepare 意图
+            // （线路优先、其次重 prepare；cid 守卫仍在最终校验处兜底）。
+            snap = pendingReprepareRestore.consumeSnapshot();
+        }
+        if (snap == null || !restoreIdentityMatches(snap.cid)) {
+            return;
+        }
+        // 本次意图已单次消费：清掉此前时长未知暂存的 READY 待办并失效另一意图，
+        // 否则立即 seek 后 READY 会以旧暂存再次 seekTo 把播放头拽回旧位置，
+        // 尾部/越界放弃时旧暂存同样残留。仅从线路意图消费时重 prepare 意图
+        // 可能仍 armed（detectStall 先 arm、随后切线路）；从重 prepare 消费时
+        // 线路意图已在上方消费/丢弃，无需再失效。
+        pendingRestoreSeekMs = -1L;
+        pendingRestoreCid = -1L;
+        if (fromLine) {
+            pendingReprepareRestore.invalidate();
+        }
+        long duration = resolveResumeDurationMs(player.getDuration(), videoDurationSec);
+        long target = resolveRestoreSeekMs(snap.position, duration, true);
+        if (target >= 0) {
+            player.seekTo(target);
+            resumeSeekApplied = true;
+            resumePositionMs = 0;
+            return;
+        }
+        if (duration <= 0) {
+            pendingRestoreSeekMs = snap.position;
+            pendingRestoreCid = snap.cid;
+        }
+    }
+
+    /**
+     * READY 兜底：prepare 时刻时长未知而暂存的恢复位置在此重判一次。成功 seek
+     * 后压制未消费的初始续播点（重 prepare 位置是播放中较新的位置，初始续播点
+     * 是起播点，重复 seek 会拽回）；READY 仍无时长或尾部/越界则放弃并清待办。
+     */
+    private void applyReprepareRestoreSeekIfNeeded() {
+        if (pendingRestoreSeekMs <= 0 || player == null) {
+            return;
+        }
+        if (isLive || !restoreIdentityMatches(pendingRestoreCid)) {
+            pendingRestoreSeekMs = -1L;
+            pendingRestoreCid = -1L;
+            return;
+        }
+        long duration = resolveResumeDurationMs(player.getDuration(), videoDurationSec);
+        long target = resolveRestoreSeekMs(pendingRestoreSeekMs, duration, true);
+        long saved = pendingRestoreSeekMs;
+        pendingRestoreSeekMs = -1L;
+        pendingRestoreCid = -1L;
+        if (target < 0) {
+            android.util.Log.i(TAG, "reprepare restore: skipped (saved=" + saved
+                    + "ms, duration=" + duration + "ms)");
+            return;
+        }
+        player.seekTo(target);
+        resumeSeekApplied = true;
+        resumePositionMs = 0;
+        android.util.Log.i(TAG, "reprepare restore: seekTo " + target + "ms on READY");
+    }
+
+    /** 直播 FLV 主 CDN 失败后是否先试备用 CDN（onPlayerError 门控纯逻辑，单测覆盖）。 */
+    static boolean liveFlvBackupGate(boolean liveFlvAttempted, boolean liveHlsAttempted,
+                                     boolean liveFlvBackupTried, boolean hasFallback) {
+        return liveFlvAttempted && !liveHlsAttempted && !liveFlvBackupTried && hasFallback;
+    }
+
+    /** 直播 FLV 失败后是否降级 HLS（备用 CDN 已试或无备用时；onPlayerError 门控纯逻辑）。 */
+    static boolean liveHlsGate(boolean liveFlvAttempted, boolean liveHlsAttempted) {
+        return liveFlvAttempted && !liveHlsAttempted;
+    }
+
+    /**
+     * 新线路/重取流时复位直播故障转移标志（与 onNewIntent 同口径）：切线或
+     * 重新取流后，新线须重新获得「先试自身备用 CDN、再降级 HLS」的机会，
+     * 旧线的 liveFlvBackupTried/liveHlsAttempted 不得带入新线（reviewer-11 #2）。
+     */
+    private void resetLiveFailoverForNewLine(boolean isFlv) {
+        liveFlvAttempted = isFlv;
+        liveFlvBackupTried = false;
+        liveHlsAttempted = false;
+    }
+
+    /** 线路入口门控（纯逻辑，单测覆盖）：直播按官方 i() size&gt;0；VOD 需 &gt;=2（单线无切换意义，不做假入口）。 */
+    static boolean lineEntryVisible(boolean isLive, int lineCount) {
+        return isLive ? lineCount > 0 : lineCount >= 2;
+    }
+
+    /** 线路显示名（官方命名：0 主线路、i 备用线路+i；越界按 %size wrap，与切换同口径）。 */
+    private String lineDisplayName(int line) {
+        int idx = LivePlayInfo.wrapLineIndex(line, Math.max(1, currentLineCount));
+        return PlayerSettingsPanel.lineValueText(this, idx < 0 ? 0 : idx);
+    }
+
+    /** 刷新底栏线路入口显隐（直播：当前 lineUrls 非空；VOD：候选数 &gt;=2）。 */
+    private void refreshLineEntryVisibility() {
+        if (btnMenuLine == null) {
+            return;
+        }
+        int count = isLive ? (currentLivePlayInfo != null && currentLivePlayInfo.lineUrls != null
+                ? currentLivePlayInfo.lineUrls.size() : 0) : currentLineCount;
+        // 官方 i()：直播 size>0 即显示（含单线——官方生成 1 项菜单）；此处与官方
+        // 对齐，单线切换为无操作自环（wrap 回同一条）。VOD 单线则无切换对象，GONE。
+        // 注意官方 f()/i() 对 mVodIndex 的判定互相矛盾（f 要求非空才取列表、
+        // i 非空直接 false），本实现以 i() 的 size>0 为唯一门控并记录此风险。
+        setMenuButtonVisible(btnMenuLine, lineEntryVisible(isLive, count));
     }
 
     /** 装载媒体源并起播；记录主/备地址供停滞切换。HLS（.m3u8）走 HlsMediaSource。 */
     private void prepareSource(String url, @Nullable String backupUrl) {
         if (player == null || dataSourceFactory == null) {
+            invalidateRestoreIntents(); // early-return：无 prepare 可消费，防意图悬挂残留
             return;
         }
         lastPrepareWasDash = false; // fix-4003：durl/直播源——降级走降档分支
@@ -4578,6 +5040,9 @@ public class PlayerActivity extends ScaledActivityBase {
         } else {
             player.setPlayWhenReady(true);
         }
+        // 同内容重 prepare 保进度（线路切换 / 停滞自愈备用线 / 解码降级 durl）：
+        // 直播不经 arm、消费侧 isLive 作废（handleLineChanged 直播分支从边缘起播）。
+        consumeRestoreSeekAfterPrepare();
     }
 
     /** 直播 HLS 地址判定：B 站直播 HLS 流均为 .m3u8（可带查询参数）。 */
@@ -4652,6 +5117,9 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     private void showError(String message) {
+        // 所有错误页终态：线路切换意图作废——失败后用户切集/切档/重试时
+        // 新源 prepare 不得消费残留的旧集位置（reviewer-11 #1 集中失效点）。
+        invalidateRestoreIntents();
         android.util.Log.w(TAG, "player error: " + message);
         // GM-043：错误态下试看叠层无意义，收起
         hideVipPreviewOverlay();
@@ -4812,6 +5280,7 @@ public class PlayerActivity extends ScaledActivityBase {
                         + ", stallTicks=" + stallTicks + ") on " + currentUrl
                         + ", switching to backup url");
                 String backup = fallbackUrl;
+                armReprepareRestore(pos); // 备用线 prepare 前保存当前播放头，消费侧保位
                 prepareSource(backup, null);
             } else if (stallRetries < 2) {
                 // MP4 playurl 常无 backup_url；CDN 边缘调度按请求随机，重新拉取
@@ -4819,6 +5288,7 @@ public class PlayerActivity extends ScaledActivityBase {
                 stallRetries++;
                 android.util.Log.w(TAG, "playback stalled, no backup; refetch playurl (attempt "
                         + stallRetries + ")");
+                armReprepareRestore(pos); // refetch 前保存播放头；fetch 失败回退时 invalidate
                 showLoading(getString(R.string.player_loading));
                 refetchPlayUrl();
             } else {
@@ -4833,6 +5303,7 @@ public class PlayerActivity extends ScaledActivityBase {
     /** 停滞自愈重拉：按当前模式（pgc / 普通视频）走同一清晰度路由。 */
     private void refetchPlayUrl() {
         if (fetching) {
+            invalidateRestoreIntents(); // 在途守卫短路：arm 了但不派发，防悬挂
             return;
         }
         if (epId > 0) {
@@ -5820,6 +6291,12 @@ public class PlayerActivity extends ScaledActivityBase {
         // return，复位不执行；③历史上报/查询 cid<=0 短路或回退同 bvid 最新条（中性）；
         // ④fallbackToDurl/scheduleVodOnlineFetch 等调用点均在 cid 确定后触发。
         currentCid = 0;
+        // 线路：换内容复位旧直播线路列表（新内容取流后重建）；line_index 持久化保留
+        // （官方直播/VOD 共用同一值，换源后按新候选数钳制）。
+        currentLivePlayInfo = null;
+        currentLineCount = 2;
+        invalidateRestoreIntents();
+        lineSwitchRestartPending = false;
         // fix-accept-reset：换内容复位源支持档——新内容 playurl 回写前的窗口期（含切
         // 投屏直链：不经 playurl 请求、无其它复位点）面板对未知退回全 6 档，不显示旧源档位。
         sourceAcceptQuality = null;
@@ -6785,25 +7262,65 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
-     * 线路变更生效（设置面板线路行与底栏一级「线路」入口同源收口）：提示当前线路
-     * （主线路/备用线路）；VOD/PGC 按新线路重取播放地址。直播分支不重取——官方
-     * 直播切线走 switchLiveLine（未接），故底栏「线路」在直播形态 GONE（不做假入口）。
+     * 线路变更生效（设置面板线路行与底栏一级「线路」入口同源收口）。
+     * 直播（官方 LineMenuData.m()）：复用已解析 lineUrls（不重取 URL），
+     * index&lt;0→0、&gt;=size→%size 选线，prepareSource 新线地址（fallback 另一线）
+     * 并从直播边缘起播（不 seek 进度）。无可用线路安全 no-op。
+     * VOD/PGC（官方 o()/p()）：记录当前播放位置后重取地址，新源 prepare 后
+     * seek 回该位置保进度；prepareDash/durl 均按持久化 line_index 选址。
+     * line_index 持久化共用 PlayerSettingsPanel 键（官方直播/VOD 共用同一内存值 y 的同构）。
      */
     private void handleLineChanged(int line) {
-        showHint(getString(R.string.player_hint_line_switched, getString(
-                line == 0 ? R.string.player_line_main : R.string.player_line_backup)));
-        if (!isLive && !previewShowing && currentCid > 0) {
-            restartPlayback(); // 线路变更：按新线路重取地址
+        if (isLive) {
+            invalidateRestoreIntents(); // 直播不 seek：残留 VOD 意图一并作废
+            lineSwitchRestartPending = false;
+            if (currentLivePlayInfo == null || currentLivePlayInfo.lineUrls == null
+                    || currentLivePlayInfo.lineUrls.isEmpty()) {
+                showHint(getString(R.string.player_hint_line_switched,
+                        getString(R.string.player_line)));
+                return;
+            }
+            int idx = LivePlayInfo.wrapLineIndex(line, currentLivePlayInfo.lineUrls.size());
+            if (idx < 0) {
+                return;
+            }
+            PlayerSettingsPanel.setLineIndex(this, idx);
+            String selected = currentLivePlayInfo.lineUrls.get(idx);
+            showHint(getString(R.string.player_hint_line_switched,
+                    LivePlayInfo.lineName(idx)));
+            // 新线复位 FLV/HLS 故障转移标志（reviewer-11 #2）：新线须重新获得
+            // 「自身备用 CDN → HLS」机会，不继承旧线的 backupTried/HLS 尝试。
+            resetLiveFailoverForNewLine("flv".equals(currentLivePlayInfo.format));
+            prepareSource(selected,
+                    fallbackForLine(currentLivePlayInfo.lineUrls, selected));
+            refreshLineEntryVisibility();
+            return;
+        }
+        showHint(getString(R.string.player_hint_line_switched, lineDisplayName(line)));
+        if (!previewShowing && (currentCid > 0 || epId > 0)) {
+            // 线路意图与重 prepare 意图互斥：detectStall 已 arm 的 reprepare
+            // 意图（如有）作废 + READY 暂存清零，仅线路意图生效（最多一个
+            // 位置意图；restartPlayback 线路分支再作第二道失效）。
+            invalidateRestoreIntents();
+            pendingLineSwitch.arm(restoreIdentity(), lineSwitchResumePosition(
+                    player != null ? player.getCurrentPosition() : 0L, false));
+            lineSwitchRestartPending = true;
+            restartPlayback(); // 线路变更：按新线路重取地址，prepare 后 seek 保进度
         }
     }
 
     /**
-     * TRI-29 底栏一级「线路」OK：主/备线翻转并持久化（PlayerSettingsPanel
-     * nextLineIndex + setLineIndex，与设置面板线路行 adjust 同源——切换后打开设置
-     * 面板行2 显示值一致），再走 handleLineChanged 生效。直播形态按钮 GONE，不可达。
+     * 底栏一级「线路」OK：按当前线路总数 wrap 前进并持久化（与设置面板线路行
+     * adjust 同源——切换后打开设置面板行2 显示值一致），再走 handleLineChanged 生效。
      */
     private void handleLineToggle() {
-        int next = PlayerSettingsPanel.nextLineIndex(PlayerSettingsPanel.getLineIndex(this));
+        int count = isLive ? (currentLivePlayInfo != null && currentLivePlayInfo.lineUrls != null
+                ? currentLivePlayInfo.lineUrls.size() : 0) : currentLineCount;
+        if (count <= 0) {
+            return;
+        }
+        int next = PlayerSettingsPanel.nextLineIndex(
+                PlayerSettingsPanel.getLineIndex(this), count, 1);
         PlayerSettingsPanel.setLineIndex(this, next);
         handleLineChanged(next);
     }
@@ -7649,6 +8166,13 @@ public class PlayerActivity extends ScaledActivityBase {
         View sourceAtOpen = menuVisible ? getCurrentFocus() : null;
         settingsPanelReturnFocus = sourceAtOpen != null && sourceAtOpen.isShown()
                 ? sourceAtOpen : null;
+        // 直播未取流（currentLivePlayInfo==null）时线路数未知：传 0 哨兵——
+        // 面板不得钳制/落盘持久化 line_index（与底栏 handleLineToggle count<=0
+        // 安全返回同口径），取流后重新打开面板才按真实线数归一。
+        settingsPanel.setLineCount(isLive
+                ? (currentLivePlayInfo != null && currentLivePlayInfo.lineUrls != null
+                        ? currentLivePlayInfo.lineUrls.size() : 0)
+                : currentLineCount);
         settingsPanel.open();
         android.util.Log.i(TAG, "settings panel opened (menu kept visible for layered BACK)");
     }
@@ -8059,13 +8583,16 @@ public class PlayerActivity extends ScaledActivityBase {
                 // 数组序：btnMenuNext 占位（直播 GONE，被 isShown 跳过）→ btnMenuDanmaku
                 // 居 index1，与图标行 btnIconDanmaku（index1）上下同列：直播态图标行
                 // DOWN 仍落首个可见项弹幕（既有验收口径）；其后严格按行2 XML 序
-                // （开播提醒→直播广场→清晰度→用手机看→更多(46)→倍速→追番→设置→举报）；
-                // 直播下倍速/追番/设置 GONE，更多(46) 居 51 之后（官方 common_live_v2
-                // 首组末项相对位）、举报(47) 末位可见；线路/播放列表为
-                // VOD-only 入口，不入直播数组（同既有口径）。
+                // （开播提醒→直播广场→清晰度→用手机看→更多(46)→倍速→追番→设置→
+                // 线路(14)→举报(47)）；直播下倍速/追番/设置 GONE，更多(46) 居 51
+                // 之后（官方 common_live_v2 首组末项相对位）。官方 type=14 在
+                // common_live_v2 的 list[3]（弹幕设置行之后、举报 list[4] 之前），
+                // 压缩单行后置于设置之后、举报之前，既有项相对序不变；播放列表
+                // 无直播队列不入直播数组。
                 liveMenuRow2Items = new View[]{btnMenuNext, btnMenuDanmaku, btnMenuLiveBooking,
                         btnMenuLiveSquare, btnMenuQuality, btnMenuWatchPhone, btnMenuMore,
-                        btnMenuSpeed, btnMenuFollow, btnMenuSettings, btnMenuReport};
+                        btnMenuSpeed, btnMenuFollow, btnMenuSettings, btnMenuLine,
+                        btnMenuReport};
             }
             return;
         }
@@ -8099,7 +8626,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * 本 app 置 liveMenuRow2Items 的 WatchPhone 之后（btnMenuMore），仅直播
      * 可见，OK 打开直播专用子面板（901 复用 toggleDanmaku；903 官方仅
      * BLRouter 跳内嵌 /faq、无 FAQ 页支撑，阻塞不展示，见 openLiveMorePanel）。
-     * 14 线路直播切线仍未接（btnMenuLine 直播 GONE）；47 举报见 btnMenuReport。
+     * 14 线路直播已接（btnMenuLine 按 liveLineList 非空可见，list[3] 相对位）；
+     * 47 举报见 btnMenuReport。
      * 开播提醒（type 40）见 impl-live-booking（btnMenuLiveBooking，官方语义 = 关注/取关主播）。
      * 调用点：onCreate 起播前（含错误态早退分支之前）/ onNewIntent 切内容 /
      * startLiveFlow（直播流重连/重取：restartPlayback 切清晰度、错误态重试均重入）。
@@ -8148,10 +8676,10 @@ public class PlayerActivity extends ScaledActivityBase {
         // 换内容复位（followState/防重入/文案）见 onNewIntent 复位段——本方法只管
         // 显隐，与 like/coin/fav 行的形态门控职责划分一致。
         setMenuButtonVisible(btnMenuFollow, !isLive && epId > 0 && seasonId > 0);
-        // TRI-29：底栏一级「线路」仅 VOD/PGC 可见——直播切线（switchLiveLine）未接、
-        // handleLineChanged 直播分支不重取，直播显示即假入口 → GONE（官方直播页虽有
-        // 14，但本批按 VOD 形态落地，直播切线单列）。VOD/PGC 恒 VISIBLE。
-        setMenuButtonVisible(btnMenuLine, !isLive);
+        // 线路（14）：直播按官方 i() liveLineList.size()>0 可见（取流前未解析则 GONE，
+        // fetchLiveStream 成功后 refreshLineEntryVisibility 重判）；VOD/PGC 按候选数
+        // >=2（单线无切换对象 GONE，见 lineEntryVisible）。
+        refreshLineEntryVisibility();
         // TRI-13：「播放列表」按当前队列门控（队列 >=2 且非直播；数据晚到时由
         // showMenu / 队列赋值点再次 refreshPlaylistEntryVisibility 收口）。
         refreshPlaylistEntryVisibility();
@@ -9056,7 +9584,7 @@ public class PlayerActivity extends ScaledActivityBase {
         // 一致）；运行期由 syncMenuNextFocus 按实际可见项重写 nextFocus 闭环。
         // TRI-29/13：行2 末尾追加「线路」(14) → 「播放列表」(33)，均为一级 tab 入口
         // （官方多为独立行/行0 tab；本 app 两行压缩布局中置于行2 末尾、既有项相对序
-        // 零变化）。线路仅 VOD/PGC 可见（直播切线未接，GONE）；播放列表仅队列 >=2
+        // 零变化）。线路直播按 lineUrls 非空可见、VOD/PGC 按候选数 >=2 可见；播放列表仅队列 >=2
         // 且非直播可见（playlistEntryVisible 门控，refreshPlaylistEntryVisibility）。
         // 两项不入 liveMenuRow2Items（直播单行官方序不变）。
         menuRow2Items = new View[]{btnMenuNext, btnMenuLiveBooking, btnMenuLiveSquare,
@@ -10358,6 +10886,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (episodePages == null || index < 0 || index >= episodePages.size()) {
             return;
         }
+        // 切集：旧集线路切换意图作废（与 resumePositionMs 清零同口径）。
+        invalidateRestoreIntents();
+        restartSuppressRestoreArm = true; // 换内容：restartPlayback 不 arm 保位
         closeFeedbackPanelSilently(); // 切集收口旧集反馈面板并作废代际
         currentEpisodeIndex = index;
         Models.Page page = episodePages.get(index);
@@ -10421,6 +10952,9 @@ public class PlayerActivity extends ScaledActivityBase {
         if (ep == null || ep.id <= 0) {
             return; // 无效集不切（与 VOD 越界静默防御一致）
         }
+        // 切集：旧集线路切换意图作废（restartPlayback 亦会失效，此处显式收口）。
+        invalidateRestoreIntents();
+        restartSuppressRestoreArm = true; // 换内容：restartPlayback 不 arm 保位
         closeFeedbackPanelSilently(); // 切集收口旧集反馈面板并作废代际
         currentEpisodeIndex = index;
         epId = ep.id;
@@ -10869,6 +11403,11 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         android.util.Log.i(TAG, "pgc series switch: season " + seasonId + " -> " + newSeasonId);
+        // 换内容收口：作废两套恢复意图 + READY 暂存并复位线路重启标记，
+        // 不依赖 restoreIdentityMatches 的 cid 守卫兜底（startPgcFlow 本身
+        // 不失效——手动切档路径需保留 arm；切季在此入口与首集落地前双收口）。
+        invalidateRestoreIntents();
+        lineSwitchRestartPending = false;
         // 收起面板并复位到选集 tab（新季内容拉取完成后由 buildPgcEpisodeChips 重建）
         if (episodePanel != null) {
             episodePanel.setVisibility(View.GONE);
@@ -10931,6 +11470,10 @@ public class PlayerActivity extends ScaledActivityBase {
                     followState = data.userStatus.follow == 1 ? 1 : 0;
                 }
                 updateFollowLabel();
+                // 首集落地前再次收口（入口失效之后在途期间不得残留旧季意图）：
+                // 换内容不恢复旧季位置，lineSwitchRestartPending 复位防误判线路重启。
+                invalidateRestoreIntents();
+                lineSwitchRestartPending = false;
                 // 重取播放地址（startPgcFlow：fetchPgcTopInfo + schedulePgcEpisodeFetch(跳过) + requestPgcPlaybackUrl）
                 startPgcFlow();
                 // 重建新季选集芯片 + 新季首集 aid+cid 重载弹幕（P1-3）。
@@ -11050,6 +11593,8 @@ public class PlayerActivity extends ScaledActivityBase {
         if (ep == null || ep.id <= 0) {
             return;
         }
+        invalidateRestoreIntents(); // 切集：线路切换意图作废
+        restartSuppressRestoreArm = true; // 换内容：restartPlayback 不 arm 保位
         closeFeedbackPanelSilently(); // 切集收口旧集反馈面板并作废代际
         epId = ep.id;
         if (ep.cid > 0) {
@@ -11523,6 +12068,8 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 预览页进入播放：隐藏预览 → 显示控制区 → 拉播放地址起播（含弹幕段）。 */
     private void enterPlayback() {
+        // 错误重试/预览起播是新取流意图：线路切换保进度意图作废。
+        invalidateRestoreIntents();
         // fix-pause-hud P2-2：不再无条件复位 userPaused——本方法有两个入口：
         // ① 预览页播放（OK 键 / PREVIEW_PLAY）=显式起播意图，复位已移至各调用点；
         // ② 错误态「重试」按钮（previewData != null 时）=重取意图而非起播意图：
@@ -11826,6 +12373,24 @@ public class PlayerActivity extends ScaledActivityBase {
      * 显式起播仅由 togglePlayPause 播放分支复位。</p>
      */
     private void restartPlayback() {
+        // 线路切换意图只允许 handleLineChanged 的 arm 后的这次 restart 消费；
+        // 非线路 restart 先作废线路意图，再按调用来源决定是否 arm 重 prepare
+        // 保位：切集（换内容，restartSuppressRestoreArm）与直播不 arm；同 cid
+        // 手动切档重启 arm 当前位置（prepare 消费一次），不与线路 arm 重叠。
+        boolean fromLineSwitch = lineSwitchRestartPending;
+        lineSwitchRestartPending = false;
+        boolean suppressRestoreArm = restartSuppressRestoreArm;
+        restartSuppressRestoreArm = false;
+        if (!fromLineSwitch) {
+            invalidateRestoreIntents();
+        } else {
+            // 线路分支保留线路意图，但作废可能残留的重 prepare 意图与 READY
+            // 暂存（与 handleLineChanged arm 时互斥第二道收口，确保最多一个
+            // 位置意图生效，不破坏线路保位）。
+            pendingReprepareRestore.invalidate();
+            pendingRestoreSeekMs = -1L;
+            pendingRestoreCid = -1L;
+        }
         // impl-4k-stutter-hint：重新选档/切集=新的提示资格（「同一视频只提示一次，
         // 换内容或重新选档后可再次提示」）；同步复位统计窗口，避免旧窗口数据
         // 在重取期间被 tick 误评估
@@ -11842,11 +12407,19 @@ public class PlayerActivity extends ScaledActivityBase {
             return;
         }
         if (epId > 0) {
+            if (!fromLineSwitch && !suppressRestoreArm) {
+                armReprepareRestore(); // 手动切档：同集保位（线路切换走线路意图）
+            }
             startPgcFlow();
             return;
         }
         if (TextUtils.isEmpty(bvid)) {
+            // 未发起取流：意图无 prepare 可消费，作废防残留。
+            invalidateRestoreIntents();
             return;
+        }
+        if (!fromLineSwitch && !suppressRestoreArm) {
+            armReprepareRestore(); // 手动切档：同 cid 保位
         }
         stallRetries = 0;
         fetching = true;
@@ -11940,6 +12513,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * 提示但不应用（避免旧 effectiveQuality 钳位+Toast 的被动体验）。
      */
     private void applyQualityOption(int qn) {
+        // 切清晰度是新的取流意图：线路切换保进度意图作废（restartPlayback 亦失效）。
+        invalidateRestoreIntents();
         closeOptionPanel();
         if (qn >= Prefs.QN_VIP_MIN && !AuthSession.isVip()) {
             showCenterHint(getString(R.string.player_fix_quality_vip_required));
@@ -13840,7 +14415,24 @@ public class PlayerActivity extends ScaledActivityBase {
                             return;
                         }
                         hideState();
-                        liveFlvAttempted = "flv".equals(info.format);
+                        currentLivePlayInfo = info;
+                        // 重取流后线路归一与手动切换同口径（官方 LineMenuData.m() /
+                        // PlayIndex.changeFormat 的 a%size wrap）：持久化 4、新列表
+                        // size=3 时重取与手动切换都落 1，不再 clamp→2 与 wrap→1 分叉。
+                        int liveLine = -1;
+                        if (info.lineUrls != null && !info.lineUrls.isEmpty()) {
+                            liveLine = LivePlayInfo.wrapLineIndex(
+                                    PlayerSettingsPanel.getLineIndex(PlayerActivity.this),
+                                    info.lineUrls.size());
+                            if (liveLine >= 0
+                                    && liveLine != PlayerSettingsPanel.getLineIndex(PlayerActivity.this)) {
+                                PlayerSettingsPanel.setLineIndex(PlayerActivity.this, liveLine);
+                            }
+                        }
+                        refreshLineEntryVisibility();
+                        // 新取流复位故障转移标志（reviewer-11 #2）：新线重新获得
+                        // 「自身备用 CDN → HLS」机会，与 handleLineChanged/onNewIntent 同口径。
+                        resetLiveFailoverForNewLine("flv".equals(info.format));
                         // 直播流地址就绪：拉起实时弹幕 WS（与 VOD seg.so 弹幕互斥，直播不加载）
                         startLiveDanmaku();
                         android.util.Log.i(TAG, "live stream: format=" + info.format
@@ -13855,7 +14447,14 @@ public class PlayerActivity extends ScaledActivityBase {
                             fetchLiveHlsUrl();
                             return;
                         }
-                        prepareSource(info.url, info.backupUrl);
+                        // 上方已 wrap 归一并回写持久化；fallback 另一线。直播从边缘起播。
+                        if (liveLine >= 0) {
+                            String selected = info.lineUrls.get(liveLine);
+                            prepareSource(selected,
+                                    fallbackForLine(info.lineUrls, selected));
+                        } else {
+                            prepareSource(info.url, info.backupUrl);
+                        }
                     }
                 });
             }
@@ -13921,6 +14520,8 @@ public class PlayerActivity extends ScaledActivityBase {
                             android.util.Log.i(TAG, "live HLS fallback url ok");
                             showHint(getString(R.string.player_live_hls_fallback));
                             hideState();
+                            currentLivePlayInfo = null; // HLS 降级仅单地址：无线路切换
+                            refreshLineEntryVisibility();
                             prepareSource(fUrl, null);
                         } else {
                             android.util.Log.w(TAG, "live HLS fallback failed: " + fErr);

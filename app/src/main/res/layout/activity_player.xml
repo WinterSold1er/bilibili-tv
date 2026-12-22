@@ -928,12 +928,13 @@
 
             <!-- TRI-29 线路（官方 type=14，menu_v2_default.json 多数为独立 tab 行：
                  v159 行6 / projection 行5 / live_view 行3 / no_feed_live 行2）。
-                 本 app 两行压缩布局置行2 末尾（设置之后、播放列表之前），仅
-                 VOD/PGC 可见（PlayerActivity.applyMenuVisibilityForContent：
-                 直播切线 switchLiveLine 未接 → GONE，不做假入口）。OK 翻转
-                 主线路↔备用线路（PlayerSettingsPanel.nextLineIndex + setLineIndex
-                 持久化 + handleLineChanged 提示/重取地址），与设置面板线路行
-                 同源——任一入口切换后另一入口行值一致。纯文字条目同行2 其它项；
+                 本 app 两行压缩布局置行2 末尾（设置之后、播放列表之前）；直播
+                 压缩单行时按官方 common_live_v2 list[3] 相对位置举报之前
+                 （liveMenuRow2Items）。可见性：直播 liveLineList 非空（官方
+                 i() size&gt;0）、VOD/PGC 线路数 &gt;=2（lineEntryVisible）。OK 按
+                 N 线路 wrap 步进（PlayerSettingsPanel.nextLineIndex(cur,size,dir)
+                 + setLineIndex 持久化 + handleLineChanged 生效），与设置面板
+                 线路行同源——任一入口切换后另一入口行值一致。纯文字条目同行2 其它项；
                  XML 链序 = menuRow2Items 数组序，运行期 nextFocus 由
                  syncMenuNextFocus 按实际可见项重写。 -->
             <LinearLayout

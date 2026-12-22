@@ -257,8 +257,11 @@ public class PlayerLinePlaylistMenuTest {
                 "liveMenuRow2Items\\s*=\\s*new\\s+View\\s*\\[\\]\\s*\\{([^}]*)\\}")
                 .matcher(java);
         assertTrue("liveMenuRow2Items initializer not found", live.find());
-        assertFalse("live single-row must not include line (live line switch unimplemented)",
+        // 线路(14) 已接直播：入 liveMenuRow2Items 且在举报(47) 之前（官方 list[3] 在 list[4] 前）。
+        assertTrue("live single-row must include line (type 14)",
                 live.group(1).contains("btnMenuLine"));
+        assertTrue("live line must precede report",
+                live.group(1).indexOf("btnMenuLine") < live.group(1).indexOf("btnMenuReport"));
         assertFalse("live single-row must not include playlist (no live queue)",
                 live.group(1).contains("btnMenuPlaylist"));
     }
@@ -267,19 +270,20 @@ public class PlayerLinePlaylistMenuTest {
     public void lineEntrySharesSettingsPanelPersistenceAndEffectPath() throws Exception {
         String java = readRepoFile(
                 "app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java");
-        // 底栏入口：读当前值 → nextLineIndex 翻转 → setLineIndex 持久化 → handleLineChanged 生效。
+        // 底栏入口：读当前值 → nextLineIndex(cur,count,1) wrap → setLineIndex 持久化 → handleLineChanged 生效。
         assertTrue("MENU_LINE must toggle through shared line model",
-                Pattern.compile("private void handleLineToggle\\(\\) \\{.*?nextLineIndex"
-                        + "\\(PlayerSettingsPanel\\.getLineIndex\\(this\\)\\).*?"
+                Pattern.compile("private void handleLineToggle\\(\\) \\{.*?nextLineIndex\\s*\\(\\s*"
+                        + "PlayerSettingsPanel\\.getLineIndex\\(this\\), count, 1\\).*?"
                         + "setLineIndex\\(this, next\\);.*?handleLineChanged\\(next\\);",
                         Pattern.DOTALL).matcher(java).find());
         // 设置面板回调委托同一收口（提示 + VOD 重取地址只此一处）。
         assertTrue("settings onLineChanged must delegate to handleLineChanged",
                 Pattern.compile("public void onLineChanged\\(int line\\) \\{\\s*"
                         + "handleLineChanged\\(line\\);", Pattern.DOTALL).matcher(java).find());
-        // 直播形态线路 GONE（不做假入口）。
-        assertTrue("line visibility must be VOD/PGC only",
-                java.contains("setMenuButtonVisible(btnMenuLine, !isLive);"));
+        // 直播线路按 lineUrls 非空可见、VOD 按候选数 >=2（lineEntryVisible 纯函数）。
+        assertTrue("line visibility must go through refreshLineEntryVisibility",
+                java.contains("refreshLineEntryVisibility();")
+                        && java.contains("static boolean lineEntryVisible(boolean isLive, int lineCount)"));
     }
 
     @Test
@@ -314,5 +318,157 @@ public class PlayerLinePlaylistMenuTest {
         assertEquals("播放列表", stringValue(strings, "player_menu_playlist"));
         assertEquals("播放列表（%1$d）",
                 stringValue(strings, "player_panel_title_playlist_count"));
+    }
+
+    // ---- N 线路纯逻辑（clamp/next 按 size） ----
+
+    @Test
+    public void clampLineIndexWithSizeBounds() {
+        assertEquals(0, PlayerSettingsPanel.clampLineIndex(-3, 5));
+        assertEquals(2, PlayerSettingsPanel.clampLineIndex(2, 5));
+        assertEquals(4, PlayerSettingsPanel.clampLineIndex(99, 5));
+        assertEquals(0, PlayerSettingsPanel.clampLineIndex(3, 1));
+        assertEquals(0, PlayerSettingsPanel.clampLineIndex(3, 0));
+    }
+
+    @Test
+    public void nextLineIndexWithSizeWrapsForwardAndBackward() {
+        assertEquals(1, PlayerSettingsPanel.nextLineIndex(0, 5, 1));
+        assertEquals(0, PlayerSettingsPanel.nextLineIndex(4, 5, 1));
+        assertEquals(4, PlayerSettingsPanel.nextLineIndex(0, 5, -1));
+        assertEquals(3, PlayerSettingsPanel.nextLineIndex(4, 5, -1));
+        assertEquals(2, PlayerSettingsPanel.nextLineIndex(2, 5, 0));
+        assertEquals(1, PlayerSettingsPanel.nextLineIndex(0, 5)); // forward overload
+        assertEquals(0, PlayerSettingsPanel.nextLineIndex(0, 1, 1));
+        assertEquals(0, PlayerSettingsPanel.nextLineIndex(7, 0, 1));
+    }
+
+    // ---- reviewer-11 整改接线：意图失效 / 直播复位 / 音频选线 / 未知线路数 ----
+
+    @Test
+    public void lineSwitchIntentInvalidatedOnAllNonLinePaths() throws Exception {
+        String java = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java");
+        // 统一失效收口：invalidateRestoreIntents 同时作废线路意图与重 prepare
+        // 保位意图（同内容重 prepare 保位修复泛化后，所有原 pendingLineSwitch
+        // 失效点经此收口，语义不变且不漏新意图）。
+        assertTrue("invalidateRestoreIntents must invalidate line-switch intent",
+                Pattern.compile("private void invalidateRestoreIntents\\(\\) \\{.*?pendingLineSwitch\\.invalidate\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("invalidateRestoreIntents must invalidate reprepare intent",
+                Pattern.compile("private void invalidateRestoreIntents\\(\\) \\{.*?pendingReprepareRestore\\.invalidate\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        // 错误页与会员受限终态集中失效（覆盖 sel==null / url==null / onError showError）。
+        assertTrue("showError must invalidate restore intents",
+                Pattern.compile("private void showError\\(String message\\) \\{.*?invalidateRestoreIntents\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("showVipRequired must invalidate restore intents",
+                Pattern.compile("private void showVipRequired\\(String message\\) \\{.*?invalidateRestoreIntents\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        // 非线路 restart 失效；线路 restart 保留 arm（lineSwitchRestartPending 标记）。
+        assertTrue("restartPlayback must invalidate unless from line switch",
+                Pattern.compile("private void restartPlayback\\(\\) \\{.*?lineSwitchRestartPending.*?invalidateRestoreIntents\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("handleLineChanged(VOD) must arm + mark line-switch restart",
+                Pattern.compile("private void handleLineChanged\\(int line\\) \\{.*?pendingLineSwitch\\.arm\\(.+?lineSwitchRestartPending = true;",
+                        Pattern.DOTALL).matcher(java).find());
+        // 切集 / 切清晰度 / 错误重试显式失效。
+        assertTrue("switchToEpisode must invalidate",
+                Pattern.compile("private void switchToEpisode\\(int index\\) \\{.*?invalidateRestoreIntents\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("switchToPgcEpisode must invalidate",
+                Pattern.compile("private void switchToPgcEpisode\\(int index\\) \\{.*?invalidateRestoreIntents\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("applyQualityOption must invalidate",
+                Pattern.compile("private void applyQualityOption\\(int qn\\) \\{.*?invalidateRestoreIntents\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("enterPlayback must invalidate",
+                Pattern.compile("private void enterPlayback\\(\\) \\{.*?invalidateRestoreIntents\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        // 消费点统一单次消费（prepareDash / prepareSource 经
+        // consumeRestoreSeekAfterPrepare 读线路意图优先、再读重 prepare 意图）。
+        assertTrue("prepareDash must consume restore intents once",
+                Pattern.compile("private void prepareDash\\(Models\\.PlayurlData data, DashPickResult pick\\) \\{.*?consumeRestoreSeekAfterPrepare\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("prepareSource must consume restore intents once",
+                Pattern.compile("private void prepareSource\\(String url.*?consumeRestoreSeekAfterPrepare\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("unified consume must read line intent first",
+                Pattern.compile("private void consumeRestoreSeekAfterPrepare\\(\\) \\{.*?pendingLineSwitch\\.consumeSnapshot\\(\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertFalse("legacy pendingLineSwitchPosition field must be gone",
+                java.contains("pendingLineSwitchPosition"));
+    }
+
+    @Test
+    public void vodLineSwitchInvalidatesReprepareIntentBeforeArming() throws Exception {
+        String java = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java");
+        // reviewer-13：detectStall 已 arm 的 reprepare 意图与新线路意图不得
+        // 同时 armed——VOD handleLineChanged 在 arm 线路意图前统一失效
+        // （invalidateRestoreIntents 同时作废 reprepare + READY 暂存）。
+        assertTrue("VOD handleLineChanged must invalidate before arming line intent",
+                Pattern.compile("private void handleLineChanged\\(int line\\) \\{.*?showHint\\(getString\\(R\\.string\\.player_hint_line_switched, lineDisplayName\\(line\\)\\)\\);[\\s\\S]*?invalidateRestoreIntents\\(\\);[\\s\\S]*?pendingLineSwitch\\.arm\\(",
+                        Pattern.DOTALL).matcher(java).find());
+        // restartPlayback 线路分支同样作废 reprepare（第二道互斥收口）。
+        assertTrue("restartPlayback line branch must invalidate reprepare intent",
+                Pattern.compile("private void restartPlayback\\(\\) \\{.*?\\} else \\{.*?pendingReprepareRestore\\.invalidate\\(\\);",
+                        Pattern.DOTALL).matcher(java).find());
+    }
+
+    @Test
+    public void liveLineSwitchAndFetchResetFailoverFlagsAndUseWrap() throws Exception {
+        String java = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java");
+        // 切线：复位 FLV/HLS 标志后 prepareSource 新线（不 seek、不重取）。
+        assertTrue("handleLineChanged(live) must reset failover flags before prepareSource",
+                Pattern.compile("private void handleLineChanged\\(int line\\) \\{.*?resetLiveFailoverForNewLine\\(\".*?\"\\.equals\\(currentLivePlayInfo\\.format\\)\\);\\s*prepareSource\\(",
+                        Pattern.DOTALL).matcher(java).find());
+        // 取流：wrap 归一（不 clamp）+ 复位标志。
+        assertTrue("fetchLiveStream must wrap-normalize live line",
+                Pattern.compile("private void fetchLiveStream\\(\\) \\{.*?LivePlayInfo\\.wrapLineIndex\\(\\s*PlayerSettingsPanel\\.getLineIndex",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("fetchLiveStream must reset failover flags",
+                Pattern.compile("private void fetchLiveStream\\(\\) \\{.*?resetLiveFailoverForNewLine\\(\"flv\"\\.equals\\(info\\.format\\)\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertFalse("fetchLiveStream must not clamp live line",
+                Pattern.compile("private void fetchLiveStream\\(\\) \\{.*?clampLineIndex",
+                        Pattern.DOTALL).matcher(java).find());
+        // 复位 helper 三标志全置（backupTried / hlsAttempted 清 false）。
+        assertTrue("resetLiveFailoverForNewLine must clear both tried flags",
+                Pattern.compile("private void resetLiveFailoverForNewLine\\(boolean isFlv\\) \\{.*?liveFlvBackupTried = false;.*?liveHlsAttempted = false;",
+                        Pattern.DOTALL).matcher(java).find());
+    }
+
+    @Test
+    public void prepareDashSelectsAudioBySameLineIndex() throws Exception {
+        String java = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java");
+        assertTrue("prepareDash must select audio via selectDashAudioUrl(a, dashLine)",
+                Pattern.compile("private void prepareDash\\(Models\\.PlayurlData data, DashPickResult pick\\) \\{.*?selectDashAudioUrl\\(a, dashLine\\)",
+                        Pattern.DOTALL).matcher(java).find());
+        assertTrue("audio source must use selectedAudioUrl, not a.base_url",
+                java.contains("MediaItem.fromUri(selectedAudioUrl)"));
+        assertTrue("dashAudioLineCandidates must build from base_url + backup_url",
+                Pattern.compile("static java\\.util\\.List<String> dashAudioLineCandidates.*?buildLineCandidates\\(a\\.base_url, a\\.backup_url\\)",
+                        Pattern.DOTALL).matcher(java).find());
+    }
+
+    @Test
+    public void settingsPanelUnknownLineCountDoesNotClampOrStep() throws Exception {
+        String panel = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java");
+        assertTrue("setLineCount(<=0) must store unknown sentinel without touching line",
+                Pattern.compile("public void setLineCount\\(int count\\) \\{.*?if \\(count <= 0\\) \\{\\s*lineCount = 0;\\s*return;",
+                        Pattern.DOTALL).matcher(panel).find());
+        assertTrue("adjust line row must guard on lineRowSteppable",
+                Pattern.compile("case 2: \\{.*?if \\(!lineRowSteppable\\(lineCount\\)\\)",
+                        Pattern.DOTALL).matcher(panel).find());
+        String java = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java");
+        // 未取流直播传 0 哨兵，不再传 1 假装单线。
+        assertTrue("openSettingsPanel must pass 0 for unfetched live",
+                Pattern.compile("settingsPanel\\.setLineCount\\(isLive\\s*\\? \\(currentLivePlayInfo != null.*?\\? currentLivePlayInfo\\.lineUrls\\.size\\(\\) : 0\\)",
+                        Pattern.DOTALL).matcher(java).find());
     }
 }

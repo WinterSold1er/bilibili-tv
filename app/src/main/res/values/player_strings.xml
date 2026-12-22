@@ -125,6 +125,8 @@
     <string name="player_line">线路</string>
     <string name="player_line_main">主线路</string>
     <string name="player_line_backup">备用线路</string>
+    <!-- 官方线路命名：index i（1-based）→ 备用线路+i（LineMenuData$a.f()/h() 硬编码） -->
+    <string name="player_line_backup_n">备用线路%1$d</string>
     <string name="player_longpress_ok">全屏长按【OK】效果</string>
     <string name="player_longpress_2x">二倍速</string>
     <!-- 提示 -->

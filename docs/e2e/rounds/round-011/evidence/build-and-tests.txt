@@ -1,0 +1,59 @@
+=== round-011 build-and-tests ===
+设备：redroid14 模拟器 emulator-5556（ANDROID_ADB_SERVER_PORT=5041）
+预检：ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 shell id => uid=0(root)（无需 root 提升）
+docs/e2e/rounds/round-011 预检时不存在；无并发 run_round 进程；/tmp/emulator-e2e-emulator-5556.lock 为残留 PID 3640271（进程已不存在，ps -p 3640271 无输出）。
+未修改任何源码/测试/工具链文件，未 git commit/push。
+工作树含未提交新改动（线路(14)直播+VOD 多线路实现 + 保位修复，见 git diff --stat：7 个已跟踪文件 +1004/-83，新增 PlayerLiveVodLineTest.java / PlayerReprepareRestoreTest.java）。
+
+--- 工具链自测 ---
+1) 2026-12-22 20:02:10 ~ 20:02:23 CST
+   命令：python3 tools/emulator-e2e/run_round.py --selftest
+   结果：SELFTEST: 379/379 通过（exit 0）
+2) 2026-12-22 20:02:23 CST
+   命令：python3 tools/emulator-e2e/pngstat.py --selftest
+   结果：SELFTEST: 12/12 通过（exit 0）
+
+--- 全量单测 ---
+1) 2026-12-22 20:02:26 ~ 20:02:27 CST（首次）
+   命令：./gradlew :app:processDebugResources :app:testDebugUnitTest --offline
+   结果：BUILD SUCCESSFUL in 773ms（21 actionable tasks: 21 up-to-date）
+   XML 汇总（app/build/test-results/testDebugUnitTest/*.xml，52 个文件）：tests=655 failures=0 errors=0 skipped=0
+   注：首次为 UP-TO-DATE，故追加强制重跑。
+2) 2026-12-22 20:02:29 ~ 20:02:32 CST（强制重跑，实跑）
+   命令：./gradlew :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache
+   结果：BUILD SUCCESSFUL in 2s（22 actionable tasks: 2 executed, 20 up-to-date；:app:testDebugUnitTest 为实跑）
+   XML 汇总：xml_files=52 tests=655 failures=0 errors=0 skipped=0
+   结论：655/0/0/0，与预期一致。
+
+--- Release 构建 ---
+2026-12-22 20:02:35 ~ 20:03:14 CST
+命令：./gradlew :app:assembleRelease
+结果：BUILD SUCCESSFUL in 38s（44 actionable tasks: 16 executed, 1 from cache, 27 up-to-date）
+APK：app/build/outputs/apk/release/app-release.apk
+大小：7715142 bytes（mtime 2026-12-22 20:02:45 +0800）
+sha256：bdc2f7eae1ed090451a9a73c0ea81885ecb9feeb91f94d93bfac0d14d3752d01
+与 round-010 不同（round-010：7709582 bytes，sha256 945872d68992cad9d3973ab79b568349a811d13821e95ab9780df5f50f9ab8c0），因本轮含未提交的线路(14)多线路+保位改动，APK 已重打包。
+versionCode=10010 versionName=0.10.0-beta（dumpsys package，见 00-pre/post-install-login.txt）
+
+--- 保数据安装 ---
+安装前：docs/e2e/rounds/round-011/evidence/00-pre-install-login.txt
+  设备 base.apk sha256=945872d68992cad9d3973ab79b568349a811d13821e95ab9780df5f50f9ab8c0（7709582 bytes，即 round-010 APK；lastUpdateTime=2026-12-22 10:57:00）
+  firstInstallTime=2026-12-18 04:02:31；uname_count=1 uname_value=lsCoco
+安装：2026-12-22 20:03:30 ~ 20:03:31 CST
+  ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk
+  结果：Performing Streamed Install / Success（INSTALL_EXIT=0，见 /tmp/round011-install.log）
+安装后：docs/e2e/rounds/round-011/evidence/00-post-install-login.txt
+  设备 base.apk sha256=bdc2f7eae1ed090451a9a73c0ea81885ecb9feeb91f94d93bfac0d14d3752d01（与本地一致，7715142 bytes）
+  lastUpdateTime=2026-12-22 12:03:30；firstInstallTime=2026-12-18 04:02:31（不变）；uname_count=1 uname_value=lsCoco（保留）
+  未卸载、未 pm clear、未清数据、未点退出登录、未发 KEYCODE_POWER(26)。
+  注：--out 目录预检时不存在；安装前后证据先暂存 /tmp/round011-evidence/，E2E 完成后再并回 docs/e2e/rounds/round-011/evidence/，内容未改动。
+
+--- 全量 E2E ---
+命令：ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 --out docs/e2e/rounds/round-011 --baseline docs/e2e/rounds/round-010/summary.json --known-defects docs/e2e/rounds/round-010/defects.json
+开始：2026-12-22T20:03:39；结束：2026-12-22T20:11:06；墙钟 447s；退出码 0
+SUMMARY：steps=18 PASS=14 FAIL=0 UNVERIFIED=4 overall=UNVERIFIED
+断言：P83 F0 U4（87 条）；defects.json defects=[]（NEW_DEFECTS 0）
+step07：deep_text:搜索页动态区:大家都在搜 PASS；deep_text:搜索页动态区:猜你想搜 UNVERIFIED
+step11：PASS（P4/F0/U0，直播解码证据 22 条；playback_screens 工具内重试后起播画面非黑 mean=71.593）
+step12/13/14：播放/菜单/设置全部 PASS；step17：两段 BACK 全部断言 PASS（MEANDIFF=32.519）
+终态：前台 MainActivity；uname_count=1 uname_value=lsCoco；dropbox 无本轮新增崩溃（no_new_crash 全部 PASS，0→0；轮后最新 dropbox 条目 2026-12-22 11:25:12 UTC，早于本轮开始 12:03 UTC）

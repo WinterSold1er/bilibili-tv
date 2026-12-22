@@ -154,7 +154,9 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     // 当前值（打开面板时从持久化加载）
     private int playMode = MODE_AUTO; // 官方 25：0=自动连播 1=单集循环 2=单集
-    private int line;          // 0=主线路 1=备用线路
+    private int line;          // 0=主线路 1..N-1=备用线路（N=lineCount）
+    /** 当前内容线路总数（PlayerActivity 在 open() 前 setLineCount 回填；缺省 2 保旧二值行为；0=未知哨兵）。 */
+    private int lineCount = 2;
     private int longPressOk;   // 0=一键三连 1=二倍速
     // 「更多」二级面板当前值（打开二级面板时从 Prefs 加载）
     private boolean progressShow = true;  // 官方 906，默认开
@@ -193,6 +195,27 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     public boolean isOpen() {
         return open;
+    }
+
+    /**
+     * 回填当前内容线路总数。&lt;=0 = 线路数未知（直播未取流）：置 0 哨兵且
+     * <b>不钳制、不改 line</b>——持久化 line_index 保持原值，步进在 adjust
+     * 处禁用（不落盘、不回调）。&gt;0 时按 wrap 归一当前 line 并刷新行值。
+     */
+    public void setLineCount(int count) {
+        if (count <= 0) {
+            lineCount = 0;
+            return;
+        }
+        lineCount = count;
+        line = loadLineValue(line, lineCount);
+        if (open) {
+            refreshRows();
+        }
+    }
+
+    public int getLineCount() {
+        return lineCount;
     }
 
     /** 打开面板：加载持久化值 → 显示并选中首行（恒从主面板打开）。 */
@@ -241,7 +264,9 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     private void loadValues() {
         playMode = getPlayMode(getContext());
-        line = getLineIndex(getContext());
+        // 线路数未知（lineCount<=0）时原样保留持久化值——打开面板不得把
+        // 未取流前的持久化 line_index 钳成 0（reviewer-11 #4）。
+        line = loadLineValue(getLineIndex(getContext()), lineCount);
         longPressOk = getLongPressOkEffect(getContext());
         progressShow = Prefs.getProgressDisplay();
         onlineShow = Prefs.getOnlineDisplay();
@@ -417,8 +442,12 @@ public class PlayerSettingsPanel extends FrameLayout {
             }
             case 1: // 弹幕设置：无值可调（OK 打开 overlay）
                 break;
-            case 2: { // 线路（二值翻转，与底栏「线路」一级入口 nextLineIndex 同源）
-                line = nextLineIndex(line);
+            case 2: { // 线路（N 线路按方向步进 wrap，与底栏「线路」一级入口同源）
+                // 线路数未知（直播未取流，lineCount<=0）：禁用步进，不落盘不回调。
+                if (!lineRowSteppable(lineCount)) {
+                    break;
+                }
+                line = nextLineIndex(line, lineCount, direction);
                 setLineIndex(ctx, line);
                 if (listener != null) {
                     listener.onLineChanged(line);
@@ -525,6 +554,11 @@ public class PlayerSettingsPanel extends FrameLayout {
         String[] values = new String[MAIN_ROWS];
         for (int i = 0; i < MAIN_ROWS; i++) {
             values[i] = valueRes[i] == 0 ? "" : ctx.getString(valueRes[i]);
+        }
+        // 线路行（index 2）按官方命名：0 主线路、i 备用线路+i（1-based）；
+        // 备用线路带序号须走格式化资源（rowValueRes 仅二值资源，故此处覆盖）。
+        if (MAIN_ROWS > 2) {
+            values[2] = lineValueText(ctx, line);
         }
         for (int i = 0; i < MAIN_ROWS; i++) {
             if (rowViews[i] == null) {
@@ -647,20 +681,80 @@ public class PlayerSettingsPanel extends FrameLayout {
         return mode >= MODE_AUTO && mode <= MODE_SINGLE ? mode : MODE_AUTO;
     }
 
-    /** 线路钳制（纯逻辑，单测覆盖）：仅 1=备用线路，其余（含越界/脏值）归 0=主线路。 */
+    /** 旧二值口径钳制（兼容）：仅 1=备用线路，其余归 0。N 线路请用 {@link #clampLineIndex(int, int)}。 */
     static int clampLineIndex(int v) {
         return v == 1 ? 1 : 0;
     }
 
+    /** N 线路钳制（纯逻辑，单测覆盖）：size&lt;=0 → 0；v&lt;0 → 0；v&gt;=size → size-1。 */
+    static int clampLineIndex(int v, int size) {
+        if (size <= 0) {
+            return 0;
+        }
+        if (v < 0) {
+            return 0;
+        }
+        return Math.min(v, size - 1);
+    }
+
     /**
-     * 线路二值翻转（纯逻辑，单测覆盖）：主线路(0)↔备用线路(1)。
-     * 底栏一级「线路」入口（TRI-29）与设置面板线路行 LEFT/RIGHT 均经此翻转后
-     * {@link #setLineIndex} 持久化、再回调 {@link Listener#onLineChanged}——双入口同源，
-     * 任一入口切换后另一入口行值随之一致。二值模型下方向无区分（与 adjust case 2 的
-     * {@code (line + direction + 2) % 2} 等价：无论方向均翻转）。
+     * 旧二值翻转（兼容）：主线路(0)↔备用线路(1)，非法值先按旧口径钳制。
+     * N 线路请用 {@link #nextLineIndex(int, int, int)}。
      */
     static int nextLineIndex(int current) {
         return clampLineIndex(current) == 0 ? 1 : 0;
+    }
+
+    /** N 线路前进一格（wrap，纯逻辑）：先钳制再 +1 % size；size&lt;=0 → 0。 */
+    static int nextLineIndex(int current, int size) {
+        return nextLineIndex(current, size, 1);
+    }
+
+    /**
+     * 打开面板时加载持久化线路值（纯逻辑，单测覆盖）：线路数已知时按官方
+     * m() wrap 归一（持久化 4、size 3 → 1，与取流/切换同口径）；未知
+     * （size&lt;=0）时原样返回，不钳制不清值。
+     */
+    static int loadLineValue(int persisted, int lineCount) {
+        if (lineCount <= 0) {
+            return persisted;
+        }
+        int wrapped = LivePlayInfo.wrapLineIndex(persisted, lineCount);
+        return wrapped < 0 ? 0 : wrapped;
+    }
+
+    /** 线路行是否可步进（纯逻辑，单测覆盖）：线路数未知（&lt;=0）时禁用。 */
+    static boolean lineRowSteppable(int lineCount) {
+        return lineCount > 0;
+    }
+
+    /**
+     * N 线路按方向步进（wrap，纯逻辑，单测覆盖）：direction&gt;0 前进、&lt;0 后退、
+     * ==0 不动；当前值先按 size wrap 归一（官方 m() %size，脏值 4/size 3 先
+     * 落 1 再步进，与取流归一同口径）。
+     * 底栏一级「线路」与设置面板线路行 LEFT/RIGHT 均经此后 {@link #setLineIndex}
+     * 持久化、再回调 {@link Listener#onLineChanged}——双入口同源。
+     */
+    static int nextLineIndex(int current, int size, int direction) {
+        if (size <= 0) {
+            return 0;
+        }
+        int c = loadLineValue(current, size);
+        if (direction > 0) {
+            return (c + 1) % size;
+        }
+        if (direction < 0) {
+            return (c + size - 1) % size;
+        }
+        return c;
+    }
+
+    /** 线路行值文案（官方命名：0 主线路、i 备用线路+i；越界钳制到 0）。 */
+    static String lineValueText(Context ctx, int line) {
+        if (line <= 0) {
+            return ctx.getString(R.string.player_line_main);
+        }
+        return ctx.getString(R.string.player_line_backup_n, line);
     }
 
     /**

@@ -552,8 +552,8 @@ public class PlayerLiveInfoPersistentTest {
 
         List<String> expectedLiveFields = new ArrayList<>();
         for (String id : expectedRow2Xml) {
-            if ("btn_menu_line".equals(id) || "btn_menu_playlist".equals(id)) {
-                continue; // VOD-only：不入直播单行数组
+            if ("btn_menu_playlist".equals(id)) {
+                continue; // 直播无队列：不入直播单行数组；线路(14) 已接直播（list[3] 相对位）
             }
             expectedLiveFields.add(snakeToCamel(id));
             if ("btn_menu_next".equals(id)) {
