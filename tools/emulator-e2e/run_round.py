@@ -292,6 +292,7 @@ STEPS = [
     ("19", "mine-phase2-pages", "个人中心 Phase 2 四入口（网络诊断/帮助与反馈/协议&隐私保护/扫码投屏）", "MineActivity→Phase2 页面", PKG + "/.MineActivity", ""),
     ("20", "notification-center-direct", "通知中心直启页面（code14 仅页面级）", "NotificationCenterActivity", PKG + "/.NotificationCenterActivity", ""),
     ("21", "setting-pages", "设置页四 tab（播放/隐私/高级/分区管理）", "SettingActivity 四 tab", PKG + "/.SettingActivity", ""),
+    ("22", "player-lab-page", "播放实验室页（code6：倍速/4K chip + 脏检查对话框 + 恢复默认）", "PlayerLabActivity", PKG + "/.PlayerLabActivity", ""),
 ]
 
 # 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
@@ -5736,12 +5737,472 @@ def step_21(rnd):
     rnd.end()
 
 
+# ------------------------------------------------------------------ step 22（PlayerLabActivity 播放实验室，Phase 2 code 6）
+# 源码口径（PlayerLabActivity/PlayerLabLogic/strings_player_lab.xml +
+# round-021 playerlab-supplement 实测 dump 03–08）：标题 player_lab_title
+# 「播放实验室」+ 说明 player_lab_info；列表两行 player_lab_item_label
+# 「倍速」「4K」，每行 player_lab_item_chips 内程序化三个 chip
+# （自动/开启/关闭，无 resource-id，靠行子树限定区分两行同名 chip）；
+# reset_setting「恢复默认配置」无确认直接写 -1/-1/0 并刷新；BACK 脏检查
+# （进入快照 vs 当前 prefs）→ AlertDialog alertTitle「提示」+
+# button1「确定」（退出，禁点）/ button2「重新设置」（仅关框留页）；
+# 未改动 BACK 直接 finish。仅写本地 prefs，不发请求。
+PLAYERLAB_DIALOG_WAIT_S = float(os.environ.get("E2E_PLAYERLAB_DIALOG_WAIT", "5"))
+PLAYERLAB_DIALOG_POLL_S = float(os.environ.get("E2E_PLAYERLAB_DIALOG_POLL", "0.5"))
+
+
+def _playerlab_rows_ok(root):
+    """静态行锚点 → (ok, missing)：player_lab_title「播放实验室」+
+    player_lab_item_label 含「倍速」「4K」+ reset_setting「恢复默认配置」。
+    root=None → (False, 全部缺失)。"""
+    if root is None:
+        return False, ["player_lab_title", "player_lab_item_label:倍速",
+                       "player_lab_item_label:4K", "reset_setting"]
+    missing = []
+    if not any(node_label(n) == "播放实验室"
+               and (n.get("resource-id") or "").endswith("/player_lab_title")
+               for n in iter_nodes(root)):
+        missing.append("player_lab_title")
+    labels = {node_label(n) for n in iter_nodes(root)
+              if (n.get("resource-id") or "").endswith("/player_lab_item_label")}
+    for lab in ("倍速", "4K"):
+        if lab not in labels:
+            missing.append(f"player_lab_item_label:{lab}")
+    if not any(node_label(n) == "恢复默认配置"
+               and (n.get("resource-id") or "").endswith("/reset_setting")
+               for n in iter_nodes(root)):
+        missing.append("reset_setting")
+    return not missing, missing
+
+
+def _playerlab_chip(root, row_label, chip_text):
+    """行子树限定 chip 定位：按文档序找 player_lab_item_label 文案 == row_label，
+    取其后首个 player_lab_item_chips 容器，再在其子树内找文案 == chip_text
+    的节点 → (bounds, node)。chip 程序化无 rid，禁止整页文案首命中（4K 行
+    同名「开启」会串位）；无行/无容器/无 chip → None。"""
+    if root is None:
+        return None
+    nodes = iter_nodes(root)
+    for i, n in enumerate(nodes):
+        if not (n.get("resource-id") or "").endswith("/player_lab_item_label"):
+            continue
+        if node_label(n) != row_label:
+            continue
+        for m in nodes[i + 1:]:
+            if not (m.get("resource-id") or "").endswith("/player_lab_item_chips"):
+                continue
+            for d in m.iter("node"):
+                if d is m or node_label(d) != chip_text:
+                    continue
+                b = parse_bounds(d.get("bounds"))
+                if b:
+                    return b, d
+            return None
+    return None
+
+
+def _chip_selected(root, row_label, chip_text):
+    """行 chip selected 判别 → True/False；chip 缺失或无 selected 属性 → None
+    （不可判，调用方记录不强制）。"""
+    hit = _playerlab_chip(root, row_label, chip_text)
+    if hit is None:
+        return None
+    sel = hit[1].get("selected")
+    if sel not in ("true", "false"):
+        return None
+    return sel == "true"
+
+
+def _playerlab_dirty_dialog(root):
+    """BACK 脏检查 AlertDialog 判据（rid 口径）→ (title, button1_bounds,
+    button2_bounds)；alertTitle 文案「提示」且 button1「确定」+ button2
+    「重新设置」rid 节点齐备才算在场，否则 (None, None, None)。"""
+    if root is None:
+        return None, None, None
+    title = None
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/alertTitle") \
+                and node_label(n) == "提示":
+            title = node_label(n)
+            break
+    if title is None:
+        return None, None, None
+
+    def _btn(tail, text):
+        for n in iter_nodes(root):
+            if (n.get("resource-id") or "").endswith("/" + tail) \
+                    and node_label(n) == text:
+                b = parse_bounds(n.get("bounds"))
+                if b:
+                    return b
+        return None
+
+    b1, b2 = _btn("button1", "确定"), _btn("button2", "重新设置")
+    if b1 is None or b2 is None:
+        return None, None, None
+    return title, b1, b2
+
+
+def _playerlab_tap_reset(rnd, root, tag, aid):
+    """tap 屏内 reset_setting「恢复默认配置」→ 等 1s 复 dump。
+    → (tapped, new_root)。未找到/屏外 → UNVERIFIED(aid)，不 tap。"""
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    rb = _rid_bounds(root, "reset_setting")
+    if rb is None or not _bounds_on_screen(rb, w, h):
+        rnd.unverified(aid, f"reset_setting bounds={rb} 缺失/屏外，不 tap（dump 已留档）")
+        return False, None
+    cx, cy = center_of(rb)
+    rnd.slog(f"{tag}: tap「恢复默认配置」 ({cx},{cy}) bounds={rb}")
+    rnd.tap(cx, cy)
+    time.sleep(1)
+    ok_d, root_d, _ = rnd.dump(f"{tag}-after-reset")
+    if not ok_d or root_d is None:
+        rnd.unverified(aid, f"{tag}-after-reset dump 通道不可用，重置结果未复核")
+        return True, None
+    return True, root_d
+
+
+def _playerlab_reset_check(rnd, root_r, aid):
+    """「恢复默认配置」复 dump 统一判据（reset_initial / 二次 reset 共用）：
+    前台仍 PlayerLabActivity 且倍速「自动」selected=true → PASS；
+    前台离开 / selected=false → FAIL；selected 不可判（None：chip 缺失或无
+    selected 属性）→ UNVERIFIED（默认态不可证，绝不拿「dump 可用」假 PASS）。
+    调用前置：_playerlab_tap_reset 已 tap 且复 dump 成功（未 tap/复 dump
+    不可用时由该 helper 记 UNVERIFIED，本函数不调用）。"""
+    fg = rnd.fg_activity()
+    auto_sel = _chip_selected(root_r, "倍速", "自动")
+    if not act_matches(fg, PKG + "/.PlayerLabActivity"):
+        rnd.record(aid, "FAIL",
+                   f"「恢复默认配置」复 dump 前台离开 PlayerLabActivity: "
+                   f"fg={fg or '<未知>'}（倍速「自动」selected={auto_sel}）",
+                   expected=PKG + "/.PlayerLabActivity", actual=fg or "<未知>")
+    elif auto_sel is False:
+        rnd.record(aid, "FAIL",
+                   "「恢复默认配置」后倍速「自动」selected=false"
+                   "——应回默认 -1（dump 已留档）",
+                   expected="倍速「自动」selected=true", actual="selected=false")
+    elif auto_sel is True:
+        rnd.record(aid, "PASS",
+                   "「恢复默认配置」复 dump 前台仍 PlayerLabActivity"
+                   "且倍速「自动」selected=true（默认起点 -1/-1/0）")
+    else:
+        rnd.unverified(aid,
+                       f"「恢复默认配置」复 dump 前台={fg or '<未知>'} 但 dump 无"
+                       "selected 判别（「自动」chip 缺失/无 selected 属性）"
+                       "——默认态不可证，不假 PASS",
+                       expected="倍速「自动」selected=true")
+
+
+def _playerlab_cleanup(rnd):
+    """幂等回 MainActivity：PlayerLab 脏对话框在场时先 tap「重新设置」关框
+    （屏内门控；绝不点「确定」），再逐级 BACK（至多 5 轮）；未知前台/ dump
+    不可用不发键，交 _assert_activity 裁决。"""
+    for _ in range(5):
+        fg = rnd.fg_activity()
+        if act_matches(fg, PKG + "/.MainActivity"):
+            return
+        if act_matches(fg, PKG + "/.PlayerLabActivity"):
+            ok, root, _ = rnd.dump("22-cleanup-check")
+            if not ok or root is None:
+                return
+            _title, _b1, b2 = _playerlab_dirty_dialog(root)
+            if b2 is not None:
+                w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+                if _bounds_on_screen(b2, w, h):
+                    cx, cy = center_of(b2)
+                    rnd.slog(f"22 cleanup: 脏对话框在场，tap「重新设置」 ({cx},{cy}) 关框")
+                    rnd.tap(cx, cy)
+                    time.sleep(1)
+                    continue
+                return
+            rnd.key("BACK")
+            time.sleep(1)
+            continue
+        if act_matches(fg, PKG + "/.MineActivity"):
+            rnd.key("BACK")
+            time.sleep(1)
+            continue
+        return
+
+
+def step_22(rnd):
+    """播放实验室（code6）：气泡「个人中心」→ MineActivity → setting_rv
+    「播放实验室」→ PlayerLabActivity → 行锚点断言 → tap「恢复默认配置」
+    复位默认起点 → 倍速行「开启」chip 切换（行子树限定）→ BACK 脏检查
+    对话框 →「重新设置」仅关框留页 → 再「恢复默认配置」→ BACK 直接回
+    MineActivity。仅写本地 PlayerLab prefs，终态回默认 -1/-1/0。
+    ⚠️ 全程锚点 tap / 屏内门控，禁盲 OK/CENTER；绝不点对话框「确定」；
+    不触登录/退出/其它写操作。"""
+    rnd.begin(STEPS[22])
+    if rnd.ensure_home("22") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键")
+        _no_new_crash(rnd, "22-player-lab-page")
+        rnd.end()
+        return
+    time.sleep(1)
+    ok, why = _enter_mine(rnd, "22")
+    if not ok:
+        rnd.unverified("playerlab_open", why)
+        _no_new_crash(rnd, "22-player-lab-page")
+        rnd.end()
+        return
+    entered, why, stage = _open_phase2_entry(rnd, "22-code6", ("播放实验室",),
+                                             PKG + "/.PlayerLabActivity")
+    if not entered:
+        if stage in ("grid_empty", "tap_missed"):
+            rnd.record("playerlab_open", "FAIL", why,
+                       expected=PKG + "/.PlayerLabActivity",
+                       actual=rnd.fg_activity() or "<未知>")
+        else:
+            rnd.unverified("playerlab_open", why)
+        if act_matches(rnd.fg_activity(), PKG + "/.MineActivity"):
+            rnd.key("BACK")
+            _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0)
+        _no_new_crash(rnd, "22-player-lab-page")
+        rnd.end()
+        return
+    rnd.record("playerlab_open", "PASS",
+               f"「播放实验室」入口达 PlayerLabActivity（fg={rnd.fg_activity() or '<未知>'}）",
+               expected=PKG + "/.PlayerLabActivity")
+    # 入口 dump：标题 + 两行 + 恢复默认配置锚点（静态布局，缺失=FAIL）
+    ok_d, root_d, p_d = rnd.dump("22-playerlab-entry")
+    if not ok_d or root_d is None:
+        rnd.unverified("playerlab_rows", "22-playerlab-entry dump 通道不可用")
+        rnd.unverified("playerlab_reset_initial", "入口 dump 不可用，复位未执行")
+        rnd.unverified("playerlab_toggle", "入口 dump 不可用，chip 切换未执行")
+        rnd.unverified("playerlab_dirty_dialog", "入口 dump 不可用，BACK 脏检查未执行")
+        rnd.unverified("playerlab_dismissed", "脏对话框未触发，重新设置未执行")
+        rnd.unverified("playerlab_reset", "入口 dump 不可用，二次恢复默认未执行")
+        rnd.unverified("playerlab_reset_back", "入口 dump 不可用，reset 后 BACK 未执行")
+        _playerlab_cleanup(rnd)
+        _assert_activity(rnd, PKG + "/.MainActivity", label="BACK 回首页")
+        _no_new_crash(rnd, "22-player-lab-page")
+        rnd.end()
+        return
+    rows_ok, missing = _playerlab_rows_ok(root_d)
+    if rows_ok:
+        rnd.record("playerlab_rows", "PASS",
+                   "player_lab_title「播放实验室」+ 行「倍速」「4K」+ reset_setting「恢复默认配置」齐备")
+    elif visible_text_count(root_d) == 0:
+        rnd.unverified("playerlab_rows",
+                       f"dump 0 可见文本节点——无法区分「页面未上屏」与「通道失明」，不下 FAIL（{p_d}）")
+    else:
+        rnd.record("playerlab_rows", "FAIL",
+                   f"播放实验室行锚点缺失: {missing}（{p_d}）",
+                   expected="player_lab_title + 倍速/4K 行 + reset_setting",
+                   actual="missing=" + "|".join(missing))
+    rnd.shot("22-playerlab-entry")
+    # 复位默认起点：确定性消除上次残留 prefs（已是默认时 tap 无害）
+    _tapped, root_r = _playerlab_tap_reset(rnd, root_d, "22-initial-reset",
+                                           "playerlab_reset_initial")
+    if _tapped and root_r is not None:
+        # 与二次 reset 同口径：验 fg + 「自动」selected（不可判 → UNVERIFIED）
+        _playerlab_reset_check(rnd, root_r, "playerlab_reset_initial")
+        root_d = root_r
+    # 未 tap / 复 dump 不可用：_playerlab_tap_reset 已记 UNVERIFIED
+    # 倍速行「开启」chip 切换（行子树限定，禁整页首命中串到 4K 行）
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    chip = _playerlab_chip(root_d, "倍速", "开启")
+    if chip is None or not _bounds_on_screen(chip[0], w, h):
+        rnd.unverified("playerlab_toggle",
+                       f"倍速行「开启」chip bounds={chip[0] if chip else None} 缺失/屏外，不 tap")
+        rnd.unverified("playerlab_dirty_dialog", "chip 未切换，BACK 脏检查未执行")
+        rnd.unverified("playerlab_dismissed", "脏对话框未触发，重新设置未执行")
+        rnd.unverified("playerlab_reset", "chip 未切换，二次恢复默认未执行")
+        rnd.unverified("playerlab_reset_back", "chip 未切换，reset 后 BACK 未执行")
+    else:
+        cx, cy = center_of(chip[0])
+        rnd.slog(f"22: tap 倍速行「开启」chip ({cx},{cy}) bounds={chip[0]}（行子树限定）")
+        rnd.tap(cx, cy)
+        time.sleep(0.7)
+        ok_t, root_t, _ = rnd.dump("22-after-speed-on")
+        if not ok_t or root_t is None:
+            rnd.unverified("playerlab_toggle", "22-after-speed-on dump 通道不可用，切换未复核")
+            rnd.unverified("playerlab_dirty_dialog", "切换复 dump 不可用，BACK 脏检查未执行")
+            rnd.unverified("playerlab_dismissed", "脏对话框未触发，重新设置未执行")
+            rnd.unverified("playerlab_reset", "切换复 dump 不可用，二次恢复默认未执行")
+            rnd.unverified("playerlab_reset_back", "切换复 dump 不可用，reset 后 BACK 未执行")
+        else:
+            sel = _chip_selected(root_t, "倍速", "开启")
+            if sel is False:
+                # tap 未命中/未选中：前台仍在也不构成切换证据 -> FAIL，
+                # 后续脏检查段未执行成对 UNVERIFIED（不进 BACK 轮询）
+                rnd.record("playerlab_toggle", "FAIL",
+                           "tap 倍速行「开启」chip 后复 dump「开启」selected=false"
+                           "——chip 未选中，切换未生效（dump 已留档）",
+                           expected="倍速「开启」selected=true",
+                           actual="selected=false")
+                rnd.unverified("playerlab_dirty_dialog", "chip 未选中，BACK 脏检查未执行")
+                rnd.unverified("playerlab_dismissed", "脏对话框未触发，重新设置未执行")
+                rnd.unverified("playerlab_reset", "chip 未选中，二次恢复默认未执行")
+                rnd.unverified("playerlab_reset_back", "chip 未选中，reset 后 BACK 未执行")
+            elif not act_matches(rnd.fg_activity(), PKG + "/.PlayerLabActivity"):
+                rnd.record("playerlab_toggle", "FAIL",
+                           f"tap 倍速行「开启」chip 后前台离开 PlayerLabActivity: "
+                           f"fg={rnd.fg_activity() or '<未知>'}",
+                           expected=PKG + "/.PlayerLabActivity",
+                           actual=rnd.fg_activity() or "<未知>")
+                rnd.unverified("playerlab_dirty_dialog", "切换后前台已离开 PlayerLabActivity，BACK 脏检查未执行")
+                rnd.unverified("playerlab_dismissed", "切换后前台已离开 PlayerLabActivity，重新设置未执行")
+                rnd.unverified("playerlab_reset", "切换后前台已离开 PlayerLabActivity，二次恢复默认未执行")
+                rnd.unverified("playerlab_reset_back", "切换后前台已离开 PlayerLabActivity，reset 后 BACK 未执行")
+                _playerlab_cleanup(rnd)
+                _assert_activity(rnd, PKG + "/.MainActivity", label="BACK 回首页")
+                _no_new_crash(rnd, "22-player-lab-page")
+                rnd.end()
+                return
+            elif sel is None:
+                # dump 无 selected 判别：不假 PASS，记 UNVERIFIED；
+                # 仍进 BACK 轮询以脏对话框作间接证据
+                rnd.unverified("playerlab_toggle",
+                               "tap 倍速行「开启」chip 后前台仍 PlayerLabActivity"
+                               "但 dump 无 selected 判别（「开启」chip 缺失/无 selected 属性）"
+                               "——切换未复核，不假 PASS",
+                               expected="倍速「开启」selected=true")
+            else:
+                rnd.record("playerlab_toggle", "PASS",
+                           "tap 倍速行「开启」chip 后前台仍 PlayerLabActivity"
+                           f"且倍速「开启」selected={sel}")
+            if sel is not False:
+                # BACK → 有界轮询脏检查对话框
+                rnd.key("BACK")
+                dialog, last_dump_ok = None, False
+                deadline = time.time() + PLAYERLAB_DIALOG_WAIT_S
+                while time.time() < deadline:
+                    ok_g, root_g, _ = rnd.dump("22-dirty-dialog-poll")
+                    if not ok_g or root_g is None:
+                        # 单次 dump 失败不 break：继续轮询至 deadline（首轮成功
+                        # 后失败不得误 FAIL）；仅全程无成功 dump -> 下方 UNVERIFIED
+                        time.sleep(PLAYERLAB_DIALOG_POLL_S)
+                        continue
+                    last_dump_ok = True
+                    title, b1, b2 = _playerlab_dirty_dialog(root_g)
+                    if title is not None:
+                        dialog = (title, b1, b2)
+                        break
+                    if not act_matches(rnd.fg_activity(), PKG + "/.PlayerLabActivity"):
+                        break  # 已退出且无对话框 → 轮询无意义
+                    time.sleep(PLAYERLAB_DIALOG_POLL_S)
+                if dialog is not None:
+                    rnd.record("playerlab_dirty_dialog", "PASS",
+                               f"BACK 后脏检查 AlertDialog 在场: alertTitle={dialog[0]!r} + "
+                               "button1「确定」/button2「重新设置」")
+                    rnd.shot("22-dirty-dialog")
+                    # 「重新设置」仅关框留页（button2 屏内门控）
+                    if not _bounds_on_screen(dialog[2], w, h):
+                        rnd.unverified("playerlab_dismissed",
+                                       f"button2「重新设置」bounds={dialog[2]} 屏外，不 tap——对话框未关")
+                        rnd.unverified("playerlab_reset", "对话框未关，二次恢复默认未执行")
+                        rnd.unverified("playerlab_reset_back", "对话框未关，reset 后 BACK 未执行")
+                    else:
+                        cx2, cy2 = center_of(dialog[2])
+                        rnd.slog(f"22: tap「重新设置」(button2) ({cx2},{cy2}) 仅关框留页")
+                        rnd.tap(cx2, cy2)
+                        if not _wait_fg(rnd, PKG + "/.PlayerLabActivity", timeout_s=5.0):
+                            rnd.unverified("playerlab_dismissed",
+                                           f"tap「重新设置」后 5s 内未留 PlayerLabActivity: "
+                                           f"fg={rnd.fg_activity() or '<未知>'}——关框结果不可判")
+                            rnd.unverified("playerlab_reset", "重新设置后前台不符，二次恢复默认未执行")
+                            rnd.unverified("playerlab_reset_back", "重新设置后前台不符，reset 后 BACK 未执行")
+                        else:
+                            # 短轮询复 dump（≤3 次/约 ≤2s，首次无对话框即停）
+                            # 避动画竞态单 dump 误判；用最后一次成功 dump 裁决
+                            _last_ok_k, root_k = False, None
+                            for _try_k in range(3):
+                                ok_k, root_k_try, _p_k = rnd.dump("22-after-resetting")
+                                if ok_k and root_k_try is not None:
+                                    _last_ok_k, root_k = True, root_k_try
+                                    if _playerlab_dirty_dialog(root_k)[0] is None:
+                                        break
+                                if _try_k < 2:
+                                    time.sleep(PLAYERLAB_DIALOG_POLL_S)
+                            if not _last_ok_k:
+                                rnd.unverified("playerlab_dismissed",
+                                               "重新设置后复 dump 通道不可用——对话框消失未复核")
+                                rnd.unverified("playerlab_reset", "复 dump 不可用，二次恢复默认未执行")
+                                rnd.unverified("playerlab_reset_back", "复 dump 不可用，reset 后 BACK 未执行")
+                            elif _playerlab_dirty_dialog(root_k)[0] is not None:
+                                # 对话框仍在场：绝不拿遮挡旧态假 PASS。
+                                rnd.record("playerlab_dismissed", "FAIL",
+                                           f"tap「重新设置」后短轮询复 dump 对话框仍在场"
+                                           f"（alertTitle={_playerlab_dirty_dialog(root_k)[0]!r}）——关框未生效",
+                                           expected="复 dump 对话框消失",
+                                           actual=f"alertTitle={_playerlab_dirty_dialog(root_k)[0]!r}")
+                                rnd.unverified("playerlab_reset", "对话框仍在场，二次恢复默认未执行")
+                                rnd.unverified("playerlab_reset_back", "对话框仍在场，reset 后 BACK 未执行")
+                            else:
+                                rnd.record("playerlab_dismissed", "PASS",
+                                           "「重新设置」后对话框已消失且前台仍 PlayerLabActivity（仅关框留页）")
+                                _t2, root_r2 = _playerlab_tap_reset(
+                                    rnd, root_k, "22-reset", "playerlab_reset")
+                                if _t2 and root_r2 is not None:
+                                    # 与 reset_initial 同口径：验 fg + 「自动」selected
+                                    _playerlab_reset_check(rnd, root_r2, "playerlab_reset")
+                                    # reset 回进入快照 → BACK 应直接回 Mine（无对话框）
+                                    rnd.key("BACK")
+                                    if _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=5.0):
+                                        ok_b, root_b, _ = rnd.dump("22-back-to-mine")
+                                        if not ok_b or root_b is None:
+                                            rnd.unverified("playerlab_reset_back",
+                                                           "reset 后 BACK 前台已回 MineActivity 但复 dump 通道不可用"
+                                                           "——无对话框未复核，不假 PASS")
+                                        elif _playerlab_dirty_dialog(root_b)[0] is not None:
+                                            rnd.record("playerlab_reset_back", "FAIL",
+                                                       "reset 后 BACK 前台 MineActivity 但复 dump 仍见脏检查对话框",
+                                                       expected="MineActivity 且无脏检查对话框",
+                                                       actual="dialog_present")
+                                        else:
+                                            rnd.record("playerlab_reset_back", "PASS",
+                                                       "reset 后 BACK 直接回 MineActivity（无脏检查对话框）")
+                                    else:
+                                        ok_b, root_b, _ = rnd.dump("22-back-to-mine")
+                                        if ok_b and root_b is not None \
+                                                and _playerlab_dirty_dialog(root_b)[0] is not None:
+                                            rnd.record("playerlab_reset_back", "FAIL",
+                                                       "reset 后 BACK 仍弹脏检查对话框（前台未回 Mine）"
+                                                       "——reset 应回到进入快照",
+                                                       expected=PKG + "/.MineActivity（无对话框）",
+                                                       actual=rnd.fg_activity() or "<未知>")
+                                        else:
+                                            rnd.record("playerlab_reset_back", "FAIL",
+                                                       f"reset 后 BACK 5s 内未回 MineActivity: "
+                                                       f"fg={rnd.fg_activity() or '<未知>'}",
+                                                       expected=PKG + "/.MineActivity",
+                                                       actual=rnd.fg_activity() or "<未知>")
+                                else:
+                                    # _t2=False / root_r2=None：_playerlab_tap_reset
+                                    # 已记 playerlab_reset UNVERIFIED；补记 reset_back
+                                    rnd.unverified("playerlab_reset_back",
+                                                   "二次「恢复默认配置」未执行/复 dump 不可用，reset 后 BACK 未执行")
+                elif not last_dump_ok:
+                    rnd.unverified("playerlab_dirty_dialog",
+                                   f"BACK 后 {PLAYERLAB_DIALOG_WAIT_S:.0f}s 内 dump 通道不可用"
+                                   "——对话框存在性未执行")
+                    rnd.unverified("playerlab_dismissed", "脏对话框未核实，重新设置未执行")
+                    rnd.unverified("playerlab_reset", "脏对话框未核实，二次恢复默认未执行")
+                    rnd.unverified("playerlab_reset_back", "脏对话框未核实，reset 后 BACK 未执行")
+                else:
+                    rnd.record("playerlab_dirty_dialog", "FAIL",
+                               f"tap「开启」后 BACK {PLAYERLAB_DIALOG_WAIT_S:.0f}s 内未弹脏检查对话框"
+                               f"（前台={rnd.fg_activity() or '<未知>'}；dump 已留档）",
+                               expected="alertTitle「提示」+ button1「确定」/button2「重新设置」",
+                               actual="dialog_missing")
+                    rnd.unverified("playerlab_dismissed", "脏对话框未弹出，重新设置未执行")
+                    rnd.unverified("playerlab_reset", "脏对话框未弹出，二次恢复默认未执行")
+                    rnd.unverified("playerlab_reset_back", "脏对话框未弹出，reset 后 BACK 未执行")
+    _playerlab_cleanup(rnd)
+    _assert_activity(rnd, PKG + "/.MainActivity", label="BACK 回首页")
+    _no_new_crash(rnd, "22-player-lab-page")
+    rnd.end()
+
+
 STEP_FUNCS = {
     "00": step_00, "01": step_01, "02": step_02, "03": step_03, "04": step_04,
     "05": step_05, "06": step_06, "07": step_07, "08": step_08, "09": step_09,
     "10": step_10, "11": step_11, "12": step_12, "13": step_13, "14": step_14,
     "15": step_15, "16": step_16, "17": step_17, "18": step_18,
-    "19": step_19, "20": step_20, "21": step_21,
+    "19": step_19, "20": step_20, "21": step_21, "22": step_22,
 }
 
 
@@ -8904,6 +9365,220 @@ def selftest():
                _dialog_state(_root_dlg21)[0] == "关闭个性化内容推荐"
                and _dialog_state(_root_dlg21)[1] == (893, 418, 1013, 490)
                and _dialog_state(_root_adv21) == (None, None, None))
+
+        # ---- step 22：PlayerLabActivity 播放实验室（code6）----
+        def _playerlab_xml22(speed_on=False, include_speed=True):
+            def _row(label, y_label, y_chip, on):
+                chips = ""
+                for txt, x1, x2, sel in (("自动", 50, 135, not on),
+                                          ("开启", 150, 235, on),
+                                          ("关闭", 250, 335, False)):
+                    chips += (f"<node text=\"{txt}\" bounds=\"[{x1},{y_chip}][{x2},{y_chip + 68}]\" "
+                              f"selected=\"{str(sel).lower()}\" focused=\"false\" clickable=\"true\"/>")
+                return (f"<node text=\"{label}\" resource-id=\"com.wintersold1er.bilitv:id/player_lab_item_label\" "
+                        f"bounds=\"[50,{y_label}][95,{y_label + 33}]\"/>"
+                        f"<node resource-id=\"com.wintersold1er.bilitv:id/player_lab_item_chips\" "
+                        f"bounds=\"[50,{y_chip}][1230,{y_chip + 68}]\">{chips}</node>")
+            rows = (_row("倍速", 233, 286, speed_on) if include_speed else "")
+            rows += _row("4K", 404, 455, False)
+            return ("<hierarchy>"
+                    "<node text=\"播放实验室\" resource-id=\"com.wintersold1er.bilitv:id/player_lab_title\" bounds=\"[50,53][213,101]\"/>"
+                    "<node text=\"说明\" resource-id=\"com.wintersold1er.bilitv:id/player_lab_info\" bounds=\"[50,126][1130,180]\"/>"
+                    + rows
+                    + "<node text=\"恢复默认配置\" resource-id=\"com.wintersold1er.bilitv:id/reset_setting\" bounds=\"[50,553][223,620]\"/>"
+                    "</hierarchy>")
+        playerlab_entry22 = _playerlab_xml22(speed_on=False)
+        playerlab_on22 = _playerlab_xml22(speed_on=True)
+        playerlab_nospeed22 = _playerlab_xml22(speed_on=False, include_speed=False)
+        playerlab_dialog22 = ("<hierarchy>"
+                              "<node text=\"提示\" resource-id=\"android:id/alertTitle\" bounds=\"[284,267][995,311]\"/>"
+                              "<node text=\"部分不支持或存在风险的功能…\" resource-id=\"android:id/message\" bounds=\"[248,323][1031,393]\"/>"
+                              "<node text=\"重新设置\" resource-id=\"android:id/button2\" bounds=\"[797,401][917,473]\" clickable=\"true\"/>"
+                              "<node text=\"确定\" resource-id=\"android:id/button1\" bounds=\"[917,401][1013,473]\" clickable=\"true\"/>"
+                              "</hierarchy>")
+        mine_grid22 = _mine_grid19("播放实验室")
+        _dumps22_base = [nodlg19.encode(), home_mine19.encode(), mine_grid22.encode(),
+                         playerlab_entry22.encode(), playerlab_entry22.encode(),
+                         playerlab_on22.encode()]
+        _tap22 = {1: PKG + "/.MineActivity", 2: PKG + "/.PlayerLabActivity",
+                  3: PKG + "/.PlayerLabActivity", 4: PKG + "/.PlayerLabActivity",
+                  5: PKG + "/.PlayerLabActivity", 6: PKG + "/.PlayerLabActivity"}
+        _key22 = {(4, 1): PKG + "/.PlayerLabActivity", (4, 2): PKG + "/.MineActivity",
+                  (4, 3): PKG + "/.MainActivity"}
+
+        def _run22(dumps, tap_map, key_map):
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = dumps
+            dev.screencap_plan = [True] * 4
+            dev.on_tap = lambda n: setattr(dev, "fg", tap_map.get(n, dev.fg)) if n in tap_map else None
+            dev.on_key = lambda code, count: setattr(dev, "fg", key_map.get((code, count), dev.fg)) if (code, count) in key_map else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_22(rnd)
+            return dev, rnd
+
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                _dumps22_base + [playerlab_dialog22.encode(), playerlab_on22.encode(),
+                                 playerlab_entry22.encode(), mine_grid22.encode()],
+                _tap22, _key22)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: 全程 PASS（open/rows/复位/chip 切换/脏对话框/重新设置留页/reset/BACK 回 Mine）",
+                   all(aids.get(k) == "PASS" for k in (
+                       "playerlab_open", "playerlab_rows", "playerlab_reset_initial",
+                       "playerlab_toggle", "playerlab_dirty_dialog", "playerlab_dismissed",
+                       "playerlab_reset", "playerlab_reset_back", "activity", "no_new_crash"))
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            expect("step22: 6 次 tap（气泡+播放实验室+2×恢复默认+倍速开启+重新设置），无 OK/CENTER",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 6
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events), str(aids))
+            _taps22 = [str(e[1]) for e in dev.events if e[0] == "sh"
+                       and str(e[1]).startswith("input tap")]
+            expect("step22: 倍速「开启」tap 打行子树 chip 中心 (192,320) 而非 4K 行 (192,489)",
+                   "input tap 192 320" in _taps22 and "input tap 192 489" not in _taps22, str(_taps22))
+            rnd.close()
+        # step22 负例：入口 tap 未达 PlayerLabActivity → playerlab_open FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid22.encode(),
+                 mine_grid22.encode()],
+                {1: PKG + "/.MineActivity"}, {(4, 1): PKG + "/.MainActivity"})
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: 播放实验室 tap 未达 PlayerLabActivity → playerlab_open FAIL",
+                   aids.get("playerlab_open") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(sorted(aids)))
+            rnd.close()
+        # step22 负例：入口 dump 缺「倍速」行 → playerlab_rows FAIL（整步 FAIL）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid22.encode(),
+                 playerlab_nospeed22.encode(), playerlab_entry22.encode(),
+                 playerlab_on22.encode(), playerlab_dialog22.encode(),
+                 playerlab_on22.encode(), playerlab_entry22.encode(), mine_grid22.encode()],
+                _tap22, _key22)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: 缺「倍速」行 → playerlab_rows FAIL",
+                   aids.get("playerlab_rows") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step22 负例：tap「开启」后 BACK 未弹脏对话框 → playerlab_dirty_dialog FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                _dumps22_base + [playerlab_on22.encode()] * 14 + [playerlab_on22.encode()],
+                _tap22, {(4, 1): PKG + "/.PlayerLabActivity", (4, 2): PKG + "/.MainActivity"})
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: BACK 未弹脏对话框 → playerlab_dirty_dialog FAIL 且 dismissed UNVERIFIED",
+                   aids.get("playerlab_dirty_dialog") == "FAIL"
+                   and aids.get("playerlab_dismissed") == "UNVERIFIED"
+                   and aids.get("playerlab_toggle") == "PASS", str(aids))
+            rnd.close()
+        # step22 负例：tap「重新设置」后短轮询复 dump 对话框仍在场 → playerlab_dismissed FAIL
+        # （短轮询 ≤3 次：dialog 轮询 1 次 + after-resetting 3 次 + cleanup 1 次 entry）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                _dumps22_base + [playerlab_dialog22.encode()] * 4
+                + [playerlab_entry22.encode()],
+                _tap22, _key22)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: 重新设置后对话框仍在场 → playerlab_dismissed FAIL（非假 PASS）",
+                   aids.get("playerlab_dirty_dialog") == "PASS"
+                   and aids.get("playerlab_dismissed") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step22 负例：tap「开启」后复 dump「开启」selected=false（entry 态，tap 未命中）
+        # → playerlab_toggle FAIL 且脏检查段成对 UNVERIFIED（非假 PASS）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid22.encode(),
+                 playerlab_entry22.encode(), playerlab_entry22.encode(),
+                 playerlab_entry22.encode()]
+                + [playerlab_entry22.encode()] * 8,
+                _tap22, _key22)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: after-speed-on「开启」selected=false → playerlab_toggle FAIL 且下游 UNVERIFIED",
+                   aids.get("playerlab_toggle") == "FAIL"
+                   and aids.get("playerlab_dirty_dialog") == "UNVERIFIED"
+                   and aids.get("playerlab_dismissed") == "UNVERIFIED"
+                   and aids.get("playerlab_reset") == "UNVERIFIED"
+                   and aids.get("playerlab_reset_back") == "UNVERIFIED"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step22 负例：初始复位复 dump「自动」selected=false（on 态）→ playerlab_reset_initial FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid22.encode(),
+                 playerlab_entry22.encode(), playerlab_on22.encode(),
+                 playerlab_on22.encode(), playerlab_dialog22.encode(),
+                 playerlab_on22.encode(), playerlab_entry22.encode(), mine_grid22.encode()],
+                _tap22, _key22)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: 初始复位后「自动」selected=false → playerlab_reset_initial FAIL（非假 PASS）",
+                   aids.get("playerlab_reset_initial") == "FAIL"
+                   and aids.get("playerlab_toggle") == "PASS"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step22 负例：reset 后 BACK 前台回 Mine 但复 dump 不可用 → playerlab_reset_back UNVERIFIED
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                _dumps22_base + [playerlab_dialog22.encode(), playerlab_on22.encode(),
+                                 playerlab_entry22.encode(), None, None],
+                _tap22, _key22)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: reset 后 BACK 回 Mine 但复 dump 不可用 → playerlab_reset_back UNVERIFIED（非假 PASS）",
+                   aids.get("playerlab_reset") == "PASS"
+                   and aids.get("playerlab_reset_back") == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step22 负例：reset 后 BACK 未回 Mine（无对话框）→ playerlab_reset_back FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                _dumps22_base + [playerlab_dialog22.encode(), playerlab_on22.encode(),
+                                 playerlab_entry22.encode(), playerlab_entry22.encode(),
+                                 playerlab_entry22.encode()],
+                _tap22, {(4, 1): PKG + "/.PlayerLabActivity", (4, 3): PKG + "/.MainActivity"})
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: reset 后 BACK 未回 Mine → playerlab_reset_back FAIL",
+                   aids.get("playerlab_reset") == "PASS"
+                   and aids.get("playerlab_reset_back") == "FAIL", str(aids))
+            rnd.close()
+        # step22 负例：reset 后 BACK 仍弹脏对话框 → playerlab_reset_back FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run22(
+                _dumps22_base + [playerlab_dialog22.encode(), playerlab_on22.encode(),
+                                 playerlab_entry22.encode(), playerlab_dialog22.encode(),
+                                 playerlab_entry22.encode()],
+                _tap22, {(4, 1): PKG + "/.PlayerLabActivity", (4, 3): PKG + "/.MainActivity"})
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step22: reset 后 BACK 仍弹脏对话框 → playerlab_reset_back FAIL",
+                   aids.get("playerlab_reset_back") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step22 helper 判别：行子树 chip 定位/selected/脏对话框 rid 判据
+        _root_entry22 = ET.fromstring(playerlab_entry22)
+        _root_on22 = ET.fromstring(playerlab_on22)
+        _root_dlg22 = ET.fromstring(playerlab_dialog22)
+        expect("step22 helper: _playerlab_chip 行子树限定（倍速开启 [150,286] 非 4K 行 [150,455]）",
+               _playerlab_chip(_root_entry22, "倍速", "开启")[0] == (150, 286, 235, 354)
+               and _playerlab_chip(_root_entry22, "4K", "开启")[0] == (150, 455, 235, 523)
+               and _playerlab_chip(_root_entry22, "倍速", "不存在") is None)
+        expect("step22 helper: _chip_selected 切换前后判别",
+               _chip_selected(_root_entry22, "倍速", "自动") is True
+               and _chip_selected(_root_on22, "倍速", "开启") is True
+               and _chip_selected(_root_on22, "倍速", "自动") is False
+               and _chip_selected(_root_on22, "4K", "自动") is True)
+        expect("step22 helper: _playerlab_dirty_dialog 命中且非对话框 dump 拒绝",
+               _playerlab_dirty_dialog(_root_dlg22)[0] == "提示"
+               and _playerlab_dirty_dialog(_root_dlg22)[1] == (917, 401, 1013, 473)
+               and _playerlab_dirty_dialog(_root_dlg22)[2] == (797, 401, 917, 473)
+               and _playerlab_dirty_dialog(_root_entry22) == (None, None, None))
+        expect("step22 helper: _playerlab_rows_ok 齐备/缺倍速行/None",
+               _playerlab_rows_ok(_root_entry22)[0] is True
+               and _playerlab_rows_ok(ET.fromstring(playerlab_nospeed22))[1] == ["player_lab_item_label:倍速"]
+               and _playerlab_rows_ok(None)[0] is False)
 
         # ---- H6：step_12 确定性 VOD 导航（未达/弹窗守卫/形态探针）----
         nodlg12 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"

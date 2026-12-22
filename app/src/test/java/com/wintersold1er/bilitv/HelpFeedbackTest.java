@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
@@ -384,9 +385,26 @@ public class HelpFeedbackTest {
         assertTrue(src.contains("R.layout.item_help_tab"));
         assertTrue(src.contains("R.layout.item_help_qa"));
         assertTrue(src.contains("setContentViewScaled"));
-        // 首版不造假提交 / 不伪造二维码
-        assertFalse(src.contains("short_feedback_docs"));
-        assertFalse(src.toLowerCase().contains("qrcode"));
+        // Phase 2：type1/3 为展示页（无提交），接 short_feedback_docs 与 QR。
+        assertTrue(src.contains("BiliClient.fetchShortFeedbackDocs"));
+        assertTrue(src.contains("HelpPageLogic.parseFeedbackDocs"));
+        assertTrue(src.contains("HelpPageLogic.feedbackCategories"));
+        assertTrue(src.contains("HelpPageLogic.deviceInfoLines"));
+        assertTrue(src.contains("HelpPageLogic.resolveFeedLink"));
+        assertTrue(src.contains("QRCodeWriter"));
+        assertTrue(src.contains("R.layout.help_feedback_pane"));
+        assertTrue(src.contains("R.layout.help_kefu_pane"));
+        assertTrue(src.contains("Glide.with(this).load(HelpPageLogic.FEEDBACK_LEFT_QR_URL)"));
+        assertTrue(src.contains("HelpPageLogic.kefuQrUrl()"));
+        assertTrue(src.contains("HelpPageLogic.kefuText()"));
+        assertFalse(src.contains("submit"));
+        // FEEDBACK / KEFU 分支不再 showPlaceholder。
+        String feedback = segment(src, "case FEEDBACK:", "case KEFU:");
+        assertFalse(feedback.contains("showPlaceholder"));
+        assertTrue(feedback.contains("renderFeedback(tab)"));
+        String kefu = segment(src, "case KEFU:", "case QA:");
+        assertFalse(kefu.contains("showPlaceholder"));
+        assertTrue(kefu.contains("renderKefu(tab)"));
         // 致命缺陷回归：展开监听必须绑在焦点 View question 本身，而非父 row。
         // question 是 focusable+clickable，DPAD_CENTER/触摸由它消费 performClick，
         // 挂 row 时父监听不可达；同时初始焦点必须落 question 而非 row。
@@ -423,6 +441,279 @@ public class HelpFeedbackTest {
         assertTrue(src.contains("fetchHelpTabAndContent"));
         assertTrue(src.contains("/x/tv/personal_center/help_self"));
         assertTrue(src.contains("getRaw(helpSelfUrl(), cb)"));
+        assertTrue(src.contains("fetchShortFeedbackDocs"));
+        assertTrue(src.contains("/x/tv/short_feedback_docs"));
+        assertTrue(src.contains("getRaw(shortFeedbackDocsUrl(), cb)"));
+    }
+
+    @Test
+    public void shortFeedbackDocsUrl_clientExact() {
+        // URL 单一来源 BiliClient.shortFeedbackDocsUrl()（HelpPageLogic
+        // 不再重复定义，避免两处漂移）。
+        assertEquals("https://api.bilibili.com/x/tv/short_feedback_docs",
+                BiliClient.shortFeedbackDocsUrl());
+    }
+
+    // ------------------------------------------------------------ type1 反馈展示
+
+    @Test
+    public void feedbackCategories_sixOfficialOrderAndTypes() {
+        List<Models.FeedbackCategory> cats = HelpPageLogic.feedbackCategories();
+        assertEquals(6, cats.size());
+        assertEquals("播放卡顿", cats.get(0).label);
+        assertEquals("483", cats.get(0).type);
+        assertEquals("音画不同步", cats.get(1).label);
+        assertEquals("484", cats.get(1).type);
+        assertEquals("黑屏 花屏", cats.get(2).label);
+        assertEquals("482", cats.get(2).type);
+        assertEquals("频繁加载失败", cats.get(3).label);
+        assertEquals("486", cats.get(3).type);
+        assertEquals("闪退、设备响应慢", cats.get(4).label);
+        assertEquals("487", cats.get(4).type);
+        assertEquals("无法播放", cats.get(5).label);
+        assertEquals("488", cats.get(5).type);
+        assertEquals("483", HelpPageLogic.categoryAt(0).type);
+        assertNull(HelpPageLogic.categoryAt(-1));
+        assertNull(HelpPageLogic.categoryAt(6));
+        try {
+            cats.add(new Models.FeedbackCategory("x", "1"));
+            fail("categories must be unmodifiable");
+        } catch (UnsupportedOperationException expected) {
+            // 只读视图
+        }
+    }
+
+    @Test
+    public void feedbackQrUrls_matchOfficialDefaults() {
+        assertEquals("https://i0.hdslb.com/bfs/activity-plat/static/20230207/704b55e9b972baf7a38c1412859ea03a/sl7TuSshsP.png",
+                HelpPageLogic.FEEDBACK_LEFT_QR_URL);
+        assertEquals("https://i0.hdslb.com/bfs/activity-plat/static/20230207/704b55e9b972baf7a38c1412859ea03a/IZxSBvcSK4.png",
+                HelpPageLogic.FEEDBACK_RIGHT_QR_URL);
+        // 左/右 QR 标题已由 strings_help 的 help_feedback_qr_left/right
+        // 承载（布局直接引用），HelpPageLogic 不再定义未用常量。
+    }
+
+    @Test
+    public void feedbackGridCell_rowMajorForSixCategories() {
+        // 崩溃回归锚点：GridLayout.spec 的 start 必须 >= 0。
+        // 3 列（help_feedback_pane.xml columnCount）→ 2 行 × 3 列，
+        // 6 分类行优先全部落在合法的非负行/列内。
+        int[][] expected = {{0, 0}, {0, 1}, {0, 2}, {1, 0}, {1, 1}, {1, 2}};
+        assertEquals(3, HelpPageLogic.FEEDBACK_GRID_COLUMNS);
+        for (int i = 0; i < expected.length; i++) {
+            int[] cell = HelpPageLogic.feedbackGridCell(i, 3);
+            assertEquals("row of index " + i, expected[i][0], cell[0]);
+            assertEquals("col of index " + i, expected[i][1], cell[1]);
+            assertTrue(cell[0] >= 0 && cell[1] >= 0);
+        }
+        // 其它列数同样行优先；无效列数回退 FEEDBACK_GRID_COLUMNS，
+        // 负下标按 0 处理，均不产生负坐标。
+        assertEquals(1, HelpPageLogic.feedbackGridCell(2, 2)[0]);
+        assertEquals(0, HelpPageLogic.feedbackGridCell(2, 2)[1]);
+        assertEquals(1, HelpPageLogic.feedbackGridCell(1, 0)[1]); // 回退 3 列：(0,1)
+        assertEquals(1, HelpPageLogic.feedbackGridCell(1, -1)[1]);
+        assertEquals(0, HelpPageLogic.feedbackGridCell(-5, 3)[0]);
+        assertEquals(0, HelpPageLogic.feedbackGridCell(-5, 3)[1]);
+        // 6 分类下标与网格一一对应（无越界/重叠）。
+        boolean[] seen = new boolean[2 * 3];
+        for (int i = 0; i < 6; i++) {
+            int[] cell = HelpPageLogic.feedbackGridCell(i, 3);
+            assertFalse(seen[cell[0] * 3 + cell[1]]);
+            seen[cell[0] * 3 + cell[1]] = true;
+        }
+        // 行布局锚点：恰 2 行、每行 3 项（col==0 换行，Activity 据此建行）。
+        int[] rowCounts = new int[2];
+        for (int i = 0; i < 6; i++) {
+            rowCounts[HelpPageLogic.feedbackGridCell(i, 3)[0]]++;
+        }
+        assertEquals(3, rowCounts[0]);
+        assertEquals(3, rowCounts[1]);
+    }
+
+    @Test
+    public void renderFeedback_rowsUseLinearLayoutWeight() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/HelpFeedbackActivity.java");
+        String feedback = segment(src, "private void renderFeedback(",
+                "private void selectFeedbackCategory(");
+        // round-024 零宽回归：GridLayout 列权重 spec + width=0 未分配宽度，
+        // 6 项 bounds 宽均为 0。改行布局后不得再出现 GridLayout。
+        assertFalse(feedback.contains("GridLayout.LayoutParams"));
+        assertFalse(feedback.contains("GridLayout.spec"));
+        assertFalse(src.contains("import android.widget.GridLayout"));
+        // 行布局必须经 feedbackGridCell 计算的行/列：col==0 换行建
+        // horizontal LinearLayout，子项 width=0 + layout_weight=1 均分。
+        assertTrue(feedback.contains("HelpPageLogic.feedbackGridCell(index, columns)"));
+        assertTrue(feedback.contains("currentRow.setOrientation(LinearLayout.HORIZONTAL)"));
+        assertTrue(feedback.contains("0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)"));
+        assertTrue(feedback.contains("currentRow.addView(item)"));
+        assertTrue(feedback.contains("item.setFocusable(true)"));
+        assertTrue(feedback.contains("item.setClickable(true)"));
+        assertTrue(feedback.contains("item.setOnClickListener(v -> selectFeedbackCategory(index))"));
+        // 冷态直启：onCreate 须先 Prefs.init 再 load（BiliClient → Prefs.buvid3）。
+        String onCreate = segment(src, "protected void onCreate(",
+                "// ---------------------------------------------------------------- 加载");
+        assertTrue(onCreate.indexOf("Prefs.init(this)") < onCreate.indexOf("load();"));
+    }
+
+    @Test
+    public void showFeedbackDoc_rendersHtmlNotRawEscapedText() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/HelpFeedbackActivity.java");
+        String show = segment(src, "private void showFeedbackDoc(",
+                "private int dpToPx");
+        // round-024：short_feedback_docs 的 doc 含 <br> / <font color>，
+        // 旧实现 doc.setText(raw) 直显转义文本；须用 HtmlCompat 解析。
+        assertTrue(show.contains(
+                "doc.setText(HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_LEGACY))"));
+        assertFalse(show.contains("doc.setText(text"));
+        assertTrue(src.contains("import androidx.core.text.HtmlCompat"));
+        // 解析层不剥离 HTML：feedbackDocForIndex 原样返回含标签的 doc，
+        // 渲染交给 HtmlCompat（纯文本 doc 经 fromHtml 原样返回）。
+        List<Models.FeedbackDoc> docs = HelpPageLogic.parseFeedbackDocs(
+                "{\"data\":[{\"type\":\"483\",\"doc\":\"引导<br>"
+                        + "<font color=\\\"#FFFFFF\\\">【设置】</font>试一下\"}]}");
+        assertEquals("引导<br><font color=\"#FFFFFF\">【设置】</font>试一下",
+                HelpPageLogic.feedbackDocForIndex(docs, 0));
+    }
+
+    @Test
+    public void parseFeedbackDocs_envelopeAndBareArray() {
+        String env = "{\"code\":0,\"data\":[{\"type\":\"483\",\"doc\":\"卡顿引导\"},"
+                + "{\"type\":\"482\",\"doc\":\"黑屏引导\"}]}";
+        List<Models.FeedbackDoc> docs = HelpPageLogic.parseFeedbackDocs(env);
+        assertEquals(2, docs.size());
+        assertEquals("483", docs.get(0).type);
+        assertEquals("卡顿引导", docs.get(0).doc);
+        assertEquals(1, HelpPageLogic.parseFeedbackDocs(
+                "[{\"type\":\"488\",\"doc\":\"无法播放引导\"}]").size());
+    }
+
+    @Test
+    public void parseFeedbackDocs_nullEmptyMalformedAndBadCodeReturnEmpty() {
+        assertTrue(HelpPageLogic.parseFeedbackDocs(null).isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs("").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs("not json").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs("{\"code\":-1,\"data\":[]}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs("{\"code\":\"0\",\"data\":[]}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs("{\"code\":0,\"data\":null}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs("{\"code\":0,\"data\":{}}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs("{\"code\":0}").isEmpty());
+        // 坏元素逐个跳过，保留其余
+        List<Models.FeedbackDoc> docs = HelpPageLogic.parseFeedbackDocs(
+                "{\"data\":[null,\"x\",{\"type\":\"483\",\"doc\":\"好\"},"
+                        + "{\"type\":[],\"doc\":\"坏\"}]}");
+        assertEquals(1, docs.size());
+        assertEquals("好", docs.get(0).doc);
+    }
+
+    @Test
+    public void parseFeedbackDocs_nonNumericAndFractionalCodeReturnEmpty() {
+        // 与 resolveTabs 同口径：code 必须是整型 0，非数字字符串/布尔/
+        // 数组/小数（0.5 经截断误放行）均判空，不抛异常。
+        assertTrue(HelpPageLogic.parseFeedbackDocs(
+                "{\"code\":\"abc\",\"data\":[{\"type\":\"483\",\"doc\":\"x\"}]}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs(
+                "{\"code\":\"0\",\"data\":[{\"type\":\"483\",\"doc\":\"x\"}]}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs(
+                "{\"code\":true,\"data\":[{\"type\":\"483\",\"doc\":\"x\"}]}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs(
+                "{\"code\":[],\"data\":[{\"type\":\"483\",\"doc\":\"x\"}]}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs(
+                "{\"code\":0.5,\"data\":[{\"type\":\"483\",\"doc\":\"x\"}]}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs(
+                "{\"code\":1.5,\"data\":[{\"type\":\"483\",\"doc\":\"x\"}]}").isEmpty());
+        assertTrue(HelpPageLogic.parseFeedbackDocs(
+                "{\"code\":-0.5,\"data\":[{\"type\":\"483\",\"doc\":\"x\"}]}").isEmpty());
+        // 整值形式 0.0 仍合法。
+        assertEquals(1, HelpPageLogic.parseFeedbackDocs(
+                "{\"code\":0.0,\"data\":[{\"type\":\"483\",\"doc\":\"x\"}]}").size());
+    }
+
+    @Test
+    public void feedbackDocForType_firstMatchWinsEvenWhenDocEmpty() {
+        // 官方回调首条 type 匹配即定：首条 doc 空 → null，
+        // 不跳过改取后续同 type 的非空条目。
+        List<Models.FeedbackDoc> docs = HelpPageLogic.parseFeedbackDocs(
+                "{\"data\":[{\"type\":\"483\",\"doc\":\"\"},"
+                        + "{\"type\":\"483\",\"doc\":\"第二条\"},"
+                        + "{\"type\":\"484\",\"doc\":\"音画引导\"}]}");
+        assertNull(HelpPageLogic.feedbackDocForType(docs, "483"));
+        assertEquals("音画引导", HelpPageLogic.feedbackDocForType(docs, "484"));
+        // 首条 doc 为 null 同理。
+        List<Models.FeedbackDoc> nullDoc = java.util.Arrays.asList(
+                new Models.FeedbackDoc(), new Models.FeedbackDoc());
+        nullDoc.get(0).type = "483";
+        nullDoc.get(0).doc = null;
+        nullDoc.get(1).type = "483";
+        nullDoc.get(1).doc = "后续条目";
+        assertNull(HelpPageLogic.feedbackDocForType(nullDoc, "483"));
+    }
+
+    @Test
+    public void feedbackDocForType_matchesFirstAndNullSafe() {
+        List<Models.FeedbackDoc> docs = HelpPageLogic.parseFeedbackDocs(
+                "{\"data\":[{\"type\":\"483\",\"doc\":\"第一\"},"
+                        + "{\"type\":\"483\",\"doc\":\"第二\"},"
+                        + "{\"type\":\"482\",\"doc\":\"\"},"
+                        + "{\"doc\":\"无 type\"}]}");
+        assertEquals("第一", HelpPageLogic.feedbackDocForType(docs, "483"));
+        assertNull(HelpPageLogic.feedbackDocForType(docs, "482")); // 空 doc 不匹配
+        assertNull(HelpPageLogic.feedbackDocForType(docs, "999"));
+        assertNull(HelpPageLogic.feedbackDocForType(docs, null));
+        assertNull(HelpPageLogic.feedbackDocForType(docs, " "));
+        assertNull(HelpPageLogic.feedbackDocForType(null, "483"));
+        assertNull(HelpPageLogic.feedbackDocForType(java.util.Collections.emptyList(), "483"));
+        // 按分类 / 下标
+        assertEquals("第一", HelpPageLogic.feedbackDocForCategory(docs,
+                HelpPageLogic.categoryAt(0)));
+        assertEquals("第一", HelpPageLogic.feedbackDocForIndex(docs, 0));
+        assertNull(HelpPageLogic.feedbackDocForIndex(docs, 99));
+        assertNull(HelpPageLogic.feedbackDocForCategory(docs, null));
+    }
+
+    // ------------------------------------------------------------ type3 客服展示
+
+    @Test
+    public void kefuDefaults_matchOfficialConfigDefaults() {
+        assertEquals("https://service.bilibili.com/v2/chat/pc/index.html?sysNum=102d1b48515346ec8e9fb543b54ec454&groupId=ed7e9ca5d4d542c08fe35e1e0956b4d6&robotFlag=32",
+                HelpPageLogic.kefuQrUrl());
+        assertEquals("扫码反馈问题", HelpPageLogic.kefuText());
+    }
+
+    @Test
+    public void deviceInfoLines_officialLabelsAndMissingPlaceholders() {
+        List<String> lines = HelpPageLogic.deviceInfoLines(
+                "TV Model X", "XX123", 42L, "1.2.3", "H265");
+        assertEquals(java.util.Arrays.asList(
+                "设备型号：TV Model X", "设备ID：XX123", "MID：42",
+                "当前版本：1.2.3", "编码格式：H265"), lines);
+        // 缺值 → 「-」，不崩；codec 无来源 → 不生成编码格式行
+        assertEquals(java.util.Arrays.asList(
+                "设备型号：-", "设备ID：-", "MID：-", "当前版本：-"),
+                HelpPageLogic.deviceInfoLines(null, " ", 0L, null, null));
+        assertEquals(java.util.Arrays.asList(
+                "设备型号：M", "设备ID：-", "MID：-", "当前版本：V"),
+                HelpPageLogic.deviceInfoLines(" M ", null, -5L, "V", " "));
+    }
+
+    @Test
+    public void resolveFeedLink_httpsOnly() {
+        assertNull(HelpPageLogic.resolveFeedLink(null));
+        Models.FeedbackExt ext = new Models.FeedbackExt();
+        assertNull(HelpPageLogic.resolveFeedLink(ext)); // 默认 ""
+        ext.feedbackLink = "http://example.com/kefu.png";
+        assertNull(HelpPageLogic.resolveFeedLink(ext));
+        ext.feedbackLink = "javascript:alert(1)";
+        assertNull(HelpPageLogic.resolveFeedLink(ext));
+        ext.feedbackLink = " https://example.com/kefu.png ";
+        assertEquals("https://example.com/kefu.png", HelpPageLogic.resolveFeedLink(ext));
+    }
+
+    @Test
+    public void qrGeneration_wiringUsesZxingEncode() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/HelpFeedbackActivity.java");
+        assertTrue(src.contains("new QRCodeWriter().encode("));
+        assertTrue(src.contains("BarcodeFormat.QR_CODE"));
+        assertTrue(src.contains("setQrBitmap(qr, HelpPageLogic.kefuQrUrl(), qrText)"));
     }
 
     @Test
@@ -451,12 +742,47 @@ public class HelpFeedbackTest {
         String strings = readRepo("app/src/main/res/values/strings_help.xml");
         assertTrue(strings.contains("<string name=\"help_title\">帮助与反馈</string>"));
         assertTrue(strings.contains("name=\"help_retry\""));
-        assertTrue(strings.contains("name=\"help_feedback_unavailable\""));
-        assertTrue(strings.contains("name=\"help_kefu_unavailable\""));
+        // type1/type3 已实现为展示页，旧占位文案已删除（与 help_loading 同处置）。
+        assertFalse(strings.contains("name=\"help_feedback_unavailable\""));
+        assertFalse(strings.contains("name=\"help_kefu_unavailable\""));
         assertTrue(strings.contains("<string name=\"help_contact_service\">联系客服</string>"));
         assertTrue(strings.contains("name=\"help_qa_jump\""));
         assertTrue(strings.contains("name=\"help_qa_image_fmt\""));
         // help_loading 为未用文案（ProgressBar 无文本），已删除。
         assertFalse(strings.contains("name=\"help_loading\""));
+        String feedbackPane = readRepo("app/src/main/res/layout/help_feedback_pane.xml");
+        assertTrue(feedbackPane.contains("@+id/help_feedback_title"));
+        assertTrue(feedbackPane.contains("@+id/help_feedback_grid"));
+        assertTrue(feedbackPane.contains("@+id/help_feedback_doc"));
+        assertTrue(feedbackPane.contains("@+id/help_feedback_qr_left"));
+        assertTrue(feedbackPane.contains("@+id/help_feedback_qr_right"));
+        // round-024：容器改 vertical LinearLayout（Activity 动态建行），
+        // 不得再是 GridLayout / columnCount（列权重未生效致零宽）。
+        assertFalse(feedbackPane.contains("<GridLayout"));
+        assertFalse(feedbackPane.contains("android:columnCount"));
+        String gridTag = openingTag(feedbackPane, "help_feedback_grid");
+        assertTrue(gridTag.contains("android:layout_width=\"match_parent\""));
+        assertTrue(gridTag.contains("android:orientation=\"vertical\""));
+        // 溢出保护：ScrollView 不抢焦点（子项优先）。
+        assertTrue(feedbackPane.contains("<ScrollView"));
+        assertTrue(feedbackPane.contains("android:focusable=\"false\""));
+        assertTrue(feedbackPane.contains("android:descendantFocusability=\"afterDescendants\""));
+        String kefuPane = readRepo("app/src/main/res/layout/help_kefu_pane.xml");
+        assertTrue(kefuPane.contains("@+id/help_kefu_title"));
+        assertTrue(kefuPane.contains("@+id/help_kefu_device_info"));
+        assertTrue(kefuPane.contains("@+id/help_kefu_qr"));
+        assertTrue(kefuPane.contains("@+id/help_kefu_qr_text"));
+        assertTrue(kefuPane.contains("@+id/help_kefu_feed_link"));
+        assertTrue(kefuPane.contains("<ScrollView"));
+        assertTrue(kefuPane.contains("android:focusable=\"false\""));
+        // 官方顺序：标题 → QR → 设备信息（设备信息在 QR 之后）。
+        assertTrue(kefuPane.indexOf("@+id/help_kefu_title")
+                < kefuPane.indexOf("@+id/help_kefu_qr\""));
+        assertTrue(kefuPane.indexOf("@+id/help_kefu_qr\"")
+                < kefuPane.indexOf("@+id/help_kefu_device_info"));
+        assertTrue(strings.contains("name=\"help_feedback_title_default\""));
+        assertTrue(strings.contains("name=\"help_feedback_doc_empty\""));
+        assertTrue(strings.contains("name=\"help_kefu_text\""));
+        assertTrue(strings.contains("name=\"help_kefu_feed_link\""));
     }
 }

@@ -1,0 +1,26 @@
+=== pre-install round-024 ===
+2026-12-23 05:38:07 +0800
+adb: ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556
+--- shell id ---
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- dumpsys package (version/firstInstall/lastUpdate only) ---
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    lastUpdateTime=2026-12-22 21:16:30
+      firstInstallTime=2026-12-18 04:02:31
+--- uname key only ---
+AwOriginVisitLoggerPrefs.xml WebViewChromiumPrefs.xml bilitv_auth.xml bilitv_local_history.xml bilitv_prefs.xml bilitv_search_history.xml bilitv_tv_auth.xml player_settings.xml tv_server_tabs.xml 
+name="uname">lsCoco</string>
+1
+    <string name="uname">lsCoco</string>
+uname_count=1
+uname_value=lsCoco
+--- local APK ---
+fdf2d6d97ade5cd97b6647e09362efab3701d5c8e83f32a8a05439584a8e45bc  app/build/outputs/apk/release/app-release.apk
+app/build/outputs/apk/release/app-release.apk size=7873695
+--- device base.apk sha256 ---
+path=/data/app/~~gFmAzpcoSBV1VZMf-kI94g==/com.wintersold1er.bilitv-6jbJUL61pnXK426rcRhhLQ==/base.apk
+-rw-r--r-- 1 system system 7874455 2026-12-22 21:16 /data/app/~~gFmAzpcoSBV1VZMf-kI94g==/com.wintersold1er.bilitv-6jbJUL61pnXK426rcRhhLQ==/base.apk
+4a78a378a2b08a9043da23ade72c822ff241d76acff96eaf829e7b29b1a76ce6  /data/app/~~gFmAzpcoSBV1VZMf-kI94g==/com.wintersold1er.bilitv-6jbJUL61pnXK426rcRhhLQ==/base.apk
+--- foreground ---
+  mCurrentFocus=Window{3d76f93 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}

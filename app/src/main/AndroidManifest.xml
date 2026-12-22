@@ -88,6 +88,13 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
         </activity>
         <activity
+            android:name=".WatchLaterActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
+        <activity
             android:name=".RegionManageActivity"
             android:theme="@style/Theme.BiliTV.Fullscreen"
             android:exported="false"

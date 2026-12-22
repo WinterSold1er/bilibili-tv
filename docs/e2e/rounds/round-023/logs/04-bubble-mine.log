@@ -1,0 +1,24 @@
+[05:17:24] dump 04-exitdlg OK (47422B -> docs/e2e/rounds/round-023/dumps/04-exitdlg.xml)
+[05:17:29] dump 04-home OK (47422B -> docs/e2e/rounds/round-023/dumps/04-home.xml)
+[05:17:29] tap 229,44
+[05:17:29] screenshot 04-bubble-mine -> OK (docs/e2e/rounds/round-023/screenshots/04-bubble-mine.png)
+[05:17:29] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity
+[05:17:32] dump 04-mine-top OK (9437B -> docs/e2e/rounds/round-023/dumps/04-mine-top.xml)
+[05:17:32] 04-mine-top: info_bar 在 dump 中（INVISIBLE 也在 dump，在场不等于可见；仅日志）
+[05:17:32] 04-mine-top: vip_bar_present=False mine_containers_row_present=True（均数据 gating，仅记日志）
+[05:17:32] key DPAD_DOWN(20)
+[05:17:32] key DPAD_DOWN(20)
+[05:17:32] key DPAD_DOWN(20)
+[05:17:33] key DPAD_DOWN(20)
+[05:17:33] key DPAD_DOWN(20)
+[05:17:33] key DPAD_DOWN(20)
+[05:17:34] key DPAD_DOWN(20)
+[05:17:34] key DPAD_DOWN(20)
+[05:17:35] key DPAD_DOWN(20)
+[05:17:35] key DPAD_DOWN(20)
+[05:17:35] key DPAD_DOWN(20)
+[05:17:36] key DPAD_DOWN(20)
+[05:17:37] screenshot 04-bubble-mine-bottom -> OK (docs/e2e/rounds/round-023/screenshots/04-bubble-mine-bottom.png)
+[05:17:40] dump 04-mine-bottom OK (16803B -> docs/e2e/rounds/round-023/dumps/04-mine-bottom.xml)
+[05:17:40] key BACK(4)
+[05:17:40] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity

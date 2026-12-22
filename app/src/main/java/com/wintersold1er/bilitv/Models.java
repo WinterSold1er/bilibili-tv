@@ -936,6 +936,33 @@ public final class Models {
         public String jumpUrl = "";
     }
 
+    /**
+     * 短反馈引导文案（官方 FeedBackTipRes，smali FeedBackTipRes.smali）：
+     * {@code type}（反馈类型键，与 FeedBackFragment 点击的 "483" 等一一对应）/
+     * {@code doc}（引导文案正文，fastjson @JSONField(name="doc")）。
+     * 响应为 {@code GeneralResponse&lt;List&lt;FeedBackTipRes&gt;&gt;}，见
+     * {@link HelpPageLogic#parseFeedbackDocs}。 */
+    public static class FeedbackDoc {
+        public String type;
+        public String doc;
+    }
+
+    /**
+     * 反馈分类（官方 FeedBackFragment.onClick 的 reprot1..6）：
+     * {@code label} 展示文案（逐字取自 smali const-string）、{@code type}
+     * 匹配 {@link FeedbackDoc#type} 的键（"483"/"484"/"482"/"486"/"487"/"488"）。
+     * 顺序即布局 reprot1→reprot6 顺序，定义见
+     * {@link HelpPageLogic#feedbackCategories}。 */
+    public static class FeedbackCategory {
+        public final String label;
+        public final String type;
+
+        public FeedbackCategory(String label, String type) {
+            this.label = label;
+            this.type = type;
+        }
+    }
+
     // ------------------------------------------------------------ 设置页（Phase 2）
 
     /** 隐私设置响应（官方 PrivacySettingsResponse.smali）：
@@ -983,5 +1010,65 @@ public final class Models {
         public Boolean enableSwitch;
         @SerializedName("switch")
         public Boolean switchValue;
+    }
+
+    /**
+     * 稍后再看响应 data（官方 WatchLaterContent.smali：{@code cards}
+     * → List&lt;AutoPlayCard&gt;、{@code page} → WatchPage，均为
+     * {@code @JSONField} 名；WatchPage 裸 int 字段 num/pages/size/total
+     * 无 JSONField 注解，按字段名映射）。字段缺失时 Gson 罩 null/0，
+     * 调用方（WatchLaterLogic/WatchLaterActivity）一律判空处理。
+     */
+    public static class WatchLaterContent {
+        @SerializedName("cards")
+        public List<AutoPlayCard> cards;
+        @SerializedName("page")
+        public WatchPage page;
+
+        public static class WatchPage {
+            public int num;
+            public int pages;
+            public int size;
+            public int total;
+        }
+    }
+
+    /**
+     * 稍后再看卡片（官方 AutoPlayCard.smali 子集，仅取证据充分的字段，
+     * 不臆造时长/进度/集数等派生展示字段——无实测样本前不建）：
+     * {@code card_id}/{@code card_type}/{@code desc}/{@code subtitle}/
+     * {@code horizontal_url}/{@code vertical_url}/{@code cornermark}/
+     * {@code uploader} 均为 {@code @JSONField} 名；{@code title} 来自父类
+     * {@code AbstractPlayCard} 裸字段（无 JSONField，按字段名映射）。
+     * 播放以 card_id（aid）为准；PGC/课堂/直播分流未证实，不建分流字段。
+     */
+    public static class AutoPlayCard {
+        @SerializedName("card_id")
+        public long cardId;
+        @SerializedName("card_type")
+        public int cardType;
+        public String title;
+        public String desc;
+        public String subtitle;
+        @SerializedName("horizontal_url")
+        public String horizontalUrl;
+        @SerializedName("vertical_url")
+        public String verticalUrl;
+        public Cornermark cornermark;
+        public Uploader uploader;
+    }
+
+    /** 卡片角标（官方 Cornermark.smali，仅 {@code text} 证据充分用于展示）。 */
+    public static class Cornermark {
+        public String text;
+    }
+
+    /** 卡片 UP 主（官方 Uploader.smali：{@code up_name}/{@code up_mid}
+     *  @JSONField 名；仅取展示与标识所需字段）。 */
+    public static class Uploader {
+        @SerializedName("up_name")
+        public String upName;
+        @SerializedName("up_mid")
+        public long upMid;
     }
 }

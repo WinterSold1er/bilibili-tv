@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 稍后再看页文案：官方 decoded res/values/strings.xml 原文
+     （watch_later / no_watch_later_data / not_login_watch_later）。 -->
+<resources>
+    <string name="watch_later_title">稍后再看</string>
+    <string name="no_watch_later_data">什么都没有哦~可在手机上添加</string>
+    <string name="not_login_watch_later">登录后查看你的稍后再看内容</string>
+    <string name="watch_later_unplayable">该条目暂不可播放</string>
+</resources>

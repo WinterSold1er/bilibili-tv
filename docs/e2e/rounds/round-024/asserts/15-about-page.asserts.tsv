@@ -1,0 +1,5 @@
+screen_not_blank	PASS	VERDICT=PASS mean=4.249 stddev=23.234（15-about-page.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity（期望 com.wintersold1er.bilitv/.AboutActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（2→2；限定 dropbox 通道，rc+有效头已校验）
+about_anchors	PASS	About 页锚点全命中：about_title「关于我们」/about_body/btn_about_agreement「用户协议」/about_version
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity（期望 BACK 回 MineActivity）

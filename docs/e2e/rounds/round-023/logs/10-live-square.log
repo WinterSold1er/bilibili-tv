@@ -1,0 +1,6 @@
+[05:19:43] dump 10-exitdlg OK (46969B -> docs/e2e/rounds/round-023/dumps/10-exitdlg.xml)
+[05:19:45] 直播广场页面测试直启（am start -W）；官方 UI 入口仅历史 isLive 数据分支，数据不可控，不经气泡/覆盖页导航
+[05:19:47] screenshot 10-live-square -> OK (docs/e2e/rounds/round-023/screenshots/10-live-square.png)
+[05:19:47] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity
+[05:19:50] dump 10-livesquare OK (38040B -> docs/e2e/rounds/round-023/dumps/10-livesquare.xml)
+[05:19:50] key BACK(4)

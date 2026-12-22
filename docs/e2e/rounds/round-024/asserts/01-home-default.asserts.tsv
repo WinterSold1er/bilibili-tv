@@ -1,0 +1,4 @@
+screen_not_blank	PASS	VERDICT=PASS mean=80.707 stddev=36.080（01-home-default.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 com.wintersold1er.bilitv/.MainActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（2→2；限定 dropbox 通道，rc+有效头已校验）
+deep_text:首页tab锚点	PASS	全部命中: 推荐|在追

@@ -1,0 +1,35 @@
+[06:11:49] dump 22-exitdlg OK (41637B -> docs/e2e/rounds/round-025/dumps/22-exitdlg.xml)
+[06:11:52] dump 22-home OK (41637B -> docs/e2e/rounds/round-025/dumps/22-home.xml)
+[06:11:52] tap 229,44
+[06:11:55] dump 22-code6-mine OK (9437B -> docs/e2e/rounds/round-025/dumps/22-code6-mine.xml)
+[06:11:55] 22-code6-mine: 「播放实验室」未命中/屏外，先 DPAD_DOWN×6 复 dump
+[06:11:55] key DPAD_DOWN(20)
+[06:11:55] key DPAD_DOWN(20)
+[06:11:56] key DPAD_DOWN(20)
+[06:11:56] key DPAD_DOWN(20)
+[06:11:57] key DPAD_DOWN(20)
+[06:11:57] key DPAD_DOWN(20)
+[06:12:00] dump 22-code6-mine-scrolled-1 OK (16812B -> docs/e2e/rounds/round-025/dumps/22-code6-mine-scrolled-1.xml)
+[06:12:00] 22-code6-mine: tap 「播放实验室」父容器中心 (212,510) bounds=(128, 443, 297, 578)（尝试 1/2）
+[06:12:01] tap 212,510
+[06:12:03] dump 22-playerlab-entry OK (8486B -> docs/e2e/rounds/round-025/dumps/22-playerlab-entry.xml)
+[06:12:03] screenshot 22-playerlab-entry -> OK (docs/e2e/rounds/round-025/screenshots/22-playerlab-entry.png)
+[06:12:03] 22-initial-reset: tap「恢复默认配置」 (136,586) bounds=(50, 553, 223, 620)
+[06:12:03] tap 136,586
+[06:12:07] dump 22-initial-reset-after-reset OK (8486B -> docs/e2e/rounds/round-025/dumps/22-initial-reset-after-reset.xml)
+[06:12:07] 22: tap 倍速行「开启」chip (192,320) bounds=(150, 286, 235, 354)（行子树限定）
+[06:12:07] tap 192,320
+[06:12:09] dump 22-after-speed-on OK (8486B -> docs/e2e/rounds/round-025/dumps/22-after-speed-on.xml)
+[06:12:09] key BACK(4)
+[06:12:12] dump 22-dirty-dialog-poll OK (5888B -> docs/e2e/rounds/round-025/dumps/22-dirty-dialog-poll.xml)
+[06:12:12] screenshot 22-dirty-dialog -> OK (docs/e2e/rounds/round-025/screenshots/22-dirty-dialog.png)
+[06:12:12] 22: tap「重新设置」(button2) (857,437) 仅关框留页
+[06:12:13] tap 857,437
+[06:12:15] dump 22-after-resetting OK (8486B -> docs/e2e/rounds/round-025/dumps/22-after-resetting.xml)
+[06:12:15] 22-reset: tap「恢复默认配置」 (136,586) bounds=(50, 553, 223, 620)
+[06:12:15] tap 136,586
+[06:12:18] dump 22-reset-after-reset OK (8486B -> docs/e2e/rounds/round-025/dumps/22-reset-after-reset.xml)
+[06:12:18] key BACK(4)
+[06:12:21] dump 22-back-to-mine OK (16812B -> docs/e2e/rounds/round-025/dumps/22-back-to-mine.xml)
+[06:12:21] key BACK(4)
+[06:12:23] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity

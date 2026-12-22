@@ -1,0 +1,23 @@
+[06:09:01] dump 16-exitdlg OK (42041B -> docs/e2e/rounds/round-025/dumps/16-exitdlg.xml)
+[06:09:05] dump 16-home OK (42041B -> docs/e2e/rounds/round-025/dumps/16-home.xml)
+[06:09:05] tap 229,44
+[06:09:08] dump 16-mine OK (9437B -> docs/e2e/rounds/round-025/dumps/16-mine.xml)
+[06:09:08] 16-mine: 本轮未命中关于项，先 DPAD_DOWN×6 复 dump 探查
+[06:09:08] key DPAD_DOWN(20)
+[06:09:08] key DPAD_DOWN(20)
+[06:09:09] key DPAD_DOWN(20)
+[06:09:09] key DPAD_DOWN(20)
+[06:09:10] key DPAD_DOWN(20)
+[06:09:10] key DPAD_DOWN(20)
+[06:09:13] dump 16-mine-scrolled-1 OK (16812B -> docs/e2e/rounds/round-025/dumps/16-mine-scrolled-1.xml)
+[06:09:13] 16-mine: tap 关于父容器中心 (895,364) bounds=(811, 297, 980, 432)（文案 bounds=(844, 345, 947, 384)，尝试 1/3）
+[06:09:13] tap 895,364
+[06:09:14] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity
+[06:09:16] dump 16-about OK (6044B -> docs/e2e/rounds/round-025/dumps/16-about.xml)
+[06:09:16] tap 460,514
+[06:09:17] screenshot 16-legal-agreement -> OK (docs/e2e/rounds/round-025/screenshots/16-legal-agreement.png)
+[06:09:17] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LegalTextActivity
+[06:09:19] dump 16-legal OK (4165B -> docs/e2e/rounds/round-025/dumps/16-legal.xml)
+[06:09:19] key BACK(4)
+[06:09:20] 16 收尾：BACK 已回 AboutActivity
+[06:09:20] key BACK(4)

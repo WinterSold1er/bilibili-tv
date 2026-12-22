@@ -1,0 +1,21 @@
+[05:23:14] dump 15-exitdlg OK (41882B -> docs/e2e/rounds/round-023/dumps/15-exitdlg.xml)
+[05:23:18] dump 15-home OK (41882B -> docs/e2e/rounds/round-023/dumps/15-home.xml)
+[05:23:18] tap 229,44
+[05:23:20] dump 15-mine OK (9437B -> docs/e2e/rounds/round-023/dumps/15-mine.xml)
+[05:23:20] 15-mine: 本轮未命中关于项，先 DPAD_DOWN×6 复 dump 探查
+[05:23:21] key DPAD_DOWN(20)
+[05:23:21] key DPAD_DOWN(20)
+[05:23:21] key DPAD_DOWN(20)
+[05:23:22] key DPAD_DOWN(20)
+[05:23:22] key DPAD_DOWN(20)
+[05:23:22] key DPAD_DOWN(20)
+[05:23:26] dump 15-mine-scrolled-1 OK (16825B -> docs/e2e/rounds/round-023/dumps/15-mine-scrolled-1.xml)
+[05:23:26] 15-mine: tap 关于父容器中心 (895,364) bounds=(811, 297, 980, 432)（文案 bounds=(844, 345, 947, 384)，尝试 1/3）
+[05:23:26] tap 895,364
+[05:23:27] screenshot 15-about-page -> OK (docs/e2e/rounds/round-023/screenshots/15-about-page.png)
+[05:23:27] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity
+[05:23:29] dump 15-about OK (6044B -> docs/e2e/rounds/round-023/dumps/15-about.xml)
+[05:23:29] key BACK(4)
+[05:23:30] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity
+[05:23:30] key BACK(4)
+[05:23:31] 15 收尾：第二 BACK 已回 MainActivity

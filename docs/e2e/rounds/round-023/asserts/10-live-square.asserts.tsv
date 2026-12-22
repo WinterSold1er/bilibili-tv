@@ -1,0 +1,4 @@
+screen_not_blank	PASS	VERDICT=PASS mean=24.900 stddev=55.331（10-live-square.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity（期望 com.wintersold1er.bilitv/.LiveSquareActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+deep_text	PASS	全部命中: 全部推荐

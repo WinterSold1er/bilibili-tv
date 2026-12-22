@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 直播间）
+playback_screens	PASS	黑帧为加载态；第 1 轮重试后已起播画面非黑: base=11-live-room.png FAIL VERDICT=FAIL mean=0.143 stddev=5.338 reason=near-pure-black; 11-live-room-2.png FAIL VERDICT=FAIL mean=0.143 stddev=5.340 reason=near-pure-black; retry=PASS VERDICT=PASS mean=8.278 stddev=23.931
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+playback_metrics:直播解码会话	PASS	新增播放证据记录 22 条（解码类 2 / 播放会话类 19 / 其它 1；类型: audio.focus,audio.service.focus,audio.track.74,audiotrack,codec；codecs: OMX.google.aac.decoderx63 OMX.google.h264.decoderx63；第 1 读到；证据 docs/e2e/rounds/round-023/evidence/11-metrics.txt）

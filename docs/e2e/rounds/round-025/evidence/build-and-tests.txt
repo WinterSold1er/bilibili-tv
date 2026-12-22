@@ -1,0 +1,66 @@
+# build-and-tests — round-025 (worker-e2e-round25, 2026-12-23 CST)
+
+设备：emulator-5556（redroid14，1280x720 @ 240dpi）；所有 adb / run_round 调用均带
+ANDROID_ADB_SERVER_PORT=5041；shell id = uid=0(root)；未执行 adb kill-server /
+卸载 / pm clear / 清数据 / 退出登录 / KEYCODE_POWER(26)。
+本轮未修改任何应用代码、测试或 E2E 工具链，未 git commit/push，未改 round-024 既有文件。
+原始日志：/tmp/round025-precheck/{selftest,unit-tests,unit-tests-rerun,assemble-release,
+install,e2e-console}.log、/tmp/round025-precheck/00-{pre,post}-install-login.txt
+（/tmp 临时件）；安装证据暂存 /tmp/round025-precheck/ 后恢复至 evidence/
+（run_round 对非空 --out 拒绝防混轮）。
+预检确认无其它 run_round 进程；docs/e2e/rounds/round-025 在安装/E2E 启动时均不存在。
+
+## 0. 前置网络可达
+2026-12-23 06:00:12 CST：`ping -c 1 -W 3 api.bilibili.com` → 1 received, 0% loss
+（a.w.bilicdn1.com 112.83.140.11，0.240ms）。E2E step_00 `network_reachability` PASS。
+
+## 1. 工具自测
+- `python3 tools/emulator-e2e/run_round.py --selftest` → SELFTEST: **459/459 通过**，exit=0
+  （06:00:30 CST 起）
+- `python3 tools/emulator-e2e/run_round.py --list` → 共 **23 步**（00–22），exit=0
+- `python3 tools/emulator-e2e/pngstat.py --selftest` → SELFTEST: **12/12 通过**，exit=0
+
+## 2. 全量单测（新鲜重跑）
+首次 `./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline`
+→ BUILD SUCCESSFUL in 822ms，但 `:app:testDebugUnitTest FROM-CACHE`（1 executed, 1 from cache，
+20 up-to-date；06:00:54→06:00:55 CST），遂加 `--no-build-cache --rerun-tasks` 真正新鲜重跑：
+`./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks`
+→ **BUILD SUCCESSFUL in 6s**（22 actionable tasks: 22 executed；06:00:57→06:01:04 CST），exit=0。
+- XML 聚合（app/build/test-results/testDebugUnitTest/*.xml，65 个文件）：
+  tests=**941** failures=0 errors=0 skipped=0。
+
+## 3. 发布构建
+`./gradlew :app:assembleRelease` → **BUILD SUCCESSFUL in 34s**
+（44 actionable tasks: 3 executed, 41 up-to-date；06:01:12→06:01:47 CST），exit=0。
+- APK：`app/build/outputs/apk/release/app-release.apk`，**7,873,586 B**，
+  sha256 **`e0b6a33739152cad3f0ae158496dfcc7964ff5a251981c101368d349ce5c1a77`**
+  （round-024 为 7,873,695 B / fdf2d6d9…，−109 B）。
+
+## 4. 保数据安装（install -r）
+- 安装前（06:02:01，evidence/00-pre-install-login.txt）：`uname_count=1 / uname_value=lsCoco`；
+  versionName=0.10.0-beta，versionCode=10010；firstInstallTime=2026-12-18 04:02:31，
+  lastUpdateTime=2026-12-22 21:56:46（设备 UTC）；设备 base.apk sha256=e0b6a337…（与本地一致，
+  type1 修复 worker 已先行装入同构建）。
+- `ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk`
+  → `Performing Streamed Install / Success`，INSTALL_EXIT=0（06:02:03→06:02:04 CST）。
+- 安装后（06:02:06，evidence/00-post-install-login.txt）：`uname_count=1 / uname_value=lsCoco` 不变；
+  firstInstallTime 不变；lastUpdateTime 更新为 2026-12-22 22:02:03（设备 UTC）；
+  设备 base.apk sha256=e0b6a337… 与本地一致，size=7873586。
+- 仅校验 uname 键与计数，未输出 token/SESSDATA/cookie 明文。
+
+## 5. E2E（23 步，见 REPORT.md §2–§3）
+`ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556
+--out docs/e2e/rounds/round-025 --baseline docs/e2e/rounds/round-024/summary.json
+--known-defects docs/e2e/rounds/round-024/defects.json`
+→ 06:02:10→06:12:25 CST，墙钟 **615s**，exit_code=**0**，overall=UNVERIFIED；
+步骤 **PASS 21 / FAIL 0 / UNVERIFIED 2**，断言 **P140 / F0 / U2**（142 条）；
+defects.json 0 个缺陷（App 0、工具/环境 0，NEW_DEFECT 0）；step 19/20/21/22 保持 PASS，
+step 03/07 数据态 UNVERIFIED，与 round-024 一致。
+
+## 6. type1 轻量复核（E2E 之后，见 evidence/type1-recheck.md）
+- 冷启 HelpFeedbackActivity：LaunchState=COLD、Status ok、TotalTime=427。
+- tap「快捷反馈」tab 后 dump：6 分类全部非零宽（378/379 px，2 行 × 3 列），
+  初始选中「播放卡顿」；doc HTML 正常渲染（无 `&lt;br&gt;`/`&lt;font&gt;` 字面量）。
+- tap「音画不同步」(689,348) 后：选中态迁移、doc 切换为不同文案，无崩溃。
+- BACK → Launcher；回 MainActivity（WARM）；uname=lsCoco（count=1）；
+  dropbox data_app_crash 复核前后均为 2（21:29:48 / 21:30:09），无新增。

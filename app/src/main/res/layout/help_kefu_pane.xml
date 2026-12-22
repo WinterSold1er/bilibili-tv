@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- type3 客服展示页（官方 fragment_kefu 复刻，仅展示不提交）：
+     顺序按官方：标题 → 客服二维码（ext.feed_link 合法 https 时作图片
+     加载，失败回退 ZXing 生成 feedback.kefu_qr 默认 URL 二维码；无
+     feed_link 时直接生成）+ 文案「扫码反馈问题」→ 设备信息文本
+     （HelpPageLogic.deviceInfoLines）→ 合法 feed_link 时的可聚焦
+     链接入口。外层 ScrollView（focusable=false +
+     descendantFocusability afterDescendants）防小屏溢出，焦点先落
+     子项（Activity 初始聚焦二维码），不抢焦点。 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:descendantFocusability="afterDescendants"
+    android:focusable="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/help_kefu_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="17.07sp" />
+
+        <ImageView
+            android:id="@+id/help_kefu_qr"
+            android:layout_width="160dp"
+            android:layout_height="160dp"
+            android:layout_marginTop="24dp"
+            android:contentDescription="@string/help_kefu_text"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/help_kefu_qr_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/help_kefu_text"
+            android:textColor="@color/white"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/help_kefu_device_info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:maxLines="6"
+            android:textColor="@color/white_text_70"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/help_kefu_feed_link"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_acct_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:maxLines="1"
+            android:padding="10.67dp"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

@@ -538,10 +538,14 @@ public final class BiliClient {
     /** /x/tv/to_views（官方 personal/b.smali J0() → getWatchLater：
      *  access_key + pn=1 + ps=50(0x32) + login_guide_type）。 */
     static String watchLaterUrl(String accessKey, int pn) {
-        return BASE + "/x/tv/to_views?access_key="
-                + enc(accessKey == null ? "" : accessKey)
-                + "&pn=" + Math.max(1, pn)
-                + "&ps=50&login_guide_type=" + LOGIN_GUIDE_TYPE_DEFAULT;
+        return watchLaterUrl(accessKey, pn, 50);
+    }
+
+    /** /x/tv/to_views 分页版：参数/钳制/编码统一走 {@link WatchLaterLogic#buildUrl}
+     *  （官方 WatchLaterFragment.P1 用 ps=0x64=100，分页入口传 100；
+     *  旧二参版 ps=50 保留兼容 MinePageTest 与历史调用）。 */
+    static String watchLaterUrl(String accessKey, int pn, int ps) {
+        return WatchLaterLogic.buildUrl(BASE, accessKey, pn, ps, LOGIN_GUIDE_TYPE_DEFAULT);
     }
 
     /** /x/tv/follow（官方 personal/b.smali L()/a1() → getBangumiFollow：
@@ -581,6 +585,33 @@ public final class BiliClient {
 
     public static void fetchWatchLater(String accessKey, final Callback<String> cb) {
         getRaw(watchLaterUrl(accessKey, 1), cb);
+    }
+
+    /**
+     * 稍后再看分页（官方 WatchLaterFragment.P1：pn 起 1、ps=0x64=100、
+     * access_key 空则照传、login_guide_type=ContentFilterSwitch 默认 "0"）。
+     * 走 getRaw 通道（Cookie 携带 + access_key 日志脱敏），响应由
+     * {@link WatchLaterLogic#parseEnvelope} 解析：非零 code / 畸形 /
+     * data 缺失一律 onError（保留服务端 message），不静默返空。
+     */
+    public static void fetchWatchLaterPaged(String accessKey, int pn, int ps,
+                                            final Callback<Models.WatchLaterContent> cb) {
+        getRaw(watchLaterUrl(accessKey, pn, ps), new Callback<String>() {
+            @Override
+            public void onSuccess(String raw) {
+                WatchLaterLogic.Parsed parsed = WatchLaterLogic.parseEnvelope(raw);
+                if (parsed.isSuccess()) {
+                    cb.onSuccess(parsed.content);
+                } else {
+                    cb.onError(parsed.message == null ? "稍后再看数据解析失败" : parsed.message);
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                cb.onError(reason);
+            }
+        });
     }
 
     public static void fetchFollow(String accessKey, int followType, final Callback<String> cb) {
@@ -716,6 +747,25 @@ public final class BiliClient {
             return;
         }
         getRaw(helpSelfUrl(), cb);
+    }
+
+    /** /x/tv/short_feedback_docs（官方 YstUIApiServices.shortFeedbackDoc，
+     *  GET 无 @Query 参数；返回 GeneralResponse&lt;List&lt;FeedBackTipRes&gt;&gt;
+     *  原始文本，解析由 {@link HelpPageLogic#parseFeedbackDocs} 负责）。 */
+    static String shortFeedbackDocsUrl() {
+        return BASE + "/x/tv/short_feedback_docs";
+    }
+
+    /**
+     * 短反馈引导文案：无参数 GET，原始文本回调（Envelope 结构由调用方
+     * tolerant 解析）。走 {@link #getRaw} 统一通道（Cookie 鉴权、日志
+     * 脱敏、非 2xx/IO 失败走 onError），失败不静默返空。
+     */
+    public static void fetchShortFeedbackDocs(final Callback<String> cb) {
+        if (cb == null) {
+            return;
+        }
+        getRaw(shortFeedbackDocsUrl(), cb);
     }
 
     static String enc(String s) {

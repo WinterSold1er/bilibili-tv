@@ -187,8 +187,16 @@ public class MineActivity extends ScaledActivityBase {
             });
         }
         if (containerWatchLater != null) {
-            bindForwardingClick(containerWatchLater,
-                    v -> Log.i(TAG, "container_watch_later: Phase 2 not implemented"));
+            bindForwardingClick(containerWatchLater, v -> {
+                // 官方 MainMyFragment.u2：未登录先登录（AccountHelper.login），
+                // 已登录路由稍后再看。本 app 无 homeModeSwitch 游客例外配置，
+                // 简化为统一登录谓词判定；未登录 → LoginActivity，已登录 → WatchLaterActivity。
+                if (!MinePageLogic.isLoggedIn(AuthSession.isLogin(), TvAuthStore.isValid())) {
+                    startActivity(new Intent(this, LoginActivity.class));
+                } else {
+                    startActivity(new Intent(this, WatchLaterActivity.class));
+                }
+            });
         }
         if (containerHot != null) {
             bindForwardingClick(containerHot,

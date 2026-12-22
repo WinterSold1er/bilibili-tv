@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 帮助与反馈页（个人中心 code 11，官方 HelpFeedbackActivity / /faq）。
      help_title 逐字对齐 decoded res/values/strings.xml:808 setting_help_and_feedback；
-     其余文案为本页新增——官方反馈引导/客服页的引导文本与二维码素材在混淆层
-     未证实，不搬运、不伪造二维码；反馈提交端点未证实，首版仅安全占位提示。 -->
+     其余文案为本页新增。type1 反馈展示（6 分类 + short_feedback_docs 引导
+     文案 + 双 QR 图片）与 type3 客服展示（设备信息 + 客服二维码）已按
+     decoded FeedBackFragment/KefuFragment 实现为纯展示页，无反馈提交
+     端点、不提交任何内容；未接入的「联系客服」降级提示见
+     help_contact_service_unavailable。 -->
 <resources>
     <string name="help_title">帮助与反馈</string>
     <string name="help_load_failed">加载失败，请重试</string>
@@ -11,8 +14,6 @@
     <string name="help_tab_unnamed_fmt">Tab %1$d</string>
     <string name="help_webview_unavailable">该页面的链接暂时不可用</string>
     <string name="help_opening_webview">正在打开…</string>
-    <string name="help_feedback_unavailable">意见反馈入口尚未接入，敬请期待</string>
-    <string name="help_kefu_unavailable">客服入口尚未接入，敬请期待</string>
     <string name="help_qa_empty">暂无常见问题</string>
     <!-- show_entry=true 时官方 MakeQaDataUseCase 向 QA 列表追加「联系客服」
          条目（bl/c03.smali:191-220，ContactServiceItemViewData 标题逐字）；
@@ -24,4 +25,21 @@
     <string name="help_qa_jump">查看详情</string>
     <string name="help_qa_jump_unavailable">该链接暂时不可用</string>
     <string name="help_qa_image_fmt">图片：%1$s</string>
+    <!-- type1 反馈展示（Phase 2）：6 分类文案/type 与双 QR 图片 URL/标题
+         逐字取自 decoded FeedBackFragment.smali（reprot1..6、feedback.left_qr/
+         left_text/right_qr/right_text）；引导文案来自
+         GET /x/tv/short_feedback_docs。标题默认「反馈问题」自撰（tab.name
+         优先，官方 o1() 回退 HelpTabPage.name）。全程仅展示、不提交。 -->
+    <string name="help_feedback_title_default">反馈问题</string>
+    <string name="help_feedback_doc_empty">暂无该分类的引导说明</string>
+    <string name="help_feedback_qr_left">反馈QQ群</string>
+    <string name="help_feedback_qr_right">微信公众号</string>
+    <!-- type3 客服展示（Phase 2）：标题默认取 decoded setting_text_kefu
+         「联系客服」；文案取 feedback.kefu_text 默认值「扫码反馈问题」；
+         设备信息标签取 KefuFragment.smali x1() 逐字。feed_link 仅在
+         https 合法时展示为可点链接（官方作图片加载，见 Activity）。 -->
+    <string name="help_kefu_title_default">联系客服</string>
+    <string name="help_kefu_text">扫码反馈问题</string>
+    <string name="help_kefu_feed_link">客服链接：%1$s</string>
+    <string name="help_kefu_qr_unavailable">二维码生成失败，请重试</string>
 </resources>

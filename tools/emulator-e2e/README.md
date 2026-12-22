@@ -8,7 +8,7 @@
 ## 用法
 
 ```bash
-# 全量 22 步（00 准备 + 01–21 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
+# 全量 23 步（00 准备 + 01–22 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
 python3 tools/emulator-e2e/run_round.py
 
 # 指定步骤（逗号分隔；NN / NN-slug / slug 均可；--only 不含 00 时自动补跑 00 基线）
@@ -57,7 +57,7 @@ python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
 写入与返回同一变量）；有 FAIL / round_failed 的轮次必为 1，不再出现「overall=FAIL 但
 exit_code=0」的自相矛盾产物。
 
-## 步骤计划（22 步）
+## 步骤计划（23 步）
 
 | ID | 功能面 | 期望前台 | 导航/断言要点 | 风险 |
 |---|---|---|---|---|
@@ -83,6 +83,7 @@ exit_code=0」的自相矛盾产物。
 | 19 | 个人中心 Phase 2 四入口（网络诊断/帮助与反馈/协议&隐私保护/扫码投屏） | MineActivity→各目标页 | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv` 依次 tap 四项（code 5/11/7/15，官方本地新文案；code7 旧别名「权限信息」、code15 旧别名「项目指引」兼容接受；tag 按 code 唯一化 `19-code5/11/7/15` 防 dump/截图撞名；**仅父容器 `setting_item_root` bounds 完全屏内才 tap**，屏外按 root bounds 方向 DPAD_UP/DOWN×6 复 dump，至多 3 轮/滚动 2 次；屏内命中两级 tap 中心→inset 点、级间复 dump 重定位，禁无门控 DPAD_CENTER）；网络诊断有界轮询 `check_result` 终态（默认 ≤`E2E_NETDIAG_WAIT`=60s，覆盖两次 ping 各 20s 超时+网关 5s+延迟 1s 最坏耗时）；帮助与反馈有界轮询（`E2E_HELP_WAIT`=10s）要求 `help_title`「帮助与反馈」**且**至少一个 `help_tab_title` 且前台仍为 HelpFeedbackActivity；协议&隐私保护/扫码投屏只证前台 + dump 通道 + 截图（WebView 文本可为空，不查文案）；每项 BACK 回 Mine（未达则冷启动重进，单项失败不连带崩溃）；终态 BACK 回 MainActivity | -（禁 OK/CENTER 盲激活；不改 WebView 内容） |
 | 20 | 通知中心直启页面（code14 仅页面级） | NotificationCenterActivity | **页面级直启**：`am start -W -n PKG/.NotificationCenterActivity`（**不带 `-S`**）——官方旧样式 fallback 列表不含 code14，MineActivity 网格无法触达，直启仅证页面本体、不证入口可达性；断言前台 + `notification_title`「通知中心」+ Tab「系统通知」「预约提醒」+ 列表/空态/错误态（`notification_status`/`notification_list`）留档；Tab 切换门控：焦点须先在 Tab 行（不在则有界 DPAD_UP×3 复 dump 找回，仍不在不发 RIGHT/CENTER），DPAD_RIGHT 后复 dump 确认焦点为「预约提醒」才门控发 DPAD_CENTER 选中留档（焦点口径，选中态为下划线颜色 dump 不可判）；BACK 回 MainActivity。不点条目/全部已读等写操作 | - |
 | 21 | 设置页四 tab（播放/隐私/高级/分区管理） | SettingActivity | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv`「设置」(code0，`_open_phase2_entry` 两级 tap/滚动判据）→ `SettingActivity` 默认播放设置；左栏 `setting_tab_text` 四 tab 齐备 + 默认播放行（`setting_play_title` + 清晰度/在线人数显示）→ 切「隐私设置」有界轮询（≤`E2E_SETTING_PRIVACY_WAIT`=10s）隐私终态（列表项/错误重试态/「暂无数据」空态）→ 切「高级设置」断言 `setting_advanced_label`「个性化推荐」，开启态时 tap「关闭」chip 触发关闭确认对话框（`alertTitle`+`button1`「保持现状」/`button2`「关闭」rid 口径），命中则 tap「保持现状」（button1 屏内门控 + `_wait_fg` 未达记 `setting_advanced_keep` UNVERIFIED）取消并复 dump——**先断言对话框消失（`_dialog_state==None`）**再校验开启态未变（对话框仍在场 → keep FAIL，不拿遮挡旧态假 PASS）→ 切「分区管理」tap → 前台 `RegionManageActivity`，BACK 返回 `SettingActivity`；幂等 BACK 回 `MainActivity`。只读：不改任何开关，不点对话框「关闭」 | -（禁 OK/CENTER 盲激活；tab/chip/button1 均屏内 bounds 门控） |
+| 22 | 播放实验室页（code6） | PlayerLabActivity | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv`「播放实验室」(code6，`_open_phase2_entry` 两级 tap/滚动判据）→ `PlayerLabActivity`；入口 dump 断言 `player_lab_title`「播放实验室」+ `player_lab_item_label`「倍速」「4K」行 + `reset_setting`「恢复默认配置」→ 先 tap「恢复默认配置」复位默认起点（消除上次残留 prefs；复 dump 验前台 + 倍速「自动」`selected=true`，不可判 → UNVERIFIED）→ **倍速行子树限定** tap「开启」chip（`player_lab_item_chips` 子树内定位，禁整页首命中串到 4K 行同名 chip；复 dump 验「开启」`selected=true`，`selected=false` → FAIL）→ BACK 有界轮询（≤`E2E_PLAYERLAB_DIALOG_WAIT`=5s，单次 dump 失败不 break 继续轮询）脏检查对话框（`alertTitle`「提示」+ `button1`「确定」/`button2`「重新设置」rid 口径）→ tap「重新设置」（button2 屏内门控）短轮询复 dump（≤3 次/约 ≤2s）**先断言对话框消失**再断前台仍 PlayerLabActivity（对话框仍在场 → FAIL）→ 再 tap「恢复默认配置」（同口径验前台 + 「自动」`selected=true`）→ BACK ≤5s 直接回 `MineActivity` 且复 dump 成功无对话框（仍弹框/未回 → FAIL，复 dump 不可用 → UNVERIFIED；reset 应回到进入快照）；幂等清理回 `MainActivity`（脏对话框在场时先 tap「重新设置」关框）。仅写本地 `lab_speed`/`lab_4k`/`lab_interaction` prefs，终态回默认 -1/-1/0 | -（禁 OK/CENTER 盲激活；chip/button2/reset 均屏内 bounds 门控；**绝不点对话框「确定」**；不触登录/退出/其它写操作） |
 
 `--only` 不含 00 时自动补跑 00（基线/冷启动是后续步骤前提）。
 
@@ -114,6 +115,11 @@ exit_code=0」的自相矛盾产物。
 | setting_privacy_state（step 21） | 切隐私 tab 后有界轮询（默认 ≤10s/`E2E_SETTING_PRIVACY_WAIT`）三终态任一 → PASS（detail 记 `kind=list\|retry\|empty`）：≥1 个 `privacy_item_label`（列表已加载）/ `setting_privacy_retry` 节点在场（错误态 GONE→VISIBLE 口径）/ `setting_privacy_status`「暂无数据」空态；轮询期间前台离开 `SettingActivity` → **FAIL**；超时仍无终态（前台仍在、dump 可用）→ UNVERIFIED（仍加载中）；dump 不可用 / tab 未切换 → UNVERIFIED |
 | setting_advanced_label / setting_advanced_dialog / setting_advanced_keep（step 21） | `setting_advanced_title`「高级设置」+ `setting_advanced_label`「个性化推荐」齐备 → PASS，缺 → FAIL，dump 不可用/盲态 → UNVERIFIED；关闭确认：仅当前「开启」chip `selected=true` 时 tap `setting_advanced_chips` 内「关闭」chip（容器子树限定，禁与播放/隐私 chips 串位），有界轮询（≤`E2E_SETTING_DIALOG_WAIT`=5s）`alertTitle`「关闭个性化内容推荐」（兼容「关闭个性化内容显示」）+ `button1`「保持现状」/`button2`「关闭」rid 节点齐备 → PASS 并 tap「保持现状」取消（**绝不点 button2「关闭」**；button1 须完全屏内才 tap，屏外不 tap；tap 后 `_wait_fg` 未达 `SettingActivity` → keep UNVERIFIED），复 dump **先断言对话框消失（`_dialog_state==None`）**再校验「开启」仍 `selected=true` → `setting_advanced_keep` PASS（对话框仍在场 → FAIL，变 → FAIL；复 dump 无 chip → UNVERIFIED）；chip 缺失/屏外/已为关闭态/对话框未触发/高级 tab 未切换/上游前台不符 → `setting_advanced_dialog` **与** `setting_advanced_keep` 成对 UNVERIFIED（断言集不缺项；不硬失败、不改持久化） |
 | setting_category_nav / setting_category_back（step 21） | tap 左栏「分区管理」`setting_tab_text`（屏内门控）后 ≤5s 前台 `RegionManageActivity` → PASS；tap 已发生未达 → **FAIL**；tab 缺失/屏外/dump 不可用 → UNVERIFIED；**任一未到达分支 `setting_category_back` 亦记 UNVERIFIED**（BACK 未执行，断言集不缺项）；到达后 BACK ≤5s 返回 `SettingActivity` → PASS，未回 → FAIL |
+| playerlab_open（step 22 入口） | Mine `setting_title`「播放实验室」(code6) 屏内两级 tap（中心→inset）达 `PlayerLabActivity`；dump 成功且网格无任何 `setting_title` 节点 → **FAIL**（fallback 恒含 code6）；两次 tap 后仍未达（`tap_missed`）→ **FAIL**；dump 不可用 / 有 `setting_title` 但无「播放实验室」文案（服务端 title 优先）/ 始终屏外 / 气泡·Mine 未达 → UNVERIFIED |
+| playerlab_rows（step 22） | 入口 dump 静态布局锚点：`player_lab_title`「播放实验室」+ `player_lab_item_label`「倍速」「4K」+ `reset_setting`「恢复默认配置」齐备 → PASS，dump 可用且有可见文本但缺任一 → **FAIL**；dump 不可用 / 0 可见文本（通道盲态）→ UNVERIFIED |
+| playerlab_reset_initial / playerlab_toggle（step 22） | 入口先 tap 屏内 `reset_setting` 复位默认起点，复 dump 验前台仍 PlayerLabActivity **且**倍速「自动」`selected=true` → PASS；前台离开或 `selected=false` → **FAIL**；`selected` 不可判（chip 缺失/无 `selected` 属性）→ UNVERIFIED（默认态不可证，不假 PASS）；reset 缺失/屏外/复 dump 不可用 → UNVERIFIED，不 tap。倍速行「开启」chip 按 `player_lab_item_label`「倍速」后首个 `player_lab_item_chips` **子树限定**定位、屏内门控 tap 后复 dump：前台仍 PlayerLabActivity **且**「开启」`selected=true` → PASS；`selected=false`（tap 未命中/未选中）或前台离开 → **FAIL**；`selected` 不可判 → UNVERIFIED（detail 写清；仍进 BACK 轮询以脏对话框作间接证据）；chip 缺失/屏外 → UNVERIFIED 且脏对话框/重置/BACK 段成对 UNVERIFIED（未切换不装已切换） |
+| playerlab_dirty_dialog / playerlab_dismissed（step 22） | tap「开启」后 BACK 有界轮询（≤`E2E_PLAYERLAB_DIALOG_WAIT`=5s）`alertTitle`「提示」+ `button1`「确定」/`button2`「重新设置」rid 节点齐备 → PASS；**单次 dump 失败不 break，继续轮询至 deadline**（首轮成功后失败不得误 FAIL），仅全程无成功 dump → UNVERIFIED；有成功 dump 但超时未弹 → **FAIL**（切换已实证应脏）；button2 屏内门控 tap「重新设置」后 `_wait_fg` 达 PlayerLabActivity 且**短轮询复 dump（≤3 次/约 ≤2s，首次无对话框即停，用最后一次成功 dump 裁决）先断言对话框消失** → PASS（对话框仍在场 → **FAIL**，不拿遮挡旧态假 PASS；button2 屏外/全程复 dump 不可用/前台不符 → UNVERIFIED） |
+| playerlab_reset / playerlab_reset_back（step 22） | 「重新设置」留页后 tap 屏内 `reset_setting`，复 dump 验前台仍 PlayerLabActivity **且**倍速「自动」`selected=true` → PASS；前台离开或 `selected=false` → **FAIL**；`selected` 不可判 → UNVERIFIED（与 `playerlab_reset_initial` 同口径）；reset 后 BACK ≤5s 直接回 `MineActivity` 且复 dump 成功且无脏检查对话框 → PASS；复 dump 不可用 → UNVERIFIED（不假 PASS）；未回 Mine → **FAIL**，复 dump 仍见脏检查对话框 → **FAIL**（reset 应回到进入快照）；reset 未执行/复 dump 不可用（`_playerlab_tap_reset` 已记 `playerlab_reset` UNVERIFIED）→ `playerlab_reset_back` 亦记 UNVERIFIED（断言集不缺项） |
 | region:软键盘 | 键区 stddev ≥ 1.5（dump 键位包围盒优先，回退设计区×scale） |
 | logcat_probe | 注入唯一 tag → 读回成功（阳性对照；失败 → 日志类断言降级，不构成「无 FATAL」证据） |
 | search_input_onscreen | ENTER 前 dump 验证 keyword 上屏：**只认 search_text（R.id.search_text）/EditText 输入节点**含关键词——任意节点兜底已废（历史/热搜/联想等页面文案含 'mv' 会对空输入框假 PASS）；输入节点存在但无关键词 → FAIL（输入链路未生效）；dump 无输入节点锚点 → UNVERIFIED（不可证，不拿页面其它文本作证据）；dump 不可用 → UNVERIFIED |
@@ -245,7 +251,7 @@ ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 ```bash
 python3 -m py_compile tools/emulator-e2e/run_round.py tools/emulator-e2e/pngstat.py
 python3 tools/emulator-e2e/pngstat.py --selftest    # 12/12（合成 PNG 断言栈）
-python3 tools/emulator-e2e/run_round.py --selftest  # 443/443（几何/锚点/聚合/守卫/洁净扫描严格判据/
+python3 tools/emulator-e2e/run_round.py --selftest  # 456/456（几何/锚点/聚合/守卫/洁净扫描严格判据/
                                                    #  metrics 双形态解析与证据分级（含时间戳指纹/
                                                    #  无损 kv 往返）/命令通道语义/exit_code 同源/
                                                    #  known-defects 非空分支/
@@ -288,5 +294,11 @@ python3 tools/emulator-e2e/run_round.py --selftest  # 443/443（几何/锚点/�
                                                    #  分区 tab → tabs+play_default FAIL、隐私 PASS、advanced label/dialog/keep 与
                                                    #  category nav/back 全 UNVERIFIED）/保持现状复 dump 对话框仍在 FAIL/button1
                                                    #  屏外不 tap+keep UNVERIFIED/_wait_fg 未达 keep UNVERIFIED 及 tab·chip 容器·
-                                                   #  隐私分类·对话框 rid helper 判别）
+                                                   #  隐私分类·对话框 rid helper 判别、
+                                                   #  22 PlayerLab 全程 PASS（open/rows/复位/倍速行子树 chip
+                                                   #  (192,320) 非 4K 行/脏对话框/重新设置留页/reset/BACK 回
+                                                   #  Mine，6 tap 无 OK/CENTER）与入口未达 FAIL/缺倍速行
+                                                   #  FAIL/BACK 未弹框 FAIL/重新设置后对话框仍在 FAIL/
+                                                   #  reset 后 BACK 未回 Mine·仍弹框 FAIL 及 chip 行子树·
+                                                   #  selected·脏对话框 rid·rows_ok helper 判别）
 ```

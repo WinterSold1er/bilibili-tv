@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 稍后再看卡片：复用 item_fav_card 样式（video_card_w 宽、cover_frame 16:9、
+     bg_card_focus 白描边焦点、ph_cover_bg 占位底），标题 + 副标题/元信息行。
+     仅展示证据充分字段（title/subtitle/desc/cornermark/uploader），无时长/
+     进度/集数（官方 AutoPlayCard 未证实展示字段，不臆造）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="@dimen/video_card_w"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card_focus"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="@dimen/card_pad">
+
+    <FrameLayout
+        android:id="@+id/cover_frame"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/cover_h"
+        android:duplicateParentState="true"
+        android:background="@drawable/ph_cover_bg">
+
+        <ImageView
+            android:id="@+id/iv_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cover_desc"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:id="@+id/cover_gradient"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/card_gradient_h"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_card_gradient" />
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="14dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/card_title_margin_start"
+            android:paddingRight="7.11dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/card_title" />
+
+        <TextView
+            android:id="@+id/tv_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="3.33dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/card_title_margin_start"
+            android:paddingRight="7.11dp"
+            android:textColor="@color/white_70"
+            android:textSize="8.3sp" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tv_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/card_pad"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="@dimen/card_pad"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/white_70"
+        android:textSize="8.3sp" />
+</LinearLayout>

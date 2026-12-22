@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 稍后再看页（WatchLaterActivity）：标题「稍后再看」（官方 strings.xml
+     watch_later）+ 4 列卡片网格（官方 WatchLaterFragment SmallCardItemBinder
+     4 列）+ 页级状态覆盖层（复用 view_page_state：loading/空/错误+重试）。
+     无人造返回按钮（遥控器 BACK 退出，与 LiveSquareActivity 同口径）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/root_black">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/watch_later_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="16dp"
+            android:layout_marginTop="16dp"
+            android:text="@string/watch_later_title"
+            android:textColor="@color/grey_40"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/watch_later_grid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="16dp" />
+    </LinearLayout>
+
+    <include layout="@layout/view_page_state" />
+</FrameLayout>

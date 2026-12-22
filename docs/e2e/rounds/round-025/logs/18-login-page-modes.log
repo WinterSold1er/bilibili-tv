@@ -1,0 +1,11 @@
+[06:09:47] dump 18-exitdlg OK (41637B -> docs/e2e/rounds/round-025/dumps/18-exitdlg.xml)
+[06:09:49] 登录页页面测试直启（am start -W，不清数据）；只切模式，不登录
+[06:09:50] screenshot 18-login-page-modes -> OK (docs/e2e/rounds/round-025/screenshots/18-login-page-modes.png)
+[06:09:50] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LoginActivity
+[06:09:52] dump 18-login-qr OK (7235B -> docs/e2e/rounds/round-025/dumps/18-login-qr.xml)
+[06:09:52] key DPAD_DOWN(20)
+[06:09:56] dump 18-login-sms OK (6742B -> docs/e2e/rounds/round-025/dumps/18-login-sms.xml)
+[06:09:56] key DPAD_DOWN(20)
+[06:10:00] dump 18-login-account OK (6388B -> docs/e2e/rounds/round-025/dumps/18-login-account.xml)
+[06:10:00] key BACK(4)
+[06:10:01] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity

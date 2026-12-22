@@ -1,0 +1,10 @@
+[05:18:37] dump 07-exitdlg OK (41852B -> docs/e2e/rounds/round-023/dumps/07-exitdlg.xml)
+[05:18:41] dump 07-home OK (41852B -> docs/e2e/rounds/round-023/dumps/07-home.xml)
+[05:18:41] tap 105,44
+[05:18:47] dump 07-search-wait OK (32661B -> docs/e2e/rounds/round-023/dumps/07-search-wait.xml)
+[05:18:47] 搜索页动态区轮询: 第 1 次 dump 命中动态标记（大家都在搜/猜你想搜）
+[05:18:47] screenshot 07-search-page -> OK (docs/e2e/rounds/round-023/screenshots/07-search-page.png)
+[05:18:47] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity
+[05:18:49] dump 07-search OK (32661B -> docs/e2e/rounds/round-023/dumps/07-search.xml)
+[05:18:49] 键盘区域(dump 键位包围盒)=(64, 276, 373, 588)
+[05:18:49] key BACK(4)

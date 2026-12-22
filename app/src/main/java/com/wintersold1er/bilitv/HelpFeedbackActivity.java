@@ -1,17 +1,37 @@
 package com.wintersold1er.bilitv;
 
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.TypedValue;
 
 import androidx.annotation.Nullable;
+import androidx.core.text.HtmlCompat;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 帮助与反馈页（个人中心 Mine grid code 11 = 官方 {@code HelpFeedbackActivity}
@@ -24,9 +44,11 @@ import java.util.List;
  * <p>Tab 内容按 {@link HelpPageLogic#kindForType} 分派（官方
  * HelpContentPagerAdapter）：type=2 WEBVIEW → {@code ext.jump_url} 经
  * {@link H5Url#isAllowedUrl} 校验后启动 {@link WebViewActivity}（extras
- * {@code url}/{@code autoFocus}/{@code from}），非法 → 空态；type=1 FEEDBACK /
- * type=3 KEFU → 首版安全占位（反馈提交端点、客服引导文本与二维码素材均未证实，
- * 不造假提交、不伪造二维码）；其余 QA → 本地问答列表，问题行（{@code
+ * {@code url}/{@code autoFocus}/{@code from}），非法 → 空态；type=1 FEEDBACK →
+ * 反馈展示页（6 分类选中 + {@code GET /x/tv/short_feedback_docs} 引导文案 +
+ * 双 QR 图片，官方 FeedBackFragment 同构，无输入框、无提交）；type=3 KEFU →
+ * 客服展示页（设备信息 + 客服二维码 + feed_link，官方 KefuFragment 同构）；
+ * 其余 QA → 本地问答列表，问题行（{@code
  * help_qa_question} 本身，焦点/点击 View）OK 展开/收起答案，展开时渲染
  * 首图占位与 jump_info 跳转入口（仅 https 合法）。{@code show_entry=true}
  * 时按官方 MakeQaDataUseCase 在列表尾追加「联系客服」可聚焦条目，其点击
@@ -63,10 +85,22 @@ public class HelpFeedbackActivity extends ScaledActivityBase {
     private final java.util.List<Models.QuestionAnswer> qaAnswers = new java.util.ArrayList<>();
     /** 加载代次：每次 load() 递增，回调比对以丢弃过期响应。 */
     private int loadGeneration;
+    /** 反馈页代次：每次渲染 type1 递增，short_feedback_docs 回调比对丢弃过期响应。 */
+    private int feedbackGeneration;
+    /** 当前选中的反馈分类下标（-1 = 未选），切换 Tab / 重渲染时复位。 */
+    private int selectedFeedbackIndex = -1;
+    /** 已拉取的短反馈引导文案（解析后），未拉取为 null。 */
+    private List<Models.FeedbackDoc> feedbackDocs;
+    /** 当前选中的反馈分类 View（与 feedbackCategories 下标对应）。 */
+    private final java.util.List<TextView> feedbackCategoryViews = new java.util.ArrayList<>();
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 冷态直启（绕过 MainActivity）时 Prefs 尚未 init，load() 经
+        // BiliClient → Prefs.buvid3() 会抛 IllegalStateException；
+        // 与其它 Activity 同口径在此先 init（Prefs.init 幂等，重复调用无害）。
+        Prefs.init(this);
         setContentViewScaled(R.layout.page_help_feedback);
         tabsContainer = findViewById(R.id.help_tabs);
         loadingBar = findViewById(R.id.help_loading);
@@ -208,6 +242,10 @@ public class HelpFeedbackActivity extends ScaledActivityBase {
         }
         selectedIndex = index;
         expandedIndex = -1;
+        // 失效在途 short_feedback_docs 回调，避免切走后回写到新内容。
+        feedbackGeneration++;
+        selectedFeedbackIndex = -1;
+        feedbackCategoryViews.clear();
         qaAnswerViews.clear();
         qaImageViews.clear();
         qaJumpViews.clear();
@@ -264,12 +302,10 @@ public class HelpFeedbackActivity extends ScaledActivityBase {
                 break;
             }
             case FEEDBACK:
-                // 反馈提交端点与引导文本未证实：安全占位，不造假提交/假二维码。
-                showPlaceholder(getString(R.string.help_feedback_unavailable));
+                renderFeedback(tab);
                 break;
             case KEFU:
-                // 客服引导文本与二维码素材未证实：安全占位，不伪造二维码。
-                showPlaceholder(getString(R.string.help_kefu_unavailable));
+                renderKefu(tab);
                 break;
             case QA:
             default:
@@ -293,6 +329,303 @@ public class HelpFeedbackActivity extends ScaledActivityBase {
         bodyFrame.addView(view, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    // ------------------------------------------------------------ type1 反馈展示
+
+    /**
+     * 反馈展示页（官方 FeedBackFragment）：标题 + 6 分类可聚焦网格 +
+     * 选中分类的 short_feedback_docs 引导文案 + 双 QR 图片（Glide 加载
+     * 官方 feedback.left_qr/right_qr 图片 URL；该 QR 为图片素材、内容
+     * 无法由 URL 解码，故不以 ZXing 伪造，加载失败仅留标题不崩）。
+     * 点击分类仅更新选中态并显示匹配 type 的 doc，不提交任何内容。
+     */
+    private void renderFeedback(Models.HelpTabPage tab) {
+        View root = getLayoutInflater().inflate(R.layout.help_feedback_pane, bodyFrame, false);
+        TextView title = root.findViewById(R.id.help_feedback_title);
+        if (title != null) {
+            String name = HelpPageLogic.displayName(tab);
+            title.setText(name.isEmpty()
+                    ? getString(R.string.help_feedback_title_default) : name);
+        }
+        LinearLayout grid = root.findViewById(R.id.help_feedback_grid);
+        feedbackCategoryViews.clear();
+        if (grid != null) {
+            // 2 行 × 3 列行布局：GridLayout 的列权重 spec + width=0 在
+            // 实测中未分配宽度（6 项 bounds 宽均为 0，round-024），改用
+            // horizontal LinearLayout 行 + 子项 width=0/layout_weight=1
+            // 均分父容器宽度，保证非零宽、可聚焦、可点击。
+            int columns = HelpPageLogic.FEEDBACK_GRID_COLUMNS;
+            List<Models.FeedbackCategory> categories = HelpPageLogic.feedbackCategories();
+            LinearLayout currentRow = null;
+            int currentRowIndex = -1;
+            for (int i = 0; i < categories.size(); i++) {
+                final int index = i;
+                int[] cell = HelpPageLogic.feedbackGridCell(index, columns);
+                if (cell[0] != currentRowIndex) {
+                    currentRow = new LinearLayout(this);
+                    currentRow.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT);
+                    if (cell[0] > 0) {
+                        rowParams.topMargin = dpToPx(12);
+                    }
+                    currentRow.setLayoutParams(rowParams);
+                    grid.addView(currentRow);
+                    currentRowIndex = cell[0];
+                }
+                TextView item = new TextView(this);
+                item.setText(categories.get(i).label);
+                item.setTextColor(getResources().getColor(R.color.white_text_70, getTheme()));
+                item.setTextSize(12f);
+                item.setPadding(16, 16, 16, 16);
+                item.setBackgroundResource(R.drawable.bg_acct_btn);
+                item.setFocusable(true);
+                item.setClickable(true);
+                item.setGravity(android.view.Gravity.CENTER);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                if (cell[1] > 0) {
+                    params.leftMargin = dpToPx(12);
+                }
+                item.setLayoutParams(params);
+                item.setOnClickListener(v -> selectFeedbackCategory(index));
+                currentRow.addView(item);
+                feedbackCategoryViews.add(item);
+            }
+        }
+        bodyFrame.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        // 双 QR：图片 URL 加载（官方 BiliImageView 同源素材），失败不崩。
+        ImageView leftQr = root.findViewById(R.id.help_feedback_qr_left);
+        if (leftQr != null) {
+            Glide.with(this).load(HelpPageLogic.FEEDBACK_LEFT_QR_URL).into(leftQr);
+        }
+        ImageView rightQr = root.findViewById(R.id.help_feedback_qr_right);
+        if (rightQr != null) {
+            Glide.with(this).load(HelpPageLogic.FEEDBACK_RIGHT_QR_URL).into(rightQr);
+        }
+        feedbackDocs = null;
+        selectFeedbackCategory(0);
+        fetchFeedbackDocs();
+    }
+
+    private void selectFeedbackCategory(int index) {
+        if (index < 0 || index >= feedbackCategoryViews.size()) {
+            return;
+        }
+        selectedFeedbackIndex = index;
+        for (int i = 0; i < feedbackCategoryViews.size(); i++) {
+            TextView item = feedbackCategoryViews.get(i);
+            if (item == null) {
+                continue;
+            }
+            boolean selected = i == selectedFeedbackIndex;
+            item.setSelected(selected);
+            item.setTextColor(getResources().getColor(
+                    selected ? R.color.white : R.color.white_text_70, getTheme()));
+        }
+        showFeedbackDoc();
+        TextView selected = feedbackCategoryViews.get(index);
+        if (selected != null) {
+            selected.requestFocus();
+        }
+    }
+
+    private void showFeedbackDoc() {
+        View docView = bodyFrame == null ? null
+                : bodyFrame.getChildAt(bodyFrame.getChildCount() - 1);
+        if (docView == null) {
+            return;
+        }
+        TextView doc = docView.findViewById(R.id.help_feedback_doc);
+        if (doc == null) {
+            return;
+        }
+        String text = HelpPageLogic.feedbackDocForIndex(feedbackDocs, selectedFeedbackIndex);
+        if (text == null) {
+            doc.setText(getString(R.string.help_feedback_doc_empty));
+        } else {
+            // short_feedback_docs 的 doc 含 HTML（<br> / <font color>，
+            // round-024 dump 实测直显转义文本）：按官方 HTML 渲染口径
+            // 解析为富文本；纯文本 doc 经 fromHtml 原样返回。
+            doc.setText(HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_LEGACY));
+        }
+    }
+
+    private int dpToPx(int dp) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));
+    }
+
+    private void fetchFeedbackDocs() {
+        final int generation = ++feedbackGeneration;
+        final int loadGen = loadGeneration;
+        BiliClient.fetchShortFeedbackDocs(new BiliClient.Callback<String>() {
+            @Override
+            public void onSuccess(String json) {
+                if (!isCurrent(loadGen) || generation != feedbackGeneration
+                        || selectedFeedbackIndex < 0) {
+                    return;
+                }
+                try {
+                    feedbackDocs = HelpPageLogic.parseFeedbackDocs(json);
+                    showFeedbackDoc();
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "parse short_feedback_docs crashed", e);
+                    showFeedbackDoc();
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (!isCurrent(loadGen) || generation != feedbackGeneration) {
+                    return;
+                }
+                // 拉取失败：保留空提示，不崩、不提交。
+                Log.w(TAG, "short_feedback_docs failed: " + reason);
+                showFeedbackDoc();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------ type3 客服展示
+
+    /**
+     * 客服展示页（官方 KefuFragment）：设备信息 + 客服二维码 + 文案。
+     * 设备ID 取 {@link TvAuthStore#localId()}（buvid 格式，官方
+     * TvUtils.getBuvid 同类来源），MID 取 TvAuthStore.mid()，版本取
+     * BuildConfig.VERSION_NAME；编码格式无可靠来源（官方读缓存解码
+     * 格式），不显示该行。ext.feed_link 合法 https 时作图片加载
+     * （官方同源），加载失败回退 ZXing 生成默认客服 URL 二维码；
+     * 无合法 feed_link 时直接生成二维码。全程不提交。
+     */
+    private void renderKefu(Models.HelpTabPage tab) {
+        View root = getLayoutInflater().inflate(R.layout.help_kefu_pane, bodyFrame, false);
+        TextView title = root.findViewById(R.id.help_kefu_title);
+        if (title != null) {
+            String name = HelpPageLogic.displayName(tab);
+            title.setText(name.isEmpty()
+                    ? getString(R.string.help_kefu_title_default) : name);
+        }
+        TextView deviceInfo = root.findViewById(R.id.help_kefu_device_info);
+        if (deviceInfo != null) {
+            String deviceId = null;
+            try {
+                deviceId = TvAuthStore.localId();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "localId unavailable", e);
+            }
+            long mid = 0L;
+            try {
+                mid = TvAuthStore.mid();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "mid unavailable", e);
+            }
+            List<String> lines = HelpPageLogic.deviceInfoLines(
+                    Build.MODEL, deviceId, mid, BuildConfig.VERSION_NAME, null);
+            StringBuilder text = new StringBuilder();
+            for (String line : lines) {
+                if (text.length() > 0) {
+                    text.append('\n');
+                }
+                text.append(line);
+            }
+            deviceInfo.setText(text.toString());
+        }
+        ImageView qr = root.findViewById(R.id.help_kefu_qr);
+        TextView qrText = root.findViewById(R.id.help_kefu_qr_text);
+        if (qrText != null) {
+            qrText.setText(HelpPageLogic.kefuText());
+        }
+        String feedLink = HelpPageLogic.resolveFeedLink(tab == null ? null : tab.ext);
+        TextView feedLinkView = root.findViewById(R.id.help_kefu_feed_link);
+        if (feedLink != null && feedLinkView != null) {
+            feedLinkView.setText(getString(R.string.help_kefu_feed_link, feedLink));
+            feedLinkView.setVisibility(View.VISIBLE);
+            feedLinkView.setOnClickListener(v -> WebViewActivity.open(
+                    this, feedLink, false, WEBVIEW_FROM));
+        }
+        if (qr != null) {
+            if (feedLink != null) {
+                // 官方：feed_link 非空作图片加载；失败回退默认 URL 二维码。
+                Glide.with(this).load(feedLink)
+                        .listener(new RequestListener<android.graphics.drawable.Drawable>() {
+                            @Override
+                            public boolean onLoadFailed(GlideException e, Object model,
+                                                        Target<android.graphics.drawable.Drawable> target,
+                                                        boolean isFirstResource) {
+                                setQrBitmap(qr, HelpPageLogic.kefuQrUrl(), qrText);
+                                return true;
+                            }
+
+                            @Override
+                            public boolean onResourceReady(android.graphics.drawable.Drawable resource,
+                                                           Object model,
+                                                           Target<android.graphics.drawable.Drawable> target,
+                                                           DataSource dataSource,
+                                                           boolean isFromMemoryCache) {
+                                return false;
+                            }
+                        }).into(qr);
+            } else {
+                setQrBitmap(qr, HelpPageLogic.kefuQrUrl(), qrText);
+            }
+        }
+        bodyFrame.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        if (qr != null) {
+            qr.setFocusable(true);
+            qr.requestFocus();
+        }
+    }
+
+    private void setQrBitmap(ImageView qr, String content, TextView qrText) {
+        if (qr == null) {
+            return;
+        }
+        Bitmap bitmap = makeQrBitmap(content, 480);
+        if (bitmap == null) {
+            qr.setImageBitmap(null);
+            if (qrText != null) {
+                qrText.setText(R.string.help_kefu_qr_unavailable);
+            }
+            return;
+        }
+        qr.setImageBitmap(bitmap);
+    }
+
+    /** ZXing 生成二维码 Bitmap（LoginActivity.makeQrBitmap 同口径）；失败 → null。 */
+    private static Bitmap makeQrBitmap(String content, int sizePx) {
+        if (content == null || content.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
+            hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+            hints.put(EncodeHintType.MARGIN, 4);
+            hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+            BitMatrix matrix = new QRCodeWriter().encode(
+                    content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints);
+            int w = matrix.getWidth();
+            int h = matrix.getHeight();
+            int[] pixels = new int[w * h];
+            for (int y = 0; y < h; y++) {
+                int offset = y * w;
+                for (int x = 0; x < w; x++) {
+                    pixels[offset + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
+                }
+            }
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            bmp.setPixels(pixels, 0, w, 0, 0, w, h);
+            return bmp;
+        } catch (WriterException | RuntimeException e) {
+            Log.w(TAG, "qr bitmap failed", e);
+            return null;
+        }
     }
 
     private void renderQaList(Models.HelpTabPage tab) {

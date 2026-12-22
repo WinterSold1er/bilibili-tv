@@ -1,0 +1,26 @@
+[05:20:55] cold start: Status: ok | TotalTime: 621
+[05:21:06] dump 12-home OK (41909B -> docs/e2e/rounds/round-023/dumps/12-home.xml)
+[05:21:07] key DPAD_CENTER(23)
+[05:21:09] dump 12-preview-check OK (9046B -> docs/e2e/rounds/round-023/dumps/12-preview-check.xml)
+[05:21:09] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-023/dumps/12-preview-check.xml）
+[05:21:09] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[05:21:10] tap 134,625
+[05:21:16] dump 12-preview-wait1 OK (5406B -> docs/e2e/rounds/round-023/dumps/12-preview-wait1.xml)
+[05:21:16] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-023/dumps/12-preview-wait1.xml）
+[05:21:16] 封面预览适配: status=started（dump=docs/e2e/rounds/round-023/dumps/12-preview-wait1.xml; triggers=1; polls=1; anchors=root_player/player_view）
+[05:21:36] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[05:21:36] screenshot 12-player-vod -> OK (docs/e2e/rounds/round-023/screenshots/12-player-vod.png)
+[05:21:39] screenshot 12-player-vod-2 -> OK (docs/e2e/rounds/round-023/screenshots/12-player-vod-2.png)
+[05:21:39] 菜单捕获前播放器状态（logcat 当前进程）：state=READY playWhenReady=True isPlaying=True menu=None（12-vod-probe）
+[05:21:39] key DPAD_CENTER(23)
+[05:21:40] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：12-vod-probe
+[05:21:40] key DPAD_DOWN(20)
+[05:21:41] screenshot 12-menu-probe-shot -> OK (docs/e2e/rounds/round-023/screenshots/12-menu-probe-shot.png)
+[05:21:41] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[05:21:43] dump 12-menu-probe OK (29953B -> docs/e2e/rounds/round-023/dumps/12-menu-probe.xml)
+[05:21:43] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[05:21:43] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.9s)
+[05:21:43] key BACK(4)
+[05:21:44] key BACK(4)
+[05:21:45] key BACK(4)
+[05:21:54] dump 12-exitdlg OK (41527B -> docs/e2e/rounds/round-023/dumps/12-exitdlg.xml)
