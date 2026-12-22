@@ -181,6 +181,23 @@ public class WatchLaterTest {
     }
 
     @Test
+    public void hasMoreNonPositiveNumTreatedAsFirstScreen() {
+        // 畸形 num<=0 不得走 0<pages 判 true 多拉一页：无可用 total 时
+        // 按首屏满页口径（cards.size()>=ps），有 total 时按首屏 1*ps<total。
+        List<Models.AutoPlayCard> full = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            full.add(card(i + 1));
+        }
+        List<Models.AutoPlayCard> shortList = Arrays.asList(card(1), card(2));
+        assertFalse(WatchLaterLogic.hasMore(shortList, page(0, 3, 0), 100));
+        assertFalse(WatchLaterLogic.hasMore(shortList, page(-1, 3, 0), 100));
+        assertTrue(WatchLaterLogic.hasMore(full, page(0, 3, 0), 100));
+        assertTrue(WatchLaterLogic.hasMore(full, page(0, 0, 250), 100));
+        assertFalse(WatchLaterLogic.hasMore(full, page(0, 0, 100), 100));
+        assertTrue(WatchLaterLogic.hasMore(shortList, page(0, 3, 250), 100));
+    }
+
+    @Test
     public void hasMoreEmptyCardsIsFalse() {
         assertFalse(WatchLaterLogic.hasMore(null, page(1, 5, 10), 100));
         assertFalse(WatchLaterLogic.hasMore(new ArrayList<>(), page(1, 5, 10), 100));
@@ -337,6 +354,11 @@ public class WatchLaterTest {
         assertTrue(act.contains("R.string.not_login_watch_later"));
         assertTrue(act.contains("R.string.watch_later_unplayable"));
         assertTrue(act.contains("new GridLayoutManager(this, SPAN_COUNT)"));
+        // loading 态 showState 不传文案时须显示加载文案而非保留旧文案。
+        int ssStart = act.indexOf("private void showState(");
+        int ssEnd = act.indexOf("private void hideState()", ssStart);
+        assertTrue(ssStart >= 0 && ssEnd > ssStart);
+        assertTrue(act.substring(ssStart, ssEnd).contains("R.string.loading"));
 
         String strings = readRepo("app/src/main/res/values/strings_watch_later.xml");
         assertTrue(strings.contains("<string name=\"watch_later_title\">稍后再看</string>"));

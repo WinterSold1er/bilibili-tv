@@ -556,6 +556,27 @@ public class HelpFeedbackTest {
     }
 
     @Test
+    public void feedbackCategories_useSelectedAwareBackground() throws Exception {
+        // reviewer-67 #5：分类项不得再用无 state_selected 的 bg_acct_btn，
+        // 否则选中仅靠文字色区分；须用 bg_feedback_category（选中粉填充 +
+        // 焦点描边），并保留 setSelected 与选中/未选中文字色同步。
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/HelpFeedbackActivity.java");
+        String feedback = segment(src, "private void renderFeedback(",
+                "private void selectFeedbackCategory(");
+        assertTrue(feedback.contains("R.drawable.bg_feedback_category"));
+        assertFalse(feedback.contains("R.drawable.bg_acct_btn"));
+        String select = segment(src, "private void selectFeedbackCategory(",
+                "private void showFeedbackDoc()");
+        assertTrue(select.contains("item.setSelected(selected)"));
+        assertTrue(select.contains("R.color.white"));
+        assertTrue(select.contains("R.color.white_text_70"));
+        String drawable = readRepo("app/src/main/res/drawable/bg_feedback_category.xml");
+        assertTrue(drawable.contains("android:state_selected=\"true\""));
+        assertTrue(drawable.contains("android:state_focused=\"true\""));
+        assertTrue(drawable.contains("@color/pink"));
+    }
+
+    @Test
     public void showFeedbackDoc_rendersHtmlNotRawEscapedText() throws Exception {
         String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/HelpFeedbackActivity.java");
         String show = segment(src, "private void showFeedbackDoc(",

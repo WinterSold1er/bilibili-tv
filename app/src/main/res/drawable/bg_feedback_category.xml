@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 帮助与反馈 type1 分类项背景 selector（reviewer-67 #5）：bg_acct_btn 只有
+     state_focused，setSelected 无背景视觉、仅文字色区分。仿 bg_setting_chip
+     口径：选中粉填充；选中+焦点粉填充 + 白描边；仅焦点粉描边 + 半透明填充；
+     默认透明。焦点/选中/两者/默认四态均可辨，文字色由代码 setSelected
+     同步（选中 white / 未选中 white_text_70）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/pink" />
+            <corners android:radius="2.67dp" />
+            <stroke
+                android:width="1.33dp"
+                android:color="#FFFFFF" />
+        </shape>
+    </item>
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/pink" />
+            <corners android:radius="2.67dp" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#1AFFFFFF" />
+            <corners android:radius="2.67dp" />
+            <stroke
+                android:width="1.33dp"
+                android:color="@color/pink" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+            <corners android:radius="2.67dp" />
+        </shape>
+    </item>
+</selector>

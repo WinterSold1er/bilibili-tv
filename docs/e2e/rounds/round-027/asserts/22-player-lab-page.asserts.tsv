@@ -1,0 +1,10 @@
+playerlab_open	PASS	「播放实验室」入口达 PlayerLabActivity（fg=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerLabActivity）
+playerlab_rows	PASS	player_lab_title「播放实验室」+ 行「倍速」「4K」+ reset_setting「恢复默认配置」齐备
+playerlab_reset_initial	PASS	「恢复默认配置」复 dump 前台仍 PlayerLabActivity且倍速「自动」selected=true（默认起点 -1/-1/0）
+playerlab_toggle	PASS	tap 倍速行「开启」chip 后前台仍 PlayerLabActivity且倍速「开启」selected=True
+playerlab_dirty_dialog	PASS	BACK 后脏检查 AlertDialog 在场: alertTitle='提示' + button1「确定」/button2「重新设置」
+playerlab_dismissed	PASS	「重新设置」后对话框已消失且前台仍 PlayerLabActivity（仅关框留页）
+playerlab_reset	PASS	「恢复默认配置」复 dump 前台仍 PlayerLabActivity且倍速「自动」selected=true（默认起点 -1/-1/0）
+playerlab_reset_back	PASS	reset 后 BACK 直接回 MineActivity（无脏检查对话框）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 BACK 回首页）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（2→2；限定 dropbox 通道，rc+有效头已校验）

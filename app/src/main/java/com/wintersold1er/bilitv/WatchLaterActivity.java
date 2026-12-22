@@ -216,6 +216,11 @@ public class WatchLaterActivity extends ScaledActivityBase {
         stateProgress.setVisibility(showProgress ? View.VISIBLE : View.GONE);
         if (message != null) {
             text.setText(message);
+        } else if (showProgress) {
+            // loading 不传文案时不保留上一态（空/错误）旧文案。
+            text.setText(R.string.loading);
+        } else {
+            text.setText("");
         }
         retryButton.setVisibility(withRetry ? View.VISIBLE : View.GONE);
         if (withRetry) {

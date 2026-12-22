@@ -380,7 +380,9 @@ public class HelpFeedbackActivity extends ScaledActivityBase {
                 item.setTextColor(getResources().getColor(R.color.white_text_70, getTheme()));
                 item.setTextSize(12f);
                 item.setPadding(16, 16, 16, 16);
-                item.setBackgroundResource(R.drawable.bg_acct_btn);
+                // 分类项用带 state_selected 的 selector：选中粉填充、焦点描边，
+                // 不再只靠文字色区分。
+                item.setBackgroundResource(R.drawable.bg_feedback_category);
                 item.setFocusable(true);
                 item.setClickable(true);
                 item.setGravity(android.view.Gravity.CENTER);

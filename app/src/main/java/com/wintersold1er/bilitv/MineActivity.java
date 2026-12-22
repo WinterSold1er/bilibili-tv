@@ -178,7 +178,8 @@ public class MineActivity extends ScaledActivityBase {
             // /coupon 页未实现 → 安全 no-op（不假跳）
             couponButton.setOnClickListener(v -> Log.i(TAG, "coupon_button: /coupon page not implemented"));
         }
-        // 收藏 → 现有 FavActivity（MODE_FAV）；稍后再看/最近常看 Phase 1 无对应页 → no-op
+        // 收藏 → 现有 FavActivity（MODE_FAV）；稍后再看已落地
+        // WatchLaterActivity（登录门控，见下）；最近常看 Phase 1 无对应页 → no-op
         if (containerFavorite != null) {
             bindForwardingClick(containerFavorite, v -> {
                 Intent intent = new Intent(this, FavActivity.class);

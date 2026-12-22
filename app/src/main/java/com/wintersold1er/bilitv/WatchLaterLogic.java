@@ -185,16 +185,18 @@ public final class WatchLaterLogic {
 
     /**
      * 是否还有下一页（有据偏离官方 ceil(total/32) quirk）：
-     * page 存在且 pages>0 → {@code num < pages}；否则 total>0 且 ps>0 →
-     * {@code num*ps < total}（num 缺省 1）；无 page → 满页（cards.size()>=ps）
-     * 才可能还有下一页；cards 空 → false。
+     * page 存在且 pages>0 且 num>0 → {@code num < pages}；否则 total>0 且
+     * ps>0 → {@code num*ps < total}（num<=0 按首屏 1 计）；无 page（或
+     * num<=0 畸形且无可用 total）→ 满页（cards.size()>=ps）才可能还有
+     * 下一页；cards 空 → false。num<=0 不得直接判 {@code 0 < pages}
+     * 为 true，否则畸形首屏会多拉一页。
      */
     public static boolean hasMore(List<Models.AutoPlayCard> cards,
                                   Models.WatchLaterContent.WatchPage page, int ps) {
         if (cards == null || cards.isEmpty()) {
             return false;
         }
-        if (page != null && page.pages > 0) {
+        if (page != null && page.pages > 0 && page.num > 0) {
             return page.num < page.pages;
         }
         if (page != null && page.total > 0 && ps > 0) {
