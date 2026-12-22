@@ -113,3 +113,63 @@ round-001~003（2026-12-17）为早期收敛轮，见 `FINAL_ACCEPTANCE_REPORT.m
   `rounds/round-009/DIAGNOSIS-step07.md`。
 - 电视与诊断：`docs/e2e/evidence/tv-deploy-round010.md`、`tv-deploy-round011.md`、
   `docs/e2e/evidence/tv-playback-bug-diagnosis.md`；总索引 `docs/e2e/EVIDENCE_INDEX.md`。
+
+## 11. 增补（2026-12-22 晚）：登录三模式 + 个人中心 Phase 1 + round-012~014 最终验收
+
+> 本节为增补，不改写 §1~§10 的 round-011 收口记录。代码基线：`647040c`
+> （父 `7bb7d29`）；TV 部署记录 `7b0355d`。数字以各轮 `summary.json` /
+> `REPORT.md` 为准。
+
+### 11.1 登录三模式对齐（TRI-25 → 已实现）
+
+`LoginActivity` 单页三模式（扫码 / 手机号验证 / 账号密码）：`LoginModeStateMachine`
+面板可见性纯状态机、`LoginBusyState`、`SmsResendGate`、`PassportCrypto`
+（签名公共参数 / RFC3986 编码 / did16 近似）、`TvPassportHttp` / `TvSmsClient` /
+`TvAccountClient` / `TvAuthClient` / `TvAuthStore`。reviewer-18 / 20 / 21 REJECT
+→ 整改 → reviewer-22 **APPROVE**；E2E 新增 step18 只切模式不登录，三面板 PASS。
+**未证实 / 降级项（不夸大）**：native `signQuery` 细节未逐行取证、deviceDid
+为近似实现、`top_speed` / `teenager_mode` 等降级为 `"0"`、memory / mode_switch
+等未实现；手机号 / 账号密码真实登录未做真机短信验证。
+
+### 11.2 个人中心页重建 Phase 1
+
+reviewer-17 发现旧「我的覆盖页」错误复刻首页 `VipHeader`（自造会员影视榜 /
+大卡 / 小卡 / `live_square_entry`，decoded 无证据）→ 按官方 `MainMyFragment`
+重建独立 `MineActivity`：info_bar / vip_bar（combine gating）/ 收藏 / 稍后再看 /
+最近常看 / 我的资产（展示 gating）/ history「我在看」/ `settings_title`「常用功能」
++ `setting_rv` 6 列 fallback 10 项（`about`=4 → `AboutActivity` 已通）；
+删除旧 overlay / `page_account` / `live_square_entry` / 会员影视榜 / 自研说明弹窗；
+`BiliClient` 容器 API 参数 / Cookie / `tv_brand` 官方口径修正。reviewer-23 / 24
+REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav 修复「子 TextView 吞点击」
+→ reviewer-27 APPROVE。step04（MineActivity 锚点）与 step15/16（MineActivity →
+关于 → 用户协议）PASS。
+
+### 11.3 轮次 round-012~014
+
+| 轮次 | 步骤 P/F/U | 断言 P/F/U | exit | 单测 | APK | 要点 |
+|---|---|---|---|---|---|---|
+| round-012 | 13/2/4 | 93/4/4 | 1 | 738/0/0/0 | `86bdc108…`（7,748,917 B） | 19 步首跑：step04 顶部 dump 锚点 FAIL（下滚 dump 含锚点）、step12 首帧 uniform FAIL（redroid screencap 瞬态灰帧，非 app 回退）、step15/16 未达目标页（子 TextView 吞点击）；step18 PASS |
+| round-013 | **17/0/2** | **104/0/2** | **0** | **741/0/0/0** | `2e44112d…`（7,749,210 B） | round-012 全部 FAIL/NEW_DEFECT 消除；selftest 409/409 |
+| round-014 | **17/0/2** | **104/0/2** | **0** | **741/0/0/0** | `2e44112d…`（7,749,210 B） | **最终验收轮**：与 round-013 完全一致；selftest **412/412**；`defects.json=[]`；commit `647040c` |
+
+工具现为 **19 步**，selftest `run_round.py` 412/412 + `pngstat.py` 12/12，
+设备 redroid14（`emulator-5556`）。剩余 UNVERIFIED 2 均为数据态：
+step03 气泡行无历史 / 收藏气泡；step07「猜你想搜」缺失（`hot_guess` 空，
+「大家都在搜」PASS）。
+
+### 11.4 剩余阻塞与 TV 部署现状
+
+1. **个人中心 Phase 2/3 未实现（点击安全 no-op）**：setting grid 其余 12 项
+   目标页、`switch_account`、vip_bar 四钮（vip_buy / privilege / capital /
+   coupon → H5 或缺数据）、`cl_my_asset` → `/coupon`、container_watch_later /
+   hot 点击、`his_favo_guide_model`；WebView / H5 宿主无，资产 / 权益 H5 需
+   TV `access_key` + WebView，myinfo / combine 需 `access_key` 实测。
+   任务清单见 `docs/alignment/PHASE2_BACKLOG.md`。
+2. **登录未证实项**：见 §11.1（`signQuery`、deviceDid、`top_speed` /
+   `teenager_mode`、真机短信验证）。
+3. **TV 部署 round-014 BLOCKED**：2026-12-22 23:08–23:10 隧道正常但电视
+   `192.168.15.127:5555` adb offline，未安装、未发 POWER / 未唤醒
+   （`docs/e2e/evidence/tv-deploy-round014.md`）；**电视当前仍为 round-011
+   APK**（`bdc2f7ea…`）。待物理唤醒后重跑部署流程。
+4. 其余阻塞不变：TRI-05、06、09、10、11、12、14、15、16、18（端点 / 数据
+   未证实）；TV 播放保位修复用户复测待定。

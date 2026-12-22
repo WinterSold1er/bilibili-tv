@@ -12,19 +12,21 @@
 docs/e2e/
   README.md                     # 流程、目录约定、判据与红线、轮次记录表
   FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014）
   EVIDENCE_INDEX.md             # 本文件
   evidence/
     build-and-tests.md          # 构建/单测/洁净扫描/APK 探针/部署去向汇总
     tv-deploy-round2.md         # TCL 电视静默部署记录（脱敏，零测试声明）
     tv-deploy-round010.md       # TCL 电视部署 round-010 APK（945872d6…，19:19:00）
     tv-deploy-round011.md       # TCL 电视部署 round-011 APK（bdc2f7ea…，20:16:34）
+    tv-deploy-round014.md       # TCL 电视部署 round-014 APK（2e44112d…，BLOCKED：电视不可达，未安装）
     tv-playback-bug-diagnosis.md  # TV 播放中途黑屏→转圈→回 0:00 诊断与保位修复记录
   rounds/
     round-001/                  # 第 1 轮（FAIL：EMU-08-pixel-diff-）
     round-002/                  # 第 2 轮（0 新增缺陷；EMU-08 修复验证）
     round-003/                  # 第 3 轮（0 新增缺陷；最终工具链复核）
     round-004/ ~ round-011/     # 对齐阶段轮次（见 §6；验收轮 round-011）
+    round-012/ ~ round-014/     # 登录三模式 + 个人中心 Phase 1 轮次（见 §7；最终验收轮 round-014）
 ```
 
 ## 2. 每轮通用文件布局
@@ -150,7 +152,35 @@ APK sha256 前缀取自各轮 step00 `build_clean` 记录；单测取各轮 REPO
 | 电视部署 round-011 | `evidence/tv-deploy-round011.md` | `bdc2f7ea…`，7,715,142 B，20:16:34，commit `96b2793`（保位修复随此包入电视） |
 | 对齐状态权威表 | `docs/alignment/RESOLUTION.md` | TRI 34 项最终状态 + reviewer-4 额外缺口 + 审查闭环（`BACKLOG.md` / `triage.jsonl` 为初始快照） |
 | 对齐调查 | `docs/alignment/INVESTIGATION-TRI-05-07.md`、`INVESTIGATION-TRI-20-33.md` | TRI-05~15/29/30/33 与 needs_verify 类官方一手取证 |
-| 验收报告 | `FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md` | 对齐阶段目标 / 轮次汇总 / 缺陷与诊断 / 审查 / 电视部署 / 剩余阻塞 / 证据索引 |
+| 验收报告 | `FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md` | 对齐阶段目标 / 轮次汇总 / 缺陷与诊断 / 审查 / 电视部署 / 剩余阻塞 / 证据索引（2026-12-22 晚增补 §11 round-012~014） |
+| Phase 2/3 待办 | `docs/alignment/PHASE2_BACKLOG.md` | 个人中心 Phase 2/3 与其它未实现目标任务清单（优先级 / 前置条件） |
+
+## 7. 登录三模式 + 个人中心 Phase 1 证据索引（round-012 ~ round-014）
+
+2026-12-22 晚，commit `647040c`（父 `7bb7d29`）：官方登录三模式对齐
+（TRI-25 已实现，含未证实/降级项，见 `docs/alignment/RESOLUTION.md` §1）+
+个人中心页重建 Phase 1（独立 `MineActivity`，见 RESOLUTION §1.1）+ E2E 工具
+扩至 **19 步**（step18 登录三模式；step04 MineActivity 锚点、step10/11 直启
+LiveSquare、step15/16 经 MineActivity→关于→用户协议、step12 playing 单帧瞬态
+补拍；selftest 412/412、pngstat 12/12；设备 redroid14 / `emulator-5556`）。
+各轮布局与 §2 相同；数字以 `summary.json` 为最终依据。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-012 | 2026-12-22 | 13/2/4 | 93/4/4 | 1 | `86bdc108…`（7,748,917 B） | 738/0/0/0 | 19 步首跑：step04 FAIL（`EMU-04-mine-anchor-*` ×3，顶部 dump 锚点）、step12 FAIL（`EMU-12-playback-screens` 首帧 uniform，诊断为 redroid screencap 瞬态灰帧，非 app 回退）、step15/16 UNVERIFIED（「子 TextView 吞点击」）；step18 登录三模式 PASS |
+| round-013 | 2026-12-22 | **17/0/2** | **104/0/2** | **0** | **`2e44112d…`**（7,749,210 B） | **741/0/0/0** | round-012 全部 FAIL/NEW_DEFECT 消除：step04 滚动后锚点 PASS、step12 补拍两帧 PASS、step15/16 经 MineActivity 导航 PASS；selftest 409/409 |
+| round-014 | 2026-12-22 | **17/0/2** | **104/0/2** | **0** | **`2e44112d…`**（7,749,210 B） | **741/0/0/0** | **最终验收轮**：与 round-013 完全一致；工具安全整改后 selftest **412/412**；`defects.json=[]`；UNVERIFIED 2 均为数据态（step03 气泡、step07「猜你想搜」） |
+
+### 7.1 诊断与部署指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| 登录三模式审查 | vectr #（reviewer-18/20/21 REJECT → reviewer-22 APPROVE） | `LoginActivity` 三模式、`PassportCrypto` / `TvPassportHttp` / `TvSmsClient` / `TvAccountClient`；未证实：native `signQuery` 细节、deviceDid 近似、`top_speed`/`teenager_mode` 降级 `"0"` |
+| 个人中心 Phase 1 | vectr #1412/#1416/#1418/#1420/#1421（reviewer-19 规格、reviewer-23/24 REJECT → reviewer-25 APPROVE） | 旧覆盖页错配发现与 `MineActivity` 重建；`MinePageLogic` fallback 10 项；Phase 2/3 no-op 清单见 `docs/alignment/PHASE2_BACKLOG.md` |
+| Mine 点击修复 | vectr #1430（debugger-mine-nav）/ reviewer-27 APPROVE | 「子 TextView 吞点击」实证与修复；step15/16 导航打通 |
+| E2E 工具整改 | reviewer-26/28 REJECT → reviewer-29 APPROVE | step04 滚动后锚点、step12 playing 单帧补拍、step15/16 焦点校验、step18 判据；selftest 409→412 |
+| 电视部署 round-014 | `evidence/tv-deploy-round014.md`（commit `7b0355d`） | **BLOCKED**：2026-12-22 23:08–23:10 隧道正常但电视 `192.168.15.127:5555` adb offline，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…` |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md`、`docs/alignment/PHASE2_BACKLOG.md` | TRI-25 已实现 + §1.1 个人中心 Phase 1 + §2/§3/§4 更新；Phase 2/3 任务清单 |
 
 ## 5. 检索建议
 

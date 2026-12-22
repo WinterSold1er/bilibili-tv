@@ -10,7 +10,7 @@
 
 ```
 tools/emulator-e2e/          # E2E 工具链（自包含，运行时不依赖 tools/tv-e2e/）
-  run_round.py               #   轮次驱动：18 步巡检（00 准备 + 01–17 功能面）
+  run_round.py               #   轮次驱动：19 步巡检（00 准备 + 01–18 功能面，含 step18 登录三模式）
   pngstat.py                 #   像素断言模块（白屏/前后帧 diff，含 --selftest）
   README.md                  #   工具链用法与判据说明
   BASELINE.md                #   设备基线勘察（仅存在性与形态，无凭据明文）
@@ -23,7 +23,7 @@ docs/e2e/
     screenshots/ dumps/ asserts/ logs/ evidence/   # 分步证据
     REPORT.md                #   该轮中文报告（轮次元信息/结果表/缺陷与根因）
   FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1）
   EVIDENCE_INDEX.md          # 【最终】证据总索引（跨轮次证据定位）
 ```
 
@@ -37,7 +37,7 @@ docs/e2e/
 ## 2. 运行方式
 
 ```bash
-# 全量 18 步（含 00 准备步），先装 APK 再开轮（sha256/version 写入证据）
+# 全量 19 步（含 00 准备步），先装 APK 再开轮（sha256/version 写入证据）
 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 \
   --out docs/e2e/rounds/round-NNN \
   --apk app/build/outputs/apk/release/app-release.apk
@@ -69,7 +69,7 @@ python3 tools/emulator-e2e/run_round.py \
 
 每轮循环规则：
 
-1. **跑轮**：完整 18 步，产物落 `rounds/round-NNN/`；
+1. **跑轮**：完整 19 步（round-012 起；round-011 及以前为 18 步），产物落 `rounds/round-NNN/`；
 2. **对比**：`is_new=true` 的缺陷即本轮新增缺陷（App/工具/环境分类）；
 3. **诊断**：新增 App 缺陷先做独立根因诊断（对照实验 + 日志实证）再下修复结论；
 4. **修复**：修复提交带缺陷编号，单元测试覆盖；工具链缺陷修工具链并过 selftest；
@@ -95,7 +95,10 @@ python3 tools/emulator-e2e/run_round.py \
 | round-008 | 2026-12-22 | FAIL（P13/F1/U4，断言 P78/F2/U5，exit 1） | 2（step17 均诊断为工具断言过时，非 App 缺陷；见 [DIAGNOSIS-step17.md](rounds/round-008/DIAGNOSIS-step17.md)） | [REPORT.md](rounds/round-008/REPORT.md) |
 | round-009 | 2026-12-22 | UNVERIFIED（P13/F0/U5，断言 P81/F0/U6，exit 0） | 0（step17 恢复 PASS；step07 诊断见 [DIAGNOSIS-step07.md](rounds/round-009/DIAGNOSIS-step07.md)） | [REPORT.md](rounds/round-009/REPORT.md) |
 | round-010 | 2026-12-22 | UNVERIFIED（P13/F0/U5，断言 P82/F0/U5，exit 0） | 0（step07「大家都在搜」修复验证 PASS；APK 与 round-009 相同） | [REPORT.md](rounds/round-010/REPORT.md) |
-| round-011 | 2026-12-22 | UNVERIFIED（P14/F0/U4，断言 P83/F0/U4，exit 0） | 0（验收轮：线路(14)多线路 + 重 prepare 保位修复；step11 改善为 PASS） | [REPORT.md](rounds/round-011/REPORT.md) |
+| round-011 | 2026-12-22 | UNVERIFIED（P14/F0/U4，断言 P83/F0/U4，exit 0） | 0（对齐阶段验收轮：线路(14)多线路 + 重 prepare 保位修复；step11 改善为 PASS） | [REPORT.md](rounds/round-011/REPORT.md) |
+| round-012 | 2026-12-22 | FAIL（P13/F2/U4，断言 P93/F4/U4，exit 1） | 4（19 步首跑：step04 MineActivity 顶部 dump 锚点 3 条 + step12 首帧 uniform 1 条；step15/16 未达目标页；均为后续整改对象） | [REPORT.md](rounds/round-012/REPORT.md) |
+| round-013 | 2026-12-22 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（round-012 全部 FAIL/NEW_DEFECT 消除；741 tests；APK `2e44112d`） | [REPORT.md](rounds/round-013/REPORT.md) |
+| round-014 | 2026-12-22 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（**最终验收轮**：与 round-013 完全一致，selftest 412/412；APK `2e44112d`，commit `647040c`） | [REPORT.md](rounds/round-014/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -110,3 +113,19 @@ python3 tools/emulator-e2e/run_round.py \
 [evidence/tv-deploy-round011.md](evidence/tv-deploy-round011.md)；播放保位诊断见
 [evidence/tv-playback-bug-diagnosis.md](evidence/tv-playback-bug-diagnosis.md)。
 构建/部署佐证另见 [evidence/build-and-tests.md](evidence/build-and-tests.md)。
+
+**2026-12-22 晚最终验收（round-012~014，commit `647040c`）**：工具现为
+**19 步**（新增 step18 登录三模式；step04 改 MineActivity 锚点、step10/11 直启
+LiveSquare 页面测试、step15/16 经 MineActivity→关于→AboutActivity→用户协议、
+step12 playing 单帧瞬态补拍）；selftest **412/412**（`run_round.py`）+ 12/12
+（`pngstat.py`）；设备 redroid14（`emulator-5556`，Android 14 / 1280x720 @ 240dpi）。
+round-012（P13/F2/U4，738 tests，APK `86bdc108`）暴露的 step04 锚点 / step12
+首帧 / step15-16 未达问题已全部修复；round-013 与 **round-014（最终验收轮）**
+均为 **PASS 17 / FAIL 0 / UNVERIFIED 2**（断言 P104/F0/U2，`defects.json=[]`，
+单测 **741/0/0/0**，APK `2e44112d`，7,749,210 B），剩余 UNVERIFIED 2 均为
+数据态（step03 气泡数据、step07「猜你想搜」`hot_guess` 空）。登录三模式
+（TRI-25）已实现、个人中心 Phase 1 已实现（Phase 2/3 阻塞清单见
+[docs/alignment/PHASE2_BACKLOG.md](../alignment/PHASE2_BACKLOG.md)）。
+**TV 部署 round-014 BLOCKED**（2026-12-22 23:08–23:10 电视不可达/offline，
+未安装）；电视当前仍为 round-011 APK，记录见
+[evidence/tv-deploy-round014.md](evidence/tv-deploy-round014.md)。
