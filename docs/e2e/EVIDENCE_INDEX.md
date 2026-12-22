@@ -426,6 +426,32 @@ reviewer-71 REJECT → worker-harness-016-fix → reviewer-72 APPROVE。
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.9、`docs/alignment/PHASE2_BACKLOG.md` §7.7 | Round 10 清单、审查 / 单测 / round-027 验证状态；剩余：两个 P1 探针（`fetchTvCardView` 解锁 39/42/53/59、`fetchTvPlayUrlMeta` 游客态 `data.clip` 解锁 907）、TRI-05/12/14/15 维持阻塞、change_mode（待 `access_key`）、WatchLater 容器可见性、help 提交（不可做）、vip / coupon、myinfo / combine、`his_favo_guide_model`、`container_hot`（未证实不派）、播放器检测完整页（code 12 仅 uri 门控） |
 | TV 部署 round-027 | `evidence/tv-deploy-round027.md` | **BLOCKED**：2026-12-23 07:19 跳板机 `weather` 离线，未安装、未发 POWER；APK `883d64b4…` 本地核对一致；电视当前仍为 round-011 APK `bdc2f7ea…`（只读引用、未修改） |
 
+## 16. Round 11 + round-028 证据索引（2026-12-23）
+
+2026-12-23，commit `ecd8afe`（父 `df1eebf`）：Mine Web Cookie 数据门控
+统一登录谓词（worker-mine-cookie-probe，`loadData` 门控改
+`MinePageLogic.isLoggedIn(AuthSession.isLogin(), TvAuthStore.isValid())`、
+Cookie 态空 `access_key` + `AuthSession` Cookie、TV 态真 key、未登录不调；
+`MineActivity.onCreate` 首行补 `Prefs.init` 修冷启崩；+1 测试 → 944），
+reviewer-76 **APPROVE**。数字以 `summary.json` 为最终依据。
+`docs/e2e/evidence/tv-deploy-round028.md` 已由另一成员生成（2026-12-23
+07:45，**BLOCKED**：跳板机 `weather` 离线，未安装），本文只读引用、未修改；
+电视当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-028 | 2026-12-23 | **23/0/2** | **150/0/2** | **0** | **`6e750a3a…`**（7,874,553 B，`6e750a3a68c2941d16502b72068f0bcc2861c517b70f38e30117e7c446c41315`） | **944/0/0/0**（65 个 XML） | `REPORT.md`（07:30:45→07:41:31，646s）；`defects.json=[]`；step04/19/20/21/22/23/24 全部保持 PASS；`evidence/build-and-tests.txt`（selftest 480/480 + 12/12）；APK 与 round-027 `883d64b4…` +111 B；dropbox 基线 3（含 23:25:36 既有条目）→ 3→3 |
+
+### 16.1 mine-cookie-auth-probe / mine-data-supplement 与 Round 11 审查指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| Mine Cookie 探针 | `evidence/mine-cookie-auth-probe.md`（+ `mine-cookie-probe/mine_top2.png/.xml`、`mine_settings.png/.xml`、`mine_final.png/.xml`） | 模拟器 Web Cookie（uname=lsCoco，无 `access_key`，空 key 调用）6 接口：myinfo code=0（UID 9261535 / Lv.6）；combine code=0（`vip_bar`：超级大会员 / 立即开通 / 权益中心）；personal_center code=0（服务端绑定，「已是最新版本」，10 项 title 与 fallback 一致）；to_views code=0（稍后再看容器可见）；cheese code=0 data 空（收藏容器隐藏）；follow(follow_type=1) **-400**（最近常看容器隐藏）；冷启 `Prefs.init` 崩溃修复（COLD 336ms）；`TEMP-PROBE` 已撤除、最终构建复验 UI 一致 |
+| Mine 数据补证 | `rounds/round-028/evidence/mine-data-supplement.md`（+ `mine-supplement/` dumps / 截图） | E2E 后 force-stop 冷态直启 `MineActivity` COLD 372ms 不崩；`info_bar` lsCoco / Lv.6 / UID 9261535；`vip_bar` 三元素；仅 `container_watch_later` 在场（收藏 / 热门 / 资产 0）；版本升级「已是最新版本」；点稍后再看 → `WatchLaterActivity` list 态 `cards=2 total=2 hasMore=false`；BACK 回 Mine；logcat 无 `FATAL EXCEPTION`；dropbox 3→3 |
+| Round 11 审查 | reviewer-76（Mine Cookie 数据门控，APPROVE） | `loadData` 统一登录谓词 + 空 key / `isStale` 守卫 + `Prefs.init`；新增 `MinePageTest.loadDataGatesOnUnifiedLoginWithEmptyAccessKeyForCookieState` |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.10、`docs/alignment/PHASE2_BACKLOG.md` §7.8 | Round 11 清单、审查 / 单测 / round-028 验证状态；剩余：两个 P1 探针（`fetchTvCardView` / `fetchTvPlayUrlMeta`）、TRI-05/12/14/15 维持阻塞、change_mode（待 `access_key`）、follow Cookie 态 -400 / cheese 空数据（TV `access_key` 态仍待实测）、help 提交（不可做）、vip / coupon、`his_favo_guide_model`、`container_hot`（未证实不派）、播放器检测完整页（code 12 仅 uri 门控） |
+| TV 部署 round-028 | `evidence/tv-deploy-round028.md` | **BLOCKED**：2026-12-23 07:45 跳板机 `weather` 离线，未安装、未发 POWER；APK `6e750a3a…` 本地核对一致；电视当前仍为 round-011 APK `bdc2f7ea…`（只读引用、未修改） |
+
 ## 5. 检索建议
 
 - 复核某轮数字：先读该轮 `summary.json` 的 `totals`/`overall`/`exit_code`/`defects`，

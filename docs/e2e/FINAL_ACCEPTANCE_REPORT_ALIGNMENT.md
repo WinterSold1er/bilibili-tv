@@ -857,3 +857,82 @@ TV 部署：round-027 部署记录 `docs/e2e/evidence/tv-deploy-round027.md`
 （2026-12-23 07:19，BLOCKED：跳板机 `weather` 离线，未安装，
 只读引用、本文未修改）；电视当前仍为 round-011 APK
 （`bdc2f7ea…`）。
+
+## 20. 增补（2026-12-23）：Round 11 与 round-028（最终验收）
+
+> 本节为增补，不改写 §1~§19 的收口记录。代码基线：`ecd8afe`
+> （父 `df1eebf`，已推送）。数字以
+> `docs/e2e/evidence/mine-cookie-auth-probe.md` 与
+> `docs/e2e/rounds/round-028/`（`REPORT.md` / `summary.json` /
+> `defects.json` / `evidence/build-and-tests.txt` /
+> `evidence/mine-data-supplement.md`）为准。`docs/e2e/evidence/tv-deploy-round028.md`
+> 已由另一成员生成（2026-12-23 07:45，BLOCKED：跳板机 `weather`
+> 离线，未安装），本文只读引用、未修改；电视当前仍为 round-011 APK。
+
+### 20.1 Mine Web Cookie 数据门控（worker-mine-cookie-probe）
+
+- `MineActivity.loadData`：旧 `hasKey = !empty(TvAuthStore.access_key)`
+  改为统一登录谓词 `loggedIn = MinePageLogic.isLoggedIn(
+  AuthSession.isLogin(), TvAuthStore.isValid())`；`accessKey` TV 有效
+  取真实 key、否则 `""`。6 个 fetch（myinfo / combine /
+  personal_center / cheese fav / to_views / follow）全部在
+  `if (loggedIn)` 内：未登录不调；TV 态带真实 `access_key`；Cookie
+  态传空 key（`get` / `getRaw` 自动携带 `AuthSession` Cookie）。回调
+  带 `isStale` 守卫；UI 路径与旧一致；`applyVipBar` 已用同一统一谓词。
+  新增 1 测试 `MinePageTest.loadDataGatesOnUnifiedLoginWithEmptyAccessKeyForCookieState`。
+- `MineActivity.onCreate` 首行补 `Prefs.init(this)`：此前冷态直启经
+  `loadData → fetchMyInfo → AuthSession.getCookieHeader() →
+  Prefs.buvid3()` 抛 `IllegalStateException: Prefs.init(Context)
+  未调用`（旧 `hasKey=false` 掩盖了缺失）；修复后探针冷启 COLD
+  336ms、round-028 补证 COLD 372ms，均不崩。
+- 审查：reviewer-76 **APPROVE**。
+
+### 20.2 6 接口实测（模拟器 Web Cookie，uname=lsCoco，无 access_key）
+
+| 接口 | code | 结果 / UI 证据 |
+|---|---|---|
+| `/x/tv/account/myinfo` | **0** | UID **9261535**、**Lv.6**（`info_bar` name=lsCoco） |
+| `/x/tv/user/combine` | **0** | `vip_bar` 出现：超级大会员 / 立即开通 / 权益中心 |
+| `/x/tv/personal_center` | **0** | settings 服务端绑定（版本升级副文案「已是最新版本」；10 项 title 与 fallback 一致） |
+| `/x/tv/to_views` | **0** | 稍后再看容器可见 |
+| `/x/tv/cheese/fav/list` | **0** | data 为空 → 收藏容器隐藏（该账号无 cheese 收藏，非鉴权失败） |
+| `/x/tv/follow`（follow_type=1） | **-400** | 最近常看容器隐藏（Cookie + 空 key 被拒；失败时视觉等价，不为单接口回滚统一门控） |
+
+可见变化：Cookie 态 Mine 现显示 `vip_bar` 与稍后再看容器、`info_bar`
+服务端数据（此前恒隐藏）；未登录 / TV 态路径不变。探针结论「部分成功，
+保留改动」；`TEMP-PROBE` 信封 code 日志实测后已撤除（`BiliClient`
+无残留），撤除后最终构建复验 6 个 GET 全部发出、无 rejected / FATAL、
+UI 一致。详见 `docs/e2e/evidence/mine-cookie-auth-probe.md`。
+
+### 20.3 round-028 结果与 Mine 数据补证
+
+| 轮次 | 步骤 P/F/U | 断言 P/F/U | exit | 单测 | APK | 要点 |
+|---|---|---|---|---|---|---|
+| round-028 | **23/0/2** | **150/0/2** | **0** | **944/0/0/0**（65 个 XML） | **7,874,553 B**，`6e750a3a68c2941d16502b72068f0bcc2861c517b70f38e30117e7c446c41315` | **最终验收**（07:30:45→07:41:31，646s）；25 步；`defects.json=[]`；step04/19/20/21/22/23/24 全部保持 PASS；selftest 480/480 + 12/12；APK 与 round-027 `883d64b4…` +111 B；dropbox 基线 3（含 23:25:36 既有条目）全程 3→3 |
+
+两步 UNVERIFIED 均为数据态（step03 气泡、step07「猜你想搜」
+`hot_guess` 空），与 round-027 一致，非缺陷。Mine 数据补证
+（`rounds/round-028/evidence/mine-data-supplement.md`）：force-stop
+冷态直启 `MineActivity` COLD 372ms 不崩；`info_bar` lsCoco / Lv.6 /
+UID 9261535；`vip_bar` 三元素；仅 `container_watch_later` 在场
+（收藏 / 热门 / 资产 0）；版本升级「已是最新版本」；点稍后再看 →
+`WatchLaterActivity` list 态 `cards=2 total=2 hasMore=false`；BACK 回
+Mine；logcat 无 `FATAL EXCEPTION`；回 MainActivity。
+
+### 20.4 剩余阻塞与 TV 部署现状
+
+剩余：TRI-05、09、10、11、12、14、15、16 仍阻塞（两个 P1 探针
+见 §19.2：`fetchTvCardView` 解锁 39/42/53/59、`fetchTvPlayUrlMeta`
+游客态 `data.clip` 探针解锁 907；15/12/05 维持阻塞、59 涉资金不
+做假入口）；change_mode（code 8）**不实现、待 `access_key`**；
+follow Cookie 态 -400 与 cheese 空数据（TV `access_key` 态仍待
+实测）；help 提交（不可做，端点未证实）；已登录 `switch_account`
+账号管理（AccountManager **不建议**）；vip / coupon 与
+`cl_my_asset` → `/coupon`；myinfo / combine 的 TV `access_key`
+态实测；`his_favo_guide_model`；`container_hot`（目标未证实
+不派）；播放器检测完整页（code 12 仅 uri 门控）。任务清单见
+`docs/alignment/PHASE2_BACKLOG.md` §7.8。
+TV 部署：round-028 部署记录 `docs/e2e/evidence/tv-deploy-round028.md`
+（2026-12-23 07:45，BLOCKED：跳板机 `weather` 离线，未安装，
+只读引用、本文未修改）；电视当前仍为 round-011 APK
+（`bdc2f7ea…`）。

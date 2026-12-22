@@ -112,6 +112,7 @@ python3 tools/emulator-e2e/run_round.py \
 | round-025 | 2026-12-23 | UNVERIFIED（P21/F0/U2，断言 P140/F0/U2，exit 0） | 0（**最终验收**：941 tests；APK `e0b6a337` 7,873,586 B；type1 复核 6 分类非零宽（378/379 px）、切换「音画不同步」doc 更新、HTML 正常、dropbox 2→2） | [REPORT.md](rounds/round-025/REPORT.md) |
 | round-026 | 2026-12-23 | UNVERIFIED（P23/F0/U2，断言 P150/F0/U2，exit 0） | 0（Round 9：25 步，step23 watch-later-page PASS（4/0/0，kind=list）、step24 help-feedback-panels PASS（6/0/0）；941 tests；APK `91dbb202` 7,873,593 B，commit `13f161c`；selftest 480/480；APK 与 round-025 差异仅 git revision 嵌入，dex/资源不变；dropbox 2→2） | [REPORT.md](rounds/round-026/REPORT.md) |
 | round-027 | 2026-12-23 | UNVERIFIED（P23/F0/U2，断言 P150/F0/U2，exit 0） | 0（Round 10：25 步，step19/20/21/22/23/24 全部保持 PASS；943 tests；APK `883d64b4` 7,874,442 B，commit `7721f9a`；selftest 480/480；APK 与 round-026 `91dbb202…` +849 B（本轮源码变更）；HelpFeedback 6 分类宽 378–379 px、选中视觉 smoke 粉色背景、selected 转移；dropbox 2→2） | [REPORT.md](rounds/round-027/REPORT.md) |
+| round-028 | 2026-12-23 | UNVERIFIED（P23/F0/U2，断言 P150/F0/U2，exit 0） | 0（Round 11：Mine Cookie 数据门控，25 步 step04/19/20/21/22/23/24 全部保持 PASS；944 tests；APK `6e750a3a` 7,874,553 B，commit `ecd8afe`；selftest 480/480；APK 与 round-027 `883d64b4…` +111 B；Cookie 态 myinfo/combine/personal_center/to_views code=0、vip_bar/稍后再看容器可见、cheese data 空、follow -400；补证冷启 COLD 372ms、Mine → WatchLaterActivity cards=2；dropbox 3→3） | [REPORT.md](rounds/round-028/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -342,4 +343,28 @@ round-027 25 步 **PASS 23 / FAIL 0 / UNVERIFIED 2**（step03 / step07
 `selected` 转移、截图目视粉色选中背景、无崩溃；dropbox 2→2。
 TV 部署：round-027 部署记录 `evidence/tv-deploy-round027.md`
 （2026-12-23 07:19，跳板机 `weather` 离线，**BLOCKED**、未安装，
+只读引用、本段未修改）；电视当前仍为 round-011 APK。
+
+**2026-12-23 Round 11 + round-028（commit `ecd8afe`，父 `df1eebf`）**：
+Mine Web Cookie 数据门控（worker-mine-cookie-probe）：`MineActivity.loadData`
+门控改统一登录谓词 `MinePageLogic.isLoggedIn(AuthSession.isLogin(),
+TvAuthStore.isValid())`，`accessKey` TV 有效取真 key、否则空串；6 个 fetch
+全部在 `if (loggedIn)` 内（未登录不调、Cookie 态空 key + `AuthSession`
+Cookie）；回调 `isStale` 守卫；`MineActivity.onCreate` 首行补
+`Prefs.init(this)` 修冷启崩。审查 reviewer-76 **APPROVE**。6 接口实测
+（`evidence/mine-cookie-auth-probe.md`）：myinfo / combine /
+personal_center / to_views code=0（UID 9261535 / Lv.6、`vip_bar` 出现、
+settings 服务端绑定「已是最新版本」、稍后再看容器可见）；cheese code=0
+data 空；follow **-400**。新增 1 测试，全量单测 **944/0/0/0**（65 个
+XML），selftest **480/480** + 12/12。round-028 25 步 **PASS 23 / FAIL 0
+/ UNVERIFIED 2**（step03 / step07 数据态），断言 P150/F0/U2，
+`defects.json=[]`，exit 0（07:30:45→07:41:31，646s）；step04/19/20/21/22/23/24
+全部保持 PASS；APK 7,874,553 B，sha256
+`6e750a3a68c2941d16502b72068f0bcc2861c517b70f38e30117e7c446c41315`
+（与 round-027 `883d64b4…` +111 B）；dropbox 基线 3（含 23:25:36 既有
+条目）全程 3→3。Mine 数据补证（`rounds/round-028/evidence/mine-data-supplement.md`）：
+冷态直启 COLD 372ms 不崩、`info_bar` / `vip_bar` / 仅稍后再看容器在场、
+点容器 → `WatchLaterActivity` list 态 cards=2、BACK 回 Mine、无 FATAL。
+TV 部署：round-028 部署记录 `evidence/tv-deploy-round028.md`
+（2026-12-23 07:45，跳板机 `weather` 离线，**BLOCKED**、未安装，
 只读引用、本段未修改）；电视当前仍为 round-011 APK。
