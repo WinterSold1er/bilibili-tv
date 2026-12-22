@@ -12,7 +12,7 @@
 docs/e2e/
   README.md                     # 流程、目录约定、判据与红线、轮次记录表
   FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14；Round 6 + round-019/020 见 §15）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14；Round 6 + round-019/020 见 §15；Round 7 + round-021/022 见 §16）
   EVIDENCE_INDEX.md             # 本文件
   evidence/
     build-and-tests.md          # 构建/单测/洁净扫描/APK 探针/部署去向汇总
@@ -24,6 +24,7 @@ docs/e2e/
     tv-deploy-round017.md       # TCL 电视部署 round-017 APK（bf3ba760…，BLOCKED：跳板机 weather 离线，未安装）
     tv-deploy-round018.md       # TCL 电视部署 round-018 APK（c837af07…，BLOCKED：跳板机 weather 离线，未安装）
     tv-deploy-round020.md       # TCL 电视部署 round-020 APK（1e526fc7…，BLOCKED：跳板机 weather 离线，未安装）
+    tv-deploy-round022.md       # TCL 电视部署 round-022 APK（b03c16ee…，BLOCKED：跳板机 weather 离线，未安装）
     tv-playback-bug-diagnosis.md  # TV 播放中途黑屏→转圈→回 0:00 诊断与保位修复记录
   rounds/
     round-001/                  # 第 1 轮（FAIL：EMU-08-pixel-diff-）
@@ -37,6 +38,8 @@ docs/e2e/
     round-018/                  # Round 5 验证轮：21 步，文案修正 + 版本升级 code 1（见 §10）
     round-019/                  # Round 6 验证轮：SettingActivity code 0/13 + Mine 未登录态（见 §11）
     round-020/                  # Round 6 最终验收轮：登录谓词小修重跑（见 §11）
+    round-021/                  # Round 7 验证轮：PlayerLab code 6 + step21 setting-pages（见 §12）
+    round-022/                  # Round 7 最终验收轮：PlayerLab 最后一次小修重跑（见 §12）
 ```
 
 ## 2. 每轮通用文件布局
@@ -298,6 +301,37 @@ APPROVE。数字以各轮 `summary.json` 为最终依据。
 | Round 6 审查 | reviewer-53 → fix → reviewer-54（Setting）；reviewer-55 → fix → reviewer-56（Mine 未登录态）；reviewer-52 调查 | Setting 提交体形状 / pane 重入缓存 / tab3 初始 / guest 脱敏整改后 APPROVE；`AuthSession.isLogin()` 生产恒 false 误判整改后 APPROVE；type=41 官方存在且 app 一致无需改、营销气泡 `MineActivity` 代理 P3 保持 |
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.5、`docs/alignment/PHASE2_BACKLOG.md` §7.3 | Round 6 清单、审查 / 单测 / round-019/020 验证状态；剩余：mode（code 8）、`player_lab`（code 6）、`player_check` 完整页、HelpFeedback type1/3（FEEDBACK / KEFU）提交端点、myinfo / combine 实测、vip / coupon、已登录 `switch_account` 账号管理页、watch_later / hot 点击、`his_favo_guide_model`；设置页未实现子项（播放其余行、隐私 `home_switch` / 注销账号） |
 | TV 部署 round-020 | `evidence/tv-deploy-round020.md` | **BLOCKED**：2026-12-23 03:41 跳板机 `weather` ssh 超时 / `tailscale` offline（last seen 4h ago）未建隧道，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…` |
+
+## 12. Round 7 + round-021/022 证据索引（2026-12-23）
+
+2026-12-23，commit `97b70e8`（父 `ede5b45`）：播放实验室
+`PlayerLabActivity`（code 6，仅本地项：倍速 / 4K 三 chip 自动-开启-关闭
+写 `lab_speed` / `lab_4k` / `lab_interaction` prefs、reset `{-1,-1,0}`、
+BACK 脏检查对话框、原地更新保持焦点；`isImplementedCode` 更新为
+`{0,1,4,5,6,7,11,12,13,14,15}`；远程 `GET /x/tv/setting/player` 追加项
+与 TopSpeed 版本切换延后）与 E2E 工具扩至 22 步（step21 `setting-pages`）。
+审查：PlayerLab reviewer-57 规格 → reviewer-59 REJECT → fix → reviewer-61
+REJECT → fix2 → reviewer-62 APPROVE；step21 reviewer-58 REJECT →
+worker-harness-014-fix → reviewer-60 APPROVE。数字以各轮 `summary.json`
+为最终依据。`docs/e2e/evidence/tv-deploy-round022.md` 已由另一成员生成
+（2026-12-23 04:42，**BLOCKED**：跳板机 `weather` 离线，未安装），本文
+只读引用、未修改；round-021 无 TV 部署记录；电视当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-021 | 2026-12-23 | **20/0/2** | **130/0/2** | **0** | **`64a6abb6…`**（7,857,671 B，`64a6abb64df86444085e98819cd6cc995157a686ce643ee2a53d85820cf8d634`） | **907/0/0/0**（64 个 XML） | `REPORT.md`（04:14–04:23）；`defects.json=[]`；step21 `setting-pages` PASS（P10）；`evidence/build-and-tests.txt`（selftest 443/443 + 12/12）；`evidence/playerlab-supplement.md` + `playerlab-dumps/` + `playerlab-shots/`（PlayerLab 补充实测全通过） |
+| round-022 | 2026-12-23 | **20/0/2** | **130/0/2** | **0** | **`b03c16ee…`**（7,857,742 B，`b03c16ee18af2bea884ec5d5bd794af01d25671763b211760dfea059434dc885`） | **907/0/0/0**（64 个 XML） | **最终验收**（04:28–04:38，含 PlayerLab 最后一次小修）；`defects.json=[]`；`evidence/build-and-tests.txt`（selftest 443/443 + 12/12）；`evidence/smoke-supplement.md` + `playerlab-dumps/`（轻量 smoke：标题 / 行齐备、prefs 未变、BACK 无对话框→Main） |
+
+### 12.1 step21 与 PlayerLab 补充实测指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| step21 断言 | `rounds/round-021/asserts/21-setting-pages.asserts.tsv`（round-022 同名文件一致） | Mine→设置→`SettingActivity`：四 tab 齐备、播放默认两行 AND（清晰度 + 在线人数显示）、隐私终态（list / retry / empty / 超时）、高级「个性化推荐」关闭确认框（仅当原开启→tap 关闭→对话框断言→tap 保持现状，屏内门控 + 对话框消失 + 仍开启）、分区→`RegionManageActivity`→BACK；P10/F0/U0 |
+| round-021 PlayerLab 补充实测 | `rounds/round-021/evidence/playerlab-supplement.md` | Mine tap「播放实验室」→标题「播放实验室」/ 倍速 / 4K 自动→tap 倍速「开启」（prefs `lab_speed=1`）→BACK 弹「提示」对话框（确定 / 重新设置）→「重新设置」仅关框保留开启→「恢复默认配置」回自动→BACK 直接回 Mine 无对话框；prefs 回到 `-1` / `-1` / `0`；dump `playerlab-dumps/`（01–08）、截图 `playerlab-shots/`（03–08） |
+| round-022 轻量 smoke | `rounds/round-022/evidence/smoke-supplement.md` | Mine→播放实验室→标题 / 行齐备、prefs 进入前后未变（`-1` / `-1` / `0`）→BACK 直接回 `MineActivity`（无 AlertDialog）→`MainActivity`；dump `playerlab-dumps/`（01–04）；复核 round-021 最终小修（删残留 `notifyDataSetChanged` 分支与空 rows 回退） |
+| Round 7 审查 | reviewer-57 规格 → reviewer-59 → fix → reviewer-61 → fix2 → reviewer-62（PlayerLab）；reviewer-58 → worker-harness-014-fix → reviewer-60（step21） | 焦点丢失 / 残留 else 整改后 APPROVE；负例 dump 队列错位整改后 APPROVE；单测 887 → 907（+20） |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.6、`docs/alignment/PHASE2_BACKLOG.md` §7.4 | Round 7 清单、审查 / 单测 / round-021/022 验证状态；剩余：mode（code 8）、`player_check` 完整页、HelpFeedback type1/3、myinfo / combine 实测、vip / coupon、已登录 `switch_account` 账号管理（不建议实现）、watch_later 极简页 / hot 点击（未证实不派）、`his_favo_guide_model`、播放实验室远程 / TopSpeed 延后项 |
+| TV 部署 round-022 | `evidence/tv-deploy-round022.md` | **BLOCKED**：2026-12-23 04:42 跳板机 `weather` ssh 超时 / `tailscale` offline（last seen 5h ago）未建隧道，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…`（round-021 无部署记录） |
 
 ## 5. 检索建议
 

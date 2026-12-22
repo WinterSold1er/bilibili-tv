@@ -10,7 +10,7 @@
 
 ```
 tools/emulator-e2e/          # E2E 工具链（自包含，运行时不依赖 tools/tv-e2e/）
-  run_round.py               #   轮次驱动：21 步巡检（00 准备 + 01–20 功能面，含 step18 登录三模式、step19 Mine Phase 2 四入口、step20 通知中心直启）
+  run_round.py               #   轮次驱动：22 步巡检（00 准备 + 01–21 功能面，含 step18 登录三模式、step19 Mine Phase 2 四入口、step20 通知中心直启、step21 setting-pages 设置页四 tab）
   pngstat.py                 #   像素断言模块（白屏/前后帧 diff，含 --selftest）
   README.md                  #   工具链用法与判据说明
   BASELINE.md                #   设备基线勘察（仅存在性与形态，无凭据明文）
@@ -23,7 +23,7 @@ docs/e2e/
     screenshots/ dumps/ asserts/ logs/ evidence/   # 分步证据
     REPORT.md                #   该轮中文报告（轮次元信息/结果表/缺陷与根因）
   FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14；Round 6 + round-019/020 见 §15）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14；Round 6 + round-019/020 见 §15；Round 7 + round-021/022 见 §16）
   EVIDENCE_INDEX.md          # 【最终】证据总索引（跨轮次证据定位）
 ```
 
@@ -37,7 +37,7 @@ docs/e2e/
 ## 2. 运行方式
 
 ```bash
-# 全量 21 步（含 00 准备步），先装 APK 再开轮（sha256/version 写入证据）
+# 全量 22 步（含 00 准备步），先装 APK 再开轮（sha256/version 写入证据）
 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 \
   --out docs/e2e/rounds/round-NNN \
   --apk app/build/outputs/apk/release/app-release.apk
@@ -69,7 +69,7 @@ python3 tools/emulator-e2e/run_round.py \
 
 每轮循环规则：
 
-1. **跑轮**：完整 21 步（round-018 起；round-012~017 为 19 步，round-011 及以前为 18 步），产物落 `rounds/round-NNN/`；
+1. **跑轮**：完整 22 步（round-021 起；round-018~020 为 21 步，round-012~017 为 19 步，round-011 及以前为 18 步），产物落 `rounds/round-NNN/`；
 2. **对比**：`is_new=true` 的缺陷即本轮新增缺陷（App/工具/环境分类）；
 3. **诊断**：新增 App 缺陷先做独立根因诊断（对照实验 + 日志实证）再下修复结论；
 4. **修复**：修复提交带缺陷编号，单元测试覆盖；工具链缺陷修工具链并过 selftest；
@@ -105,6 +105,8 @@ python3 tools/emulator-e2e/run_round.py \
 | round-018 | 2026-12-23 | UNVERIFIED（P19/F0/U2，断言 P120/F0/U2，exit 0） | 0（Round 5：21 步，step19/20 首次自动化均 PASS；862 tests；APK `c837af07` 7,818,048 B，commit `df8e86e`；升级补充实测 tap → upgradeV2 空数据 fail-closed，无 server version 数据时 tv_prompt GONE） | [REPORT.md](rounds/round-018/REPORT.md) |
 | round-019 | 2026-12-23 | UNVERIFIED（P19/F0/U2，断言 P120/F0/U2，exit 0） | 0（Round 6：SettingActivity code 0/13 + Mine 未登录态；885 tests；APK `b8cbebf9` 7,846,816 B，commit `f795500`；Setting 补充实测四 tab 可达、无崩溃） | [REPORT.md](rounds/round-019/REPORT.md) |
 | round-020 | 2026-12-23 | UNVERIFIED（P19/F0/U2，断言 P120/F0/U2，exit 0） | 0（**最终验收**：登录谓词小修重跑；887 tests；APK `1e526fc7` 7,847,065 B；轻量补充核验四 tab / 隐私 2 项 / 已登录 `switch_account` no-op、无崩溃） | [REPORT.md](rounds/round-020/REPORT.md) |
+| round-021 | 2026-12-23 | UNVERIFIED（P20/F0/U2，断言 P130/F0/U2，exit 0） | 0（Round 7：22 步，step21 setting-pages 首次自动化 PASS（P10）；907 tests；APK `64a6abb6` 7,857,671 B，commit `97b70e8`；PlayerLab 补充实测全通过） | [REPORT.md](rounds/round-021/REPORT.md) |
+| round-022 | 2026-12-23 | UNVERIFIED（P20/F0/U2，断言 P130/F0/U2，exit 0） | 0（**最终验收**：PlayerLab 最后一次小修重跑；907 tests；APK `b03c16ee` 7,857,742 B；轻量 smoke 播放实验室标题 / 行齐备、prefs 未变、BACK 无对话框） | [REPORT.md](rounds/round-022/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -224,4 +226,33 @@ tap no-op；无崩溃。round-020 轻量补充核验
 （`rounds/round-020/evidence/smoke-supplement.md`）：四 tab、隐私加载 2 项、
 已登录 `switch_account` no-op，无崩溃。TV 部署记录
 `evidence/tv-deploy-round020.md`（2026-12-23 03:41，跳板机 `weather`
+离线，**BLOCKED**、未安装，只读引用）；电视当前仍为 round-011 APK。
+
+**2026-12-23 Round 7 + round-021/022（commit `97b70e8`，父 `ede5b45`）**：
+播放实验室 `PlayerLabActivity`（code 6，仅本地项：倍速 / 4K 三 chip
+自动-开启-关闭写 `lab_speed` / `lab_4k` / `lab_interaction` prefs、
+reset `{-1,-1,0}`、BACK 脏检查对话框、原地更新保持焦点；`isImplementedCode`
+更新为 `{0,1,4,5,6,7,11,12,13,14,15}`；远程 `GET /x/tv/setting/player`
+追加项与 TopSpeed 版本切换延后）与 E2E 工具扩至 **22 步**（step21
+`setting-pages`：Mine→设置→`SettingActivity` 四 tab、播放默认两行 AND、
+隐私终态、高级「个性化推荐」关闭确认框屏内门控、分区管理→BACK）。
+审查 PlayerLab reviewer-59 / 61 REJECT → fix2 → reviewer-62 APPROVE；
+step21 reviewer-58 REJECT → worker-harness-014-fix → reviewer-60 APPROVE；
+全量单测 **907/0/0/0**（64 个 XML），selftest **443/443** + 12/12。
+round-021 与 round-022（最终验收，含 PlayerLab 最后一次小修）22 步均为
+**PASS 20 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言
+P130/F0/U2，`defects.json=[]`；round-021 APK 7,857,671 B，sha256
+`64a6abb64df86444085e98819cd6cc995157a686ce643ee2a53d85820cf8d634`；
+round-022 APK 7,857,742 B，sha256
+`b03c16ee18af2bea884ec5d5bd794af01d25671763b211760dfea059434dc885`。
+PlayerLab 补充实测（`rounds/round-021/evidence/playerlab-supplement.md`）：
+Mine tap 播放实验室→倍速 / 4K 自动→tap 开启→BACK 弹提示 / 确定 /
+重新设置→重新设置仅关框保留开启→恢复默认配置回自动→BACK 直接回 Mine
+无对话框；prefs 回到 `-1` / `-1` / `0`。round-022 轻量 smoke
+（`rounds/round-022/evidence/smoke-supplement.md`）：标题 / 行齐备、
+prefs 未变、BACK 直接回 Mine（无对话框）→Main。reviewer-57 剩余建议：
+已登录账号管理不建议实现、mode（code 8）可派半屏 + 本地存储、
+watch_later 可派极简页（复用 to_views）、hot 目标 URI 未证实不派、
+HelpFeedback type1/3 维持占位。TV 部署：round-021 无记录；round-022 部署记录
+`evidence/tv-deploy-round022.md`（2026-12-23 04:42，跳板机 `weather`
 离线，**BLOCKED**、未安装，只读引用）；电视当前仍为 round-011 APK。

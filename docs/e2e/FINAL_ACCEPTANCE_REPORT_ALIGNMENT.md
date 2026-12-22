@@ -486,3 +486,93 @@ tab 实测引用 round-019。
 均 BLOCKED；round-020 部署亦 **BLOCKED**（2026-12-23 03:41，
 `docs/e2e/evidence/tv-deploy-round020.md`，跳板机 `weather` 离线，未安装，
 只读引用）；电视当前仍为 round-011 APK（`bdc2f7ea…`）。
+
+## 16. 增补（2026-12-23）：Round 7 与 round-021/022（最终验收）
+
+> 本节为增补，不改写 §1~§15 的收口记录。代码基线：`97b70e8`
+> （父 `ede5b45`，已推送）。数字以 `docs/e2e/rounds/round-021/`、
+> `docs/e2e/rounds/round-022/`（`REPORT.md` / `summary.json` /
+> `defects.json` / `evidence/build-and-tests.txt` /
+> `evidence/playerlab-supplement.md` / `evidence/smoke-supplement.md`）
+> 为准。`docs/e2e/evidence/tv-deploy-round022.md` 已由另一成员生成
+> （2026-12-23 04:42，**BLOCKED**：跳板机 `weather` 离线，未安装），
+> 本文只读引用、未修改；电视当前仍为 round-011 APK。
+
+### 16.1 PlayerLabActivity（code 6 播放实验室，已实现：仅本地项）
+
+- `PlayerLabActivity` + `PlayerLabLogic`：映射 stored 1→index1 开启、
+  0→index2 关闭、其它→index0 自动；reset `{-1,-1,0}`；`isDirty` 快照；
+  `rowsFor` gating（倍速恒显 + 4K，无 TopSpeed 能力时显示）；`Prefs`
+  追加 `lab_speed` / `lab_4k` / `lab_interaction` 默认 `-1` / `-1` / `0`。
+- 布局 `activity_player_lab`（标题「播放实验室」、说明、列表、恢复默认
+  配置）+ `item_player_lab_setting` + `strings_player_lab`（官方文案含
+  `lab_warning_*` 官方原拼写 `messge`）；倍速 / 4K 行三 chip
+  自动 / 开启 / 关闭，选中即写 prefs（不发网络请求）、原地更新保持焦点
+  （`buildChipsOnce` / `updateChip` / `restoreChipFocus` / 无焦兜底
+  `focusFallback`）；恢复默认配置无确认写 reset 并刷新；BACK 脏检查
+  对话框（提示 / 确定 / 重新设置；正 finish、负仅关闭对话框）；onDestroy
+  清理。
+- 跳过（注释登记）：top_speed 版本切换（无 SuperSpeedOpened）、远程
+  `GET /x/tv/setting/player` 追加项（无 danmakuDynamicOpen；
+  `lab_interaction` 仅本地键）、官方 TopSpeed reset、SettingAdapter uri
+  优先。集成：`MinePageLogic` `isImplementedCode` 加 6（现
+  `{0,1,4,5,6,7,11,12,13,14,15}`）+ `routeClassName=PlayerLabActivity`；
+  `MineActivity` case 6；Manifest 注册。
+- 审查：reviewer-57 规格 → reviewer-59 REJECT（焦点丢失 / 次要）→
+  worker-playerlab-fix（`buildChipsOnce` / 原地更新 / `rowsFor` 唯一
+  入口 / 删 `OPTION_LABELS`）→ reviewer-61 REJECT（残留 else
+  `notifyDataSetChanged`）→ worker-playerlab-fix2 → reviewer-62
+  **APPROVE**。
+
+### 16.2 E2E 工具 22 步（step21 `setting-pages`）
+
+- step21 `setting-pages`：Mine→设置→`SettingActivity`；四 tab；播放默认
+  两行 AND（清晰度 + 在线人数显示）；隐私终态（list / retry / empty /
+  超时）；高级设置「个性化推荐」+ 关闭确认框（仅当原开启→tap 关闭→
+  对话框断言→tap 保持现状，需屏内门控 + 对话框消失 + 仍开启）；分区→
+  `RegionManageActivity`→BACK；全程无盲 CENTER 不点「关闭」。
+- 审查：reviewer-58 REJECT（负例 dump 队列错位等）→ worker-harness-014-fix
+  → reviewer-60 **APPROVE**。工具 selftest **443/443**（较 429 增长 +14，
+  含修正），`pngstat.py` 12/12。
+
+### 16.3 reviewer-57 剩余建议
+
+- **AccountManager 不建议实现**：删除当前账号 = 退出登录红线，无多账号
+  凭据库；仅只读展示可选。
+- **change_mode 可派半屏 + 本地存储**（接口切换二期）：注意 model==5 强制
+  `mid_model=0`、仅 `mid_model==5` 才 switch_mode；
+  `TeenagerHalfScreenActivity` 读 `/x/tv/modes`；mode 3 分支未证实。
+- **container_watch_later 可派极简页**：复用 `BiliClient` to_views；官方
+  实际路由 `/favorite showWatchLater=true`。
+- **container_hot 目标 URI 未证实，不派**；**HelpFeedback type1/3 维持占位**。
+
+### 16.4 round-021 / round-022 结果与补充实测
+
+| 轮次 | 步骤 P/F/U | 断言 P/F/U | exit | 单测 | APK | 要点 |
+|---|---|---|---|---|---|---|
+| round-021 | **20/0/2** | **130/0/2** | **0** | **907/0/0/0**（64 个 XML） | **7,857,671 B**，`64a6abb64df86444085e98819cd6cc995157a686ce643ee2a53d85820cf8d634` | 22 步（04:14–04:23）；`defects.json=[]`；step21 PASS（P10）；selftest 443/443 + 12/12 |
+| round-022 | **20/0/2** | **130/0/2** | **0** | **907/0/0/0**（64 个 XML） | **7,857,742 B**，`b03c16ee18af2bea884ec5d5bd794af01d25671763b211760dfea059434dc885` | **最终验收**（04:28–04:38，含 PlayerLab 最后一次小修）；`defects.json=[]`；selftest 443/443 + 12/12 |
+
+两轮 UNVERIFIED 2 均为数据态（step03 气泡、step07「猜你想搜」
+`hot_guess` 空），非缺陷。PlayerLab 补充实测
+（`rounds/round-021/evidence/playerlab-supplement.md`）全通过：Mine tap
+播放实验室→倍速 / 4K 自动→tap 开启→BACK 弹提示 / 确定 / 重新设置→
+重新设置仅关框保留开启→恢复默认配置回自动→BACK 直接回 Mine 无对话框；
+prefs 回到 `-1` / `-1` / `0`。round-022 轻量 smoke
+（`rounds/round-022/evidence/smoke-supplement.md`）：Mine→播放实验室→
+标题 / 行齐备、prefs 未变、BACK 直接回 Mine（无对话框）→Main。
+
+### 16.5 剩余阻塞与 TV 部署现状
+
+剩余：setting grid 模式（code 8）、播放器检测完整页（code 12 目前仅
+uri 门控）、帮助反馈 type1/3（FEEDBACK / KEFU）提交端点、myinfo /
+combine 实测、vip / coupon 与 `cl_my_asset` → `/coupon`、已登录
+`switch_account` 账号管理页（不建议实现）、watch_later 极简页 / hot
+点击（未证实不派）、`his_favo_guide_model`；播放实验室远程 / TopSpeed
+延后项见 §16.1；TRI-05、06、09、10、11、12、14、15、16 仍阻塞
+（端点 / 数据未证实）。任务清单见
+`docs/alignment/PHASE2_BACKLOG.md` §7.4。TV 部署：round-014/015/017/
+018/020 均 BLOCKED；round-021 无记录；round-022 部署亦 **BLOCKED**
+（2026-12-23 04:42，`docs/e2e/evidence/tv-deploy-round022.md`，
+跳板机 `weather` 离线，未安装，只读引用）；电视当前仍为
+round-011 APK（`bdc2f7ea…`）。
