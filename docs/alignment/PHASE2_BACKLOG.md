@@ -20,9 +20,14 @@
 > type1/3 展示版（无提交）与 E2E 工具 23 步（step22 `player-lab-page`）；
 > `isImplementedCode` 不变；验证状态见 §7.5。剩余 Phase 2/3 项仍为**点击安全
 > no-op**，不做假入口、不展示无证据 UI。
+> Round 9 已落地（commit `13f161c`，父 `db2f94b`）：E2E 工具 25 步
+> （step23 `watch-later-page` / step24 `help-feedback-panels`）与
+> reviewer-70 TRI 阻塞项复查（TRI-06 已实现；其余阻塞项共同根因
+> web playurl 无 `AutoPlayCard`/`clip`，下一步 P1 TV playurl 探针）；
+> `isImplementedCode` 不变；验证状态见 §7.6。
 > 优先级：P0 = 阻塞后续验收 / 需数据前置；P1 = 目标页可独立实现；
 > P2 = 依赖 H5 / access_key / 端点实测，解锁条件满足后排期。
-> 每项实现后须：单测覆盖 → reviewer APPROVE → E2E 轮次复验（23 步，round-023 起；round-021~022 为 22 步，round-018~020 为 21 步），
+> 每项实现后须：单测覆盖 → reviewer APPROVE → E2E 轮次复验（25 步，round-026 起；round-023~025 为 23 步，round-021~022 为 22 步，round-018~020 为 21 步），
 > 不直接改写 `BACKLOG.md` / `triage.jsonl` 生成物。
 
 ## 1. 个人中心 Phase 2：setting grid 目标页（12 项）
@@ -77,17 +82,27 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
 
 ## 4. TRI 阻塞项（非个人中心，解锁条件不变）
 
+> reviewer-70 复查（2026-12-23，vectr #1581）更新：type 常量为十六进制
+> （15=`0xf`、42=`0x2a`、39=`0x27`、47=`0x2f`、53=`0x35`、54=`0x36`、
+> 59=`0x3b`）。TRI-06（47）已实现，从阻塞表移除；其余项补最新链路与
+> 数据源结论。**共同根因**：官方 39/42/53/59 依赖当前视频 `AutoPlayCard`
+> （TV playurl 下发），本仓播放器只用 web playurl（`/x/player/playurl`、
+> `/pgc/player/web/playurl`、`/x/web-interface/view`），从不取 `AutoPlayCard`。
+> **下一步 P1**：接 TV playurl / `AutoPlayCard` 探针（解锁 39/42/53/59/907
+> 数据，含 clip 实测）；42 解析 `roomId` 成本小；907 ExoPlayer seek；
+> 15/12/05/59 维持阻塞。
+
 | ID | 标题 | 解锁条件 |
 |---|---|---|
 | TRI-05 | 音量均衡(49) 子面板 | ExoPlayer 栈无 loudnorm 等价 DSP；需能力评估 |
-| TRI-06 | 举报(47) 入口 | 举报提交端点与字段取证 |
-| TRI-09 | 「视频同款」(53) | 打开形态与数据端点取证 |
-| TRI-10 | 「去看原片」(39) | 原片字段来源取证 |
-| TRI-11 | 「正在直播」(42) | UP 主开播状态数据源取证 |
-| TRI-12 | 「听视频」(54) | 音频模式 / 屏蔽画面语义取证 |
-| TRI-14 | 「多视角切换」(15) | 多视角数据（aid/cid 多路）端点取证 |
-| TRI-15 | 「为TA充电」(59) | 充电面板 / TV 支付链路核实 |
-| TRI-16 | 「跳过片头片尾」(907) | playurl 片头片尾分段数据 |
+| TRI-06 | 举报(47) | **已实现（reviewer-70 复查）**：`BiliClient.buildTvLiveFeedbackListUrl` / `fetchTvLiveFeedbackList` / `submitTvLiveFeedback`（`/x/tv/live/feedback/list`、`/x/tv/live/feedback/add`）+ `PlayerActivity.openLiveFeedbackPanel`；`FeedbackDataTest` / `PlayerFeedbackPanelTest`；需 `access_key` |
+| TRI-09 | 「视频同款」(53=`0x35`) | 广告蓝链二维码经 `AdExt.linkAds` 门控，终点未追；数据源在 `AutoPlayCard`，待 P1 TV playurl 探针 |
+| TRI-10 | 「去看原片」(39=`0x27`) | PGC `entrance.buttons[0].schema` / `entranceV2`、`entranceV3.jumpUrl` → Router `handStrUrl` 深链；字段在 `AutoPlayCard`，待 P1 TV playurl 探针 |
+| TRI-11 | 「正在直播」(42=`0x2a`) | `AutoPlayCard.ugcExt.upExt.liveRoom` 含 `roomId`，无状态接口；待 P1 TV playurl 探针，解析 `roomId` 成本小 |
+| TRI-12 | 「听视频」(54=`0x36`) | 仅儿童模式 `BlockScreenListen` 遮罩；维持阻塞 |
+| TRI-14 | 「多视角切换」(15=`0xf`) | `RelatedLiveMenuData` 用 `PlayerDataSource` 多路列表，本仓直播单格式；维持阻塞 |
+| TRI-15 | 「为TA充电」(59=`0x3b`) | `PurchaseEntry` → `cashier_desk` → 原生 `VipWindow`，非 WebView；涉资金不做假入口，维持阻塞 |
+| TRI-16 | 「跳过片头片尾」(907) | TV playurl `clip{switch,clip_list_info[]}`（`ClipPoint` `start`/`end`/`clip_type`/`tv_toast`）数据模型已证实，但 web playurl 无 `clip` 字段、`Models.PlayurlData` 无 `clip`；待 P1 TV playurl 探针 + ExoPlayer seek |
 | TRI-18 | 「问题反馈」(903) | **已完成（Phase 2b）**：播放器 903 打开官方 `/faq` 页（`HelpFeedbackActivity`，与 §1 help_feedback 同源）；直播 46 更多面板 901→903、VOD/PGC「更多」行序 906→902→903→908→911；仅反馈提交端点 / 表单字段仍未证实（FEEDBACK / KEFU 延后） |
 
 ## 5. 部署待办
@@ -124,6 +139,10 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   （`e0b6a337…`，7,873,586 B）部署由另一成员尝试
   （`docs/e2e/evidence/tv-deploy-round025.md` 可能刚生成，只读引用、
   本节未修改；文件不存在时不虚构结论）；电视当前仍为 round-011 APK。
+- round-026 APK（`91dbb202…`，7,873,593 B）TV 部署记录
+  `docs/e2e/evidence/tv-deploy-round026.md`（2026-12-23 06:54，
+  跳板机 `weather` 离线，**BLOCKED**、未安装，只读引用）；电视当前仍为
+  round-011 APK。
 - TV 播放保位修复用户复测待定（round-011 已装电视）。
 
 ## 6. 派工建议
@@ -144,7 +163,7 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
    **不派工待 `access_key`**（reviewer-57/63：官方切换为服务端 POST / 扫码）；
    container_hot 目标 URI 未证实**不派**；WatchLater 容器可见性待
    `access_key` 数据。
-4. 每轮结束：E2E 23 步回归 + 单测全绿 + reviewer APPROVE 后方可关闭对应条目。
+4. 每轮结束：E2E 25 步回归（round-026 起；round-023~025 为 23 步）+ 单测全绿 + reviewer APPROVE 后方可关闭对应条目。
 
 ## 7. 验证状态（2026-12-23，Phase 2 首批）
 
@@ -358,3 +377,39 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   账号管理（不建议实现）、vip / coupon 与 `cl_my_asset` → `/coupon`、
   myinfo / combine 实测、`his_favo_guide_model`、`container_hot`
   （未证实不派）、播放器检测完整页（code 12 仅 uri 门控）。
+
+## 7.6 验证状态（2026-12-23，Round 9）
+
+- 代码：commit `13f161c`（父 `db2f94b`）；仅 E2E 工具改动
+  （`tools/emulator-e2e/run_round.py`：新增 step23 `watch-later-page`、
+  step24 `help-feedback-panels`），app 代码 / 单测未改；
+  `isImplementedCode` 不变。清单见 `docs/alignment/RESOLUTION.md` §1.8。
+- 审查：step23/24 reviewer-71 **REJECT**（type3 无滚动假 FAIL、
+  type1 doc 异步假 PASS、`_kefu_missing` 无屏内判据等）→
+  worker-harness-016-fix → reviewer-72 **APPROVE**；reviewer-70
+  TRI 阻塞项复查（vectr #1581）：type 常量十六进制纠正、TRI-06
+  已实现、其余阻塞项最新链路与共同根因（web playurl 无
+  `AutoPlayCard`/`clip`）、下一步 P1 TV playurl / `AutoPlayCard` 探针。
+- 单测：**941/0/0/0**（65 个 XML，与 round-025 一致，新鲜重跑）。
+  工具 selftest `run_round.py` **480/480**（原 459 + 21）、
+  `pngstat.py` 12/12；`--list` 共 25 步（00–24）。
+- E2E round-026（25 步，2026-12-23 06:39–06:50，649s）：**PASS 23 /
+  FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言 P150 / F0 /
+  U2（152 条），`defects.json=[]`，exit 0；step23 `watch-later-page`
+  PASS（4/0/0，kind=list）；step24 `help-feedback-panels` PASS
+  （6/0/0：6 分类宽 > 0、切「音画不同步」doc 变化、type3 滚动 1 次
+  后设备信息 4 行可见）；dropbox 2→2 无新崩溃。APK 7,873,593 B，
+  sha256 `91dbb202515cd4a7dcec41af7e1932624e750136131ed0de6f438fd5b1766ddc`；
+  与 round-025 `e0b6a337…` 的差异仅 `META-INF/version-control-info.textproto`
+  git revision（`9cea277` → `db2f94b`），dex / 资源不变。
+- 部署：round-026 TV 部署 **BLOCKED**（2026-12-23 06:54，跳板机
+  `weather` 离线，未安装，见 `docs/e2e/evidence/tv-deploy-round026.md`，
+  只读引用）；电视当前仍为 round-011 APK。
+  剩余：TRI-05/09/10/11/12/14/15/16 阻塞（P1 TV playurl /
+  `AutoPlayCard` 探针解锁 39/42/53/59/907，15/12/05/59 维持阻塞）；
+  change_mode（code 8，待 `access_key`）、WatchLater 容器可见性
+  （待 `access_key` 数据）、help 提交（不可做）、已登录
+  `switch_account` 账号管理（不建议实现）、vip / coupon 与
+  `cl_my_asset` → `/coupon`、myinfo / combine 实测、
+  `his_favo_guide_model`、`container_hot`（未证实不派）、播放器检测
+  完整页（code 12 仅 uri 门控）。

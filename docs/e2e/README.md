@@ -10,7 +10,7 @@
 
 ```
 tools/emulator-e2e/          # E2E 工具链（自包含，运行时不依赖 tools/tv-e2e/）
-  run_round.py               #   轮次驱动：23 步巡检（00 准备 + 01–22 功能面，含 step18 登录三模式、step19 Mine Phase 2 四入口、step20 通知中心直启、step21 setting-pages 设置页四 tab、step22 player-lab-page 播放实验室页）
+  run_round.py               #   轮次驱动：25 步巡检（00 准备 + 01–24 功能面，含 step18 登录三模式、step19 Mine Phase 2 四入口、step20 通知中心直启、step21 setting-pages 设置页四 tab、step22 player-lab-page 播放实验室页、step23 watch-later-page 稍后再看直启、step24 help-feedback-panels 帮助与反馈 type1/3 面板）
   pngstat.py                 #   像素断言模块（白屏/前后帧 diff，含 --selftest）
   README.md                  #   工具链用法与判据说明
   BASELINE.md                #   设备基线勘察（仅存在性与形态，无凭据明文）
@@ -23,7 +23,7 @@ docs/e2e/
     screenshots/ dumps/ asserts/ logs/ evidence/   # 分步证据
     REPORT.md                #   该轮中文报告（轮次元信息/结果表/缺陷与根因）
   FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14；Round 6 + round-019/020 见 §15；Round 7 + round-021/022 见 §16；Round 8 + round-023~025 见 §17）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14；Round 6 + round-019/020 见 §15；Round 7 + round-021/022 见 §16；Round 8 + round-023~025 见 §17；Round 9 + round-026 见 §18）
   EVIDENCE_INDEX.md          # 【最终】证据总索引（跨轮次证据定位）
 ```
 
@@ -37,7 +37,7 @@ docs/e2e/
 ## 2. 运行方式
 
 ```bash
-# 全量 23 步（含 00 准备步），先装 APK 再开轮（sha256/version 写入证据）
+# 全量 25 步（含 00 准备步），先装 APK 再开轮（sha256/version 写入证据）
 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 \
   --out docs/e2e/rounds/round-NNN \
   --apk app/build/outputs/apk/release/app-release.apk
@@ -69,7 +69,7 @@ python3 tools/emulator-e2e/run_round.py \
 
 每轮循环规则：
 
-1. **跑轮**：完整 23 步（round-023 起；round-021~022 为 22 步，round-018~020 为 21 步，round-012~017 为 19 步，round-011 及以前为 18 步），产物落 `rounds/round-NNN/`；
+1. **跑轮**：完整 25 步（round-026 起；round-023~025 为 23 步，round-021~022 为 22 步，round-018~020 为 21 步，round-012~017 为 19 步，round-011 及以前为 18 步），产物落 `rounds/round-NNN/`；
 2. **对比**：`is_new=true` 的缺陷即本轮新增缺陷（App/工具/环境分类）；
 3. **诊断**：新增 App 缺陷先做独立根因诊断（对照实验 + 日志实证）再下修复结论；
 4. **修复**：修复提交带缺陷编号，单元测试覆盖；工具链缺陷修工具链并过 selftest；
@@ -110,6 +110,7 @@ python3 tools/emulator-e2e/run_round.py \
 | round-023 | 2026-12-23 | UNVERIFIED（P21/F0/U2，断言 P140/F0/U2，exit 0） | 0（Round 8：23 步，step22 player-lab-page 首次自动化 PASS（P10）；936 tests；APK `4a78a378` 7,874,455 B，commit `a737a86`；补充实测发现 type1 崩溃 + 冷启 Prefs 崩溃，WatchLater 直启 cards=2、Mine 容器无 access_key 隐藏） | [REPORT.md](rounds/round-023/REPORT.md) |
 | round-024 | 2026-12-23 | UNVERIFIED（P21/F0/U2，断言 P140/F0/U2，exit 0） | 0（23 步；940 tests；APK `fdf2d6d9` 7,873,695 B；补充复测崩溃已修但 type1 分类零宽 / HTML 直显残留；WatchLater 直启 cards=0 数据态） | [REPORT.md](rounds/round-024/REPORT.md) |
 | round-025 | 2026-12-23 | UNVERIFIED（P21/F0/U2，断言 P140/F0/U2，exit 0） | 0（**最终验收**：941 tests；APK `e0b6a337` 7,873,586 B；type1 复核 6 分类非零宽（378/379 px）、切换「音画不同步」doc 更新、HTML 正常、dropbox 2→2） | [REPORT.md](rounds/round-025/REPORT.md) |
+| round-026 | 2026-12-23 | UNVERIFIED（P23/F0/U2，断言 P150/F0/U2，exit 0） | 0（Round 9：25 步，step23 watch-later-page PASS（4/0/0，kind=list）、step24 help-feedback-panels PASS（6/0/0）；941 tests；APK `91dbb202` 7,873,593 B，commit `13f161c`；selftest 480/480；APK 与 round-025 差异仅 git revision 嵌入，dex/资源不变；dropbox 2→2） | [REPORT.md](rounds/round-026/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -293,3 +294,28 @@ round-025（最终验收）7,873,586 B，sha256
 round-022 BLOCKED；round-025 部署由另一成员尝试
 （`evidence/tv-deploy-round025.md` 可能刚生成，只读引用、本段未修改，
 文件不存在时不虚构结论）；电视当前仍为 round-011 APK。
+
+**2026-12-23 Round 9 + round-026（commit `13f161c`，父 `db2f94b`）**：
+E2E 工具扩至 **25 步**（step23 `watch-later-page`：直启
+WatchLaterActivity，标题「稍后再看」+ list/empty/error/loading 有界
+轮询 + BACK；step24 `help-feedback-panels`：Mine → 帮助与反馈 →
+tabs 轮询 → type1 6 分类非零宽 + doc 异步轮询（占位 → 真实）+ 切
+「音画不同步」doc 变化 → type3 联系客服 QR /「扫码反馈问题」/ 设备
+信息 swipe 上滚后屏内可见）。审查 reviewer-71 REJECT（type3 无滚动
+假 FAIL、type1 doc 异步假 PASS、`_kefu_missing` 无屏内判据）→
+worker-harness-016-fix → reviewer-72 APPROVE；selftest **480/480**
+（原 459 + 21）+ 12/12（`pngstat.py`）。reviewer-70 TRI 阻塞项复查
+（vectr #1581）：type 常量为十六进制纠正；TRI-06 举报（47）已实现
+（`/x/tv/live/feedback/list|add`），从阻塞表移除；其余阻塞项共同根因
+为 web playurl 无 `AutoPlayCard`/`clip`，下一步 P1 接 TV playurl /
+`AutoPlayCard` 探针（解锁 39/42/53/59/907）。round-026 25 步
+**PASS 23 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言
+P150/F0/U2，`defects.json=[]`，exit 0；单测 **941/0/0/0**（65 个 XML）；
+APK 7,873,593 B，sha256
+`91dbb202515cd4a7dcec41af7e1932624e750136131ed0de6f438fd5b1766ddc`
+（与 round-025 `e0b6a337…` 差异仅 `META-INF/version-control-info.textproto`
+git revision `9cea277` → `db2f94b`，dex / 资源不变）；step23 PASS
+4/0/0（kind=list）、step24 PASS 6/0/0；dropbox 2→2 无新崩溃。
+TV 部署：round-026 部署记录 `evidence/tv-deploy-round026.md`
+（2026-12-23 06:54，跳板机 `weather` 离线，**BLOCKED**、未安装，
+只读引用、本段未修改）；电视当前仍为 round-011 APK。
