@@ -319,3 +319,5 @@ python3 tools/alignment/run_alignment.py --quiet
    无限加载（连续 DPAD_DOWN/触底加载、hasMore=false 停止、加载中不重复请求）写像素/层级/日志断言。
 5. **持续回归**：把 `run_alignment.py` 纳入 CI/每轮验收，diff `coverage_stats.json` 与 `contracts.jsonl`
    检测静态漂移；配合 findings 台账收敛直到无新增缺陷。
+
+> 对齐阶段最终收口：34 项 TRI 最终状态权威表见 [RESOLUTION.md](RESOLUTION.md)（2026-12-22；`BACKLOG.md` / `triage.jsonl` 为初始分诊快照，状态以 RESOLUTION.md 为准）。

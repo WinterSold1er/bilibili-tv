@@ -1,7 +1,10 @@
 # bilibili-tv 模拟器 E2E 验收流程与目录约定
 
-本项目在 redroid 模拟器（`emulator-5556`，Android 13）上执行全功能 E2E 巡检，
+本项目在 redroid 模拟器（`emulator-5556`）上执行全功能 E2E 巡检，
 以「轮次（round）」为单位累积证据，循环推进直至无新增缺陷，最终产出验收报告。
+设备现状（round-004 起实测）：**redroid14（Android 14 / SDK 34，1280x720 @ 240dpi）**；
+本文件早期文字中的「Android 13」为旧基线记录，round-004~011 各轮 REPORT §1
+均已按 Android 14 / redroid14 记录，以各轮实测为准。
 
 ## 1. 目录约定
 
@@ -19,7 +22,8 @@ docs/e2e/
     results.jsonl / run.log      # 结果流与全程日志
     screenshots/ dumps/ asserts/ logs/ evidence/   # 分步证据
     REPORT.md                #   该轮中文报告（轮次元信息/结果表/缺陷与根因）
-  FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（所有轮次收敛后产出）
+  FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（round-002/003 早期收敛口径）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011）
   EVIDENCE_INDEX.md          # 【最终】证据总索引（跨轮次证据定位）
 ```
 
@@ -74,6 +78,8 @@ python3 tools/emulator-e2e/run_round.py \
 
 **收敛条件**：连续一轮 0 新增缺陷且全部已知缺陷修复验证通过 → 产出
 `docs/e2e/FINAL_ACCEPTANCE_REPORT.md`（验收结论）与 `docs/e2e/EVIDENCE_INDEX.md`（证据索引）。
+对齐阶段（round-004~011）按同一口径以 round-011 为验收轮，收口报告为
+`docs/e2e/FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md`（见 §5）。
 
 ## 5. 轮次记录
 
@@ -82,9 +88,25 @@ python3 tools/emulator-e2e/run_round.py \
 | round-001 | 2026-12-17 | FAIL（P15/F1/U2，断言 P86/F1/U3，exit 1） | EMU-08-pixel-diff-（搜索接口缺 buvid3 触发风控 412） | [REPORT.md](rounds/round-001/REPORT.md) |
 | round-002 | 2026-12-17 | UNVERIFIED（P17/F0/U1，断言 P89/F0/U1，exit 0；唯一 U=step03 数据态） | 0（EMU-08 修复验证通过：step08 MEANDIFF 0.874→23.422；step13 保活修复验证通过） | [REPORT.md](rounds/round-002/REPORT.md) |
 | round-003 | 2026-12-17 | UNVERIFIED（P16/F0/U2，断言 P88/F0/U2，exit 0；U=step03 数据态 + step12 网络缓冲加载态） | 0（最终工具链复核轮，selftest 246/246） | [REPORT.md](rounds/round-003/REPORT.md) |
+| round-004 | 2026-12-19 | UNVERIFIED（P12/F0/U6，断言 P77/F0/U8，exit 0） | 0（详见 REPORT.md：step12/13/14 为脚本未适配官方封面预览页） | [REPORT.md](rounds/round-004/REPORT.md) |
+| round-005 | 2026-12-19 | UNVERIFIED（P14/F0/U4，断言 P80/F0/U5，exit 0） | 0（详见 REPORT.md：step14 dump 通道与保活键并发冲突） | [REPORT.md](rounds/round-005/REPORT.md) |
+| round-006 | 2026-12-20 | UNVERIFIED（P15/F0/U3，断言 P82/F0/U3，exit 0） | 0（step14 自动 PASS；详见 REPORT.md） | [REPORT.md](rounds/round-006/REPORT.md) |
+| round-007 | 2026-12-20 | UNVERIFIED（P14/F0/U4，断言 P81/F0/U4，exit 0） | 0（step12 时序抖动 U；未改代码/脚本/断言） | [REPORT.md](rounds/round-007/REPORT.md) |
+| round-008 | 2026-12-22 | FAIL（P13/F1/U4，断言 P78/F2/U5，exit 1） | 2（step17 均诊断为工具断言过时，非 App 缺陷；见 [DIAGNOSIS-step17.md](rounds/round-008/DIAGNOSIS-step17.md)） | [REPORT.md](rounds/round-008/REPORT.md) |
+| round-009 | 2026-12-22 | UNVERIFIED（P13/F0/U5，断言 P81/F0/U6，exit 0） | 0（step17 恢复 PASS；step07 诊断见 [DIAGNOSIS-step07.md](rounds/round-009/DIAGNOSIS-step07.md)） | [REPORT.md](rounds/round-009/REPORT.md) |
+| round-010 | 2026-12-22 | UNVERIFIED（P13/F0/U5，断言 P82/F0/U5，exit 0） | 0（step07「大家都在搜」修复验证 PASS；APK 与 round-009 相同） | [REPORT.md](rounds/round-010/REPORT.md) |
+| round-011 | 2026-12-22 | UNVERIFIED（P14/F0/U4，断言 P83/F0/U4，exit 0） | 0（验收轮：线路(14)多线路 + 重 prepare 保位修复；step11 改善为 PASS） | [REPORT.md](rounds/round-011/REPORT.md) |
 
-**最终判定（round-002/003 连续两轮 0 新增缺陷，收敛）**：**通过**——0 未解决缺陷。
-详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（最终验收报告）与
-[EVIDENCE_INDEX.md](EVIDENCE_INDEX.md)（证据总索引）；构建/部署佐证见
-[evidence/build-and-tests.md](evidence/build-and-tests.md) 与
+**历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
+详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
 [evidence/tv-deploy-round2.md](evidence/tv-deploy-round2.md)。
+
+**对齐阶段收敛说明（以 round-011 为对齐阶段验收轮）**：round-011 18 步 exit 0，
+0 FAIL / 0 新增缺陷（`defects.json=[]`），单测 655/0/0/0；剩余 UNVERIFIED 4
+（step03 / step07 / step15 / step16）均为数据态或无官方入口态，非缺陷。
+验收结论见 [FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md](FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md)；
+对齐状态权威表见 [docs/alignment/RESOLUTION.md](../alignment/RESOLUTION.md)；
+电视部署见 [evidence/tv-deploy-round010.md](evidence/tv-deploy-round010.md) 与
+[evidence/tv-deploy-round011.md](evidence/tv-deploy-round011.md)；播放保位诊断见
+[evidence/tv-playback-bug-diagnosis.md](evidence/tv-playback-bug-diagnosis.md)。
+构建/部署佐证另见 [evidence/build-and-tests.md](evidence/build-and-tests.md)。

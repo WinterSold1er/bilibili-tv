@@ -11,15 +11,20 @@
 ```
 docs/e2e/
   README.md                     # 流程、目录约定、判据与红线、轮次记录表
-  FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（判定：通过，0 未解决缺陷）
+  FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（round-002/003 早期收敛口径）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011）
   EVIDENCE_INDEX.md             # 本文件
   evidence/
     build-and-tests.md          # 构建/单测/洁净扫描/APK 探针/部署去向汇总
     tv-deploy-round2.md         # TCL 电视静默部署记录（脱敏，零测试声明）
+    tv-deploy-round010.md       # TCL 电视部署 round-010 APK（945872d6…，19:19:00）
+    tv-deploy-round011.md       # TCL 电视部署 round-011 APK（bdc2f7ea…，20:16:34）
+    tv-playback-bug-diagnosis.md  # TV 播放中途黑屏→转圈→回 0:00 诊断与保位修复记录
   rounds/
     round-001/                  # 第 1 轮（FAIL：EMU-08-pixel-diff-）
     round-002/                  # 第 2 轮（0 新增缺陷；EMU-08 修复验证）
     round-003/                  # 第 3 轮（0 新增缺陷；最终工具链复核）
+    round-004/ ~ round-011/     # 对齐阶段轮次（见 §6；验收轮 round-011）
 ```
 
 ## 2. 每轮通用文件布局
@@ -98,6 +103,14 @@ docs/e2e/
 | evidence/ | 13（入库 12，app-base.apk 除外） | **`12-player-slice.log`（BUFFERING 19 处缓冲证据）**、`12-metrics.txt`（新增 72 条） |
 | 缺陷 | 0 | `defects.json`（`[]`）、`defects.md` |
 
+## 3.1 对齐阶段轮次（round-004 ~ round-011，详见 §6）
+
+round-004~011 每轮目录布局与 §2 相同（`REPORT.md` / `summary.json` /
+`summary.tsv` / `defects.json` / `results.jsonl` / `run.log` /
+`screenshots/` / `dumps/` / `asserts/` / `logs/` / `evidence/`）。
+其中 round-005 另有单步复跑 `round-005-step14-rerun/`（仅 step14，U）。
+各轮数字以 `summary.json` 为最终依据（脚本实算汇总见 §6 表）。
+
 ## 4. 不入库的 /tmp 产物（结论已提炼入库）
 
 | 路径 | 内容 | 结论提炼处 |
@@ -109,6 +122,35 @@ docs/e2e/
 | `/tmp/round-00{1,2,3}-run.stdout` | 各轮 stdout 全量 | 各轮 run.log（同源） |
 | `/tmp/tv-deploy-round2/`（DEPLOY_EVIDENCE_retry.md、certcheck/） | 电视部署原始证据与 CERT.RSA | `evidence/tv-deploy-round2.md` |
 | `/tmp/emulator-e2e-emulator-5556.lock` | 设备锁文件（运行时产物） | 无需入库 |
+
+## 6. 对齐阶段证据索引（round-004 ~ round-011）
+
+数字取自各轮 `summary.json` 的 `totals` 与断言计数（脚本实算）及 `REPORT.md` 头部；
+APK sha256 前缀取自各轮 step00 `build_clean` 记录；单测取各轮 REPORT §1 实跑值。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-004 | 2026-12-19 | 12/0/6 | 77/0/8 | 0 | `7fa0d65d…` | 以 REPORT §1 为准 | `REPORT.md`（P0 官方化；step12/13/14 脚本未适配封面预览页） |
+| round-005 | 2026-12-19 | 14/0/4 | 80/0/5 | 0 | `01bedc7f…` | 以 REPORT §1 为准 | `REPORT.md`（step14 dump 并发冲突）；`round-005-step14-rerun/` 单步复跑 |
+| round-006 | 2026-12-20 | 15/0/3 | 82/0/3 | 0 | `ece50259…` | 以 REPORT §1 为准 | `REPORT.md`（step14 自动 PASS） |
+| round-007 | 2026-12-20 | 14/0/4 | 81/0/4 | 0 | `efa154df…` | 以 REPORT §1 为准 | `REPORT.md`（step12 时序抖动 U） |
+| round-008 | 2026-12-22 | 13/1/4 | 78/2/5 | 1 | `58264910…` | 608/0/0/0 | **`DIAGNOSIS-step17.md`**（工具断言过时，非 App 缺陷）；`defects.json` 2 个 NEW_DEFECT（step17） |
+| round-009 | 2026-12-22 | 13/0/5 | 81/0/6 | 0 | `945872d6…` | 617/0/0/0 | **`DIAGNOSIS-step07.md`**（断言文案过时 + 时序竞态）；step17 恢复 PASS |
+| round-010 | 2026-12-22 | 13/0/5 | 82/0/5 | 0 | `945872d6…`（与 round-009 相同） | 617/0/0/0 | `REPORT.md`（step07「大家都在搜」修复验证 PASS） |
+| round-011 | 2026-12-22 | **14/0/4** | **83/0/4** | **0** | **`bdc2f7ea…`**（7,715,142 B） | **655/0/0/0** | **验收轮**：`REPORT.md` §8（线路(14)多线路 + 保位修复）；`evidence/`（`11/12-metrics*.txt`、`*-slice.log`） |
+
+### 6.1 诊断与电视部署指针
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| round-008 step17 诊断 | `rounds/round-008/DIAGNOSIS-step17.md` | App 已落地官方 BACK 两段语义，旧工具断言过时；round-009 验证通过 |
+| round-009 step07 诊断 | `rounds/round-009/DIAGNOSIS-step07.md` | hotwords 断言文案过时（「热门搜索」→「大家都在搜」）+ 进入搜索页等待不足 |
+| TV 播放保位诊断 | `evidence/tv-playback-bug-diagnosis.md` | 根因 = 重 prepare 丢位置（`detectStall` 12/15s + 4003/1004 解码降级）；`media.metrics` 证据摘要（codec 反复释放、`latency.max≈30s`、logcat 静默 0 条 BiliTV）；`resolveRestoreSeekMs` 边界与统一 invalidate；reviewer-13 REJECT → reviewer-14 APPROVE；用户复测待定 |
+| 电视部署 round-010 | `evidence/tv-deploy-round010.md` | `945872d6…`，7,709,582 B，19:19:00，commit `d395c2a` |
+| 电视部署 round-011 | `evidence/tv-deploy-round011.md` | `bdc2f7ea…`，7,715,142 B，20:16:34，commit `96b2793`（保位修复随此包入电视） |
+| 对齐状态权威表 | `docs/alignment/RESOLUTION.md` | TRI 34 项最终状态 + reviewer-4 额外缺口 + 审查闭环（`BACKLOG.md` / `triage.jsonl` 为初始快照） |
+| 对齐调查 | `docs/alignment/INVESTIGATION-TRI-05-07.md`、`INVESTIGATION-TRI-20-33.md` | TRI-05~15/29/30/33 与 needs_verify 类官方一手取证 |
+| 验收报告 | `FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md` | 对齐阶段目标 / 轮次汇总 / 缺陷与诊断 / 审查 / 电视部署 / 剩余阻塞 / 证据索引 |
 
 ## 5. 检索建议
 

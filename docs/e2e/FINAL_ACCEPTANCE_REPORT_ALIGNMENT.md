@@ -1,0 +1,115 @@
+# 最终对齐验收报告（FINAL ACCEPTANCE — ALIGNMENT）
+
+> 验收日期：2026-12-22。验收轮：**round-011**（`docs/e2e/rounds/round-011/`）。
+> 代码基线：HEAD `96b2793`（已推送 `origin main`）。
+> 本报告数字全部以各轮 `summary.json` / `REPORT.md` / `evidence/` 与电视部署记录为准；
+> 与历史 `FINAL_ACCEPTANCE_REPORT.md`（round-002/003 收敛口径）不冲突——后者是
+> 早期轮次收敛记录，本报告是官方对齐阶段（TRI 34 项 + 线路(14) + 保位修复）的收口。
+> 对齐状态权威表见 `docs/alignment/RESOLUTION.md`。
+
+## 1. 目标与范围
+
+- 与哔哩哔哩官方 TV 版逐项对齐（34 项 TRI 分诊 + reviewer-4 额外缺口），去除多余功能；
+- 专职 Reviewer 把关（REJECT → 整改 → APPROVE 闭环）；
+- 全量 E2E 闭环：每轮 18 步（00 准备 + 01–17 功能面），模拟器 `emulator-5556`
+  （redroid14 / Android 14，1280x720 @ 240dpi，设计画布 1024x576），
+  保数据覆盖安装、登录态（Web Cookie，`uname=lsCoco`）全程保留；
+- 真机电视（TCL `tcl_m7642`，1920x1080）仅做静默部署验证（零 UI 测试声明）。
+
+## 2. 构建与测试（验收轮 round-011）
+
+| 项 | 值 |
+|---|---|
+| 工具链 selftest | `run_round.py --selftest` 379/379；`pngstat.py --selftest` 12/12 |
+| 单测 | **655 tests / 0 failures / 0 errors / 0 skipped**（强制重跑，52 个 XML） |
+| 发布构建 | `assembleRelease` BUILD SUCCESSFUL in 38s |
+| APK | 7,715,142 B，sha256 `bdc2f7eae1ed090451a9a73c0ea81885ecb9feeb91f94d93bfac0d14d3752d01`；`build_clean` PASS（INSTRUMENT / FAULT-INJECT 等关键字无命中） |
+| 版本 | `versionName=0.10.0-beta`，`versionCode=10010` |
+
+历史单测基线（各轮 REPORT §1 实跑）：round-008 608/0/0/0；round-009、round-010
+617/0/0/0；round-004~007 的单测数字以各轮 REPORT §1 为准（本报告不重复抄录未核实值）。
+
+## 3. 验收轮 round-011 结果
+
+- 18 步全量执行，exit_code=0（`overall=UNVERIFIED`，因 4 个步骤 UNVERIFIED、无 FAIL）；
+  2026-12-22 20:03:39 → 20:11:06，墙钟 447s。
+- 步骤 **PASS 14 / FAIL 0 / UNVERIFIED 4**；断言 **P83 / F0 / U4**（共 87 条）；
+  `defects.json` = `[]`（NEW_DEFECTS 0，App 缺陷 0、工具 / 环境问题 0）。
+- 与 round-010 相比：step11 由 UNVERIFIED 改善为 PASS（直播间重试后起播非黑
+  mean=71.593；`playback_metrics:直播解码会话` 新增 22 条）；step07「大家都在搜」PASS、
+  「猜你想搜」仍 UNVERIFIED（`hot_guess` 数据为空）；step17 两段 BACK 全 PASS。
+- UNVERIFIED 4（均为数据态 / 无官方入口，非缺陷）：
+  - step03：服务端气泡行无「历史 / 收藏」气泡（数据驱动）；
+  - step07：动态区「猜你想搜」缺失（服务端 `hot_guess.list` 当前为空）；
+  - step15 / 16：官方 VIP 中心无「关于我们」/「用户协议」入口，
+    `AboutActivity` / `LegalTextActivity` 无官方 UI 入径（需 TV `access_key`）。
+
+## 4. 轮次汇总（round-004 ~ round-011）
+
+数字取自各轮 `summary.json` 的 `totals` 与断言计数（脚本实算）及 `REPORT.md` 头部结论；
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | 新增缺陷 | 要点 |
+|---|---|---|---|---|---|---|
+| round-004 | 2026-12-19 | 12/0/6 | 77/0/8 | 0 | 0 | P0 官方化验证；step12/13/14 为脚本未适配官方封面预览页（非 App 回归），step14 手动补充实测 PASS |
+| round-005 | 2026-12-19 | 14/0/4 | 80/0/5 | 0 | 0 | P0 剥离 + 分区管理精简；step14 为 dump 通道与保活键并发冲突（`could not get idle state.`），手动流程实测 PASS；单步复跑 `round-005-step14-rerun` 仍 UNVERIFIED（确认可复现） |
+| round-006 | 2026-12-20 | 15/0/3 | 82/0/3 | 0 | 0 | step14 自动 PASS（round-005 的 UNVERIFIED 消除）；剩余 U 均为按设计 / 数据态 |
+| round-007 | 2026-12-20 | 14/0/4 | 81/0/4 | 0 | 0 | step12 新增 1 项 U（数据 / 时序抖动，非 App 回归）；未改任何代码 / 脚本 / 断言 |
+| round-008 | 2026-12-22 | 13/1/4 | 78/2/5 | 1 | 2（step17） | **唯一 FAIL 轮**：step17 由 PASS 回退 FAIL（`pixel_diff` MEANDIFF=1.097、`exit_dialog` dump 无弹窗）；诊断结论为**工具断言过时**（App 已落地官方 BACK 两段语义，旧工具仍按一次 BACK 断言弹窗），非 App 缺陷，见 `rounds/round-008/DIAGNOSIS-step17.md` |
+| round-009 | 2026-12-22 | 13/0/5 | 81/0/6 | 0 | 0 | step17 恢复 PASS（工具修复验证）；step07 动态区仍 U（工具断言文案过时 + 时序竞态，见 `rounds/round-009/DIAGNOSIS-step07.md`）；step11 直播黑帧但 dump 通道不可用 → U（不判 App 黑屏） |
+| round-010 | 2026-12-22 | 13/0/5 | 82/0/5 | 0 | 0 | step07「大家都在搜」PASS（有界轮询修复验证）、「猜你想搜」仍 U（`hot_guess` 空）；step11 仍 U（同 round-009）；APK 与 round-009 相同（`945872d6…`） |
+| round-011 | 2026-12-22 | **14/0/4** | **83/0/4** | **0** | **0** | **验收轮**：含线路(14) 多线路 + 重 prepare 保位修复；step11 改善为 PASS；单测 655 |
+
+round-001~003（2026-12-17）为早期收敛轮，见 `FINAL_ACCEPTANCE_REPORT.md` 与
+`docs/e2e/README.md` §5 历史记录；不纳入本对齐阶段验收口径，但保留原样不抹除。
+
+## 5. 缺陷与诊断
+
+| 缺陷 / 问题 | 分类 | 结论与处置 |
+|---|---|---|
+| round-008 step17：`EMU-17-pixel-diff-`、`EMU-17-exit-dialog`（2 个 NEW_DEFECT） | 工具过时 | App 已按官方落地 BACK 两段语义（内容区持焦先 go2Top、顶栏持焦才出退出弹窗）；旧 `step_17` 仍按一次 BACK 断言弹窗。修工具后 round-009 step17 恢复 PASS。原始产物保留未改写 |
+| round-009 step07：动态区「猜你想搜 / 热门搜索」UNVERIFIED | 工具过时 + 时序竞态 | 断言文案「热门搜索」过时（官方本地文案为「大家都在搜」）；固定 sleep + 单次 dump 落空。有界轮询（≤9s）修复后 round-010「大家都在搜」PASS；「猜你想搜」随 `hot_guess` 数据态仍 U |
+| TV 播放中途黑屏 → 转圈 → 回 0:00 | App 缺陷（已修复） | 根因：重 prepare 丢位置（`detectStall` 12/15s 自愈链 + 4003/1004 解码降级链）。统一 restore intent 修复（`resolveRestoreSeekMs` 边界 + 统一 invalidate），reviewer-14 APPROVE；随 round-011 部署电视，**用户复测待定**。详见 `docs/e2e/evidence/tv-playback-bug-diagnosis.md` |
+| step03 / step15 / 16 持续 UNVERIFIED | 数据态 / 无官方入口 | 非缺陷：服务端气泡数据态、官方 VIP 中心无关于 / 用户协议入口；解锁需 TV `access_key` |
+
+## 6. 审查摘要
+
+- 线路(14) 直播 + VOD 多线路：reviewer-11 REJECT → 整改 → reviewer-12 **APPROVE**。
+- TV 播放重 prepare 保位修复：reviewer-13 REJECT → 整改 → reviewer-14 **APPROVE**。
+- 其余 TRI 实现随 `29c8bc8` / `16721d0` 提交并经 round-004~011 E2E 回归；
+  关键结论与证据文件见 `docs/alignment/RESOLUTION.md` §1/§3。
+
+## 7. 电视部署（round-010 / round-011）
+
+| 轮次 | APK | 部署时间（Asia/Shanghai） | 记录 |
+|---|---|---|---|
+| round-010 | 7,709,582 B，`945872d68992cad9d3973ab79b568349a811d13821e95ab9780df5f50f9ab8c0` | 2026-12-22 19:19:00（`lastUpdateTime`） | `docs/e2e/evidence/tv-deploy-round010.md`（commit `d395c2a`） |
+| round-011 | 7,715,142 B，`bdc2f7eae1ed090451a9a73c0ea81885ecb9feeb91f94d93bfac0d14d3752d01` | 2026-12-22 20:16:34（`lastUpdateTime`） | `docs/e2e/evidence/tv-deploy-round011.md`（commit `96b2793`） |
+
+两轮均为 TCL 系统安装服务静默安装（无 `adb install` / `pm install`），sha256 四重一致
+（本地 / 设备暂存 / 安装后拉回 base.apk / 安装前旧值对照），零 UI 测试声明；
+`firstInstallTime` 保持 2026-12-08，未卸载、未清数据。
+
+## 8. 剩余阻塞项
+
+1. **需 TV `access_key`（扫码登录）**：关于 / 用户协议 / 隐私政策 / 设置列表入口；
+   我的资产 / 权益中心（另需 H5 / WebView 承载）。
+2. **端点 / 数据未证实**：TRI-05、06、09、10、11、12、14、15、16、18。
+3. **数据态 UNVERIFIED**：step03 气泡、step07「猜你想搜」随服务端数据变化。
+4. **待用户复测**：TV 播放保位修复（round-011 已装电视）。
+
+## 9. 验收结论
+
+**对齐阶段验收通过**：以 round-011 为验收轮——18 步 exit 0、0 FAIL、0 新增缺陷、
+单测 655/0/0/0；34 项 TRI 全部有结论（已实现 18、阻塞 9、不适用 3、记录差异 4，
+18+9+3+4=34，见 `RESOLUTION.md` §1）；剩余项均为已证实的阻塞 / 数据态 / 待复测，
+无悬空缺陷。阻塞项待解锁条件满足后逐项补实现并以新一轮 E2E 复验。
+
+## 10. 证据索引
+
+- 对齐：`docs/alignment/RESOLUTION.md`、`INVESTIGATION-TRI-05-07.md`、
+  `INVESTIGATION-TRI-20-33.md`、`BACKLOG.md` / `triage.jsonl`（初始快照）。
+- E2E：`docs/e2e/rounds/round-004` ~ `round-011`（每轮 `REPORT.md` / `summary.json` /
+  `defects.json` / `evidence/`）；`rounds/round-008/DIAGNOSIS-step17.md`、
+  `rounds/round-009/DIAGNOSIS-step07.md`。
+- 电视与诊断：`docs/e2e/evidence/tv-deploy-round010.md`、`tv-deploy-round011.md`、
+  `docs/e2e/evidence/tv-playback-bug-diagnosis.md`；总索引 `docs/e2e/EVIDENCE_INDEX.md`。
