@@ -752,4 +752,67 @@ public final class Models {
             public String couponNum;
         }
     }
+
+    /**
+     * /x/tv/personal_center/help_self data（官方 HelpFeedbackData，
+     * smali_classes5/.../feedback/data/HelpFeedbackData.smali：仅 {@code tabs}）。
+     * 无 access_key 时是否需登录未证实——接口照调，失败/空走空态（见
+     * {@link HelpFeedbackActivity}）。 */
+    public static class HelpFeedbackData {
+        public List<HelpTabPage> tabs;
+    }
+
+    /**
+     * 帮助 Tab（官方 HelpTabPage，smali/.../feedback/data/HelpTabPage.smali）：
+     * {@code id}/{@code name}/{@code type}（构造默认 -1）/ {@code ext} /
+     * {@code list: List&lt;QuestionAnswer&gt;} 无 @JSONField（字段名即 JSON 名）；
+     * {@code showContactService} 经 {@code @JSONField(name="show_entry")} 映射
+     * （任务口径：映射 showContactService）。type 分派见
+     * {@link HelpPageLogic#kindForType}（1 反馈 / 2 H5 / 3 客服 / 其余问答）。 */
+    public static class HelpTabPage {
+        // 官方构造默认 ""（HelpTabPage.smali:56-62），缺字段时 Gson 走无参构造保留 ""。
+        public String id = "";
+        public String name = "";
+        public int type = -1;
+        public FeedbackExt ext;
+        public List<QuestionAnswer> list;
+        @SerializedName("show_entry")
+        public boolean showContactService;
+    }
+
+    /**
+     * 问答条目（官方 QuestionAnswer，smali/.../feedback/data/QuestionAnswer.smali）：
+     * {@code title}/{@code solution} 无 @JSONField；{@code images} 经
+     * {@code @JSONField(name="imgs")}、{@code jumpInfo} 经
+     * {@code @JSONField(name="jump_info")} 映射。 */
+    public static class QuestionAnswer {
+        // 官方构造默认 ""（QuestionAnswer.smali:44-51）。
+        public String title = "";
+        public String solution = "";
+        @SerializedName("imgs")
+        public List<String> images;
+        @SerializedName("jump_info")
+        public FeedJumpInfo jumpInfo;
+    }
+
+    /** QuestionAnswer.jump_info（官方 FeedJumpInfo：仅 {@code jump_schema}）。 */
+    public static class FeedJumpInfo {
+        @SerializedName("jump_schema")
+        public String jumpScheme;
+    }
+
+    /**
+     * Tab 扩展（官方 FeedbackExt，smali/.../feedback/data/FeedbackExt.smali）：
+     * {@code ext_type} / {@code feed_link} / {@code jump_url} 三字段均经
+     * @JSONField 映射；H5 类型（type=2）经 {@code jumpUrl} 跳转，须先过
+     * {@link H5Url#isAllowedUrl}。 */
+    public static class FeedbackExt {
+        // 官方构造默认 extType=-1、feed_link/jump_url=""（FeedbackExt.smali:44-55）。
+        @SerializedName("ext_type")
+        public int extType = -1;
+        @SerializedName("feed_link")
+        public String feedbackLink = "";
+        @SerializedName("jump_url")
+        public String jumpUrl = "";
+    }
 }

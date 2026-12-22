@@ -585,6 +585,25 @@ public final class BiliClient {
         getRaw(followUrl(accessKey, followType, 1), cb);
     }
 
+    /** /x/tv/personal_center/help_self（官方 YstUIApiServices.getHelpSelf，
+     *  GET 无 @Query 参数；返回 Envelope&lt;HelpFeedbackData&gt; 原始文本，
+     *  解析由 {@link HelpPageLogic#resolveTabs} 负责）。 */
+    static String helpSelfUrl() {
+        return BASE + "/x/tv/personal_center/help_self";
+    }
+
+    /**
+     * 帮助与反馈 Tab 数据：无参数 GET，原始文本回调（Envelope 结构由调用方
+     * 解析）。无 access_key 时是否需登录未证实——照调，走 {@link #getRaw}
+     * 统一通道（Cookie 鉴权、日志脱敏、非 2xx/IO 失败走 onError），不静默返空。
+     */
+    public static void fetchHelpTabAndContent(final Callback<String> cb) {
+        if (cb == null) {
+            return;
+        }
+        getRaw(helpSelfUrl(), cb);
+    }
+
     static String enc(String s) {
         try {
             return URLEncoder.encode(s, "UTF-8");

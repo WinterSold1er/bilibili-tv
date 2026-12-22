@@ -1,0 +1,1189 @@
+{
+ "round": "round-015",
+ "serial": "emulator-5556",
+ "device_lock": "/tmp/emulator-e2e-emulator-5556.lock",
+ "pkg": "com.wintersold1er.bilitv",
+ "app_version": "0.10.0-beta",
+ "version_code": "10010",
+ "started_at": "2026-12-23T00:09:28",
+ "finished_at": "2026-12-23T00:17:23",
+ "geometry": {
+  "width": 1280,
+  "height": 720,
+  "scale": 1.25,
+  "design_canvas": [
+   1024,
+   576
+  ]
+ },
+ "channels": {
+  "logcat": "OK",
+  "dropbox": "OK",
+  "media_metrics": "OK",
+  "screencap": "OK",
+  "uiautomator": "OK"
+ },
+ "steps": [
+  {
+   "step": "00",
+   "slug": "setup",
+   "name": "轮次准备：冷启动+体检+构建洁净+通道基线+崩溃基线",
+   "page": "设备/App 状态",
+   "expect_activity": null,
+   "verdict": "PASS",
+   "asserts_pass": 11,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 12,
+   "screenshot": "",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "device_online",
+     "verdict": "PASS",
+     "detail": "adb devices: emulator-5556 state=device",
+     "expected": "",
+     "actual": "adb devices: emulator-5556 state=device",
+     "category": "environment"
+    },
+    {
+     "id": "geometry",
+     "verdict": "PASS",
+     "detail": "1280x720 density=Physical density: 240 scale=1.2500（画布 1024x576）",
+     "expected": "1280x720",
+     "actual": "1280x720 density=Physical density: 240 scale=1.2500（画布 1024x576）",
+     "category": "app"
+    },
+    {
+     "id": "cold_launch",
+     "verdict": "PASS",
+     "detail": "force-stop + am start -W 稳定到前台 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "expected": "",
+     "actual": "force-stop + am start -W 稳定到前台 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "category": "environment"
+    },
+    {
+     "id": "app_version",
+     "verdict": "PASS",
+     "detail": "versionName=0.10.0-beta",
+     "expected": "",
+     "actual": "versionName=0.10.0-beta",
+     "category": "tool"
+    },
+    {
+     "id": "build_clean",
+     "verdict": "PASS",
+     "detail": "CLEAN: 扫描 3 个 dex + 0 个 so + resources.arsc（成功读取 4 个目标），关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 无命中（sha256=dde75393cf0280d7…，留档 docs/e2e/rounds/round-015/evidence/app-base.apk）",
+     "expected": "",
+     "actual": "CLEAN: 扫描 3 个 dex + 0 个 so + resources.arsc（成功读取 4 个目标），关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 无命中（sha256=dde75393cf0280d7…，留档 docs/e2e/rounds/round-015/evidence/app-base.apk）",
+     "category": "app"
+    },
+    {
+     "id": "logcat_probe",
+     "verdict": "PASS",
+     "detail": "注入日志 EMU_E2E_PROBE_4044014 读回成功，写入→读取路径贯通",
+     "expected": "",
+     "actual": "注入日志 EMU_E2E_PROBE_4044014 读回成功，写入→读取路径贯通",
+     "category": "tool"
+    },
+    {
+     "id": "crash_baseline",
+     "verdict": "PASS",
+     "detail": "dropbox 目标包条目基线 N=0（rc=0+有效头校验，本地计数；本轮只判增量）",
+     "expected": "",
+     "actual": "dropbox 目标包条目基线 N=0（rc=0+有效头校验，本地计数；本轮只判增量）",
+     "category": "tool"
+    },
+    {
+     "id": "metrics_channel",
+     "verdict": "PASS",
+     "detail": "dumpsys media.metrics 可读（有效头命中；Dump of the media.metrics process:）",
+     "expected": "",
+     "actual": "dumpsys media.metrics 可读（有效头命中；Dump of the media.metrics process:）",
+     "category": "tool"
+    },
+    {
+     "id": "screen_channel",
+     "verdict": "PASS",
+     "detail": "screencap 可拍（00-screen-probe.png 790945B）",
+     "expected": "",
+     "actual": "screencap 可拍（00-screen-probe.png 790945B）",
+     "category": "tool"
+    },
+    {
+     "id": "dump_channel",
+     "verdict": "PASS",
+     "detail": "uiautomator dump 可用（113 节点）",
+     "expected": "",
+     "actual": "uiautomator dump 可用（113 节点）",
+     "category": "tool"
+    },
+    {
+     "id": "network_reachability",
+     "verdict": "PASS",
+     "detail": "api.bilibili.com ping 0 丢包",
+     "expected": "",
+     "actual": "api.bilibili.com ping 0 丢包",
+     "category": "environment"
+    }
+   ]
+  },
+  {
+   "step": "01",
+   "slug": "home-default",
+   "name": "首页默认页（推荐）",
+   "page": "首页 tab=推荐",
+   "expect_activity": "com.wintersold1er.bilitv/.MainActivity",
+   "verdict": "PASS",
+   "asserts_pass": 4,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 11,
+   "screenshot": "screenshots/01-home-default.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=59.071 stddev=45.170（01-home-default.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=59.071 stddev=45.170（01-home-default.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 com.wintersold1er.bilitv/.MainActivity）",
+     "expected": "com.wintersold1er.bilitv/.MainActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "deep_text:首页tab锚点",
+     "verdict": "PASS",
+     "detail": "全部命中: 推荐|在追",
+     "expected": "",
+     "actual": "全部命中: 推荐|在追",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "02",
+   "slug": "home-tab-walk",
+   "name": "首页 tab 遍历（推荐→影视→动画）",
+   "page": "首页 tab 行",
+   "expect_activity": "com.wintersold1er.bilitv/.MainActivity",
+   "verdict": "PASS",
+   "asserts_pass": 4,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 12,
+   "screenshot": "screenshots/02-home-tab-walk.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=3.490 stddev=21.658（02-home-tab-walk.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=3.490 stddev=21.658（02-home-tab-walk.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 com.wintersold1er.bilitv/.MainActivity）",
+     "expected": "com.wintersold1er.bilitv/.MainActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "category": "app"
+    },
+    {
+     "id": "pixel_diff:tab切页视觉变化",
+     "verdict": "PASS",
+     "detail": "MEANDIFF=56.219 >= 2.0（{'meandiff': 56.219, 'maxdiff': 255, 'changedfrac': 0.9587}）",
+     "expected": "",
+     "actual": "MEANDIFF=56.219 >= 2.0（{'meandiff': 56.219, 'maxdiff': 255, 'changedfrac': 0.9587}）",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "03",
+   "slug": "bubble-histfav-entry",
+   "name": "气泡行「历史/收藏」入口",
+   "page": "HistoryActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.HistoryActivity",
+   "verdict": "UNVERIFIED",
+   "asserts_pass": 1,
+   "asserts_fail": 0,
+   "asserts_unverified": 1,
+   "duration_s": 6,
+   "screenshot": "",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "bubble_histfav_entry",
+     "verdict": "UNVERIFIED",
+     "detail": "当前气泡行（服务端数据驱动）无「历史/收藏」气泡——入口不存在≠入口坏，如实记录（dump 已留档）",
+     "expected": "",
+     "actual": "当前气泡行（服务端数据驱动）无「历史/收藏」气泡——入口不存在≠入口坏，如实记录（dump 已留档）",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "04",
+   "slug": "bubble-mine",
+   "name": "气泡「个人中心」→MineActivity 个人中心页",
+   "page": "MineActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.MineActivity",
+   "verdict": "PASS",
+   "asserts_pass": 11,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 18,
+   "screenshot": "screenshots/04-bubble-mine.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=6.055 stddev=32.138（04-bubble-mine.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=6.055 stddev=32.138（04-bubble-mine.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity（期望 com.wintersold1er.bilitv/.MineActivity）",
+     "expected": "com.wintersold1er.bilitv/.MineActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "mine_anchor:scroll_view",
+     "verdict": "PASS",
+     "detail": "scroll_view（页面根）在场",
+     "expected": "",
+     "actual": "scroll_view（页面根）在场",
+     "category": "app"
+    },
+    {
+     "id": "mine_anchor:settings_title",
+     "verdict": "PASS",
+     "detail": "滚动后 settings_title「常用功能」在场",
+     "expected": "",
+     "actual": "滚动后 settings_title「常用功能」在场",
+     "category": "app"
+    },
+    {
+     "id": "mine_anchor:setting_rv",
+     "verdict": "PASS",
+     "detail": "滚动后 setting_rv 在场",
+     "expected": "",
+     "actual": "滚动后 setting_rv 在场",
+     "category": "app"
+    },
+    {
+     "id": "mine_anchor:setting_grid",
+     "verdict": "PASS",
+     "detail": "滚动后 setting_rv 网格项（setting_item_root）在场",
+     "expected": "",
+     "actual": "滚动后 setting_rv 网格项（setting_item_root）在场",
+     "category": "app"
+    },
+    {
+     "id": "mine_scroll:grid_visible",
+     "verdict": "PASS",
+     "detail": "下滚后 setting_rv 与屏内 setting_item_root 网格项均在场（bounds 屏内判据）",
+     "expected": "",
+     "actual": "下滚后 setting_rv 与屏内 setting_item_root 网格项均在场（bounds 屏内判据）",
+     "category": "app"
+    },
+    {
+     "id": "mine_no_legacy",
+     "verdict": "PASS",
+     "detail": "顶部+滚动后 dump 均无旧覆盖页 rid（live_square_entry/vip_header/sub_content/page_account；仅 rid 口径，不查服务端文案）",
+     "expected": "",
+     "actual": "顶部+滚动后 dump 均无旧覆盖页 rid（live_square_entry/vip_header/sub_content/page_account；仅 rid 口径，不查服务端文案）",
+     "category": "app"
+    },
+    {
+     "id": "pixel_diff:mine页滚动视觉变化",
+     "verdict": "PASS",
+     "detail": "MEANDIFF=30.51 >= 2.0（{'meandiff': 30.51, 'maxdiff': 255, 'changedfrac': 0.4627}）",
+     "expected": "",
+     "actual": "MEANDIFF=30.51 >= 2.0（{'meandiff': 30.51, 'maxdiff': 255, 'changedfrac': 0.4627}）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 BACK 回首页）",
+     "expected": "com.wintersold1er.bilitv/.MainActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "05",
+   "slug": "histfav-page",
+   "name": "在追→我的常看→历史收藏页",
+   "page": "HistoryActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.HistoryActivity",
+   "verdict": "PASS",
+   "asserts_pass": 4,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 21,
+   "screenshot": "screenshots/05-histfav-page.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=11.221 stddev=36.857（05-histfav-page.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=11.221 stddev=36.857（05-histfav-page.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity（期望 com.wintersold1er.bilitv/.HistoryActivity）",
+     "expected": "com.wintersold1er.bilitv/.HistoryActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "deep_text:histfav_rail",
+     "verdict": "PASS",
+     "detail": "全部命中: 历史记录|我的收藏",
+     "expected": "",
+     "actual": "全部命中: 历史记录|我的收藏",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "06",
+   "slug": "fav-page",
+   "name": "收藏页（收藏模式 rail 切换）",
+   "page": "HistoryActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.HistoryActivity",
+   "verdict": "PASS",
+   "asserts_pass": 8,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 32,
+   "screenshot": "screenshots/06-fav-page.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "rail_pre_state",
+     "verdict": "PASS",
+     "detail": "histfav 初始态=历史模式（docs/e2e/rounds/round-015/dumps/06-histfav-pre.xml）",
+     "expected": "",
+     "actual": "histfav 初始态=历史模式（docs/e2e/rounds/round-015/dumps/06-histfav-pre.xml）",
+     "category": "app"
+    },
+    {
+     "id": "fav_rail_focus",
+     "verdict": "PASS",
+     "detail": "「我的收藏」已获焦（docs/e2e/rounds/round-015/dumps/06-focus.xml）",
+     "expected": "",
+     "actual": "「我的收藏」已获焦（docs/e2e/rounds/round-015/dumps/06-focus.xml）",
+     "category": "app"
+    },
+    {
+     "id": "rail_mode_selected",
+     "verdict": "PASS",
+     "detail": "收藏模式已选中：我的收藏.sel=true 且 历史记录.sel=false（docs/e2e/rounds/round-015/dumps/06-fav-mode.xml）",
+     "expected": "",
+     "actual": "收藏模式已选中：我的收藏.sel=true 且 历史记录.sel=false（docs/e2e/rounds/round-015/dumps/06-fav-mode.xml）",
+     "category": "app"
+    },
+    {
+     "id": "fav_content",
+     "verdict": "PASS",
+     "detail": "收藏内容区已渲染：命中收藏夹结构标记/空态（docs/e2e/rounds/round-015/dumps/06-fav-mode.xml）",
+     "expected": "",
+     "actual": "收藏内容区已渲染：命中收藏夹结构标记/空态（docs/e2e/rounds/round-015/dumps/06-fav-mode.xml）",
+     "category": "app"
+    },
+    {
+     "id": "fav_folder_count_visible",
+     "verdict": "PASS",
+     "detail": "收藏夹「N 个内容」计数在屏内可见（in=9 out=0）",
+     "expected": "",
+     "actual": "收藏夹「N 个内容」计数在屏内可见（in=9 out=0）",
+     "category": "app"
+    },
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=2.473 stddev=19.469（06-fav-page.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=2.473 stddev=19.469（06-fav-page.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity（期望 收藏模式（histfav 同 Activity rail 切换））",
+     "expected": "com.wintersold1er.bilitv/.HistoryActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "07",
+   "slug": "search-page",
+   "name": "搜索页初始态",
+   "page": "SearchActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.SearchActivity",
+   "verdict": "UNVERIFIED",
+   "asserts_pass": 6,
+   "asserts_fail": 0,
+   "asserts_unverified": 1,
+   "duration_s": 15,
+   "screenshot": "screenshots/07-search-page.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=5.502 stddev=20.861（07-search-page.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=5.502 stddev=20.861（07-search-page.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity（期望 com.wintersold1er.bilitv/.SearchActivity）",
+     "expected": "com.wintersold1er.bilitv/.SearchActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity",
+     "category": "app"
+    },
+    {
+     "id": "region:软键盘区域有内容",
+     "verdict": "PASS",
+     "detail": "stddev=23.945 >= 1.5（{'width': 309, 'height': 312, 'mean': 17.249, 'stddev': 23.945, 'min': 0, 'max': 255, 'x0': 64, 'y0': 276, 'x1': 373, 'y1': 588, 'pixels': 96408}）",
+     "expected": "",
+     "actual": "stddev=23.945 >= 1.5（{'width': 309, 'height': 312, 'mean': 17.249, 'stddev': 23.945, 'min': 0, 'max': 255, 'x0': 64, 'y0': 276, 'x1': 373, 'y1': 588, 'pixels': 96408}）",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "deep_text:搜索页静态区",
+     "verdict": "PASS",
+     "detail": "全部命中: 综合|默认排序",
+     "expected": "",
+     "actual": "全部命中: 综合|默认排序",
+     "category": "app"
+    },
+    {
+     "id": "deep_text:搜索页动态区:猜你想搜",
+     "verdict": "UNVERIFIED",
+     "detail": "动态内容全部缺失: ['猜你想搜']（数据驱动区块，接口/数据态可能不含，不判 FAIL；dump 已留档）",
+     "expected": "",
+     "actual": "动态内容全部缺失: ['猜你想搜']（数据驱动区块，接口/数据态可能不含，不判 FAIL；dump 已留档）",
+     "category": "app"
+    },
+    {
+     "id": "deep_text:搜索页动态区:大家都在搜",
+     "verdict": "PASS",
+     "detail": "全部命中: 大家都在搜",
+     "expected": "",
+     "actual": "全部命中: 大家都在搜",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "08",
+   "slug": "search-query",
+   "name": "搜索关键词结果",
+   "page": "SearchActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.SearchActivity",
+   "verdict": "PASS",
+   "asserts_pass": 5,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 26,
+   "screenshot": "screenshots/08-search-query.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "search_input_onscreen",
+     "verdict": "PASS",
+     "detail": "keyword 'mv' 已上屏（08-input dump search_text/EditText 锚点；docs/e2e/rounds/round-015/dumps/08-input.xml）",
+     "expected": "",
+     "actual": "keyword 'mv' 已上屏（08-input dump search_text/EditText 锚点；docs/e2e/rounds/round-015/dumps/08-input.xml）",
+     "category": "app"
+    },
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=29.581 stddev=57.965（08-search-query.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=29.581 stddev=57.965（08-search-query.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity（期望 com.wintersold1er.bilitv/.SearchActivity）",
+     "expected": "com.wintersold1er.bilitv/.SearchActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity",
+     "category": "app"
+    },
+    {
+     "id": "pixel_diff:搜索结果视觉变化",
+     "verdict": "PASS",
+     "detail": "MEANDIFF=26.112 >= 1.5（{'meandiff': 26.112, 'maxdiff': 255, 'changedfrac': 0.2273}）",
+     "expected": "",
+     "actual": "MEANDIFF=26.112 >= 1.5（{'meandiff': 26.112, 'maxdiff': 255, 'changedfrac': 0.2273}）",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "09",
+   "slug": "region-manage",
+   "name": "分区管理页（只读）",
+   "page": "RegionManageActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.RegionManageActivity",
+   "verdict": "PASS",
+   "asserts_pass": 4,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 23,
+   "screenshot": "screenshots/09-region-manage.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=5.051 stddev=25.354（09-region-manage.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=5.051 stddev=25.354（09-region-manage.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.RegionManageActivity（期望 com.wintersold1er.bilitv/.RegionManageActivity）",
+     "expected": "com.wintersold1er.bilitv/.RegionManageActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.RegionManageActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "region_manage_list",
+     "verdict": "PASS",
+     "detail": "分区列表锚点命中: region_list_container/rv_region_manage，分类行 9 个（在追/精选/推荐/影视；docs/e2e/rounds/round-015/dumps/09-region.xml）",
+     "expected": "",
+     "actual": "分区列表锚点命中: region_list_container/rv_region_manage，分类行 9 个（在追/精选/推荐/影视；docs/e2e/rounds/round-015/dumps/09-region.xml）",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "10",
+   "slug": "live-square",
+   "name": "直播广场页",
+   "page": "LiveSquareActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.LiveSquareActivity",
+   "verdict": "PASS",
+   "asserts_pass": 4,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 10,
+   "screenshot": "screenshots/10-live-square.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=6.538 stddev=13.819（10-live-square.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=6.538 stddev=13.819（10-live-square.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity（期望 com.wintersold1er.bilitv/.LiveSquareActivity）",
+     "expected": "com.wintersold1er.bilitv/.LiveSquareActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "deep_text",
+     "verdict": "PASS",
+     "detail": "全部命中: 全部推荐",
+     "expected": "",
+     "actual": "全部命中: 全部推荐",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "11",
+   "slug": "live-room",
+   "name": "直播广场→直播间播放",
+   "page": "PlayerActivity(直播)",
+   "expect_activity": "com.wintersold1er.bilitv/.PlayerActivity",
+   "verdict": "PASS",
+   "asserts_pass": 4,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 63,
+   "screenshot": "screenshots/11-live-room.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 直播间）",
+     "expected": "com.wintersold1er.bilitv/.PlayerActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity",
+     "category": "app"
+    },
+    {
+     "id": "playback_screens",
+     "verdict": "PASS",
+     "detail": "黑帧为加载态；第 1 轮重试后已起播画面非黑: base=11-live-room.png PASS VERDICT=PASS mean=82.186 stddev=77.354; 11-live-room-2.png FAIL VERDICT=FAIL mean=0.262 stddev=6.675 reason=near-pure-black; retry=PASS VERDICT=PASS mean=71.816 stddev=74.834",
+     "expected": "",
+     "actual": "黑帧为加载态；第 1 轮重试后已起播画面非黑: base=11-live-room.png PASS VERDICT=PASS mean=82.186 stddev=77.354; 11-live-room-2.png FAIL VERDICT=FAIL mean=0.262 stddev=6.675 reason=near-pure-black; retry=PASS VERDICT=PASS mean=71.816 stddev=74.834",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "playback_metrics:直播解码会话",
+     "verdict": "PASS",
+     "detail": "新增播放证据记录 22 条（解码类 2 / 播放会话类 19 / 其它 1；类型: audio.focus,audio.service.focus,audio.track.38,audiotrack,codec；codecs: OMX.google.aac.decoderx29 OMX.google.h264.decoderx29；第 1 读到；证据 docs/e2e/rounds/round-015/evidence/11-metrics.txt）",
+     "expected": "新增记录含解码/播放会话特定证据",
+     "actual": "decode=2,player=19,other=1",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "12",
+   "slug": "player-vod",
+   "name": "VOD 播放（首页首卡）",
+   "page": "PlayerActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.PlayerActivity",
+   "verdict": "PASS",
+   "asserts_pass": 5,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 59,
+   "screenshot": "screenshots/12-menu-probe-shot.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 播放器）",
+     "expected": "com.wintersold1er.bilitv/.PlayerActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity",
+     "category": "app"
+    },
+    {
+     "id": "playback_screens",
+     "verdict": "PASS",
+     "detail": "播放画面非黑（两帧任一）: 12-player-vod.png PASS VERDICT=PASS mean=79.688 stddev=5.198; 12-player-vod-2.png PASS VERDICT=PASS mean=79.688 stddev=5.198",
+     "expected": "",
+     "actual": "播放画面非黑（两帧任一）: 12-player-vod.png PASS VERDICT=PASS mean=79.688 stddev=5.198; 12-player-vod-2.png PASS VERDICT=PASS mean=79.688 stddev=5.198",
+     "category": "app"
+    },
+    {
+     "id": "content_type_vod_form",
+     "verdict": "PASS",
+     "detail": "VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见且无直播形态项（唤出轮次 1；docs/e2e/rounds/round-015/dumps/12-menu-probe.xml）",
+     "expected": "",
+     "actual": "VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见且无直播形态项（唤出轮次 1；docs/e2e/rounds/round-015/dumps/12-menu-probe.xml）",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "playback_metrics:VOD解码会话",
+     "verdict": "PASS",
+     "detail": "新增播放证据记录 20 条（解码类 2 / 播放会话类 17 / 其它 1；类型: audio.focus,audio.service.focus,audio.track.39,audiotrack,codec；codecs: OMX.google.aac.decoderx30 OMX.google.h264.decoderx30；第 1 读到；证据 docs/e2e/rounds/round-015/evidence/12-metrics.txt）",
+     "expected": "新增记录含解码/播放会话特定证据",
+     "actual": "decode=2,player=17,other=1",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "13",
+   "slug": "player-menu",
+   "name": "播放器控制条唤出",
+   "page": "PlayerActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.PlayerActivity",
+   "verdict": "PASS",
+   "asserts_pass": 4,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 34,
+   "screenshot": "screenshots/13-menu-shot.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）",
+     "expected": "com.wintersold1er.bilitv/.PlayerActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity",
+     "category": "app"
+    },
+    {
+     "id": "menu_items",
+     "verdict": "PASS",
+     "detail": "控制条菜单命中（rid 口径）: 下一集/倍速/设置可见+清晰度 label 正则（label='720P 高清'；唤出轮次 1；docs/e2e/rounds/round-015/dumps/13-menu.xml）",
+     "expected": "",
+     "actual": "控制条菜单命中（rid 口径）: 下一集/倍速/设置可见+清晰度 label 正则（label='720P 高清'；唤出轮次 1；docs/e2e/rounds/round-015/dumps/13-menu.xml）",
+     "category": "app"
+    },
+    {
+     "id": "menu_vod_form",
+     "verdict": "PASS",
+     "detail": "VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见，无直播形态项（唤出轮次 1；docs/e2e/rounds/round-015/dumps/13-menu.xml）",
+     "expected": "",
+     "actual": "VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见，无直播形态项（唤出轮次 1；docs/e2e/rounds/round-015/dumps/13-menu.xml）",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "14",
+   "slug": "player-settings-panel",
+   "name": "播放器设置面板",
+   "page": "PlayerActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.PlayerActivity",
+   "verdict": "PASS",
+   "asserts_pass": 4,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 40,
+   "screenshot": "screenshots/14-player-settings-panel.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）",
+     "expected": "com.wintersold1er.bilitv/.PlayerActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity",
+     "category": "app"
+    },
+    {
+     "id": "menu_vod_form",
+     "verdict": "PASS",
+     "detail": "VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见，无直播形态项（唤出轮次 1；docs/e2e/rounds/round-015/dumps/14-menu.xml）",
+     "expected": "",
+     "actual": "VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见，无直播形态项（唤出轮次 1；docs/e2e/rounds/round-015/dumps/14-menu.xml）",
+     "category": "app"
+    },
+    {
+     "id": "settings_panel",
+     "verdict": "PASS",
+     "detail": "设置面板官方 5 行全命中（菜单唤出轮次 1；面板行文案源码口径 PlayerSettingsPanel.rebuildRows: 播放方式/弹幕设置/线路/全屏长按【OK】效果/更多，无已移除行；docs/e2e/rounds/round-015/dumps/14-panel.xml）",
+     "expected": "",
+     "actual": "设置面板官方 5 行全命中（菜单唤出轮次 1；面板行文案源码口径 PlayerSettingsPanel.rebuildRows: 播放方式/弹幕设置/线路/全屏长按【OK】效果/更多，无已移除行；docs/e2e/rounds/round-015/dumps/14-panel.xml）",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "15",
+   "slug": "about-page",
+   "name": "关于页",
+   "page": "AboutActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.AboutActivity",
+   "verdict": "PASS",
+   "asserts_pass": 5,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 19,
+   "screenshot": "screenshots/15-about-page.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=4.234 stddev=23.155（15-about-page.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=4.234 stddev=23.155（15-about-page.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity（期望 com.wintersold1er.bilitv/.AboutActivity）",
+     "expected": "com.wintersold1er.bilitv/.AboutActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "about_anchors",
+     "verdict": "PASS",
+     "detail": "About 页锚点全命中：about_title「关于我们」/about_body/btn_about_agreement「用户协议」/about_version",
+     "expected": "",
+     "actual": "About 页锚点全命中：about_title「关于我们」/about_body/btn_about_agreement「用户协议」/about_version",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity（期望 BACK 回 MineActivity）",
+     "expected": "com.wintersold1er.bilitv/.MineActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "16",
+   "slug": "legal-agreement",
+   "name": "用户协议页",
+   "page": "LegalTextActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.LegalTextActivity",
+   "verdict": "PASS",
+   "asserts_pass": 5,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 21,
+   "screenshot": "screenshots/16-legal-agreement.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity（期望 经 MineActivity 进入关于页）",
+     "expected": "com.wintersold1er.bilitv/.AboutActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity",
+     "category": "app"
+    },
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=4.996 stddev=26.880（16-legal-agreement.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=4.996 stddev=26.880（16-legal-agreement.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LegalTextActivity（期望 com.wintersold1er.bilitv/.LegalTextActivity）",
+     "expected": "com.wintersold1er.bilitv/.LegalTextActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.LegalTextActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "legal_anchors",
+     "verdict": "PASS",
+     "detail": "协议页锚点全命中：legal_title「用户协议」/legal_scroll/legal_body",
+     "expected": "",
+     "actual": "协议页锚点全命中：legal_title「用户协议」/legal_scroll/legal_body",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "17",
+   "slug": "exit-dialog",
+   "name": "首页两段 BACK（go2Top→退出确认弹窗）",
+   "page": "MainActivity(弹窗)",
+   "expect_activity": "com.wintersold1er.bilitv/.MainActivity",
+   "verdict": "PASS",
+   "asserts_pass": 7,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 23,
+   "screenshot": "screenshots/17-exit-dialog.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "back_precondition",
+     "verdict": "PASS",
+     "detail": "起始焦点在内容区（row_card_root），首 BACK 应 go2Top 并消费",
+     "expected": "",
+     "actual": "起始焦点在内容区（row_card_root），首 BACK 应 go2Top 并消费",
+     "category": "app"
+    },
+    {
+     "id": "back_go_top_official",
+     "verdict": "PASS",
+     "detail": "第 1 次 BACK: 无退出弹窗 + 焦点落顶栏（tab_item；docs/e2e/rounds/round-015/dumps/17-after-go2top.xml）",
+     "expected": "",
+     "actual": "第 1 次 BACK: 无退出弹窗 + 焦点落顶栏（tab_item；docs/e2e/rounds/round-015/dumps/17-after-go2top.xml）",
+     "category": "app"
+    },
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=19.179 stddev=26.813（17-exit-dialog.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=19.179 stddev=26.813（17-exit-dialog.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 弹窗挂在 MainActivity）",
+     "expected": "com.wintersold1er.bilitv/.MainActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "category": "app"
+    },
+    {
+     "id": "pixel_diff:退出弹窗出现",
+     "verdict": "PASS",
+     "detail": "MEANDIFF=35.343 >= 2.0（{'meandiff': 35.343, 'maxdiff': 255, 'changedfrac': 0.8406}）",
+     "expected": "",
+     "actual": "MEANDIFF=35.343 >= 2.0（{'meandiff': 35.343, 'maxdiff': 255, 'changedfrac': 0.8406}）",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "exit_dialog",
+     "verdict": "PASS",
+     "detail": "退出弹窗在场（双 id 判据=True，取消/确定文案=True；docs/e2e/rounds/round-015/dumps/17-dialog.xml）",
+     "expected": "",
+     "actual": "退出弹窗在场（双 id 判据=True，取消/确定文案=True；docs/e2e/rounds/round-015/dumps/17-dialog.xml）",
+     "category": "app"
+    }
+   ]
+  },
+  {
+   "step": "18",
+   "slug": "login-page-modes",
+   "name": "登录页三模式（扫码/手机号/账号密码）",
+   "page": "LoginActivity",
+   "expect_activity": "com.wintersold1er.bilitv/.LoginActivity",
+   "verdict": "PASS",
+   "asserts_pass": 8,
+   "asserts_fail": 0,
+   "asserts_unverified": 0,
+   "duration_s": 16,
+   "screenshot": "screenshots/18-login-page-modes.png",
+   "notes": "",
+   "assertions": [
+    {
+     "id": "screen_not_blank",
+     "verdict": "PASS",
+     "detail": "VERDICT=PASS mean=50.684 stddev=46.880（18-login-page-modes.png）",
+     "expected": "",
+     "actual": "VERDICT=PASS mean=50.684 stddev=46.880（18-login-page-modes.png）",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LoginActivity（期望 com.wintersold1er.bilitv/.LoginActivity）",
+     "expected": "com.wintersold1er.bilitv/.LoginActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.LoginActivity",
+     "category": "app"
+    },
+    {
+     "id": "no_new_crash",
+     "verdict": "PASS",
+     "detail": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "expected": "",
+     "actual": "dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）",
+     "category": "app"
+    },
+    {
+     "id": "deep_text:login_modes",
+     "verdict": "PASS",
+     "detail": "全部命中: 扫码登录|手机号验证|账号密码登录",
+     "expected": "",
+     "actual": "全部命中: 扫码登录|手机号验证|账号密码登录",
+     "category": "app"
+    },
+    {
+     "id": "login_panel:qr",
+     "verdict": "PASS",
+     "detail": "默认 QR 面板：可见 ('panel_qr', 'iv_tv_qrcode') 全在、隐藏 ('panel_sms', 'panel_account', 'et_sms_phone', 'et_account_username') 均缺席",
+     "expected": "",
+     "actual": "默认 QR 面板：可见 ('panel_qr', 'iv_tv_qrcode') 全在、隐藏 ('panel_sms', 'panel_account', 'et_sms_phone', 'et_account_username') 均缺席",
+     "category": "app"
+    },
+    {
+     "id": "login_panel:sms",
+     "verdict": "PASS",
+     "detail": "手机号验证面板：可见 ('panel_sms', 'et_sms_phone', 'et_sms_code') 全在、隐藏 ('panel_qr', 'panel_account', 'et_account_username') 均缺席",
+     "expected": "",
+     "actual": "手机号验证面板：可见 ('panel_sms', 'et_sms_phone', 'et_sms_code') 全在、隐藏 ('panel_qr', 'panel_account', 'et_account_username') 均缺席",
+     "category": "app"
+    },
+    {
+     "id": "login_panel:account",
+     "verdict": "PASS",
+     "detail": "账号密码面板：可见 ('panel_account', 'et_account_username', 'et_account_password') 全在、隐藏 ('panel_qr', 'panel_sms', 'et_sms_phone') 均缺席",
+     "expected": "",
+     "actual": "账号密码面板：可见 ('panel_account', 'et_account_username', 'et_account_password') 全在、隐藏 ('panel_qr', 'panel_sms', 'et_sms_phone') 均缺席",
+     "category": "app"
+    },
+    {
+     "id": "activity",
+     "verdict": "PASS",
+     "detail": "前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 BACK 回首页）",
+     "expected": "com.wintersold1er.bilitv/.MainActivity",
+     "actual": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity",
+     "category": "app"
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "PASS": 17,
+  "FAIL": 0,
+  "UNVERIFIED": 2
+ },
+ "overall": "UNVERIFIED",
+ "exit_code": 0,
+ "dirty_keywords": "INSTRUMENT|instrLog|instrument4003|FAULT-INJECT",
+ "defects": []
+}

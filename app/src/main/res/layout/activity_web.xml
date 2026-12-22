@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- H5 宿主（官方 WebViewActivity / ScrollableWebViewActivity 承载的
+     KFCWebFragmentV2 + BiliWebView；官方布局/尺寸在混淆层未证实）：
+     全屏 WebView + 加载 ProgressBar + 错误重试视图。id 用官方符号名
+     container（根容器）。本布局不走 ScaledActivityBase 设计画布缩放——
+     WebView 需要真实设备视口，缩放画布会扭曲网页布局（见 WebViewActivity）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black">
+
+    <WebView
+        android:id="@+id/web_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusable="true"
+        android:focusableInTouchMode="true" />
+
+    <ProgressBar
+        android:id="@+id/web_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:visibility="visible" />
+
+    <!-- 错误态：加载失败时显示，web_retry 重新加载当前 URL -->
+    <LinearLayout
+        android:id="@+id/web_error"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/web_error_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="页面加载失败"
+            android:textColor="@color/white"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/web_retry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_acct_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:paddingStart="32dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="32dp"
+            android:paddingBottom="12dp"
+            android:text="重试"
+            android:textColor="@color/white"
+            android:textSize="16sp" />
+    </LinearLayout>
+</FrameLayout>

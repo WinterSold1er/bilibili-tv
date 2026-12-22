@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 帮助与反馈页（个人中心 code 11，官方 HelpFeedbackActivity / /faq）。
+     help_title 逐字对齐 decoded res/values/strings.xml:808 setting_help_and_feedback；
+     其余文案为本页新增——官方反馈引导/客服页的引导文本与二维码素材在混淆层
+     未证实，不搬运、不伪造二维码；反馈提交端点未证实，首版仅安全占位提示。 -->
+<resources>
+    <string name="help_title">帮助与反馈</string>
+    <string name="help_load_failed">加载失败，请重试</string>
+    <string name="help_empty">暂无帮助内容</string>
+    <string name="help_retry">重试</string>
+    <string name="help_tab_unnamed_fmt">Tab %1$d</string>
+    <string name="help_webview_unavailable">该页面的链接暂时不可用</string>
+    <string name="help_opening_webview">正在打开…</string>
+    <string name="help_feedback_unavailable">意见反馈入口尚未接入，敬请期待</string>
+    <string name="help_kefu_unavailable">客服入口尚未接入，敬请期待</string>
+    <string name="help_qa_empty">暂无常见问题</string>
+    <!-- show_entry=true 时官方 MakeQaDataUseCase 向 QA 列表追加「联系客服」
+         条目（bl/c03.smali:191-220，ContactServiceItemViewData 标题逐字）；
+         其点击目标（hg0 payload 为 null）在 decoded 中未证实 → 安全降级
+         占位提示，不造假客服跳转/二维码。 -->
+    <string name="help_contact_service">联系客服</string>
+    <string name="help_contact_service_unavailable">客服入口尚未接入，敬请期待</string>
+    <!-- QA 展开：jump_info 仅 https 合法时可点跳 WebView；图片以占位文本呈现。 -->
+    <string name="help_qa_jump">查看详情</string>
+    <string name="help_qa_jump_unavailable">该链接暂时不可用</string>
+    <string name="help_qa_image_fmt">图片：%1$s</string>
+</resources>

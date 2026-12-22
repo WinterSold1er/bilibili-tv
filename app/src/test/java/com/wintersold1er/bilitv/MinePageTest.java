@@ -409,14 +409,191 @@ public class MinePageTest {
     // ------------------------------------------------------------ 路由
 
     @Test
-    public void onlyAboutIsImplementedRoute() {
-        assertTrue(MinePageLogic.isImplementedCode(4));
+    public void implementedCodesRouteToActivities() {
+        // Phase 1/2a：about(4) / net_diagnosis(5) / permission_info(7) /
+        // help_feedback(11) / player_check(12) / proj_guide(15) 已实现，
+        // 其余仍为 Phase 2/3 未实现 no-op。code 12 经 uri 优先路径打开
+        // WebViewActivity（仅合法 https），无有效 uri 时 MineActivity no-op。
+        for (int code : new int[]{4, 5, 7, 11, 12, 15}) {
+            assertTrue("code " + code + " must be implemented",
+                    MinePageLogic.isImplementedCode(code));
+        }
         assertEquals("com.wintersold1er.bilitv.AboutActivity",
                 MinePageLogic.routeClassName(4));
-        for (int code : new int[]{0, 1, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16}) {
+        assertEquals("com.wintersold1er.bilitv.NetDiagnosisActivity",
+                MinePageLogic.routeClassName(5));
+        assertEquals("com.wintersold1er.bilitv.ScrollableWebViewActivity",
+                MinePageLogic.routeClassName(7));
+        assertEquals("com.wintersold1er.bilitv.HelpFeedbackActivity",
+                MinePageLogic.routeClassName(11));
+        assertEquals("com.wintersold1er.bilitv.WebViewActivity",
+                MinePageLogic.routeClassName(12));
+        assertEquals("com.wintersold1er.bilitv.WebViewActivity",
+                MinePageLogic.routeClassName(15));
+        for (int code : new int[]{0, 1, 6, 8, 13, 14, 16, -1, 999}) {
             assertFalse("code " + code + " must stay Phase 2/3 no-op",
                     MinePageLogic.isImplementedCode(code));
             assertNull(MinePageLogic.routeClassName(code));
+        }
+    }
+
+    @Test
+    public void tvAssistantFilteredFromServerSettingsAndFallbackUnchanged() {
+        // 官方 TvAssistantSupport.isSupported() 当前必 false（无 tribe/Moss/
+        // longconn 模块）→ setData 阶段跳过 code 16，本层恒过滤。
+        assertFalse(MinePageLogic.shouldShowTvAssistant());
+        List<Models.PersonalCenterData.SettingItem> server = new ArrayList<>();
+        server.add(item("tv_assistant", "电视助手"));
+        server.add(item("about", "关于"));
+        server.add(item("net_diagnosis", "网络诊断"));
+        server.add(item("tv_assistant", "重复电视助手"));
+        server.add(item("help_feedback", "帮助与反馈"));
+        // 剔除 16、保持服务端顺序与去重，其余 label 正常保留。
+        assertEquals(Arrays.asList(4, 5, 11), MinePageLogic.resolveSettingCodes(server));
+        // 仅 tv_assistant → 过滤后为空，回落本地 fallback（不渲染空列表）。
+        List<Models.PersonalCenterData.SettingItem> onlyTvAssistant = new ArrayList<>();
+        onlyTvAssistant.add(item("tv_assistant", "电视助手"));
+        assertEquals(Arrays.asList(0, 8, 11, 1, 4, 5, 6, 7, 12, 15),
+                MinePageLogic.resolveSettingCodes(onlyTvAssistant));
+        // fallback 列表本身不含 16 且行为不变。
+        assertFalse(Arrays.asList(MinePageLogic.resolveSettingCodes(null)).contains(16));
+        assertEquals(Arrays.asList(0, 8, 11, 1, 4, 5, 6, 7, 12, 15),
+                MinePageLogic.resolveSettingCodes(null));
+    }
+
+    @Test
+    public void playerCheckJumpsOnlyOnUriOrEnableLabTrue() {
+        // 官方 SettingAdapter code 12：uri 非空优先跳转，否则仅
+        // player.enable_lab == Boolean.TRUE 才跳；不新增检测页面。
+        // shouldJumpPlayerCheck 只判「有意跳转」，是否真开 WebView 还须
+        // resolvePlayerCheckUrl 的 https 闸门（见下个测试）。
+        assertTrue(MinePageLogic.shouldJumpPlayerCheck("https://example.com/check", Boolean.FALSE));
+        assertTrue(MinePageLogic.shouldJumpPlayerCheck("https://example.com/check", null));
+        assertTrue(MinePageLogic.shouldJumpPlayerCheck(null, Boolean.TRUE));
+        assertTrue(MinePageLogic.shouldJumpPlayerCheck("", Boolean.TRUE));
+        assertFalse(MinePageLogic.shouldJumpPlayerCheck(null, Boolean.FALSE));
+        assertFalse(MinePageLogic.shouldJumpPlayerCheck("", Boolean.FALSE));
+        assertFalse(MinePageLogic.shouldJumpPlayerCheck("  ", null));
+        assertFalse(MinePageLogic.shouldJumpPlayerCheck(null, null));
+        // code 12 已接线（uri 优先 → WebViewActivity），与 MineActivity switch 一致。
+        assertTrue(MinePageLogic.isImplementedCode(12));
+        assertEquals("com.wintersold1er.bilitv.WebViewActivity",
+                MinePageLogic.routeClassName(12));
+    }
+
+    @Test
+    public void playerCheckResolvesOnlyValidHttpsUri() {
+        // 真实接线路径（MineActivity case 12 → resolvePlayerCheckUrl →
+        // WebViewActivity.open）：合法 https → URL；其余 → null 即 no-op。
+        assertEquals("https://example.com/check",
+                MinePageLogic.resolvePlayerCheckUrl("https://example.com/check", Boolean.FALSE));
+        assertEquals("https://example.com/check",
+                MinePageLogic.resolvePlayerCheckUrl("  https://example.com/check  ", null));
+        assertEquals("https://example.com/check",
+                MinePageLogic.resolvePlayerCheckUrl("https://example.com/check", Boolean.TRUE));
+        // 非 https uri：shouldJumpPlayerCheck 为真，但 https 闸门拦截 → no-op。
+        assertNull(MinePageLogic.resolvePlayerCheckUrl("http://example.com/check", Boolean.FALSE));
+        assertNull(MinePageLogic.resolvePlayerCheckUrl("javascript:alert(1)", Boolean.FALSE));
+        assertNull(MinePageLogic.resolvePlayerCheckUrl("http://example.com/check", Boolean.TRUE));
+        assertNull(MinePageLogic.resolvePlayerCheckUrl("bilibili://check", Boolean.TRUE));
+        // 无 uri：enable_lab 非 TRUE（生产常量 FALSE）→ no-op；即便 TRUE 也无 URL 可开。
+        assertNull(MinePageLogic.resolvePlayerCheckUrl(null, Boolean.FALSE));
+        assertNull(MinePageLogic.resolvePlayerCheckUrl("", Boolean.FALSE));
+        assertNull(MinePageLogic.resolvePlayerCheckUrl(null, Boolean.TRUE));
+        assertNull(MinePageLogic.resolvePlayerCheckUrl("  ", null));
+    }
+
+    @Test
+    public void playerCheckWiredInMineActivitySwitch() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        // case 12 不得被 isImplementedCode 提前 return 挡掉：必须在 switch 内，
+        // 经 resolvePlayerCheckUrl(uri, PLAYER_CHECK_ENABLE_LAB) 判定后才 open。
+        String code12 = segment(src, "case 12:", "default:");
+        assertTrue("case 12 must resolve through MinePageLogic",
+                code12.contains("MinePageLogic.resolvePlayerCheckUrl(")
+                        && code12.contains("uri, PLAYER_CHECK_ENABLE_LAB"));
+        assertTrue("case 12 must open WebViewActivity only with a resolved url",
+                code12.contains("if (playerCheckUrl != null)")
+                        && code12.contains("WebViewActivity.open(this, playerCheckUrl)"));
+        // 本 app 无 AB 配置来源：enable_lab 恒 FALSE（官方默认非 TRUE 无动作）。
+        assertTrue(src.contains("PLAYER_CHECK_ENABLE_LAB = Boolean.FALSE"));
+    }
+
+    @Test
+    public void netDiagnosisAndHelpFeedbackWiredInMineActivityAndManifest() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        assertTrue("code 5 must start NetDiagnosisActivity",
+                src.contains("case 5:") && src.contains("new Intent(this, NetDiagnosisActivity.class)"));
+        assertTrue("code 11 must start HelpFeedbackActivity",
+                src.contains("case 11:") && src.contains("new Intent(this, HelpFeedbackActivity.class)"));
+        String manifest = readRepo("app/src/main/AndroidManifest.xml");
+        for (String cls : new String[]{".NetDiagnosisActivity", ".HelpFeedbackActivity"}) {
+            assertTrue("manifest missing " + cls, manifest.contains("android:name=\"" + cls + "\""));
+            String block = segment(manifest, "android:name=\"" + cls + "\"", "</activity>");
+            assertTrue(cls + " must be exported=false", block.contains("android:exported=\"false\""));
+            assertTrue(cls + " must be landscape", block.contains("android:screenOrientation=\"landscape\""));
+            assertTrue(cls + " must use Fullscreen theme",
+                    block.contains("android:theme=\"@style/Theme.BiliTV.Fullscreen\""));
+            assertTrue(cls + " must declare configChanges",
+                    block.contains("android:configChanges=\"keyboard|keyboardHidden|navigation"
+                            + "|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density\""));
+        }
+    }
+
+    @Test
+    public void mineActivityH5RoutingWired() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        // code 7 → Scrollable（autoFocus 由 Scrollable.open 固定），
+        // code 15 → WebViewActivity（带 PROJ_GUIDE_FROM）。
+        assertTrue("code 7 must open ScrollableWebViewActivity",
+                src.contains("ScrollableWebViewActivity.open(this, H5Url.resolvePermissionInfoUrl(uri))"));
+        assertTrue("code 15 must open WebViewActivity with from",
+                src.contains("WebViewActivity.open(this, H5Url.resolveProjGuideUrl(uri),")
+                        && src.contains("H5Url.PROJ_GUIDE_FROM"));
+        // privilege / capital 均经 H5Url 派生判定，非空才启动。
+        assertTrue("privilege must gate on privilegeUrl",
+                src.contains("H5Url.privilegeUrl(combineData)"));
+        assertTrue("capital must gate on capitalUrl",
+                src.contains("H5Url.capitalUrl(combineData)"));
+        assertTrue("capital_btn and cl_my_asset share openCapitalUrl",
+                src.contains("capitalBtn.setOnClickListener(v -> openCapitalUrl())")
+                        && src.contains("bindForwardingClick(clMyAsset, v -> openCapitalUrl())"));
+        // coupon_button 保持 no-op，不得启动 WebView。
+        String couponSegment = segment(src, "if (couponButton != null) {",
+                "if (containerFavorite != null) {");
+        assertTrue("coupon_button must stay a logged no-op",
+                couponSegment.contains("Log.i(TAG"));
+        assertFalse("coupon_button must not open WebView",
+                couponSegment.contains("WebViewActivity"));
+        // setting 回调透传 uri。
+        assertTrue("setting adapter must forward row.uri",
+                src.contains("onClick.accept(row.code, row.uri)"));
+    }
+
+    @Test
+    public void webViewActivitiesRegisteredAndGuarded() throws Exception {
+        String manifest = readRepo("app/src/main/AndroidManifest.xml");
+        for (String cls : new String[]{".WebViewActivity", ".ScrollableWebViewActivity"}) {
+            assertTrue("manifest missing " + cls, manifest.contains("android:name=\"" + cls + "\""));
+        }
+        String web = readRepo("app/src/main/java/com/wintersold1er/bilitv/WebViewActivity.java");
+        assertTrue("invalid url must finish", web.contains("if (!H5Url.isAllowedUrl(url))"));
+        assertTrue("JS/DOM must be enabled",
+                web.contains("setJavaScriptEnabled(true)") && web.contains("setDomStorageEnabled(true)"));
+        assertTrue("BACK must goBack when possible",
+                web.contains("webView.canGoBack()") && web.contains("webView.goBack()"));
+        assertTrue("onDestroy must destroy WebView", web.contains("webView.destroy()"));
+        assertTrue("onReceivedError must show error state",
+                web.contains("onReceivedError") && web.contains("showError()"));
+        String scrollable = readRepo(
+                "app/src/main/java/com/wintersold1er/bilitv/ScrollableWebViewActivity.java");
+        assertTrue("scrollable must extend WebViewActivity",
+                scrollable.contains("extends WebViewActivity"));
+        assertTrue("scrollable launcher must force autoFocus=true",
+                scrollable.contains("H5Url.EXTRA_AUTO_FOCUS, true"));
+        String layout = readRepo("app/src/main/res/layout/activity_web.xml");
+        for (String id : new String[]{"container", "web_view", "web_progress", "web_error", "web_retry"}) {
+            assertTrue("activity_web.xml missing @" + id, layout.contains("@+id/" + id));
         }
     }
 
@@ -588,8 +765,8 @@ public class MinePageTest {
 
         String setting = segment(src, "private static final class SettingAdapter",
                 "private static final class HistoryAdapter");
-        assertTrue("setting adapter must forward title taps with the row code",
-                setting.contains("bindForwardingClick(holder.root, v -> onClick.accept(row.code))"));
+        assertTrue("setting adapter must forward title taps with the row code and uri",
+                setting.contains("bindForwardingClick(holder.root, v -> onClick.accept(row.code, row.uri))"));
         assertFalse("setting adapter must not rely on root-only listener (title swallows tap)",
                 setting.contains("holder.root.setOnClickListener"));
 

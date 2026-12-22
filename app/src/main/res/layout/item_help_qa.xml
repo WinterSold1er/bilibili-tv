@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 常见问题行：help_qa_question 是唯一焦点/点击 View（focusable+clickable+
+     bg_acct_btn 焦点高亮），监听挂在 question 本身——挂父 row 会被焦点子
+     View 的 DPAD_CENTER/触摸消费而不可达。展开态由 HelpFeedbackActivity
+     代码控制 help_qa_answer / help_qa_image / help_qa_jump 的显隐。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/help_qa_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10.67dp"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/help_qa_question"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_acct_btn"
+        android:clickable="true"
+        android:focusable="true"
+        android:maxLines="2"
+        android:padding="10.67dp"
+        android:textColor="@color/white"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/help_qa_answer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:maxLines="20"
+        android:paddingStart="10.67dp"
+        android:paddingEnd="10.67dp"
+        android:textColor="@color/white_text_70"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <!-- 图片占位：官方 expandable 展开时渲染 images 首图；本项目不内嵌
+         图片加载，展开时以文本占位呈现首图 URL（不可聚焦/不可点）。 -->
+    <TextView
+        android:id="@+id/help_qa_image"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:paddingStart="10.67dp"
+        android:paddingEnd="10.67dp"
+        android:textColor="@color/white_text_70"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <!-- 跳转入口：仅展开且 jump_info 非空时可见；https 合法时可聚焦可点
+         跳 WebViewActivity，非 https 时不可点（见 HelpPageLogic.resolveJumpUrl）。 -->
+    <TextView
+        android:id="@+id/help_qa_jump"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:layout_marginStart="10.67dp"
+        android:background="@drawable/bg_acct_btn"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="10.67dp"
+        android:textColor="@color/white"
+        android:textSize="12sp"
+        android:visibility="gone" />
+</LinearLayout>

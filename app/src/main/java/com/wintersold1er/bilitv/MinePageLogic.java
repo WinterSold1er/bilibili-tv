@@ -65,7 +65,17 @@ public final class MinePageLogic {
         return false;
     }
 
-    /** 服务器 settings 非空则按服务端顺序渲染；空/null → 本地 fallback 码表。 */
+    /** tv_assistant（code 16）是否展示：恒 false。官方 TvAssistantSupport.isSupported()
+     *  为五重 AND（enable_tv_assistant 配置 + ITvAssistantMainInit 路由 + MossBroadcast
+     *  bizEnabled + LongConn 非禁止 + 低配桩 c() 恒 false），当前 app 无 tribe/Moss/
+     *  longconn/ITvAssistant* 模块且无该配置，必然 false；官方 SettingAdapter 在
+     *  setData 阶段即跳过 code 16 不渲染，故本层统一过滤（见 resolveSettingCodes）。 */
+    public static boolean shouldShowTvAssistant() {
+        return false;
+    }
+
+    /** 服务器 settings 非空则按服务端顺序渲染（tv_assistant 不支持时剔除 code 16）；
+     *  空/null → 本地 fallback 码表（同样经 tv_assistant 过滤，当前 fallback 不含 16）。 */
     public static List<Integer> resolveSettingCodes(List<Models.PersonalCenterData.SettingItem> server) {
         if (server != null && !server.isEmpty()) {
             List<Integer> out = new ArrayList<>();
@@ -74,7 +84,8 @@ public final class MinePageLogic {
                     continue;
                 }
                 int code = codeForLabel(it.label);
-                if (code >= 0 && !out.contains(code)) {
+                if (code >= 0 && !out.contains(code)
+                        && (code != 16 || shouldShowTvAssistant())) {
                     out.add(code);
                 }
             }
@@ -82,11 +93,15 @@ public final class MinePageLogic {
                 return out;
             }
         }
-        return new ArrayList<>(Arrays.asList(
+        List<Integer> fallback = new ArrayList<>(Arrays.asList(
                 FALLBACK_CODES_OLD_STYLE[0], FALLBACK_CODES_OLD_STYLE[1], FALLBACK_CODES_OLD_STYLE[2],
                 FALLBACK_CODES_OLD_STYLE[3], FALLBACK_CODES_OLD_STYLE[4], FALLBACK_CODES_OLD_STYLE[5],
                 FALLBACK_CODES_OLD_STYLE[6], FALLBACK_CODES_OLD_STYLE[7], FALLBACK_CODES_OLD_STYLE[8],
                 FALLBACK_CODES_OLD_STYLE[9]));
+        if (!shouldShowTvAssistant()) {
+            fallback.remove(Integer.valueOf(16));
+        }
+        return fallback;
     }
 
     /** 本地 fallback 标题（仅用于服务端无 title 时；服务端 title 优先）。 */
@@ -203,16 +218,65 @@ public final class MinePageLogic {
 
     // ------------------------------------------------------------ 路由
 
-    /** Phase 1 唯一真实路由：about → AboutActivity；其余为 Phase 2/3 未实现，no-op。 */
+    /** 已实现路由：about(4) → AboutActivity；net_diagnosis(5) → NetDiagnosisActivity；
+     *  permission_info(7) → ScrollableWebViewActivity；help_feedback(11) → HelpFeedbackActivity；
+     *  player_check(12) → WebViewActivity（仅设置行带合法 https uri 时打开，
+     *  见 {@link #resolvePlayerCheckUrl}，否则 MineActivity 安全 no-op）；
+     *  proj_guide(15) → WebViewActivity；其余为 Phase 2/3 未实现，no-op。 */
     public static boolean isImplementedCode(int code) {
-        return code == 4; // about
+        return code == 4 || code == 5 || code == 7 || code == 11 || code == 12 || code == 15;
     }
 
+    /** code → 目标 Activity 类名（与 {@link #isImplementedCode} 同集）；
+     *  code 12 的 WebViewActivity 仅在 uri 合法 https 时实际启动。 */
     public static String routeClassName(int code) {
-        return code == 4 ? "com.wintersold1er.bilitv.AboutActivity" : null;
+        switch (code) {
+            case 4:
+                return "com.wintersold1er.bilitv.AboutActivity";
+            case 5:
+                return "com.wintersold1er.bilitv.NetDiagnosisActivity";
+            case 7:
+                return "com.wintersold1er.bilitv.ScrollableWebViewActivity";
+            case 11:
+                return "com.wintersold1er.bilitv.HelpFeedbackActivity";
+            case 12:
+                return "com.wintersold1er.bilitv.WebViewActivity";
+            case 15:
+                return "com.wintersold1er.bilitv.WebViewActivity";
+            default:
+                return null;
+        }
     }
 
-    /** cl_my_asset 点击：仅 assertInfo.jumpUrl 非空时可跳转（Phase 1 无 Coupon 页 → no-op）。 */
+    /** player_check（code 12）点击是否跳转（官方 SettingAdapter pswitch_4 语义）：
+     *  uri 非空优先真；否则仅 AB 配置 {@code player.enable_lab} 为 Boolean.TRUE 时真，
+     *  其余（FALSE/null/缺失）为 false → 调用方安全 no-op，不新增检测页面。
+     *  注意：本判定只看「有意跳转」，是否真打开 WebView 还须过
+     *  {@link #resolvePlayerCheckUrl} 的 https 闸门（非 https uri 不打开）。 */
+    public static boolean shouldJumpPlayerCheck(String uri, Boolean enableLab) {
+        if (uri != null && !uri.trim().isEmpty()) {
+            return true;
+        }
+        return Boolean.TRUE.equals(enableLab);
+    }
+
+    /** player_check（code 12）实际打开的 WebView URL：先过
+     *  {@link #shouldJumpPlayerCheck}（uri 优先 / enable_lab），再过
+     *  {@link H5Url#isAllowedUrl}（仅 https + host 非空）。合法返回修剪后
+     *  uri；无 uri、非 https 或 enable_lab 非 TRUE 时返回 null → 调用方
+     *  安全 no-op。enable_lab 本 app 无 AB 配置来源，调用方传
+     *  {@code Boolean.FALSE} 常量（官方默认非 TRUE 时点击无动作），
+     *  故实际跳转只来自合法 https 的 uri。 */
+    public static String resolvePlayerCheckUrl(String uri, Boolean enableLab) {
+        if (!shouldJumpPlayerCheck(uri, enableLab) || !H5Url.isAllowedUrl(uri)) {
+            return null;
+        }
+        return uri.trim();
+    }
+
+    /** cl_my_asset / capital_btn 点击：仅 assertInfo.jumpUrl 非空时可能跳转；
+     *  实际跳转 URL 由 {@link H5Url#capitalUrl} 校验 https 并追加 option/spmid_from
+     *  后决定（空/非法 → null → 安全 no-op，/coupon 页未实现）。 */
     public static boolean assetJumpAvailable(Models.VipCombineData combine) {
         return combine != null && combine.personalCard != null
                 && combine.personalCard.assetInfo != null

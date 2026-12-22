@@ -33,12 +33,21 @@ import java.util.List;
  * <p>数据：personal_center（settings fallback [0,8,11,1,4,5,6,7,12,15]）、
  * myinfo（无 access_key/失败 → AuthSession 本地缓存兜底）、combine（vip_bar gating）、
  * 三大容器独立接口（cheese/fav/list、to_views、follow；非空才 VISIBLE）、
- * history_rv 复用 LocalHistoryStore 本地历史。setting_rv 仅 about→AboutActivity
- * 真实可用；其余目标页未实现 → 安全 no-op 并登记 Phase 2/3，未造页面/假路由。</p>
+ * history_rv 复用 LocalHistoryStore 本地历史。setting_rv：about→AboutActivity、
+ * net_diagnosis(5)→NetDiagnosisActivity、permission_info(7)→ScrollableWebViewActivity、
+ * help_feedback(11)→HelpFeedbackActivity、proj_guide(15)→WebViewActivity
+ * 真实可用；其余目标页未实现 → 安全 no-op 并登记 Phase 2/3，未造页面/假路由。
+ * vip_bar：privilege/capital 仅 H5Url 派生出合法 https URL 时进 WebViewActivity，
+ * 否则安全 no-op（coupon /coupon 页未实现）。</p>
  */
 public class MineActivity extends ScaledActivityBase {
 
     private static final String TAG = "MineActivity";
+
+    /** player_check（code 12）AB 配置 {@code player.enable_lab}：本 app 无
+     *  AB 配置来源，官方默认非 TRUE 时点击无动作，故恒 FALSE；code 12 实际
+     *  跳转只来自设置行 uri 优先路径（合法 https），见 MinePageLogic.resolvePlayerCheckUrl。 */
+    private static final Boolean PLAYER_CHECK_ENABLE_LAB = Boolean.FALSE;
 
     private final Handler focusHandler = new Handler(Looper.getMainLooper());
 
@@ -136,18 +145,28 @@ public class MineActivity extends ScaledActivityBase {
         if (notif != null) {
             notif.setOnClickListener(v -> onSettingClicked(14));
         }
-        // vip_bar 四钮：Phase 1 无 H5/权益页 → 安全 no-op（不弹自研说明弹窗）
+        // vip_bar 四钮：privilege/capital 仅当 H5Url 派生出合法 https URL 时
+        // 进 WebViewActivity（数据未加载/字段空/非法 → 安全 no-op，不假跳）；
+        // vip_buy_btn 与 coupon_button 的目标页未实现 → 安全 no-op。
         if (vipBuyBtn != null) {
             vipBuyBtn.setOnClickListener(v -> Log.i(TAG, "vip_buy_btn: Phase 2/3 not implemented"));
         }
         if (privilegeButton != null) {
-            privilegeButton.setOnClickListener(v -> Log.i(TAG, "privilege_button: Phase 2/3 not implemented"));
+            privilegeButton.setOnClickListener(v -> {
+                String url = H5Url.privilegeUrl(combineData);
+                if (url != null) {
+                    WebViewActivity.open(this, url);
+                } else {
+                    Log.i(TAG, "privilege_button: no valid vipJumpUrl, no-op");
+                }
+            });
         }
         if (capitalBtn != null) {
-            capitalBtn.setOnClickListener(v -> Log.i(TAG, "capital_btn: Phase 2/3 not implemented"));
+            capitalBtn.setOnClickListener(v -> openCapitalUrl());
         }
         if (couponButton != null) {
-            couponButton.setOnClickListener(v -> Log.i(TAG, "coupon_button: Phase 2/3 not implemented"));
+            // /coupon 页未实现 → 安全 no-op（不假跳）
+            couponButton.setOnClickListener(v -> Log.i(TAG, "coupon_button: /coupon page not implemented"));
         }
         // 收藏 → 现有 FavActivity（MODE_FAV）；稍后再看/最近常看 Phase 1 无对应页 → no-op
         if (containerFavorite != null) {
@@ -166,10 +185,18 @@ public class MineActivity extends ScaledActivityBase {
                     v -> Log.i(TAG, "container_hot: Phase 2 not implemented"));
         }
         if (clMyAsset != null) {
-            bindForwardingClick(clMyAsset, v -> {
-                // Phase 1 无 Coupon 页 → 诚实 no-op（assertInfo.jumpUrl 有无均不假跳转）
-                Log.i(TAG, "cl_my_asset: Phase 2/3 not implemented");
-            });
+            bindForwardingClick(clMyAsset, v -> openCapitalUrl());
+        }
+    }
+
+    /** capital_btn / cl_my_asset 共用：capitalUrl 合法才进 WebViewActivity；
+     *  空/非法 → 安全 no-op（/coupon 页未实现，不假跳）。 */
+    private void openCapitalUrl() {
+        String url = H5Url.capitalUrl(combineData);
+        if (url != null) {
+            WebViewActivity.open(this, url);
+        } else {
+            Log.i(TAG, "capital: no valid asset jumpUrl, no-op");
         }
     }
 
@@ -448,8 +475,8 @@ public class MineActivity extends ScaledActivityBase {
                 couponBage.setText(combineData.couponInfo.couponNum);
             }
         }
-        // 我的资产卡：仅 assertInfo 非空时 VISIBLE（Phase 1：jumpUrl 存在亦无 Coupon 页，
-        // 点击 no-op；无 assertInfo 保持 GONE）
+        // 我的资产卡：仅 assertInfo 非空时 VISIBLE（点击走 openCapitalUrl：
+        // capitalUrl 合法才进 WebViewActivity，否则 no-op；无 assertInfo 保持 GONE）
         if (clMyAsset != null) {
             boolean show = MinePageLogic.shouldShowCapitalBtn(combineData);
             clMyAsset.setVisibility(show ? View.VISIBLE : View.GONE);
@@ -578,16 +605,51 @@ public class MineActivity extends ScaledActivityBase {
     }
 
     private void onSettingClicked(int code) {
+        onSettingClicked(code, null);
+    }
+
+    private void onSettingClicked(int code, String uri) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        if (MinePageLogic.isImplementedCode(code)) {
-            startActivity(new Intent(this, AboutActivity.class));
-        } else {
-            // Phase 2/3 未实现目标（setting/change_mode/help_feedback/upgrade/
-            // net_diagnosis/player_lab/permission_info/player_check/proj_guide/
-            // tv_assistant/privacy_settings/notification_center）→ 安全 no-op
+        if (!MinePageLogic.isImplementedCode(code)) {
+            // Phase 2/3 未实现目标（setting/change_mode/upgrade/
+            // player_lab/tv_assistant/
+            // privacy_settings/notification_center）→ 安全 no-op
             Log.i(TAG, "setting code=" + code + ": Phase 2/3 not implemented");
+            return;
+        }
+        switch (code) {
+            case 4: // about
+                startActivity(new Intent(this, AboutActivity.class));
+                break;
+            case 5: // net_diagnosis
+                startActivity(new Intent(this, NetDiagnosisActivity.class));
+                break;
+            case 7: // permission_info → ScrollableWebViewActivity（autoFocus=true）
+                ScrollableWebViewActivity.open(this, H5Url.resolvePermissionInfoUrl(uri));
+                break;
+            case 11: // help_feedback
+                startActivity(new Intent(this, HelpFeedbackActivity.class));
+                break;
+            case 12: { // player_check → uri 优先：合法 https 经 WebViewActivity 打开；
+                // 无 uri / 非 https / enable_lab 非 TRUE → no-op（不新增检测页面）
+                String playerCheckUrl = MinePageLogic.resolvePlayerCheckUrl(
+                        uri, PLAYER_CHECK_ENABLE_LAB);
+                if (playerCheckUrl != null) {
+                    WebViewActivity.open(this, playerCheckUrl);
+                } else {
+                    Log.i(TAG, "setting code=12: no valid https uri, no-op");
+                }
+                break;
+            }
+            case 15: // proj_guide → WebViewActivity（带 from）
+                WebViewActivity.open(this, H5Url.resolveProjGuideUrl(uri),
+                        false, H5Url.PROJ_GUIDE_FROM);
+                break;
+            default:
+                Log.i(TAG, "setting code=" + code + ": no route");
+                break;
         }
     }
 
@@ -678,9 +740,10 @@ public class MineActivity extends ScaledActivityBase {
 
     private static final class SettingAdapter extends RecyclerView.Adapter<SettingAdapter.Holder> {
         private final List<SettingRow> rows;
-        private final java.util.function.IntConsumer onClick;
+        private final java.util.function.BiConsumer<Integer, String> onClick;
 
-        SettingAdapter(List<SettingRow> rows, java.util.function.IntConsumer onClick) {
+        SettingAdapter(List<SettingRow> rows,
+                       java.util.function.BiConsumer<Integer, String> onClick) {
             this.rows = rows;
             this.onClick = onClick;
         }
@@ -698,7 +761,8 @@ public class MineActivity extends ScaledActivityBase {
             SettingRow row = rows.get(position);
             holder.title.setText(row.title == null ? "" : row.title);
             // root + setting_title 子视图同一回调：点 title 中心不被子视图吞掉。
-            bindForwardingClick(holder.root, v -> onClick.accept(row.code));
+            // 透传 row.uri：code 7/15 优先用服务端 uri，无 uri 时 H5Url 兜底。
+            bindForwardingClick(holder.root, v -> onClick.accept(row.code, row.uri));
         }
 
         @Override

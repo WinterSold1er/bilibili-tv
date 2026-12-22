@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 网络诊断页（个人中心 code 5 net_diagnosis，官方 NetDiagnosisActivity）。
+     diagnosis_* 键与文案逐字对齐 decoded res/values/strings.xml:207-215；
+     diagnosis_title / diagnosis_ellipsis / diagnosis_status_* 为本页新增，
+     仓内 strings.xml 无同名键（processDebugResources 实测）。 -->
+<resources>
+    <string name="diagnosis_title">网络诊断</string>
+    <string name="diagnosis_checking">正在检测网络状态...</string>
+    <string name="diagnosis_eve_ok">网络一切正常哦~</string>
+    <string name="diagnosis_internet">Internet</string>
+    <string name="diagnosis_net_unreachable">路由器未联网，检查一下设置吧~</string>
+    <string name="diagnosis_route">路由器</string>
+    <string name="diagnosis_route_unreachable">TV设备未连接上路由器</string>
+    <string name="diagnosis_server">服务器</string>
+    <string name="diagnosis_server_unreachable">网络访问错误</string>
+    <string name="diagnosis_tv">TV设备</string>
+    <string name="diagnosis_ellipsis">···</string>
+    <string name="diagnosis_status_pending">—</string>
+    <string name="diagnosis_status_detecting">检测中…</string>
+    <string name="diagnosis_status_ok">正常</string>
+    <string name="diagnosis_status_error">异常</string>
+</resources>

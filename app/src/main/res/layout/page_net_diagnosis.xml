@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 网络诊断页（官方 activity_net_diagnosis 结构重建）：
+     四段 NetDiagnosisItem（diagnosis_tv / diagnosis_route / diagnosis_net /
+     diagnosis_server）以省略号连接（ellipsis_tv / ellipsis_route /
+     ellipsis_net），下方结果行 check_result。段内上=标题文案、下=状态文案，
+     由 NetDiagnosisActivity 按 NetDiagnosisLogic 回调逐段刷新
+     DETECTING → SUCCESS / ERROR；横屏 1024x576 画布（ScaledActivityBase）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingBottom="40dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="80dp"
+        android:maxLines="1"
+        android:text="@string/diagnosis_title"
+        android:textColor="@color/white"
+        android:textSize="17.07sp" />
+
+    <!-- 四段链路：段 + 省略号连接 -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="60dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <!-- 段 1：TV设备（与路由器段同由网关 ping 决定） -->
+        <LinearLayout
+            android:id="@+id/diagnosis_tv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/diagnosis_tv"
+                android:textColor="@color/white"
+                android:textSize="13.33sp" />
+
+            <TextView
+                android:id="@+id/diagnosis_tv_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:maxLines="1"
+                android:text="@string/diagnosis_status_pending"
+                android:textColor="@color/white_text_70"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ellipsis_tv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:maxLines="1"
+            android:text="@string/diagnosis_ellipsis"
+            android:textColor="@color/white_text_70"
+            android:textSize="13.33sp" />
+
+        <!-- 段 2：路由器 -->
+        <LinearLayout
+            android:id="@+id/diagnosis_route"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/diagnosis_route"
+                android:textColor="@color/white"
+                android:textSize="13.33sp" />
+
+            <TextView
+                android:id="@+id/diagnosis_route_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:maxLines="1"
+                android:text="@string/diagnosis_status_pending"
+                android:textColor="@color/white_text_70"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ellipsis_route"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:maxLines="1"
+            android:text="@string/diagnosis_ellipsis"
+            android:textColor="@color/white_text_70"
+            android:textSize="13.33sp" />
+
+        <!-- 段 3：Internet -->
+        <LinearLayout
+            android:id="@+id/diagnosis_net"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/diagnosis_internet"
+                android:textColor="@color/white"
+                android:textSize="13.33sp" />
+
+            <TextView
+                android:id="@+id/diagnosis_net_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:maxLines="1"
+                android:text="@string/diagnosis_status_pending"
+                android:textColor="@color/white_text_70"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ellipsis_net"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:maxLines="1"
+            android:text="@string/diagnosis_ellipsis"
+            android:textColor="@color/white_text_70"
+            android:textSize="13.33sp" />
+
+        <!-- 段 4：服务器 -->
+        <LinearLayout
+            android:id="@+id/diagnosis_server"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/diagnosis_server"
+                android:textColor="@color/white"
+                android:textSize="13.33sp" />
+
+            <TextView
+                android:id="@+id/diagnosis_server_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:maxLines="1"
+                android:text="@string/diagnosis_status_pending"
+                android:textColor="@color/white_text_70"
+                android:textSize="13.33sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 结果行：初始「正在检测网络状态…」，终局换对应文案 -->
+    <TextView
+        android:id="@+id/check_result"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="60dp"
+        android:maxLines="1"
+        android:text="@string/diagnosis_checking"
+        android:textColor="@color/white"
+        android:textSize="13.33sp" />
+</LinearLayout>

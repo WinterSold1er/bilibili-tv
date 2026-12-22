@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 帮助 Tab 项：文字 + 选中下划线（选中态由 HelpFeedbackActivity 代码设置，
+     焦点态走 bg_tab_focus_frame selector；DPAD 左右切换焦点）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/help_tab_item"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/tab_item_h"
+    android:layout_marginEnd="10.67dp"
+    android:background="@drawable/bg_tab_focus_frame"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent">
+
+        <TextView
+            android:id="@+id/help_tab_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/tab_pad_h"
+            android:paddingRight="@dimen/tab_pad_h"
+            android:textColor="@color/white_70"
+            android:textSize="@dimen/tab_text" />
+
+        <View
+            android:id="@+id/help_tab_underline"
+            android:layout_width="@dimen/tab_underline_w"
+            android:layout_height="@dimen/tab_underline_h"
+            android:layout_gravity="bottom|center_horizontal"
+            android:background="@drawable/bg_red_line"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

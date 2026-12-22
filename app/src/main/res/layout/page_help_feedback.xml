@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 帮助与反馈页（官方 HelpFeedbackActivity 结构复刻，横屏全屏）：
+     标题行 + Tab 容器（按 help_self tabs.name 渲染，DPAD 左右切换）+
+     内容区（FrameLayout）：加载指示 / 状态文案 / 重试按钮 / 内容 FrameLayout。
+     QA / 占位内容由 HelpFeedbackActivity 动态渲染进 help_body；
+     WebView 类型经 WebViewActivity 打开，不内嵌 WebView。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingBottom="40dp">
+
+    <TextView
+        android:id="@+id/help_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="53.33dp"
+        android:layout_marginTop="29.15dp"
+        android:maxLines="1"
+        android:text="@string/help_title"
+        android:textColor="@color/white"
+        android:textSize="17.07sp" />
+
+    <LinearLayout
+        android:id="@+id/help_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="53.33dp"
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal" />
+
+    <FrameLayout
+        android:id="@+id/help_content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginStart="53.33dp"
+        android:layout_marginTop="20dp"
+        android:layout_weight="1">
+
+        <ProgressBar
+            android:id="@+id/help_loading"
+            style="?android:attr/progressBarStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
+
+        <TextView
+            android:id="@+id/help_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:maxLines="3"
+            android:textColor="@color/white_text_70"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/help_retry"
+            android:layout_width="85.33dp"
+            android:layout_height="28.44dp"
+            android:layout_gravity="center|bottom"
+            android:layout_marginBottom="53.33dp"
+            android:background="@drawable/bg_acct_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/help_retry"
+            android:textColor="@color/acct_grey_70"
+            android:textSize="9.95sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/help_body"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

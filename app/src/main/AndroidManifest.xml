@@ -134,6 +134,39 @@
             android:windowSoftInputMode="stateHidden"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
         </activity>
+        <!-- H5 宿主（官方 WebViewActivity / ScrollableWebViewActivity）：
+             横屏、全屏主题、仅内部拉起；WebView 需要真实视口，
+             不走 ScaledActivityBase 设计画布（见 WebViewActivity）。 -->
+        <activity
+            android:name=".WebViewActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
+        <activity
+            android:name=".ScrollableWebViewActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
+        <!-- 个人中心 Phase 2a：网络诊断（code 5）/ 帮助与反馈（code 11），
+             横屏、全屏主题、仅内部拉起，与 MineActivity/AboutActivity 同惯例。 -->
+        <activity
+            android:name=".NetDiagnosisActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
+        <activity
+            android:name=".HelpFeedbackActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
 
         <!-- DLNA MediaRenderer 投屏接收服务（「云视听小电视」）：仅本机内部拉起
              （exported=false）；mediaPlayback 类型前台服务（targetSdk 34 要求）。 -->

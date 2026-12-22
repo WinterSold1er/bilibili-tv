@@ -49,3 +49,13 @@
 现场用物理遥控器/机身按键唤醒电视后，重跑
 `TV_TARGET_HOST=192.168.15.127 TV_ADB_SERIAL=127.0.0.1:15555 tools/tv-e2e/tvconnect.sh`
 确认 `127.0.0.1:15555 device`，再按 round-011 成功流程执行 push → sha256 校验 → TCL 静默安装 → 轮询核验 → 拉回四重校验 → 清理。
+
+## 7. 重试记录（2026-12-22 23:20–23:22，Asia/Shanghai）
+
+结论：**仍 BLOCKED——电视不可达，未安装**（原 §1–§6 记录保留不变）。
+
+1. 本地 APK 复核一致：`app/build/outputs/apk/release/app-release.apk`，7,749,210 B，sha256 `2e44112d4be9012415554d749652de3fd077c3d2580d48de6bc0ce41fd816c80`；`ANDROID_ADB_SERVER_PORT` 未设置（非 5041）。
+2. 执行 `TV_TARGET_HOST=192.168.15.127 TV_ADB_SERIAL=127.0.0.1:15555 tools/tv-e2e/tvconnect.sh`：
+   - 跳板机 `weather` ssh 可达（复查通过）；隧道端口 15555 监听（首轮复用 pid 3977751，45s 未恢复后强制重建为 pid 3990093）。
+   - 两轮各等待 45s，`127.0.0.1:15555` 状态始终为 `offline`，脚本最终诊断 rc=1；重试后 `adb devices` 仍显示 `127.0.0.1:15555 offline`。
+3. 按红线未尝试唤醒、未做任何 UI 操作：未 push、未调用 TCL `PackageInstallerService`、未执行安装前/后 `dumpsys` 或 base.apk 校验，未产生设备侧临时文件；未 `git commit` / `git push`。
