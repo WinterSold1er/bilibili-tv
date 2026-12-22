@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 播放实验室（官方 PlayerLabActivity / PlayerLabFragment 旧版，Phase 2 code 6）：
+     文案取自官方 decoded strings（res/values/strings.xml:398-401, 753, 822-831）：
+     setting_player_lab / setting_player_lab_info / setting_speed /
+     setting_4k / setting_reverse_default / lab_warning_*。
+     选项「自动」为新增（官方本地项三值标签由 Adapter 拼装，无独立 string id）；
+     「开启 / 关闭」借用既有 setting_on / setting_off（strings_setting.xml）。
+     未实现：top_speed 版本切换（需 SuperSpeedOpened）与远程交互项
+     （需 danmakuDynamicOpen）——无对应开关/能力，见 PlayerLabLogic。 -->
+<resources>
+    <string name="setting_player_lab">播放实验室</string>
+    <string name="setting_player_lab_info">"小电视致力打造便捷、极致、有趣的观看体验。
+为保证观看的流畅，部分能力已为你默认关闭。你可以依据设备实际表现对以下功能进行自定义更改。"</string>
+    <string name="setting_speed">倍速</string>
+    <string name="setting_4k">4K</string>
+    <string name="setting_reverse_default">恢复默认配置</string>
+    <string name="player_lab_option_auto">自动</string>
+    <string name="lab_warning_title">提示</string>
+    <string name="lab_warning_messge">部分不支持或存在风险的功能可能在播控中无法显示或者造成卡顿/闪屏/音画不同步的后果,您可以返回该页面恢复默认选项.</string>
+    <string name="lab_warning_confirm">确定</string>
+    <string name="lab_warning_cancel">重新设置</string>
+</resources>

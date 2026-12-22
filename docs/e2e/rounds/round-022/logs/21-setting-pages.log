@@ -1,0 +1,40 @@
+[04:37:27] dump 21-exitdlg OK (41421B -> docs/e2e/rounds/round-022/dumps/21-exitdlg.xml)
+[04:37:30] dump 21-home OK (41421B -> docs/e2e/rounds/round-022/dumps/21-home.xml)
+[04:37:30] tap 229,44
+[04:37:33] dump 21-code0-mine OK (9437B -> docs/e2e/rounds/round-022/dumps/21-code0-mine.xml)
+[04:37:33] 21-code0-mine: 「设置」未命中/屏外，先 DPAD_DOWN×6 复 dump
+[04:37:33] key DPAD_DOWN(20)
+[04:37:33] key DPAD_DOWN(20)
+[04:37:34] key DPAD_DOWN(20)
+[04:37:34] key DPAD_DOWN(20)
+[04:37:35] key DPAD_DOWN(20)
+[04:37:35] key DPAD_DOWN(20)
+[04:37:38] dump 21-code0-mine-scrolled-1 OK (16803B -> docs/e2e/rounds/round-022/dumps/21-code0-mine-scrolled-1.xml)
+[04:37:38] 21-code0-mine: tap 「设置」父容器中心 (212,364) bounds=(128, 297, 297, 432)（尝试 1/2）
+[04:37:38] tap 212,364
+[04:37:41] dump 21-setting-play OK (11060B -> docs/e2e/rounds/round-022/dumps/21-setting-play.xml)
+[04:37:41] screenshot 21-setting-play -> OK (docs/e2e/rounds/round-022/screenshots/21-setting-play.png)
+[04:37:43] dump 21-privacy-tab OK (11060B -> docs/e2e/rounds/round-022/dumps/21-privacy-tab.xml)
+[04:37:43] 21-privacy: tap 左栏 tab「隐私设置」 (232,266) bounds=(50, 229, 414, 304)
+[04:37:43] tap 232,266
+[04:37:45] dump 21-privacy-poll OK (11506B -> docs/e2e/rounds/round-022/dumps/21-privacy-poll.xml)
+[04:37:46] screenshot 21-setting-privacy -> OK (docs/e2e/rounds/round-022/screenshots/21-setting-privacy.png)
+[04:37:48] dump 21-advanced-tab OK (11506B -> docs/e2e/rounds/round-022/dumps/21-advanced-tab.xml)
+[04:37:48] 21-advanced: tap 左栏 tab「高级设置」 (232,353) bounds=(50, 316, 414, 391)
+[04:37:48] tap 232,353
+[04:37:50] dump 21-setting-advanced OK (9129B -> docs/e2e/rounds/round-022/dumps/21-setting-advanced.xml)
+[04:37:50] screenshot 21-setting-advanced -> OK (docs/e2e/rounds/round-022/screenshots/21-setting-advanced.png)
+[04:37:50] 21-advanced: tap「关闭」chip (606,439) bounds=(564, 405, 649, 473)（仅触发确认对话框）
+[04:37:50] tap 606,439
+[04:37:52] dump 21-advanced-dialog-poll OK (5951B -> docs/e2e/rounds/round-022/dumps/21-advanced-dialog-poll.xml)
+[04:37:52] 21-advanced: tap「保持现状」(button1) (953,454) 取消关闭确认
+[04:37:52] tap 953,454
+[04:37:55] dump 21-advanced-after-keep OK (9129B -> docs/e2e/rounds/round-022/dumps/21-advanced-after-keep.xml)
+[04:37:57] dump 21-category-tab OK (9129B -> docs/e2e/rounds/round-022/dumps/21-category-tab.xml)
+[04:37:57] 21-category: tap 左栏 tab「分区管理」 (232,441) bounds=(50, 404, 414, 479)
+[04:37:57] tap 232,441
+[04:37:57] screenshot 21-setting-region -> OK (docs/e2e/rounds/round-022/screenshots/21-setting-region.png)
+[04:37:57] key BACK(4)
+[04:37:58] key BACK(4)
+[04:38:00] key BACK(4)
+[04:38:02] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity

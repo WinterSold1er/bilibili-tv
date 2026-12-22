@@ -1,0 +1,65 @@
+# build-and-tests — round-021 (worker-e2e-round21, 2026-12-23 CST)
+
+设备：emulator-5556（redroid14，1280x720 @ 240dpi）；所有 adb / run_round 调用均带
+ANDROID_ADB_SERVER_PORT=5041；shell id = uid=0(root)；未执行 adb kill-server /
+卸载 / pm clear / 清数据 / 退出登录 / KEYCODE_POWER(26)。
+工作树含未提交新改动：① E2E 工具新增 step21 setting-pages（22 步）；
+② PlayerLabActivity（play_lab code6）+ Mine code6 集成 + Manifest。
+本轮未修改任何源码、测试或 E2E 工具链，未 git commit/push，未改 round-020 既有文件。
+原始日志：/tmp/round-021-preflight/{selftest,list,pngstat,unit-test,release}.log、
+/tmp/round-021-install/{install,e2e-stdout}.log（/tmp 临时件）。
+
+## 0. 前置网络可达
+2026-12-23 04:12:41 CST：`ping -c 1 -W 3 api.bilibili.com` → 1 received, 0% loss
+（a.w.bilicdn1.com 112.83.140.14，0.214ms）。E2E step_00 `network_reachability` PASS。
+
+## 1. 工具自测
+- `python3 tools/emulator-e2e/run_round.py --selftest` → SELFTEST: **443/443 通过**，exit=0
+- `python3 tools/emulator-e2e/run_round.py --list` → 共 **22 步**（00–21），含 21 setting-pages，exit=0
+- `python3 tools/emulator-e2e/pngstat.py --selftest` → SELFTEST: **12/12 通过**，exit=0
+
+## 2. 全量单测（新鲜重跑）
+`./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks`
+→ **BUILD SUCCESSFUL in 7s**（22 actionable tasks: 22 executed；04:13:14→04:13:21 CST），exit=0。
+- XML 聚合（app/build/test-results/testDebugUnitTest/*.xml，64 个文件）：
+  tests=**907** failures=0 errors=0 skipped=0。（期望 907/0/0/0；较 round-020 的 887 增长 +20。）
+
+## 3. Release 构建
+`./gradlew :app:assembleRelease --offline` → BUILD SUCCESSFUL in 10s
+（44 actionable tasks: 19 executed, 1 from cache, 24 up-to-date；04:13:24→04:13:35 CST），exit=0。
+- APK：app/build/outputs/apk/release/app-release.apk
+- 大小：7,857,671 B
+- sha256：64a6abb64df86444085e98819cd6cc995157a686ce643ee2a53d85820cf8d634
+（round-020 为 7,847,065 B / 1e526fc7…；本轮 PlayerLab 实现构建。）
+
+## 4. 保数据安装（install -r）
+- 安装前证据：evidence/00-pre-install-login.txt（04:13:47 CST）
+  uname_count=1，uname_value=lsCoco；versionName=0.10.0-beta，versionCode=10010；
+  firstInstallTime=2026-12-18 04:02:31；lastUpdateTime=2026-12-22 19:27:37（round-020 安装）；
+  设备 base.apk sha256=1e526fc7…（7,847,065 B）。
+- `ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk`
+  → Performing Streamed Install / Success，INSTALL_EXIT=0（04:13:55→04:13:56 CST）。
+- 安装后证据：evidence/00-post-install-login.txt（04:13:56 CST）
+  uname_count=1，uname_value=lsCoco（登录态保留）；firstInstallTime 不变；
+  lastUpdateTime 更新为 2026-12-22 20:13:56；设备 base.apk sha256=64a6abb6…（与本地一致）。
+- 仅校验 bilitv_auth.xml 中 uname 键的计数/值，未输出 token/SESSDATA/cookie 明文。
+- 注：run_round.py 对 `--out` 目录非空即拒绝（防混轮），故安装证据先写于 /tmp 再恢复至
+  evidence/（时间戳为安装时实测值，内容未改动）；E2E 启动时 docs/e2e/rounds/round-021 确不存在。
+
+## 5. 全量 E2E（22 步）
+`ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 --out docs/e2e/rounds/round-021 --baseline docs/e2e/rounds/round-020/summary.json --known-defects docs/e2e/rounds/round-020/defects.json`
+- 开始 2026-12-23T04:14:00，结束 2026-12-23T04:23:32，墙钟 572s；进程退出码 0。
+- SUMMARY steps=22 PASS=20 FAIL=0 UNVERIFIED=2 overall=UNVERIFIED exit_code=0；断言 P130 / F0 / U2（132 条）。
+- step 03 / 07 UNVERIFIED（数据态，与 round-020 一致）；step 19/20 PASS 保持；
+  **新增 step 21 setting-pages PASS（P10/F0/U0，37s）**：四 tab 齐备、默认播放 pane、
+  隐私终态 list、 高级关闭确认对话框 + 保持现状、分区管理跳转 RegionManageActivity 并 BACK 回 SettingActivity。
+- defects.json：defects=[]（App 缺陷 0、工具/环境问题 0）；NEW_DEFECT 0。
+- 通道全部 OK：logcat/dropbox/media_metrics/screencap/uiautomator。
+
+## 6. PlayerLab 补充实测（E2E 之后，04:24→04:25 CST）
+明细见 evidence/playerlab-supplement.md；dump evidence/playerlab-dumps/（01–08）、
+截图 evidence/playerlab-shots/（03–08）。全部与预期一致：Mine code6「播放实验室」进入
+PlayerLabActivity，默认两行「自动」；tap 倍速「开启」生效（lab_speed=1）；BACK 弹脏检查
+对话框（提示/确定/重新设置）；「重新设置」仅关框留页且选中保持「开启」；「恢复默认配置」
+回「自动」（prefs -1/-1/0）；再 BACK 直接回 MineActivity（与进入快照一致，无对话框）；
+终态 MainActivity、uname_count=1 / uname_value=lsCoco、crash/dropbox 目标包计数均为 0。

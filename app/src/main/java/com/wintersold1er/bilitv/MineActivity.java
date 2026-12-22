@@ -648,7 +648,7 @@ public class MineActivity extends ScaledActivityBase {
             return;
         }
         if (!MinePageLogic.isImplementedCode(code)) {
-            // Phase 2/3 未实现目标（change_mode/player_lab/tv_assistant）→ 安全 no-op
+            // Phase 2/3 未实现目标（change_mode/tv_assistant）→ 安全 no-op
             Log.i(TAG, "setting code=" + code + ": Phase 2/3 not implemented");
             return;
         }
@@ -665,6 +665,10 @@ public class MineActivity extends ScaledActivityBase {
                 break;
             case 5: // net_diagnosis
                 startActivity(new Intent(this, NetDiagnosisActivity.class));
+                break;
+            case 6: // player_lab → PlayerLabActivity（官方 SettingAdapter uri 优先
+                // 路径本 app 暂略：直接打开本地项页，见 PlayerLabLogic）
+                startActivity(new Intent(this, PlayerLabActivity.class));
                 break;
             case 7: // permission_info → ScrollableWebViewActivity（autoFocus=true）
                 ScrollableWebViewActivity.open(this, H5Url.resolvePermissionInfoUrl(uri));

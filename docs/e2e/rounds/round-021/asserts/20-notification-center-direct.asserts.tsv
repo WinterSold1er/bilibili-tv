@@ -1,0 +1,6 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.NotificationCenterActivity（期望 com.wintersold1er.bilitv/.NotificationCenterActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+notification_anchors	PASS	标题「通知中心」(notification_title) + Tab 系统通知/预约提醒 齐备
+notification_state	PASS	notification_list 列表容器在场
+notification_tab_switch	PASS	DPAD_RIGHT 后焦点落「预约提醒」Tab item（round-017 口径）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 BACK 回首页）

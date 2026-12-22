@@ -240,10 +240,12 @@ public final class MinePageLogic {
      *  setting(0) / privacy_settings(13) → SettingActivity（见
      *  {@link SettingPageLogic#bundlePositionForCode}，bundle_position
      *  字符串 "0"/"1"）；
+     *  player_lab(6) → PlayerLabActivity（仅本地项 + 重置 + BACK 脏检查，
+     *  见 {@link PlayerLabLogic}；官方 uri 优先路径本 app 暂略）；
      *  其余为 Phase 2/3 未实现，no-op。 */
     public static boolean isImplementedCode(int code) {
-        return code == 0 || code == 1 || code == 4 || code == 5 || code == 7 || code == 11
-                || code == 12 || code == 13 || code == 14 || code == 15;
+        return code == 0 || code == 1 || code == 4 || code == 5 || code == 6 || code == 7
+                || code == 11 || code == 12 || code == 13 || code == 14 || code == 15;
     }
 
     /** code → 目标 Activity 类名（与 {@link #isImplementedCode} 同集）；
@@ -260,6 +262,8 @@ public final class MinePageLogic {
                 return "com.wintersold1er.bilitv.AboutActivity";
             case 5:
                 return "com.wintersold1er.bilitv.NetDiagnosisActivity";
+            case 6:
+                return "com.wintersold1er.bilitv.PlayerLabActivity";
             case 7:
                 return "com.wintersold1er.bilitv.ScrollableWebViewActivity";
             case 11:

@@ -318,6 +318,46 @@ public final class Prefs {
         prefs().edit().putBoolean(" individuation_setting_switch", on).apply();
     }
 
+    // ------------------------------------------------------------ 播放实验室（官方 PlayerLabFragment 旧版）
+
+    /**
+     * 播放实验室倍速（键名同官方 {@code lab_speed}，默认 -1=自动；
+     * 1=开启 / 0=关闭；点击仅写 pref，不发请求）。见 {@link PlayerLabLogic}。
+     */
+    public static int getLabSpeed() {
+        return prefs().getInt(PlayerLabLogic.KEY_LAB_SPEED, PlayerLabLogic.DEFAULT_SPEED);
+    }
+
+    public static void setLabSpeed(int value) {
+        prefs().edit().putInt(PlayerLabLogic.KEY_LAB_SPEED, value).apply();
+    }
+
+    /**
+     * 播放实验室 4K（键名同官方 {@code lab_4k}，默认 -1=自动；
+     * 1=开启 / 0=关闭；点击仅写 pref，不发请求）。
+     */
+    public static int getLab4K() {
+        return prefs().getInt(PlayerLabLogic.KEY_LAB_4K, PlayerLabLogic.DEFAULT_4K);
+    }
+
+    public static void setLab4K(int value) {
+        prefs().edit().putInt(PlayerLabLogic.KEY_LAB_4K, value).apply();
+    }
+
+    /**
+     * 播放实验室交互项（键名同官方 {@code lab_interaction}，默认 0）。
+     * 本 app 无 {@code danmakuDynamicOpen} 远程开关 → 不展示远程项，
+     * 本键仅保留为本地存储键，reset 时置 0。
+     */
+    public static int getLabInteraction() {
+        return prefs().getInt(PlayerLabLogic.KEY_LAB_INTERACTION,
+                PlayerLabLogic.DEFAULT_INTERACTION);
+    }
+
+    public static void setLabInteraction(int value) {
+        prefs().edit().putInt(PlayerLabLogic.KEY_LAB_INTERACTION, value).apply();
+    }
+
     /** 分区管理：清除全部自定义（恢复默认配置）。 */
     public static void clearRegionCustom() {
         prefs().edit()

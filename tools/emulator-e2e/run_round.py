@@ -30,7 +30,7 @@
     （默认 INSTRUMENT|instrLog|instrument4003|FAULT-INJECT），命中 → DIRTY_BUILD 中止。
 
 用法：
-  python3 tools/emulator-e2e/run_round.py                       # 全量 21 步
+  python3 tools/emulator-e2e/run_round.py                       # 全量 22 步
   python3 tools/emulator-e2e/run_round.py --only 00,01,07       # 指定步骤（--only 非 00 时自动补跑 00）
   python3 tools/emulator-e2e/run_round.py --list                # 步骤计划（不碰设备）
   python3 tools/emulator-e2e/run_round.py --dry-run             # 校验计划（不碰设备、不建目录）
@@ -291,6 +291,7 @@ STEPS = [
     ("18", "login-page-modes", "登录页三模式（扫码/手机号/账号密码）", "LoginActivity", PKG + "/.LoginActivity", ""),
     ("19", "mine-phase2-pages", "个人中心 Phase 2 四入口（网络诊断/帮助与反馈/协议&隐私保护/扫码投屏）", "MineActivity→Phase2 页面", PKG + "/.MineActivity", ""),
     ("20", "notification-center-direct", "通知中心直启页面（code14 仅页面级）", "NotificationCenterActivity", PKG + "/.NotificationCenterActivity", ""),
+    ("21", "setting-pages", "设置页四 tab（播放/隐私/高级/分区管理）", "SettingActivity 四 tab", PKG + "/.SettingActivity", ""),
 ]
 
 # 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
@@ -5276,12 +5277,471 @@ def step_20(rnd):
     rnd.end()
 
 
+# ------------------------------------------------------------------ step 21（SettingActivity 四 tab）
+# 源码口径（SettingActivity/SettingPageLogic/strings_setting.xml +
+# round-019 setting-supplement 实测 dump）：左栏 setting_tab_text 四 tab
+# （播放设置/隐私设置/高级设置/分区管理，TextView 本身 clickable/focusable）；
+# 播放 pane 行程序化无 rid（文案 清晰度/在线人数显示 + chips 文案）；
+# 隐私 pane：setting_privacy_status/setting_privacy_rv/setting_privacy_retry
+# （错误态 retry 由 GONE→VISIBLE，uiautomator 排除 GONE 子树 → retry 节点在场
+# ⇔ 错误重试态）/ 行 privacy_item_label；高级 pane：setting_advanced_title/
+# setting_advanced_label（个性化推荐）/setting_advanced_chips（开启/关闭 chip，
+# selected 标记当前态）；关闭确认 AlertDialog：android:id/alertTitle
+# 「关闭个性化内容推荐」（strings_setting.xml；实测服务端 message 措辞不同，
+# 标题以本地 strings 为准，兼容「关闭个性化内容显示」表述）+ button1
+# 「保持现状」（仅 dismiss，不持久化）/ button2 「关闭」（持久化 false，禁点）；
+# 分区管理 tab：selectTab(3) 直接 startActivity RegionManageActivity（无内嵌
+# pane），BACK 返回 SettingActivity（selectedTab 保持 3）。
+SETTING_TABS = ("播放设置", "隐私设置", "高级设置", "分区管理")
+SETTING_DIALOG_TITLES = ("关闭个性化内容推荐", "关闭个性化内容显示")
+SETTING_PRIVACY_WAIT_S = float(os.environ.get("E2E_SETTING_PRIVACY_WAIT", "10"))
+SETTING_PRIVACY_POLL_S = float(os.environ.get("E2E_SETTING_PRIVACY_POLL", "1.0"))
+SETTING_DIALOG_WAIT_S = float(os.environ.get("E2E_SETTING_DIALOG_WAIT", "5"))
+SETTING_DIALOG_POLL_S = float(os.environ.get("E2E_SETTING_DIALOG_POLL", "0.5"))
+
+
+def _find_setting_tab(root, label):
+    """左栏 setting_tab_text 文案精确等于 label 的 tab 节点 → (bounds, node)。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if not (n.get("resource-id") or "").endswith("/setting_tab_text"):
+            continue
+        if node_label(n) != label:
+            continue
+        b = parse_bounds(n.get("bounds"))
+        if b:
+            return b, n
+    return None
+
+
+def _chip_in_container(root, container_tail, text):
+    """容器（resource-id 末段 == container_tail）子树内文案精确等于 text 的
+    chip 节点 → (bounds, node)；无容器/无命中 → None。chip 程序化无 rid，
+    必须限定容器子树（隐私/播放/高级 chips 文案「开启/关闭」互撞）。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if not (n.get("resource-id") or "").endswith("/" + container_tail):
+            continue
+        for d in n.iter("node"):
+            if d is n:
+                continue
+            if node_label(d) != text:
+                continue
+            b = parse_bounds(d.get("bounds"))
+            if b:
+                return b, d
+        return None
+    return None
+
+
+def _privacy_state(root):
+    """隐私 pane 终态分类 → (kind, detail)：
+    list=至少一个 privacy_item_label（列表已加载）；retry=setting_privacy_retry
+    节点在场（错误态，GONE→VISIBLE 口径）；empty=setting_privacy_status 文案
+    「暂无数据」（加载完成空态）；none=其余（加载中/状态不可判）。"""
+    if root is None:
+        return "none", ""
+    labels = [node_label(n) for n in iter_nodes(root)
+              if (n.get("resource-id") or "").endswith("/privacy_item_label")
+              and node_label(n)]
+    if labels:
+        return "list", "privacy_item_label=" + "、".join(labels)
+    status_txt = ""
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/setting_privacy_status"):
+            status_txt = node_label(n)
+            break
+    if any((n.get("resource-id") or "").endswith("/setting_privacy_retry")
+           for n in iter_nodes(root)):
+        return "retry", f"setting_privacy_retry 在场（错误重试态；status={status_txt!r}）"
+    if status_txt == "暂无数据":
+        return "empty", "setting_privacy_status=暂无数据（加载完成空态）"
+    return "none", f"status={status_txt!r}"
+
+
+def _dialog_state(root):
+    """关闭确认 AlertDialog 判据（rid 口径）→ (title, button1_bounds, button2_bounds)；
+    alertTitle 文案 ∈ SETTING_DIALOG_TITLES 且 button1「保持现状」+ button2
+    「关闭」rid 节点齐备才算在场，否则 (None, None, None)。"""
+    if root is None:
+        return None, None, None
+    title = None
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/alertTitle") \
+                and node_label(n) in SETTING_DIALOG_TITLES:
+            title = node_label(n)
+            break
+    if title is None:
+        return None, None, None
+
+    def _btn(tail, text):
+        for n in iter_nodes(root):
+            if (n.get("resource-id") or "").endswith("/" + tail) \
+                    and node_label(n) == text:
+                b = parse_bounds(n.get("bounds"))
+                if b:
+                    return b
+        return None
+
+    b1, b2 = _btn("button1", "保持现状"), _btn("button2", "关闭")
+    if b1 is None or b2 is None:
+        return None, None, None
+    return title, b1, b2
+
+
+def _select_setting_tab(rnd, tag, label, expect_act=None):
+    """dump 定位左栏「label」tab（setting_tab_text），仅 bounds 完全屏内才 tap
+    中心 → ≤5s 轮询前台 expect_act（默认 SettingActivity）。
+    → (ok, stage, why)；stage ∈ ok / dump_unavailable / tab_missing /
+    tab_offscreen / tap_missed（tap 已发生但前台未达，调用方按 pane 语义分流）。"""
+    expect_act = expect_act or PKG + "/.SettingActivity"
+    ok, root, _ = rnd.dump(f"{tag}-tab")
+    if not ok or root is None:
+        return False, "dump_unavailable", f"{tag}-tab dump 通道不可用，tab 切换未执行"
+    hit = _find_setting_tab(root, label)
+    if hit is None:
+        return False, "tab_missing", f"{tag}-tab dump 无 setting_tab_text「{label}」"
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    if not _bounds_on_screen(hit[0], w, h):
+        return False, "tab_offscreen", f"{tag}-tab「{label}」bounds={hit[0]} 屏外，不 tap"
+    cx, cy = center_of(hit[0])
+    rnd.slog(f"{tag}: tap 左栏 tab「{label}」 ({cx},{cy}) bounds={hit[0]}")
+    rnd.tap(cx, cy)
+    if not _wait_fg(rnd, expect_act, timeout_s=5.0):
+        return False, "tap_missed", (f"tap「{label}」后 5s 内未达 {expect_act}: "
+                                     f"fg={rnd.fg_activity() or '<未知>'}")
+    return True, "ok", ""
+
+
+def _setting21_privacy(rnd):
+    """隐私设置 tab：切 tab 后 ≤SETTING_PRIVACY_WAIT_S 轮询 dump，列表项 /
+    错误重试态 / 空态任一终态 → PASS（记录实际 kind）；前台离开
+    SettingActivity → FAIL；超时仍无终态（dump 可用、前台仍在）→ UNVERIFIED；
+    dump 不可用 → UNVERIFIED。→ 前台是否仍为 SettingActivity。"""
+    entered, _stage, why = _select_setting_tab(rnd, "21-privacy", "隐私设置")
+    if not entered:
+        rnd.unverified("setting_privacy_state", why + "——隐私 pane 未切换，加载态未执行")
+        rnd.shot("21-setting-privacy")
+        return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+    state, last_dump_ok = None, False
+    deadline = time.time() + SETTING_PRIVACY_WAIT_S
+    while time.time() < deadline:
+        ok_d, root_d, _ = rnd.dump("21-privacy-poll")
+        if not ok_d or root_d is None:
+            break
+        last_dump_ok = True
+        kind, detail = _privacy_state(root_d)
+        if kind in ("list", "retry", "empty"):
+            state = (kind, detail)
+            break
+        if not act_matches(rnd.fg_activity(), PKG + "/.SettingActivity"):
+            state = ("left", rnd.fg_activity() or "<未知>")
+            break
+        time.sleep(SETTING_PRIVACY_POLL_S)
+    if state is not None and state[0] == "left":
+        rnd.record("setting_privacy_state", "FAIL",
+                   f"隐私轮询期间前台已离开 SettingActivity: fg={state[1]}",
+                   expected=PKG + "/.SettingActivity", actual=state[1])
+    elif state is not None:
+        rnd.record("setting_privacy_state", "PASS",
+                   f"隐私 pane 终态 kind={state[0]}：{state[1]}")
+    elif not act_matches(rnd.fg_activity(), PKG + "/.SettingActivity"):
+        rnd.record("setting_privacy_state", "FAIL",
+                   f"隐私轮询结束前台已离开 SettingActivity: "
+                   f"fg={rnd.fg_activity() or '<未知>'}",
+                   expected=PKG + "/.SettingActivity",
+                   actual=rnd.fg_activity() or "<未知>")
+    elif not last_dump_ok:
+        rnd.unverified("setting_privacy_state",
+                       "21-privacy-poll dump 通道不可用，隐私加载态未执行")
+    else:
+        rnd.unverified("setting_privacy_state",
+                       f"{SETTING_PRIVACY_WAIT_S:.0f}s 轮询内既无 privacy_item_label"
+                       "列表项、也无 setting_privacy_retry 重试态/「暂无数据」空态"
+                       "（仍加载中或状态不可判；dump 已留档）")
+    rnd.shot("21-setting-privacy")
+    return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+
+
+def _setting21_advanced(rnd):
+    """高级设置 tab：断言 setting_advanced_title + setting_advanced_label
+    「个性化推荐」；当前为开启态时 tap setting_advanced_chips 内「关闭」chip
+    触发关闭确认对话框（有界轮询 alertTitle/button1/button2），命中则 tap
+    「保持现状」取消并复 dump 校验开启态未变。chip/已关态/对话框未触发 →
+    setting_advanced_dialog + setting_advanced_keep UNVERIFIED（不硬失败、
+    不改持久化）；button1 屏外不 tap、_wait_fg 未达亦记 keep UNVERIFIED，
+    复 dump 对话框仍在场记 keep FAIL（不拿遮挡旧态假 PASS）。→ 前台是否
+    仍为 SettingActivity。"""
+    entered, _stage, why = _select_setting_tab(rnd, "21-advanced", "高级设置")
+    if not entered:
+        rnd.unverified("setting_advanced_label", why + "——高级 pane 未切换")
+        rnd.unverified("setting_advanced_dialog", why + "——关闭确认对话框未触发")
+        rnd.unverified("setting_advanced_keep", why + "——对话框未触发，保持现状未执行")
+        return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+    ok_d, root_d, p_d = rnd.dump("21-setting-advanced")
+    if not ok_d or root_d is None:
+        rnd.unverified("setting_advanced_label", "21-setting-advanced dump 通道不可用")
+        rnd.unverified("setting_advanced_dialog", "dump 通道不可用，关闭确认未触发")
+        rnd.unverified("setting_advanced_keep", "dump 通道不可用，保持现状未执行")
+        return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+    title_ok = any(node_label(n) == "高级设置"
+                   and (n.get("resource-id") or "").endswith("/setting_advanced_title")
+                   for n in iter_nodes(root_d))
+    label_ok = any(node_label(n) == "个性化推荐"
+                   and (n.get("resource-id") or "").endswith("/setting_advanced_label")
+                   for n in iter_nodes(root_d))
+    if title_ok and label_ok:
+        rnd.record("setting_advanced_label", "PASS",
+                   "setting_advanced_title=高级设置 + setting_advanced_label=个性化推荐")
+    elif visible_text_count(root_d) == 0:
+        rnd.unverified("setting_advanced_label",
+                       f"dump 0 可见文本节点——无法区分「高级 pane 未上屏」与"
+                       f"「通道失明」，不下 FAIL（{p_d}）")
+    else:
+        rnd.record("setting_advanced_label", "FAIL",
+                   f"高级 pane 锚点缺失: title_ok={title_ok} label_ok={label_ok}（{p_d}）",
+                   expected="setting_advanced_title=高级设置 + setting_advanced_label=个性化推荐",
+                   actual=f"title_ok={title_ok} label_ok={label_ok}")
+    rnd.shot("21-setting-advanced")
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    on_chip = _chip_in_container(root_d, "setting_advanced_chips", "开启")
+    off_chip = _chip_in_container(root_d, "setting_advanced_chips", "关闭")
+    if not on_chip or not off_chip or not _bounds_on_screen(off_chip[0], w, h):
+        rnd.unverified("setting_advanced_dialog",
+                       "未见 setting_advanced_chips 内屏内「开启/关闭」chip——"
+                       "未触发关闭确认对话框（dump 已留档）")
+        rnd.unverified("setting_advanced_keep",
+                       "chip 缺失/屏外未触发关闭确认对话框——保持现状未执行")
+        return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+    if on_chip[1].get("selected") != "true" or off_chip[1].get("selected") == "true":
+        rnd.unverified("setting_advanced_dialog",
+                       f"当前非开启态（开启 selected={on_chip[1].get('selected')!r}，"
+                       f"关闭 selected={off_chip[1].get('selected')!r}）——"
+                       "不触发关闭确认，不改状态")
+        rnd.unverified("setting_advanced_keep",
+                       "当前非开启态未触发关闭确认对话框——保持现状未执行")
+        return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+    cx, cy = center_of(off_chip[0])
+    rnd.slog(f"21-advanced: tap「关闭」chip ({cx},{cy}) bounds={off_chip[0]}（仅触发确认对话框）")
+    rnd.tap(cx, cy)
+    dialog = None
+    deadline = time.time() + SETTING_DIALOG_WAIT_S
+    while time.time() < deadline:
+        ok_g, root_g, _ = rnd.dump("21-advanced-dialog-poll")
+        if not ok_g or root_g is None:
+            break
+        title, b1, _b2 = _dialog_state(root_g)
+        if title is not None:
+            dialog = (title, b1)
+            break
+        time.sleep(SETTING_DIALOG_POLL_S)
+    if dialog is None:
+        rnd.unverified("setting_advanced_dialog",
+                       f"tap「关闭」chip 后 {SETTING_DIALOG_WAIT_S:.0f}s 内未见 AlertDialog"
+                       "（alertTitle/button1/button2）——未触发确认，持久化状态未改"
+                       "（dump 已留档）")
+        rnd.unverified("setting_advanced_keep",
+                       "关闭确认对话框未触发——保持现状未执行")
+        return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+    rnd.record("setting_advanced_dialog", "PASS",
+               f"关闭确认 AlertDialog 在场: alertTitle={dialog[0]!r} + "
+               "button1「保持现状」/button2「关闭」")
+    # button1 屏内门控：屏外已布局节点也会出现在 dump 中，屏外不 tap。
+    if not _bounds_on_screen(dialog[1], w, h):
+        rnd.unverified("setting_advanced_keep",
+                       f"button1「保持现状」bounds={dialog[1]} 屏外，不 tap——"
+                       "对话框未取消，开启态未复核（dump 已留档）")
+        return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+    cx, cy = center_of(dialog[1])
+    rnd.slog(f"21-advanced: tap「保持现状」(button1) ({cx},{cy}) 取消关闭确认")
+    rnd.tap(cx, cy)
+    if not _wait_fg(rnd, PKG + "/.SettingActivity", timeout_s=5.0):
+        rnd.unverified("setting_advanced_keep",
+                       f"tap「保持现状」后 5s 内未达 SettingActivity: "
+                       f"fg={rnd.fg_activity() or '<未知>'}——对话框取消结果不可判")
+        return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+    ok_k, root_k, p_k = rnd.dump("21-advanced-after-keep")
+    if not ok_k or root_k is None:
+        rnd.unverified("setting_advanced_keep",
+                       "保持现状后复 dump 通道不可用——开启态未复核")
+    elif _dialog_state(root_k)[0] is not None:
+        # 对话框仍在场：chip selected=true 只是对话框遮挡下的旧态，绝不假 PASS。
+        rnd.record("setting_advanced_keep", "FAIL",
+                   f"tap「保持现状」后复 dump 对话框仍在场"
+                   f"（alertTitle={_dialog_state(root_k)[0]!r}）——取消未生效"
+                   "（dump 已留档）",
+                   expected="复 dump 对话框消失（_dialog_state==None）",
+                   actual=f"alertTitle={_dialog_state(root_k)[0]!r}")
+    else:
+        kept = _chip_in_container(root_k, "setting_advanced_chips", "开启")
+        if kept is None:
+            rnd.unverified("setting_advanced_keep",
+                           "保持现状后复 dump 无 setting_advanced_chips「开启」chip"
+                           f"——开启态未复核（{p_k}）")
+        elif kept[1].get("selected") == "true":
+            rnd.record("setting_advanced_keep", "PASS",
+                       "保持现状后对话框已消失且「开启」chip selected=true"
+                       "——持久化状态未改")
+        else:
+            rnd.record("setting_advanced_keep", "FAIL",
+                       f"保持现状后「开启」chip selected={kept[1].get('selected')!r}"
+                       "——取消确认后状态不应改变（dump 已留档）",
+                       expected="开启 selected=true", actual=str(kept[1].get("selected")))
+    return act_matches(rnd.fg_activity(), PKG + "/.SettingActivity")
+
+
+def _setting21_category(rnd):
+    """分区管理 tab：tap 后 ≤5s 轮询前台 RegionManageActivity（tap 已发生未达
+    → FAIL；tab 缺失/屏外/dump 不可用 → UNVERIFIED）；到达后截图并 BACK
+    返回 SettingActivity（未回 → FAIL）。"""
+    entered, stage, why = _select_setting_tab(
+        rnd, "21-category", "分区管理", expect_act=PKG + "/.RegionManageActivity")
+    if not entered:
+        if stage == "tap_missed":
+            rnd.record("setting_category_nav", "FAIL", why,
+                       expected=PKG + "/.RegionManageActivity",
+                       actual=rnd.fg_activity() or "<未知>")
+        else:
+            rnd.unverified("setting_category_nav", why)
+        # 未到达 RegionManageActivity → BACK 返回未执行，back 断言不得静默缺失。
+        rnd.unverified("setting_category_back",
+                       why + "——未到达 RegionManageActivity，BACK 返回未执行")
+        return
+    rnd.shot("21-setting-region")
+    rnd.record("setting_category_nav", "PASS",
+               "tap「分区管理」tab 后前台 RegionManageActivity（临时复用既有实现）")
+    rnd.key("BACK")
+    if _wait_fg(rnd, PKG + "/.SettingActivity", timeout_s=5.0):
+        rnd.record("setting_category_back", "PASS", "BACK 返回 SettingActivity")
+    else:
+        rnd.record("setting_category_back", "FAIL",
+                   f"BACK 后 5s 内未返回 SettingActivity: fg={rnd.fg_activity() or '<未知>'}",
+                   expected=PKG + "/.SettingActivity",
+                   actual=rnd.fg_activity() or "<未知>")
+
+
+def _setting21_cleanup(rnd):
+    """幂等回 MainActivity：Setting/RegionManage/Mine 逐级 BACK（至多 4 次），
+    未知前台不发键（交 _assert_activity 裁决）。"""
+    for _ in range(4):
+        fg = rnd.fg_activity()
+        if act_matches(fg, PKG + "/.MainActivity"):
+            return
+        if any(act_matches(fg, a) for a in (PKG + "/.SettingActivity",
+                                            PKG + "/.RegionManageActivity",
+                                            PKG + "/.MineActivity")):
+            rnd.key("BACK")
+            time.sleep(1)
+            continue
+        return
+
+
+def step_21(rnd):
+    """SettingActivity 四 tab 真实导航：气泡「个人中心」→ MineActivity →
+    setting_rv「设置」(code0) → SettingActivity（默认播放设置）→ 左栏依次
+    隐私设置/高级设置/分区管理。只读核对：不改播放/隐私开关，不点对话框
+    「关闭」（仅「保持现状」取消）；分区管理 BACK 返回 SettingActivity。
+    ⚠️ 全程锚点 tap / 屏内门控，禁盲 OK/CENTER；不触登录/退出/危险操作。"""
+    rnd.begin(STEPS[21])
+    if rnd.ensure_home("21") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键")
+        _no_new_crash(rnd, "21-setting-pages")
+        rnd.end()
+        return
+    time.sleep(1)
+    ok, why = _enter_mine(rnd, "21")
+    if not ok:
+        rnd.unverified("setting_open", why)
+        _no_new_crash(rnd, "21-setting-pages")
+        rnd.end()
+        return
+    entered, why, stage = _open_phase2_entry(rnd, "21-code0", ("设置",),
+                                             PKG + "/.SettingActivity")
+    if not entered:
+        if stage in ("grid_empty", "tap_missed"):
+            rnd.record("setting_open", "FAIL", why,
+                       expected=PKG + "/.SettingActivity",
+                       actual=rnd.fg_activity() or "<未知>")
+        else:
+            rnd.unverified("setting_open", why)
+        if act_matches(rnd.fg_activity(), PKG + "/.MineActivity"):
+            rnd.key("BACK")
+            _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0)
+        _no_new_crash(rnd, "21-setting-pages")
+        rnd.end()
+        return
+    # 默认播放设置 pane：左栏四 tab + 默认行（静态布局，dump 可用时缺失=FAIL）
+    ok_d, root_d, p_d = rnd.dump("21-setting-play")
+    if not ok_d or root_d is None:
+        rnd.unverified("setting_tabs", "21-setting-play dump 通道不可用，左栏 tab 未执行")
+        rnd.unverified("setting_play_default", "dump 通道不可用，默认播放 pane 未执行")
+    else:
+        tab_texts = [node_label(n) for n in iter_nodes(root_d)
+                     if (n.get("resource-id") or "").endswith("/setting_tab_text")]
+        missing_tabs = [t for t in SETTING_TABS if t not in tab_texts]
+        if not missing_tabs:
+            rnd.record("setting_tabs", "PASS",
+                       "左栏四 tab 齐备: " + "、".join(SETTING_TABS))
+        else:
+            rnd.record("setting_tabs", "FAIL",
+                       f"左栏 tab 缺失: {missing_tabs}（在场: {tab_texts}；{p_d}）",
+                       expected="、".join(SETTING_TABS), actual="missing=" + "|".join(missing_tabs))
+        texts = {node_label(n) for n in iter_nodes(root_d)}
+        title_ok = any(node_label(n) == "播放设置"
+                       and (n.get("resource-id") or "").endswith("/setting_play_title")
+                       for n in iter_nodes(root_d))
+        # VISIBLE_PLAY_ROWS 恒两行：须两行皆在，任一缺失即锚点不完整。
+        rows_ok = "清晰度" in texts and "在线人数显示" in texts
+        if title_ok and rows_ok:
+            rnd.record("setting_play_default", "PASS",
+                       "默认播放 pane 在场（setting_play_title=播放设置）且两行皆在"
+                       "（清晰度 + 在线人数显示）")
+        elif visible_text_count(root_d) == 0:
+            rnd.unverified("setting_play_default",
+                           "dump 0 可见文本节点——无法区分「播放 pane 未上屏」与"
+                           f"「通道失明」，不下 FAIL（{p_d}）")
+        else:
+            rnd.record("setting_play_default", "FAIL",
+                       f"默认播放 pane 锚点缺失: title_ok={title_ok} rows_ok={rows_ok}（{p_d}）",
+                       expected="setting_play_title=播放设置 + 清晰度/在线人数显示行",
+                       actual=f"title_ok={title_ok} rows_ok={rows_ok}")
+    rnd.shot("21-setting-play")
+    # 隐私 → 高级 → 分区管理；任一段前台已非 SettingActivity 则后续段显式
+    # UNVERIFIED（不静默省略），清理回 MainActivity。
+    if _setting21_privacy(rnd):
+        if _setting21_advanced(rnd):
+            _setting21_category(rnd)
+        else:
+            rnd.unverified("setting_category_nav",
+                           "高级段后前台已非 SettingActivity——分区段未执行")
+            rnd.unverified("setting_category_back",
+                           "高级段后前台已非 SettingActivity——分区 BACK 返回未执行")
+    else:
+        rnd.unverified("setting_advanced_label",
+                       "隐私段后前台已非 SettingActivity——高级段未执行")
+        rnd.unverified("setting_advanced_dialog",
+                       "隐私段后前台已非 SettingActivity——关闭确认段未执行")
+        rnd.unverified("setting_advanced_keep",
+                       "隐私段后前台已非 SettingActivity——保持现状未执行")
+        rnd.unverified("setting_category_nav",
+                       "隐私段后前台已非 SettingActivity——分区段未执行")
+        rnd.unverified("setting_category_back",
+                       "隐私段后前台已非 SettingActivity——分区 BACK 返回未执行")
+    _setting21_cleanup(rnd)
+    _assert_activity(rnd, PKG + "/.MainActivity", label="BACK 回首页")
+    _no_new_crash(rnd, "21-setting-pages")
+    rnd.end()
+
+
 STEP_FUNCS = {
     "00": step_00, "01": step_01, "02": step_02, "03": step_03, "04": step_04,
     "05": step_05, "06": step_06, "07": step_07, "08": step_08, "09": step_09,
     "10": step_10, "11": step_11, "12": step_12, "13": step_13, "14": step_14,
     "15": step_15, "16": step_16, "17": step_17, "18": step_18,
-    "19": step_19, "20": step_20,
+    "19": step_19, "20": step_20, "21": step_21,
 }
 
 
@@ -8173,6 +8633,277 @@ def selftest():
             expect("step20: 锚点缺失（无 notification_title）→ notification_anchors FAIL",
                    aids.get("notification_anchors") == "FAIL", str(aids))
             rnd.close()
+
+        # ---- step 21：SettingActivity 四 tab ----
+        def _setting_tabs21():
+            return "".join(
+                f"<node text=\"{t}\" resource-id=\"com.wintersold1er.bilitv:id/setting_tab_text\" "
+                f"bounds=\"[50,{y}][414,{y + 75}]\" clickable=\"true\"/>"
+                for t, y in (("播放设置", 141), ("隐私设置", 229),
+                             ("高级设置", 316), ("分区管理", 404)))
+        setting_play21 = ("<hierarchy>" + _setting_tabs21()
+                          + "<node text=\"播放设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_play_title\" bounds=\"[464,140][574,181]\"/>"
+                          + "<node resource-id=\"com.wintersold1er.bilitv:id/setting_play_rows\" bounds=\"[464,221][1180,541]\">"
+                          + "<node text=\"在线人数显示\" bounds=\"[464,221][599,255]\"/>"
+                          + "<node text=\"开启\" bounds=\"[464,274][549,341]\" selected=\"true\" clickable=\"true\"/>"
+                          + "<node text=\"关闭\" bounds=\"[564,274][649,341]\" selected=\"false\" clickable=\"true\"/>"
+                          + "<node text=\"清晰度\" bounds=\"[464,381][531,415]\"/>"
+                          + "<node text=\"720P 高清\" bounds=\"[766,434][903,501]\" selected=\"true\" clickable=\"true\"/>"
+                          + "</node></hierarchy>")
+        setting_privacy_list21 = ("<hierarchy>" + _setting_tabs21()
+                          + "<node text=\"隐私设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_title\" bounds=\"[464,140][574,181]\"/>"
+                          + "<node resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_rv\" bounds=\"[464,221][1180,645]\"/>"
+                          + "<node text=\"同步历史记录\" resource-id=\"com.wintersold1er.bilitv:id/privacy_item_label\" bounds=\"[464,234][599,268]\"/>"
+                          + "<node text=\"展示收藏记录\" resource-id=\"com.wintersold1er.bilitv:id/privacy_item_label\" bounds=\"[464,440][599,474]\"/>"
+                          + "</hierarchy>")
+        setting_privacy_error21 = ("<hierarchy>" + _setting_tabs21()
+                          + "<node text=\"隐私设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_title\" bounds=\"[464,140][574,181]\"/>"
+                          + "<node text=\"网络访问错误\" resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_status\" bounds=\"[464,221][900,260]\"/>"
+                          + "<node text=\"重试\" resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_retry\" bounds=\"[464,600][700,650]\" clickable=\"true\"/>"
+                          + "</hierarchy>")
+        # poll 次数由真实时钟决定（wait/poll 注入后约 2–3 次）：fixture 兼含
+        # advanced 锚点，使轮询消费数漂移时后续段仍对齐（本例只断 privacy 判据）。
+        setting_privacy_loading21 = ("<hierarchy>" + _setting_tabs21()
+                          + "<node text=\"隐私设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_title\" bounds=\"[464,140][574,181]\"/>"
+                          + "<node text=\"加载中…\" resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_status\" bounds=\"[464,221][700,260]\"/>"
+                          + "<node text=\"高级设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_advanced_title\" bounds=\"[464,140][574,181]\"/>"
+                          + "<node text=\"个性化推荐\" resource-id=\"com.wintersold1er.bilitv:id/setting_advanced_label\" bounds=\"[464,351][576,385]\"/>"
+                          + "<node resource-id=\"com.wintersold1er.bilitv:id/setting_advanced_chips\" bounds=\"[464,405][1180,473]\">"
+                          + "<node text=\"开启\" bounds=\"[464,405][549,473]\" selected=\"true\" clickable=\"true\"/>"
+                          + "<node text=\"关闭\" bounds=\"[564,405][649,473]\" selected=\"false\" clickable=\"true\"/>"
+                          + "</node></hierarchy>")
+        setting_advanced21 = ("<hierarchy>" + _setting_tabs21()
+                          + "<node text=\"高级设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_advanced_title\" bounds=\"[464,140][574,181]\"/>"
+                          + "<node text=\"说明文字\" resource-id=\"com.wintersold1er.bilitv:id/setting_advanced_desc\" bounds=\"[464,221][1180,311]\"/>"
+                          + "<node text=\"个性化推荐\" resource-id=\"com.wintersold1er.bilitv:id/setting_advanced_label\" bounds=\"[464,351][576,385]\"/>"
+                          + "<node resource-id=\"com.wintersold1er.bilitv:id/setting_advanced_chips\" bounds=\"[464,405][1180,473]\">"
+                          + "<node text=\"开启\" bounds=\"[464,405][549,473]\" selected=\"true\" clickable=\"true\"/>"
+                          + "<node text=\"关闭\" bounds=\"[564,405][649,473]\" selected=\"false\" clickable=\"true\"/>"
+                          + "</node></hierarchy>")
+        setting_dialog21 = (setting_advanced21[:-len("</hierarchy>")]
+                          + "<node text=\"关闭个性化内容推荐\" resource-id=\"android:id/alertTitle\" bounds=\"[284,251][995,295]\"/>"
+                          + "<node text=\"保持现状\" resource-id=\"android:id/button1\" bounds=\"[893,418][1013,490]\" clickable=\"true\"/>"
+                          + "<node text=\"关闭\" resource-id=\"android:id/button2\" bounds=\"[797,418][893,490]\" clickable=\"true\"/>"
+                          + "</hierarchy>")
+        setting_missing_tabs21 = ("<hierarchy>"
+                          + "<node text=\"播放设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_tab_text\" bounds=\"[50,141][414,216]\" clickable=\"true\"/>"
+                          + "<node text=\"隐私设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_tab_text\" bounds=\"[50,229][414,304]\" clickable=\"true\"/>"
+                          + "<node text=\"播放设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_play_title\" bounds=\"[464,140][574,181]\"/>"
+                          + "<node text=\"清晰度\" bounds=\"[464,381][531,415]\"/>"
+                          + "</hierarchy>")
+        mine_grid21 = _mine_grid19("设置", "网络诊断")
+
+        def _run21(dumps, tap_map, key_map):
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = dumps
+            dev.screencap_plan = [True] * 6
+            dev.on_tap = lambda n: setattr(dev, "fg", tap_map.get(n, dev.fg)) if n in tap_map else None
+            dev.on_key = lambda code, count: setattr(dev, "fg", key_map.get((code, count), dev.fg)) if (code, count) in key_map else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_21(rnd)
+            return dev, rnd
+
+        _tap21 = {1: PKG + "/.MineActivity", 2: PKG + "/.SettingActivity",
+                  3: PKG + "/.SettingActivity", 4: PKG + "/.SettingActivity",
+                  5: PKG + "/.SettingActivity", 6: PKG + "/.SettingActivity",
+                  7: PKG + "/.RegionManageActivity"}
+        _key21 = {(4, 1): PKG + "/.SettingActivity", (4, 2): PKG + "/.MineActivity",
+                  (4, 3): PKG + "/.MainActivity"}
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 setting_play21.encode(), setting_play21.encode(),
+                 setting_privacy_list21.encode(), setting_privacy_list21.encode(),
+                 setting_advanced21.encode(), setting_dialog21.encode(),
+                 setting_advanced21.encode(), setting_advanced21.encode()],
+                _tap21, _key21)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: 四 tab 全程 PASS（tabs/默认行/隐私列表/高级标签/对话框保持现状/分区往返）",
+                   all(aids.get(k) == "PASS" for k in (
+                       "setting_tabs", "setting_play_default", "setting_privacy_state",
+                       "setting_advanced_label", "setting_advanced_dialog",
+                       "setting_advanced_keep", "setting_category_nav",
+                       "setting_category_back", "activity", "no_new_crash"))
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            expect("step21: 7 次 tap（气泡+设置+3 tab+关闭 chip+保持现状），无 OK/CENTER",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 7
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events), str(aids))
+            rnd.close()
+        # step21 负例：设置 tap 未达 SettingActivity（tap_missed）→ setting_open FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 mine_grid21.encode()],
+                {1: PKG + "/.MineActivity"}, {(4, 1): PKG + "/.MainActivity"})
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: 设置 tap 未达 SettingActivity → setting_open FAIL",
+                   aids.get("setting_open") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(sorted(aids)))
+            rnd.close()
+        # step21 负例：左栏缺高级/分区 tab → setting_tabs FAIL，后续段 UNVERIFIED。
+        # dump 消费序（逐项钉死，队列错位任一项都会使对应断言翻转）：
+        #  1 nodlg19            ensure_home 弹窗查杀
+        #  2 home_mine19        _enter_mine 气泡 dump
+        #  3 mine_grid21        _open_phase2_entry 首 dump（tap 达 SettingActivity）
+        #  4 setting_missing…   21-setting-play（仅播放/隐私 tab + 仅「清晰度」行：
+        #                       setting_tabs FAIL 且 AND 口径 setting_play_default FAIL）
+        #  5 setting_missing…   21-privacy-tab（隐私 tab 在场 → tap 成功）
+        #  6 setting_privacy…   21-privacy-poll 首轮 list → privacy PASS 立即停轮
+        #  7 setting_missing…   21-advanced-tab（高级 tab 缺失 → tab_missing）
+        #  8 setting_missing…   21-category-tab（分区 tab 缺失 → tab_missing）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 setting_missing_tabs21.encode(), setting_missing_tabs21.encode(),
+                 setting_privacy_list21.encode(), setting_missing_tabs21.encode(),
+                 setting_missing_tabs21.encode()],
+                {1: PKG + "/.MineActivity", 2: PKG + "/.SettingActivity",
+                 3: PKG + "/.SettingActivity"},
+                {(4, 1): PKG + "/.MineActivity", (4, 2): PKG + "/.MainActivity"})
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: 缺高级/分区 tab → setting_tabs/play_default FAIL、隐私 PASS、后续段全 UNVERIFIED",
+                   aids.get("setting_tabs") == "FAIL"
+                   and aids.get("setting_play_default") == "FAIL"
+                   and aids.get("setting_privacy_state") == "PASS"
+                   and aids.get("setting_advanced_label") == "UNVERIFIED"
+                   and aids.get("setting_advanced_dialog") == "UNVERIFIED"
+                   and aids.get("setting_advanced_keep") == "UNVERIFIED"
+                   and aids.get("setting_category_nav") == "UNVERIFIED"
+                   and aids.get("setting_category_back") == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step21 负例：隐私轮询超时既无列表也无重试/空态 → UNVERIFIED（不假 FAIL）
+        with tempfile.TemporaryDirectory() as td:
+            _saved_pwait, _saved_ppoll = globals()["SETTING_PRIVACY_WAIT_S"], globals()["SETTING_PRIVACY_POLL_S"]
+            globals()["SETTING_PRIVACY_WAIT_S"], globals()["SETTING_PRIVACY_POLL_S"] = 0.5, 0.25
+            try:
+                dev, rnd = _run21(
+                    [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                     setting_play21.encode(), setting_play21.encode()]
+                    + [setting_privacy_loading21.encode()] * 3
+                    + [setting_advanced21.encode(), setting_dialog21.encode(),
+                       setting_advanced21.encode(), setting_advanced21.encode()],
+                    _tap21, _key21)
+            finally:
+                globals()["SETTING_PRIVACY_WAIT_S"], globals()["SETTING_PRIVACY_POLL_S"] = _saved_pwait, _saved_ppoll
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: 隐私加载态无列表无重试 → setting_privacy_state UNVERIFIED",
+                   aids.get("setting_privacy_state") == "UNVERIFIED"
+                   and "setting_privacy_state" not in [a["id"] for a in rnd.steps[0]["assertions"]
+                                                        if a["verdict"] == "FAIL"], str(aids))
+            rnd.close()
+        # step21 负例：分区 tab tap 未达 RegionManageActivity → setting_category_nav FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 setting_play21.encode(), setting_play21.encode(),
+                 setting_privacy_list21.encode(), setting_privacy_list21.encode(),
+                 setting_advanced21.encode(), setting_dialog21.encode(),
+                 setting_advanced21.encode(), setting_advanced21.encode()],
+                {k: v for k, v in _tap21.items() if k != 7},
+                {(4, 1): PKG + "/.MineActivity", (4, 2): PKG + "/.MainActivity"})
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: 分区未达 RegionManageActivity → setting_category_nav FAIL 且 back UNVERIFIED",
+                   aids.get("setting_category_nav") == "FAIL"
+                   and aids.get("setting_advanced_dialog") == "PASS"
+                   and aids.get("setting_category_back") == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step21 负例：tap「保持现状」后复 dump 对话框仍在场 → keep FAIL
+        # （绝不拿对话框遮挡下的 chip selected=true 假 PASS；消费序同全程正例，
+        # 第 10 个 dump after-keep 改为 dialog 态，第 11 个为分区 tab dump）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 setting_play21.encode(), setting_play21.encode(),
+                 setting_privacy_list21.encode(), setting_privacy_list21.encode(),
+                 setting_advanced21.encode(), setting_dialog21.encode(),
+                 setting_dialog21.encode(), setting_advanced21.encode()],
+                _tap21, _key21)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: 保持现状后对话框仍在场 → setting_advanced_keep FAIL（非假 PASS）",
+                   aids.get("setting_advanced_dialog") == "PASS"
+                   and aids.get("setting_advanced_keep") == "FAIL"
+                   and aids.get("setting_category_nav") == "PASS", str(aids))
+            rnd.close()
+        # step21 负例：button1 屏外 → 不 tap「保持现状」，keep UNVERIFIED。
+        # 消费序：无 after-keep dump，第 10 个即分区 tab dump；tap 共 6 次（无 keep tap）。
+        setting_dialog_off21 = setting_dialog21.replace(
+            'bounds="[893,418][1013,490]"', 'bounds="[2000,418][2120,490]"')
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 setting_play21.encode(), setting_play21.encode(),
+                 setting_privacy_list21.encode(), setting_privacy_list21.encode(),
+                 setting_advanced21.encode(), setting_dialog_off21.encode(),
+                 setting_advanced21.encode()],
+                # keep tap 被屏内门控拦截：分区 tap 顺延为第 6 次 → 映射 RegionManage
+                {**_tap21, 6: PKG + "/.RegionManageActivity"}, _key21)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: button1 屏外 → keep UNVERIFIED 且不发 keep tap（6 tap）",
+                   aids.get("setting_advanced_dialog") == "PASS"
+                   and aids.get("setting_advanced_keep") == "UNVERIFIED"
+                   and aids.get("setting_category_nav") == "PASS"
+                   and len([e for e in dev.events if e[0] == "sh"
+                            and str(e[1]).startswith("input tap")]) == 6, str(aids))
+            rnd.close()
+        # step21 负例：tap「保持现状」后 _wait_fg 未达 SettingActivity → keep UNVERIFIED，
+        # 不复 dump 判开启态（消费序止于 dialog dump；分区段随前台不符显式 UNVERIFIED）。
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 setting_play21.encode(), setting_play21.encode(),
+                 setting_privacy_list21.encode(), setting_privacy_list21.encode(),
+                 setting_advanced21.encode(), setting_dialog21.encode()],
+                {**_tap21, 6: PKG + "/.MainActivity"}, _key21)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: 保持现状后 _wait_fg 未达 → keep UNVERIFIED 且分区段 UNVERIFIED",
+                   aids.get("setting_advanced_dialog") == "PASS"
+                   and aids.get("setting_advanced_keep") == "UNVERIFIED"
+                   and aids.get("setting_category_nav") == "UNVERIFIED"
+                   and aids.get("setting_category_back") == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step21 正例：隐私错误重试态 → setting_privacy_state PASS（kind=retry）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 setting_play21.encode(), setting_play21.encode(),
+                 setting_privacy_error21.encode(), setting_play21.encode(),
+                 setting_advanced21.encode(), setting_dialog21.encode(),
+                 setting_advanced21.encode(), setting_advanced21.encode()],
+                _tap21, _key21)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            _priv = next((a for a in rnd.steps[0]["assertions"]
+                          if a["id"] == "setting_privacy_state"), {})
+            expect("step21: 隐私错误重试态 → setting_privacy_state PASS（kind=retry）",
+                   aids.get("setting_privacy_state") == "PASS"
+                   and "kind=retry" in _priv.get("detail", ""), str(_priv))
+            rnd.close()
+        # step21 helper 判别：tab/chip 容器限定/隐私分类/对话框 rid 判据
+        _root_play21 = ET.fromstring(setting_play21)
+        _root_adv21 = ET.fromstring(setting_advanced21)
+        _root_dlg21 = ET.fromstring(setting_dialog21)
+        expect("step21 helper: _find_setting_tab 命中隐私设置且拒绝未知文案",
+               _find_setting_tab(_root_play21, "隐私设置") is not None
+               and _find_setting_tab(_root_play21, "家长设置") is None)
+        expect("step21 helper: _chip_in_container 限定容器子树（高级 chips 关闭命中/播放 chips 不串）",
+               _chip_in_container(_root_adv21, "setting_advanced_chips", "关闭") is not None
+               and _chip_in_container(_root_play21, "setting_advanced_chips", "关闭") is None
+               and _chip_in_container(_root_play21, "setting_play_rows", "关闭") is not None)
+        expect("step21 helper: _privacy_state 列表/重试/空态/加载分类",
+               _privacy_state(ET.fromstring(setting_privacy_list21))[0] == "list"
+               and _privacy_state(ET.fromstring(setting_privacy_error21))[0] == "retry"
+               and _privacy_state(ET.fromstring(
+                   "<hierarchy><node text=\"暂无数据\" resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_status\" bounds=\"[0,0][10,10]\"/></hierarchy>"))[0] == "empty"
+               and _privacy_state(ET.fromstring(setting_privacy_loading21))[0] == "none")
+        expect("step21 helper: _dialog_state 命中 AlertDialog 且非对话框 dump 拒绝",
+               _dialog_state(_root_dlg21)[0] == "关闭个性化内容推荐"
+               and _dialog_state(_root_dlg21)[1] == (893, 418, 1013, 490)
+               and _dialog_state(_root_adv21) == (None, None, None))
 
         # ---- H6：step_12 确定性 VOD 导航（未达/弹窗守卫/形态探针）----
         nodlg12 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"

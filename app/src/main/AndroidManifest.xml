@@ -189,6 +189,16 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
         </activity>
 
+        <!-- 个人中心 Phase 2：播放实验室（code 6 player_lab → /player_lab），
+             横屏、全屏主题、仅内部拉起，与 MineActivity 同惯例。 -->
+        <activity
+            android:name=".PlayerLabActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
+
         <!-- 版本升级弹窗（code 1）：横屏、全屏主题、仅内部拉起，与其它子页同惯例。 -->
         <activity
             android:name=".UpgradeActivity"

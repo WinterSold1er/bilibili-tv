@@ -432,14 +432,15 @@ public class MinePageTest {
     @Test
     public void implementedCodesRouteToActivities() {
         // Phase 1/2a + Phase 2：setting(0) / upgrade(1) / about(4) /
-        // net_diagnosis(5) / permission_info(7) / help_feedback(11) /
-        // player_check(12) / privacy_settings(13) / notification_center(14) /
-        // proj_guide(15) 已实现，其余仍为 Phase 2/3 未实现 no-op。code 12 经
+        // net_diagnosis(5) / player_lab(6) / permission_info(7) /
+        // help_feedback(11) / player_check(12) / privacy_settings(13) /
+        // notification_center(14) / proj_guide(15) 已实现，其余仍为
+        // Phase 2/3 未实现 no-op。code 12 经
         // uri 优先路径打开 WebViewActivity（仅合法 https），无有效 uri 时
         // MineActivity no-op；code 1 检查升级后开 UpgradeActivity
         // （UpgradeLogic 状态机）；code 0/13 → SettingActivity
         // （bundle_position 字符串 "0"/"1"，见 SettingPageLogic）。
-        for (int code : new int[]{0, 1, 4, 5, 7, 11, 12, 13, 14, 15}) {
+        for (int code : new int[]{0, 1, 4, 5, 6, 7, 11, 12, 13, 14, 15}) {
             assertTrue("code " + code + " must be implemented",
                     MinePageLogic.isImplementedCode(code));
         }
@@ -453,6 +454,8 @@ public class MinePageTest {
                 MinePageLogic.routeClassName(4));
         assertEquals("com.wintersold1er.bilitv.NetDiagnosisActivity",
                 MinePageLogic.routeClassName(5));
+        assertEquals("com.wintersold1er.bilitv.PlayerLabActivity",
+                MinePageLogic.routeClassName(6));
         assertEquals("com.wintersold1er.bilitv.ScrollableWebViewActivity",
                 MinePageLogic.routeClassName(7));
         assertEquals("com.wintersold1er.bilitv.HelpFeedbackActivity",
@@ -463,7 +466,7 @@ public class MinePageTest {
                 MinePageLogic.routeClassName(14));
         assertEquals("com.wintersold1er.bilitv.WebViewActivity",
                 MinePageLogic.routeClassName(15));
-        for (int code : new int[]{6, 8, 16, -1, 999}) {
+        for (int code : new int[]{8, 16, -1, 999}) {
             assertFalse("code " + code + " must stay Phase 2/3 no-op",
                     MinePageLogic.isImplementedCode(code));
             assertNull(MinePageLogic.routeClassName(code));

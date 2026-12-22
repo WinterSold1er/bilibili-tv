@@ -8,7 +8,7 @@
 ## 用法
 
 ```bash
-# 全量 21 步（00 准备 + 01–20 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
+# 全量 22 步（00 准备 + 01–21 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
 python3 tools/emulator-e2e/run_round.py
 
 # 指定步骤（逗号分隔；NN / NN-slug / slug 均可；--only 不含 00 时自动补跑 00 基线）
@@ -57,7 +57,7 @@ python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
 写入与返回同一变量）；有 FAIL / round_failed 的轮次必为 1，不再出现「overall=FAIL 但
 exit_code=0」的自相矛盾产物。
 
-## 步骤计划（21 步）
+## 步骤计划（22 步）
 
 | ID | 功能面 | 期望前台 | 导航/断言要点 | 风险 |
 |---|---|---|---|---|
@@ -82,6 +82,7 @@ exit_code=0」的自相矛盾产物。
 | 18 | 登录页三模式（扫码/手机号/账号密码） | LoginActivity | **页面测试直启**：`am start -W -n PKG/.LoginActivity`（**不带 `-S` 清数据**；全程不点任何登录/发送验证码/退出操作）；dump 断言三模式文案「扫码登录\|手机号验证\|账号密码登录」+ 默认 QR 面板 rid（`panel_qr`/`iv_tv_qrcode` 在场、`panel_sms`/`panel_account`/`et_sms_phone` 缺席）→ DPAD_DOWN（焦点触发切面板，`LoginActivity.bindModeFocus`）→ `panel_sms`/`et_sms_phone`/`et_sms_code` → 再 DOWN → `panel_account`/`et_account_username`/`et_account_password`；BACK 回 MainActivity | - |
 | 19 | 个人中心 Phase 2 四入口（网络诊断/帮助与反馈/协议&隐私保护/扫码投屏） | MineActivity→各目标页 | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv` 依次 tap 四项（code 5/11/7/15，官方本地新文案；code7 旧别名「权限信息」、code15 旧别名「项目指引」兼容接受；tag 按 code 唯一化 `19-code5/11/7/15` 防 dump/截图撞名；**仅父容器 `setting_item_root` bounds 完全屏内才 tap**，屏外按 root bounds 方向 DPAD_UP/DOWN×6 复 dump，至多 3 轮/滚动 2 次；屏内命中两级 tap 中心→inset 点、级间复 dump 重定位，禁无门控 DPAD_CENTER）；网络诊断有界轮询 `check_result` 终态（默认 ≤`E2E_NETDIAG_WAIT`=60s，覆盖两次 ping 各 20s 超时+网关 5s+延迟 1s 最坏耗时）；帮助与反馈有界轮询（`E2E_HELP_WAIT`=10s）要求 `help_title`「帮助与反馈」**且**至少一个 `help_tab_title` 且前台仍为 HelpFeedbackActivity；协议&隐私保护/扫码投屏只证前台 + dump 通道 + 截图（WebView 文本可为空，不查文案）；每项 BACK 回 Mine（未达则冷启动重进，单项失败不连带崩溃）；终态 BACK 回 MainActivity | -（禁 OK/CENTER 盲激活；不改 WebView 内容） |
 | 20 | 通知中心直启页面（code14 仅页面级） | NotificationCenterActivity | **页面级直启**：`am start -W -n PKG/.NotificationCenterActivity`（**不带 `-S`**）——官方旧样式 fallback 列表不含 code14，MineActivity 网格无法触达，直启仅证页面本体、不证入口可达性；断言前台 + `notification_title`「通知中心」+ Tab「系统通知」「预约提醒」+ 列表/空态/错误态（`notification_status`/`notification_list`）留档；Tab 切换门控：焦点须先在 Tab 行（不在则有界 DPAD_UP×3 复 dump 找回，仍不在不发 RIGHT/CENTER），DPAD_RIGHT 后复 dump 确认焦点为「预约提醒」才门控发 DPAD_CENTER 选中留档（焦点口径，选中态为下划线颜色 dump 不可判）；BACK 回 MainActivity。不点条目/全部已读等写操作 | - |
+| 21 | 设置页四 tab（播放/隐私/高级/分区管理） | SettingActivity | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv`「设置」(code0，`_open_phase2_entry` 两级 tap/滚动判据）→ `SettingActivity` 默认播放设置；左栏 `setting_tab_text` 四 tab 齐备 + 默认播放行（`setting_play_title` + 清晰度/在线人数显示）→ 切「隐私设置」有界轮询（≤`E2E_SETTING_PRIVACY_WAIT`=10s）隐私终态（列表项/错误重试态/「暂无数据」空态）→ 切「高级设置」断言 `setting_advanced_label`「个性化推荐」，开启态时 tap「关闭」chip 触发关闭确认对话框（`alertTitle`+`button1`「保持现状」/`button2`「关闭」rid 口径），命中则 tap「保持现状」（button1 屏内门控 + `_wait_fg` 未达记 `setting_advanced_keep` UNVERIFIED）取消并复 dump——**先断言对话框消失（`_dialog_state==None`）**再校验开启态未变（对话框仍在场 → keep FAIL，不拿遮挡旧态假 PASS）→ 切「分区管理」tap → 前台 `RegionManageActivity`，BACK 返回 `SettingActivity`；幂等 BACK 回 `MainActivity`。只读：不改任何开关，不点对话框「关闭」 | -（禁 OK/CENTER 盲激活；tab/chip/button1 均屏内 bounds 门控） |
 
 `--only` 不含 00 时自动补跑 00（基线/冷启动是后续步骤前提）。
 
@@ -108,6 +109,11 @@ exit_code=0」的自相矛盾产物。
 | phase2_netdiag_result（step 19） | `NetDiagnosisActivity` 有界轮询（默认 ≤60s/1s，`E2E_NETDIAG_WAIT`/`E2E_NETDIAG_POLL` 覆盖）`check_result` 终态：显式终态文案「网络一切正常哦~」或三类不可达（TV 设备未连接上路由器/路由器未联网/网络访问错误，含宽松子串兜底）→ PASS；超时仍「正在检测网络状态...」或 dump 无结果行/不可用 → **FAIL**（绝不把检测中当结果） |
 | phase2_help_title / phase2_webview:*（step 19） | 帮助页：有界轮询（`E2E_HELP_WAIT`=10s/`E2E_HELP_POLL`=1s）要求 `help_title`（rid+文案「帮助与反馈」）**且**至少一个 `help_tab_title` 且前台仍为 HelpFeedbackActivity → PASS（已见 Tab 后自动开 WebView 属页面行为，仍 PASS）；轮询耗尽仍无 Tab → **FAIL**，dump 不可用或前台离开帮助页 → UNVERIFIED（静态标题不随加载/空态移除，单次 dump 不判）；WebView 页（`ScrollableWebViewActivity`/`WebViewActivity`）：只证前台 + dump 通道 + 截图（WebView 文本可为空，round-015 实测），dump 不可用 → UNVERIFIED |
 | notification_anchors / notification_tab_switch（step 20） | `notification_title`「通知中心」+ `notification_tab_title` 含「系统通知」「预约提醒」齐备 → PASS，缺 → FAIL，dump 不可用 → UNVERIFIED；Tab 切换门控：焦点须先在 Tab 行（有界 DPAD_UP×3 复 dump 找回，仍不在 → UNVERIFIED 且不发 RIGHT/CENTER），DPAD_RIGHT 后 `focused="true"` 的 `notification_tab_item` 内部文案为「预约提醒」→ PASS 并门控发 DPAD_CENTER 选中留档（无门控 CENTER 禁发，避免激活列表首项/全部已读；选中态下划线颜色 dump 不可判，仅留档不硬判）；未稳落 → UNVERIFIED |
+| setting_open（step 21 入口） | Mine `setting_title`「设置」(code0) 屏内两级 tap（中心→inset）达 `SettingActivity`；dump 成功且网格无任何 `setting_title` 节点 → **FAIL**（fallback 恒含 code0）；两次 tap 后仍未达（`tap_missed`）→ **FAIL**；dump 不可用 / 有 `setting_title` 但无「设置」文案（服务端 title 优先）/ 始终屏外 / 气泡·Mine 未达 → UNVERIFIED |
+| setting_tabs / setting_play_default（step 21 默认 pane） | 左栏 `setting_tab_text` 四文案（播放设置/隐私设置/高级设置/分区管理）齐备 → PASS，dump 可用时缺 → **FAIL**（静态布局）；`setting_play_title`「播放设置」+「清晰度」**且**「在线人数显示」**两行皆在** → PASS（`VISIBLE_PLAY_ROWS` 恒两行，OR 口径已废），dump 可用且有可见文本但任一锚点缺 → FAIL；dump 不可用 / 0 可见文本（通道盲态）→ UNVERIFIED |
+| setting_privacy_state（step 21） | 切隐私 tab 后有界轮询（默认 ≤10s/`E2E_SETTING_PRIVACY_WAIT`）三终态任一 → PASS（detail 记 `kind=list\|retry\|empty`）：≥1 个 `privacy_item_label`（列表已加载）/ `setting_privacy_retry` 节点在场（错误态 GONE→VISIBLE 口径）/ `setting_privacy_status`「暂无数据」空态；轮询期间前台离开 `SettingActivity` → **FAIL**；超时仍无终态（前台仍在、dump 可用）→ UNVERIFIED（仍加载中）；dump 不可用 / tab 未切换 → UNVERIFIED |
+| setting_advanced_label / setting_advanced_dialog / setting_advanced_keep（step 21） | `setting_advanced_title`「高级设置」+ `setting_advanced_label`「个性化推荐」齐备 → PASS，缺 → FAIL，dump 不可用/盲态 → UNVERIFIED；关闭确认：仅当前「开启」chip `selected=true` 时 tap `setting_advanced_chips` 内「关闭」chip（容器子树限定，禁与播放/隐私 chips 串位），有界轮询（≤`E2E_SETTING_DIALOG_WAIT`=5s）`alertTitle`「关闭个性化内容推荐」（兼容「关闭个性化内容显示」）+ `button1`「保持现状」/`button2`「关闭」rid 节点齐备 → PASS 并 tap「保持现状」取消（**绝不点 button2「关闭」**；button1 须完全屏内才 tap，屏外不 tap；tap 后 `_wait_fg` 未达 `SettingActivity` → keep UNVERIFIED），复 dump **先断言对话框消失（`_dialog_state==None`）**再校验「开启」仍 `selected=true` → `setting_advanced_keep` PASS（对话框仍在场 → FAIL，变 → FAIL；复 dump 无 chip → UNVERIFIED）；chip 缺失/屏外/已为关闭态/对话框未触发/高级 tab 未切换/上游前台不符 → `setting_advanced_dialog` **与** `setting_advanced_keep` 成对 UNVERIFIED（断言集不缺项；不硬失败、不改持久化） |
+| setting_category_nav / setting_category_back（step 21） | tap 左栏「分区管理」`setting_tab_text`（屏内门控）后 ≤5s 前台 `RegionManageActivity` → PASS；tap 已发生未达 → **FAIL**；tab 缺失/屏外/dump 不可用 → UNVERIFIED；**任一未到达分支 `setting_category_back` 亦记 UNVERIFIED**（BACK 未执行，断言集不缺项）；到达后 BACK ≤5s 返回 `SettingActivity` → PASS，未回 → FAIL |
 | region:软键盘 | 键区 stddev ≥ 1.5（dump 键位包围盒优先，回退设计区×scale） |
 | logcat_probe | 注入唯一 tag → 读回成功（阳性对照；失败 → 日志类断言降级，不构成「无 FATAL」证据） |
 | search_input_onscreen | ENTER 前 dump 验证 keyword 上屏：**只认 search_text（R.id.search_text）/EditText 输入节点**含关键词——任意节点兜底已废（历史/热搜/联想等页面文案含 'mv' 会对空输入框假 PASS）；输入节点存在但无关键词 → FAIL（输入链路未生效）；dump 无输入节点锚点 → UNVERIFIED（不可证，不拿页面其它文本作证据）；dump 不可用 → UNVERIFIED |
@@ -164,6 +170,8 @@ stdout 协议：每步 `RESULT\tround=...\tstep=...\tverdict=...`；正常轮末
 `E2E_LOCK_WAIT_S=0`（设备锁争用短等待，0=非阻塞） · `E2E_PLAYBACK_RETRY_WAIT=5` /
 `E2E_PLAYBACK_RETRY_ATTEMPTS=2`（播放黑帧加载态短重试） · `E2E_LIVE_PLAY_WAIT=12` /
 `E2E_PLAYER_MENU_WAIT=8`（直播起播/菜单步起播等待）
+`E2E_SETTING_PRIVACY_WAIT=10` / `E2E_SETTING_PRIVACY_POLL=1.0`（21 隐私 pane 终态轮询）·
+`E2E_SETTING_DIALOG_WAIT=5` / `E2E_SETTING_DIALOG_POLL=0.5`（21 关闭确认对话框轮询）·
 `E2E_MENU_KEEPALIVE_INTERVAL=1.0`（13/14 菜单捕获保活键间隔，秒；硬约束 0 < 值 < 3.0：
 ≤0 会使 Event.wait 立即返回、adb 往返速度高频发 DPAD_UP 洪泛干扰 dump，≥3.0（=菜单
 自动隐藏延时）首个保活键必晚于自动隐藏、保活失效——非法值 import 即 RoundError/
@@ -175,7 +183,8 @@ ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 - **绝不发送 POWER(26)/任何待机键**（keycode 层黑名单硬拒绝）；不 `adb kill-server`。
 - **绝不卸载 App / pm clear / 清数据**——模拟器登录态（uname=lsCoco）不可恢复。
 - **绝不点「退出登录」**（首页用户卡 `btn_logout`；MineActivity 无登出钮）与退出弹窗**「确定」**（exit_confirm）；
-  04 个人中心全程禁 OK/CENTER；09 分区管理只读；18 登录页只切模式看面板，绝不点登录/发码/退出。
+  04 个人中心全程禁 OK/CENTER；09 分区管理只读；18 登录页只切模式看面板，绝不点登录/发码/退出；
+  21 设置页只读核对：不改播放/隐私/个性化开关，不点关闭确认对话框「关闭」按钮（仅「保持现状」取消），不触注销。
 - 报告中不泄露 token/SESSDATA/cookie 明文（登录态只查键名与 uname）。
 
 ## 已知局限（如实记录）
@@ -236,7 +245,7 @@ ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 ```bash
 python3 -m py_compile tools/emulator-e2e/run_round.py tools/emulator-e2e/pngstat.py
 python3 tools/emulator-e2e/pngstat.py --selftest    # 12/12（合成 PNG 断言栈）
-python3 tools/emulator-e2e/run_round.py --selftest  # 424/424（几何/锚点/聚合/守卫/洁净扫描严格判据/
+python3 tools/emulator-e2e/run_round.py --selftest  # 443/443（几何/锚点/聚合/守卫/洁净扫描严格判据/
                                                    #  metrics 双形态解析与证据分级（含时间戳指纹/
                                                    #  无损 kv 往返）/命令通道语义/exit_code 同源/
                                                    #  known-defects 非空分支/
@@ -271,5 +280,13 @@ python3 tools/emulator-e2e/run_round.py --selftest  # 424/424（几何/锚点/�
                                                    #  18 登录三模式面板逐切与未切 FAIL、
                                                    #  19 Phase 2 四入口全程 PASS 与网络诊断未达/
                                                    #  帮助缺标题/WebView 前台不符/网格空 FAIL 负例、
-                                                   #  20 通知中心直启与 DPAD_RIGHT 切 Tab 及直启失败 UNVERIFIED）
+                                                   #  20 通知中心直启与 DPAD_RIGHT 切 Tab 及直启失败 UNVERIFIED、
+                                                   #  21 SettingActivity 四 tab 全程 PASS（tabs/默认行/
+                                                   #  隐私列表/高级对话框保持现状/分区往返）与设置未达
+                                                   #  FAIL/缺 tab FAIL+后续 UNVERIFIED/隐私无终态 UNVERIFIED/分区未达 FAIL+back UNVERIFIED/隐私错误重试态 PASS/缺 tab 负例按
+                                                   #  dump 消费序钉死（8 dump：nodlg/home/mine/play/隐私 tab/隐私 poll/高级 tab/
+                                                   #  分区 tab → tabs+play_default FAIL、隐私 PASS、advanced label/dialog/keep 与
+                                                   #  category nav/back 全 UNVERIFIED）/保持现状复 dump 对话框仍在 FAIL/button1
+                                                   #  屏外不 tap+keep UNVERIFIED/_wait_fg 未达 keep UNVERIFIED 及 tab·chip 容器·
+                                                   #  隐私分类·对话框 rid helper 判别）
 ```
