@@ -12,7 +12,7 @@
 docs/e2e/
   README.md                     # 流程、目录约定、判据与红线、轮次记录表
   FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14）
   EVIDENCE_INDEX.md             # 本文件
   evidence/
     build-and-tests.md          # 构建/单测/洁净扫描/APK 探针/部署去向汇总
@@ -22,6 +22,7 @@ docs/e2e/
     tv-deploy-round014.md       # TCL 电视部署 round-014 APK（2e44112d…，BLOCKED：电视不可达，未安装；§7 2026-12-22 23:20–23:22 重试仍 BLOCKED）
     tv-deploy-round015.md       # TCL 电视部署 round-015 APK（dde75393…，BLOCKED：跳板机 weather 离线，未安装）
     tv-deploy-round017.md       # TCL 电视部署 round-017 APK（bf3ba760…，BLOCKED：跳板机 weather 离线，未安装）
+    tv-deploy-round018.md       # TCL 电视部署 round-018 APK（c837af07…，BLOCKED：跳板机 weather 离线，未安装）
     tv-playback-bug-diagnosis.md  # TV 播放中途黑屏→转圈→回 0:00 诊断与保位修复记录
   rounds/
     round-001/                  # 第 1 轮（FAIL：EMU-08-pixel-diff-）
@@ -32,6 +33,7 @@ docs/e2e/
     round-015/                  # Phase 2 首批验证轮（见 §8）
     round-016/                  # Phase 2b 首跑：环境瞬断留档 FAIL（见 §9，无 REPORT.md）
     round-017/                  # Phase 2b 最终验收轮（见 §9）
+    round-018/                  # Round 5 验证轮：21 步，文案修正 + 版本升级 code 1（见 §10）
 ```
 
 ## 2. 每轮通用文件布局
@@ -237,6 +239,36 @@ reviewer-40/42 → fix2 → reviewer-44 APPROVE。数字以各轮 `summary.json`
 | Phase 2b 审查 | reviewer-39/41 → fix2 → reviewer-43（play 903）；reviewer-40/42 → fix2 → reviewer-44（通知） | 903 启动异常与通知 code 小数整改后 APPROVE；单测 818 → 843（+25） |
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.3、`docs/alignment/PHASE2_BACKLOG.md` §7.1 | TRI-18 已实现、code 14 完成（含 fallback 不显示说明）；剩余：设置 / 隐私 / 模式 / 升级、player_lab / 检测完整页、FEEDBACK/KEFU、资产 coupon/H5 需 `access_key`、watch_later/hot/his_favo_guide、switch_account |
 | 电视部署 round-017 | `evidence/tv-deploy-round017.md` | **BLOCKED**：2026-12-23 01:45–01:46 两轮 `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline（last seen 2h ago）未建隧道，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…` |
+
+## 10. Round 5 + round-018 证据索引（2026-12-23）
+
+2026-12-23，commit `df8e86e`（父 `8842274`）：官方 fallback 文案修正
+（code 4 关于我们 / 6 播放实验室 / 7 协议&隐私保护 / 8 模式切换 / 12
+播放检测 / 15 扫码投屏 / 16 TV 助手）与版本升级 code 1（`tv_prompt`
+副文案 + `GET /x/tv/upgradeV2` + `UpgradeActivity` 弹窗下载安装，
+`isImplementedCode={1,4,5,7,11,12,14,15}`，有意简化与延后项见
+`docs/alignment/RESOLUTION.md` §1.4）；E2E 工具扩至 21 步
+（step19 `mine-phase2-pages`、step20 `notification-center-direct`）。
+审查：文案 reviewer-49 复核；版本升级 reviewer-49 REJECT → fix →
+reviewer-51 APPROVE；step19/20 reviewer-48 REJECT → 整改 →
+reviewer-50 APPROVE。数字以 `rounds/round-018/summary.json` 为最终依据。
+`docs/e2e/evidence/tv-deploy-round018.md` 已由另一成员生成（2026-12-23
+02:47–02:48，**BLOCKED**：跳板机 `weather` 离线，未安装），本文只读引用、
+未修改；电视当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-018 | 2026-12-23 | **19/0/2** | **120/0/2** | **0** | **`c837af07…`**（7,818,048 B，`c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c`） | **862/0/0/0**（62 个 XML） | `REPORT.md`（02:32–02:41，546s）；`defects.json=[]`；step19 PASS（P10）/ step20 PASS（P6）首次自动化；`evidence/build-and-tests.txt`（selftest 429/429 + 12/12）；`evidence/upgrade-supplement.md` + `upgrade-dumps/` + `upgrade-shots/` + `upgrade-logcat.txt` |
+
+### 10.1 step19/20 与升级补充实测指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| step19 断言 | `rounds/round-018/asserts/19-mine-phase2-pages.asserts.tsv` | 气泡 → Mine：网络诊断 `NetDiagnosisActivity` + 终态结果轮询（≤60s）、帮助与反馈标题 + ≥1 Tab（有界轮询 10s）、协议&隐私保护 → `ScrollableWebViewActivity`、扫码投屏 → `WebViewActivity`；P10/F0/U0 |
+| step20 断言 | `rounds/round-018/asserts/20-notification-center-direct.asserts.tsv` | 直启 `NotificationCenterActivity`：标题 + 双 Tab、列表容器、焦点门控 DPAD_RIGHT 切「预约提醒」；P6/F0/U0 |
+| 升级补充实测 | `rounds/round-018/evidence/upgrade-supplement.md` | 02:42→02:44：Mine「版本升级」行在场；无 server `version` 数据时 `tv_prompt` GONE（三次 dump 均无节点，未臆造副文案）；tap → `GET upgradeV2` 返回空 → 日志「接口数据为空」→ 前台仍 `MineActivity`、无 `UpgradeActivity`、无崩溃；Toast 未捕获如实记录；未下载 / 安装 |
+| 升级补充 dump/截图 | `rounds/round-018/evidence/upgrade-dumps/`、`upgrade-shots/`、`upgrade-logcat.txt` | `upgrade-mine-{0,1,2,3}.xml` / `.png`（grid 行序与文案核对）、`upgrade-after-tap.xml`、`upgrade-{before,after}-tap.png`、脱敏 logcat 摘录 |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.4、`docs/alignment/PHASE2_BACKLOG.md` §7.2 | Round 5 清单、审查 / 单测 / round-018 验证状态；剩余：设置 / 隐私 / 模式 / player_lab / 检测完整页、FEEDBACK/KEFU、资产 coupon/H5 需 `access_key`、watch_later/hot/his_favo_guide、switch_account；版本升级延后项（品牌旁路 / 自动检查 / `patch` / `is_push` / `is_gray` / `policy`） |
 
 ## 5. 检索建议
 

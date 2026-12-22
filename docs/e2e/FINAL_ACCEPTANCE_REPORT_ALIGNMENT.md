@@ -302,3 +302,92 @@ watch_later / hot 点击、`his_favo_guide_model`；TRI-05、06、09、10、11�
 `docs/alignment/PHASE2_BACKLOG.md` §7.1。TV 部署：round-017 **BLOCKED**
 （2026-12-23 01:45–01:46，`docs/e2e/evidence/tv-deploy-round017.md`），
 电视当前仍为 round-011 APK（`bdc2f7ea…`）。
+
+## 14. 增补（2026-12-23）：Round 5 与 round-018
+
+> 本节为增补，不改写 §1~§13 的收口记录。代码基线：`df8e86e`
+> （父 `8842274`，已推送）。数字以 `docs/e2e/rounds/round-018/`
+> （`REPORT.md` / `summary.json` / `defects.json` /
+> `evidence/build-and-tests.txt` / `evidence/upgrade-supplement.md`）为准。
+> `docs/e2e/evidence/tv-deploy-round018.md` 已由另一成员生成（2026-12-23
+> 02:47–02:48，**BLOCKED**：跳板机 `weather` 离线，未安装），本文只读
+> 引用、未修改；电视当前仍为 round-011 APK。
+
+### 14.1 官方 fallback 文案修正
+
+`MinePageLogic` fallback 文案按官方口径修正：code 4「关于我们」、6
+「播放实验室」、7「协议&隐私保护」、8「模式切换」、12「播放检测」、
+15「扫码投屏」、16「TV 助手」；旧「关于 / 播放器实验室 / 权限信息 /
+切换模式 / 播放器检测 / 项目指引 / 电视助手」弃用。审查 reviewer-49
+复核通过。
+
+### 14.2 版本升级 code 1（已实现，有意简化登记）
+
+- **列表副文案**：`tv_prompt`（`item_setting.xml` 新增）——
+  `version.hasUpdate` → `setting_need_upgrade`「有新版本」（#e9653a
+  加粗）；否则「已是最新版本」（#66eeeeee）；`bindSettingsFromServer`
+  保留 `version.hasUpdate`。无 server `version` 数据时 `tv_prompt`
+  为 GONE（round-018 补充实测未观察到副文案，如实记录）。
+- **点击检查**：Toast「检查中」+ 防重入 → `GET
+  https://api.bilibili.com/x/tv/upgradeV2`（`mobi_app=android_tv_yst` /
+  `model` / `sdkint` / `channel=master` / `seed=50` / `sysver` / `brand`；
+  `fawkes_app_key` 未证实，不发送）→ 解析 `BiliUpgradeInfoV2`（含升级
+  Patch `new_id` / `old_id`）；null / 错误 → Toast「已经是最新版本」；
+  `isChannel` → 无动作；否则打开 `UpgradeActivity`。
+- **UpgradeActivity**：`activity_upgrade_dialog`（title / message /
+  progress / downloading / ensure / cancel）；`is_force` / `is_upgrade==0`
+  规则、ensure / cancel / back；AsyncTask 下载（10s 超时、Content-Type
+  校验 apk / octet-stream、`externalFilesDir("update")/bilibili_<build>.apk`
+  fallback `cacheDir/update`、size + MD5 校验、失败删除、进度、
+  `isCancelled` / `onCancelled`、日志）；FileProvider 安装（`file_paths`
+  收窄）、SDK ≥ 26 未知来源权限（0x2766）流程、`REQUEST_INSTALL_PACKAGES`；
+  Manifest 注册。
+- **有意简化（`UpgradeLogic` / `UpgradeActivity` / `MineActivity`
+  三处注释登记）**：`isUpgrade==1` 与 `!=1` 都开弹窗内下载（官方 `a$d`
+  是 `isUpgrade==1` 后台 `util/d` 下载）；品牌旁路 kukai / konka / TCL、
+  自动检查 `a.d`、`patch` / `is_push` / `is_gray` / `policy` 语义延后。
+- 审查：reviewer-49 REJECT → fix → reviewer-51 **APPROVE**。
+  `isImplementedCode={1,4,5,7,11,12,14,15}`。
+
+### 14.3 E2E 工具 21 步（step19 / step20）
+
+- step19 `mine-phase2-pages`：气泡 → Mine：网络诊断 →
+  `NetDiagnosisActivity` + 终态结果轮询（≤60s）；帮助与反馈 →
+  `HelpFeedbackActivity` 标题 + 至少一个 Tab（有界轮询 10s）；协议&隐私
+  保护 → `ScrollableWebViewActivity`；扫码投屏 → `WebViewActivity`；
+  两级 tap、`tap_missed` 判据、tag 唯一 `19-code*`。
+- step20 `notification-center-direct`：直启
+  `NotificationCenterActivity`；标题 + 双 Tab；焦点门控切 Tab，不发无
+  门控 CENTER。
+- 审查：reviewer-48 REJECT → worker-harness-013-fix →
+  reviewer-50 **APPROVE**。工具 selftest **429/429**、`pngstat.py`
+  12/12。
+
+### 14.4 round-018 结果与升级补充实测
+
+| 项 | 值 |
+|---|---|
+| 步骤 | 21 步 **PASS 19 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态）；断言 **P120 / F0 / U2**（122 条）；`defects.json=[]`；exit 0；2026-12-23 02:32–02:41，墙钟 546s |
+| 单测 | **862/0/0/0**（62 个 XML；较 round-017 的 843 增长 +19） |
+| APK | 7,818,048 B，sha256 `c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c` |
+| step19 / step20 | step19 PASS（P10）、step20 PASS（P6），首次自动化 |
+
+升级补充实测（`rounds/round-018/evidence/upgrade-supplement.md`，
+02:42→02:44）：Mine「版本升级」行在场；无 server `version` 数据时
+`tv_prompt` GONE（未观察到副文案）；tap 后发出 `GET upgradeV2` 返回
+空 → 日志「接口数据为空」→ 前台仍 `MineActivity`、无
+`UpgradeActivity`、无崩溃；Toast 未捕获，如实记录。未实际下载 /
+安装。
+
+### 14.5 剩余阻塞与 TV 部署现状
+
+剩余：setting grid 设置 / 隐私 / 模式（code 0 / 13 / 8）、`player_lab`
+与播放器检测完整页（code 12 目前仅 uri 门控）、帮助反馈 FEEDBACK /
+KEFU 提交端点、`switch_account`、vip_bar 中 vip_buy / coupon 与
+`cl_my_asset` → `/coupon`、watch_later / hot 点击、
+`his_favo_guide_model`；版本升级延后项见 §14.2；TRI-05、06、09、10、
+11、12、14、15、16 仍阻塞（端点 / 数据未证实）。任务清单见
+`docs/alignment/PHASE2_BACKLOG.md` §7.2。TV 部署：round-014/015/017
+均 BLOCKED；round-018 部署亦 **BLOCKED**（2026-12-23 02:47–02:48，
+`docs/e2e/evidence/tv-deploy-round018.md`，跳板机 `weather` 离线，未安装）；
+电视当前仍为 round-011 APK（`bdc2f7ea…`）。

@@ -10,7 +10,7 @@
 
 ```
 tools/emulator-e2e/          # E2E 工具链（自包含，运行时不依赖 tools/tv-e2e/）
-  run_round.py               #   轮次驱动：19 步巡检（00 准备 + 01–18 功能面，含 step18 登录三模式）
+  run_round.py               #   轮次驱动：21 步巡检（00 准备 + 01–20 功能面，含 step18 登录三模式、step19 Mine Phase 2 四入口、step20 通知中心直启）
   pngstat.py                 #   像素断言模块（白屏/前后帧 diff，含 --selftest）
   README.md                  #   工具链用法与判据说明
   BASELINE.md                #   设备基线勘察（仅存在性与形态，无凭据明文）
@@ -23,7 +23,7 @@ docs/e2e/
     screenshots/ dumps/ asserts/ logs/ evidence/   # 分步证据
     REPORT.md                #   该轮中文报告（轮次元信息/结果表/缺陷与根因）
   FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14）
   EVIDENCE_INDEX.md          # 【最终】证据总索引（跨轮次证据定位）
 ```
 
@@ -37,7 +37,7 @@ docs/e2e/
 ## 2. 运行方式
 
 ```bash
-# 全量 19 步（含 00 准备步），先装 APK 再开轮（sha256/version 写入证据）
+# 全量 21 步（含 00 准备步），先装 APK 再开轮（sha256/version 写入证据）
 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 \
   --out docs/e2e/rounds/round-NNN \
   --apk app/build/outputs/apk/release/app-release.apk
@@ -69,7 +69,7 @@ python3 tools/emulator-e2e/run_round.py \
 
 每轮循环规则：
 
-1. **跑轮**：完整 19 步（round-012 起；round-011 及以前为 18 步），产物落 `rounds/round-NNN/`；
+1. **跑轮**：完整 21 步（round-018 起；round-012~017 为 19 步，round-011 及以前为 18 步），产物落 `rounds/round-NNN/`；
 2. **对比**：`is_new=true` 的缺陷即本轮新增缺陷（App/工具/环境分类）；
 3. **诊断**：新增 App 缺陷先做独立根因诊断（对照实验 + 日志实证）再下修复结论；
 4. **修复**：修复提交带缺陷编号，单元测试覆盖；工具链缺陷修工具链并过 selftest；
@@ -102,6 +102,7 @@ python3 tools/emulator-e2e/run_round.py \
 | round-015 | 2026-12-23 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（Phase 2 首批验证轮：与 round-014 判定完全一致，无回归；818 tests；APK `dde75393`，commit `a8b5fb7`；另有 Phase 2 补充实测 code 5/11/7/15 四项无崩溃） | [REPORT.md](rounds/round-015/REPORT.md) |
 | round-016 | 2026-12-23 | FAIL（P16/F1/U2，断言 P103/F1/U2，exit 1） | 1（环境瞬断留档：step00 `network_reachability` FAIL `EMU-00-network-reachability`，`api.bilibili.com` 不可达；其余 18 步 P16/U2；无完整 REPORT.md，留档 summary/defects/asserts/dumps 与部分 `phase2b-supplement*.md`） | [summary.json](rounds/round-016/summary.json) |
 | round-017 | 2026-12-23 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（Phase 2b 最终验收：843 tests；APK `bf3ba760` 7,801,235 B，commit `16f0abf`；step00 环境瞬断已恢复；补充实测通知中心直启 + 903 到达 `HelpFeedbackActivity`） | [REPORT.md](rounds/round-017/REPORT.md) |
+| round-018 | 2026-12-23 | UNVERIFIED（P19/F0/U2，断言 P120/F0/U2，exit 0） | 0（Round 5：21 步，step19/20 首次自动化均 PASS；862 tests；APK `c837af07` 7,818,048 B，commit `df8e86e`；升级补充实测 tap → upgradeV2 空数据 fail-closed，无 server version 数据时 tv_prompt GONE） | [REPORT.md](rounds/round-018/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -174,3 +175,23 @@ round-016 的 step00 环境瞬断在 round-017 预检已恢复。TV 部署：rou
 记录 `evidence/tv-deploy-round017.md`（2026-12-23 01:45–01:46，两轮
 `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建隧道，
 **BLOCKED**、未安装）；电视当前仍为 round-011 APK。
+
+**2026-12-23 Round 5 + round-018（commit `df8e86e`，父 `8842274`）**：
+官方 fallback 文案修正（code 4 关于我们 / 6 播放实验室 / 7 协议&隐私保护 /
+8 模式切换 / 12 播放检测 / 15 扫码投屏 / 16 TV 助手）与版本升级 code 1
+（`tv_prompt` 副文案 + `GET /x/tv/upgradeV2` 检查 + `UpgradeActivity`
+弹窗下载安装；`isImplementedCode={1,4,5,7,11,12,14,15}`；有意简化与
+延后项见 `docs/alignment/RESOLUTION.md` §1.4）；E2E 工具扩至 **21 步**
+（step19 `mine-phase2-pages`、step20 `notification-center-direct`），
+审查 reviewer-49 / 51、reviewer-48 / 50 APPROVE；全量单测 **862/0/0/0**，
+selftest **429/429** + 12/12。round-018 21 步 **PASS 19 / FAIL 0 /
+UNVERIFIED 2**（step03 / step07 数据态），断言 P120/F0/U2，exit 0，
+`defects.json=[]`，APK 7,818,048 B，sha256
+`c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c`；
+step19 PASS（P10）、step20 PASS（P6）。升级补充实测
+（`rounds/round-018/evidence/upgrade-supplement.md`）：Mine「版本升级」
+行在场、无 server `version` 数据时 `tv_prompt` GONE；tap 发出
+`GET upgradeV2` 返回空 → 日志「接口数据为空」→ 前台仍 `MineActivity`、
+无 `UpgradeActivity`、无崩溃，Toast 未捕获如实记录。TV 部署记录
+`evidence/tv-deploy-round018.md`（2026-12-23 02:47–02:48，跳板机
+`weather` 离线，**BLOCKED**、未安装）；电视当前仍为 round-011 APK。

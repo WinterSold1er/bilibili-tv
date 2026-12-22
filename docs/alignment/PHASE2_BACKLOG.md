@@ -7,28 +7,32 @@
 > `MinePageLogic.isImplementedCode={4,5,7,11,12,15}`；已完成 / 部分完成项
 > 见 §1–§3 标注与 §7 验证状态。Phase 2b 已落地（commit `16f0abf`，父
 > `31ed8e6`）：通知中心 code 14 与播放器 903，`isImplementedCode` 更新为
-> `{4,5,7,11,12,14,15}`；验证状态见 §7.1。剩余 Phase 2/3 项仍为**点击安全
+> `{4,5,7,11,12,14,15}`；验证状态见 §7.1。Round 5 已落地（commit `df8e86e`，父
+> `8842274`）：官方 fallback 文案修正 + 版本升级 code 1，`isImplementedCode`
+> 更新为 `{1,4,5,7,11,12,14,15}`；验证状态见 §7.2。剩余 Phase 2/3 项仍为**点击安全
 > no-op**，不做假入口、不展示无证据 UI。
 > 优先级：P0 = 阻塞后续验收 / 需数据前置；P1 = 目标页可独立实现；
 > P2 = 依赖 H5 / access_key / 端点实测，解锁条件满足后排期。
-> 每项实现后须：单测覆盖 → reviewer APPROVE → E2E 轮次复验（19 步），
+> 每项实现后须：单测覆盖 → reviewer APPROVE → E2E 轮次复验（21 步，round-018 起），
 > 不直接改写 `BACKLOG.md` / `triage.jsonl` 生成物。
 
 ## 1. 个人中心 Phase 2：setting grid 目标页（12 项）
 
 fallback 10 项与服务端 `personal_center` 同口径（label→code，`MinePageLogic`）。
 `about`=4 已实现（Phase 1）；2026-12-23 首批已实现 5、7、11（部分）、12
-（uri 门控）、15，code 16 已过滤（不展示）；Phase 2b 已实现 14（通知中心）。
-其余仍 no-op。
+（uri 门控）、15，code 16 已过滤（不展示）；Phase 2b 已实现 14（通知中心）；
+Round 5 已实现 1（版本升级，副文案 + 检查 + 弹窗下载安装）并修正 fallback
+文案（4 关于我们 / 6 播放实验室 / 7 协议&隐私保护 / 8 模式切换 / 12
+播放检测 / 15 扫码投屏 / 16 TV 助手）。其余（0 / 13 / 8 / 6）仍 no-op。
 
 | code | 目标 | 优先级 | 所需页面 / 数据 | 前置条件 |
 |---|---|---|---|---|
 | 0 | `setting_activity` 设置 | P1 | 设置页 Activity（官方 SettingsAdapter 结构待取证） | decoded 取证设置页布局与项序；无 access_key 时本地项先行 |
 | 13 | `privacy_settings` 隐私设置 | P1 | 隐私设置页 | decoded 取证；接口 / 持久化键未证实 |
-| 14 | `notification_center` 通知中心 | P1 | 通知中心页 | **已完成（Phase 2b，`16f0abf`）**：`NotificationCenterActivity` 双 Tab（系统通知 type=1 / 预约提醒 type=2），`GET /x/tv/message/list`（list / has_read_all / cursor int）、`POST /x/tv/message/read/one`、`/read/all`；分页 / 空 / 错误 / 重试；点击先 `readIt` + https → WebView，非 https / 空 jump_url no-op；`isImplementedCode={4,5,7,11,12,14,15}`。**不支持 fallback 显示**：官方 fallback `[0,8,11,1,4,5,6,7,12,15]` 不含 14，旧样式 fallback 不显示通知中心，服务端 settings 含 14 才显示（官方口径；round-016 补充实测从 Mine 网格确认无此项，round-017 直启页面本体实测） |
+| 14 | `notification_center` 通知中心 | P1 | 通知中心页 | **已完成（Phase 2b，`16f0abf`）**：`NotificationCenterActivity` 双 Tab（系统通知 type=1 / 预约提醒 type=2），`GET /x/tv/message/list`（list / has_read_all / cursor int）、`POST /x/tv/message/read/one`、`/read/all`；分页 / 空 / 错误 / 重试；点击先 `readIt` + https → WebView，非 https / 空 jump_url no-op；Round 5 后 `isImplementedCode={1,4,5,7,11,12,14,15}`。**不支持 fallback 显示**：官方 fallback `[0,8,11,1,4,5,6,7,12,15]` 不含 14，旧样式 fallback 不显示通知中心，服务端 settings 含 14 才显示（官方口径；round-016 补充实测从 Mine 网格确认无此项，round-017 直启页面本体实测） |
 | 8 | `change_mode` 切换模式 | P2 | 模式切换页 / 逻辑 | 官方语义未取证（与登录 `mode_switch` 未实现相关） |
 | 11 | `help_feedback` 帮助与反馈 | P1 | FAQ / 反馈页（与 TRI-18 的 903 同源） | **部分完成（2026-12-23）**：`HelpFeedbackActivity` / `HelpPageLogic` + `BiliClient.fetchHelpTabAndContent`（GET `/x/tv/personal_center/help_self`），QA 展开 / `show_entry` 客服条 Toast 降级 / jump https 跳 WebView / WebView tab type2；FEEDBACK / KEFU 与提交端点延后，仍未证实。Phase 2b 补齐播放器 903 入口：点击暂停（`userPaused`）+ `startActivityForResult(HelpFeedbackActivity, 0x3040)` 打开官方 `/faq` 页（TRI-18 已实现），返回焦点恢复 + `feedbackLaunchPending` 吞键守卫；提交端点仍未证实 |
-| 1 | `upgrade` 版本升级 | P1 | 升级检查 / 提示页 | `personal_center` 的 `version` 字段已建模；升级下载 / 校验口径未证实 |
+| 1 | `upgrade` 版本升级 | P1 | 升级检查 / 提示页 | **已完成（Round 5，`df8e86e`）**：列表 `tv_prompt` 副文案（hasUpdate →「有新版本」#e9653a 加粗，否则「已是最新版本」#66eeeeee；`bindSettingsFromServer` 保留 `version.hasUpdate`；**无 server `version` 数据时 `tv_prompt` GONE**，round-018 补充实测未观察到副文案）；点击 Toast「检查中」+ 防重入 → `GET https://api.bilibili.com/x/tv/upgradeV2`（mobi_app / model / sdkint / channel=master / seed=50 / sysver / brand；`fawkes_app_key` 未证实不发送）→ `BiliUpgradeInfoV2`（含 Patch `new_id` / `old_id`）；null / 错误 → Toast「已经是最新版本」，`isChannel` 无动作，否则开 `UpgradeActivity`；弹窗 `activity_upgrade_dialog`（`is_force` / `is_upgrade==0`、ensure / cancel / back）+ AsyncTask 下载（10s 超时、Content-Type 校验、externalFilesDir/cacheDir、size + MD5 校验、失败删除、进度、取消）+ FileProvider 安装（SDK ≥ 26 未知来源权限 0x2766、`REQUEST_INSTALL_PACKAGES`）。**有意简化**：`isUpgrade==1` 与 `!=1` 均弹窗内下载（官方 `a$d` 为 `isUpgrade==1` 后台 `util/d` 下载），已在 `UpgradeLogic` / `UpgradeActivity` / `MineActivity` 注释登记；**延后**：品牌旁路 kukai / konka / TCL、自动检查 `a.d`、`patch` / `is_push` / `is_gray` / `policy` 语义。审查 reviewer-49 REJECT → fix → reviewer-51 APPROVE；round-018 补充实测 tap → upgradeV2 空数据 → fail-closed 留 MineActivity、无弹窗、无崩溃 | 延后项见上；无数据时副文案不显示属数据态，非缺陷 |
 | 5 | `net_diagnosis` 网络诊断 | P1 | 诊断页（本地网络 / 播放指标） | **已完成（2026-12-23）**：`NetDiagnosisActivity` / `NetDiagnosisLogic` / `PingRunner` / `NetworkChecker`；TV 段恒 SUCCESS、仅 ROUTE ERROR + 短路；IPv4 / IPv6 网关；`diagnosis_internet` 键；`NetDiagnosisTest` 34 |
 | 6 | `player_lab` 播放器实验室 | P2 | 实验开关页 | 官方实验项未取证；勿自造开关 |
 | 7 | `permission_info` 权限信息 | P1 | 权限信息 webview 页 | **已完成（2026-12-23）**：`ScrollableWebViewActivity` + 官方兜底 URL；WebView 宿主见 §3 |
@@ -88,20 +92,25 @@ fallback 10 项与服务端 `personal_center` 同口径（label→code，`MinePa
   `docs/e2e/evidence/tv-deploy-round017.md`（2026-12-23 01:45–01:46，两轮
   `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建隧道，
   **BLOCKED**、未安装）；电视当前仍为 round-011 APK。
+- round-018 APK（`c837af07…`，7,818,048 B）TV 部署记录
+  `docs/e2e/evidence/tv-deploy-round018.md`（2026-12-23 02:47–02:48，
+  跳板机 `weather` 离线，**BLOCKED**、未安装，只读引用）；round-014/015/017
+  均 BLOCKED，电视当前仍为 round-011 APK。
 - TV 播放保位修复用户复测待定（round-011 已装电视）。
 
 ## 6. 派工建议
 
 1. P0 先行：`access_key` 取证通道（解锁 §2 大部分与 §1 剩余项的数据实测；
    WebView 宿主已完成）。
-2. P1 可并行：§1 中剩余本地可实现的设置 / 隐私 / 升级 + 播放器检测
+2. P1 可并行：§1 中剩余本地可实现的设置 / 隐私 + 播放器检测
    完整页（code 12 目前仅 uri 门控）+ help_feedback FEEDBACK / KEFU 提交
-   端点（逐页 decoded 取证 + 单测 + reviewer）。通知中心 code 14 与播放器
-   903 已随 Phase 2b 完成。
+   端点（逐页 decoded 取证 + 单测 + reviewer）。通知中心 code 14、播放器
+   903 与版本升级 code 1 已分别随 Phase 2b / Round 5 完成。
 3. P2 待数据：vip_buy / coupon 与 `cl_my_asset` → `/coupon` 数据、
    `switch_account` / `change_mode` / `player_lab` / `his_favo_guide_model` /
-   登录 `signQuery` 与短信真机验证。
-4. 每轮结束：E2E 19 步回归 + 单测全绿 + reviewer APPROVE 后方可关闭对应条目。
+   登录 `signQuery` 与短信真机验证；版本升级延后项（品牌旁路 / 自动检查 /
+   `patch` / `is_push` / `is_gray` / `policy` 语义）。
+4. 每轮结束：E2E 21 步回归 + 单测全绿 + reviewer APPROVE 后方可关闭对应条目。
 
 ## 7. 验证状态（2026-12-23，Phase 2 首批）
 
@@ -149,3 +158,29 @@ fallback 10 项与服务端 `personal_center` 同口径（label→code，`MinePa
   未从 Mine 网格进入因官方 fallback 不含 14）；903 经 VOD 设置面板 → 更多 →
   问题反馈第 3 次尝试成功到达 `HelpFeedbackActivity`，按键导航不稳如实记录。
 - 部署：round-017 TV 部署 **BLOCKED**（2026-12-23 01:45–01:46，见 §5）；电视当前仍为 round-011 APK。
+
+## 7.2 验证状态（2026-12-23，Round 5）
+
+- 代码：commit `df8e86e`（父 `8842274`）；官方 fallback 文案修正
+  （code 4 关于我们 / 6 播放实验室 / 7 协议&隐私保护 / 8 模式切换 / 12
+  播放检测 / 15 扫码投屏 / 16 TV 助手）+ 版本升级 code 1（副文案
+  `tv_prompt` + `GET /x/tv/upgradeV2` 检查 + `UpgradeActivity` 弹窗
+  下载安装），`isImplementedCode={1,4,5,7,11,12,14,15}`，code 16 仍过滤；
+  有意简化与延后项见 §1 code 1 行与 `RESOLUTION.md` §1.4。
+- 审查：文案修正 reviewer-49 复核；版本升级 reviewer-49 REJECT → fix →
+  reviewer-51 APPROVE；E2E step19/20 reviewer-48 REJECT → 整改 →
+  reviewer-50 APPROVE。
+- 单测：**862/0/0/0**（62 个 XML；较 Phase 2b 的 843 增长 +19）。
+  工具 selftest `run_round.py` **429/429**、`pngstat.py` 12/12。
+- E2E round-018（21 步，2026-12-23 02:32–02:41，546s）：**PASS 19 /
+  FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言 P120 / F0 / U2，
+  `defects.json=[]`，exit 0；step19 `mine-phase2-pages` PASS（P10）、
+  step20 `notification-center-direct` PASS（P6）；APK 7,818,048 B，
+  sha256 `c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c`。
+  升级补充实测（`docs/e2e/rounds/round-018/evidence/upgrade-supplement.md`）：
+  「版本升级」行在场、无 server `version` 数据时 `tv_prompt` GONE；
+  tap 发出 `GET upgradeV2` 返回空 → 日志「接口数据为空」→ 前台仍
+  `MineActivity`、无 `UpgradeActivity`、无崩溃；Toast 未捕获如实记录。
+- 部署：round-018 TV 部署 **BLOCKED**（2026-12-23 02:47–02:48，跳板机
+  `weather` 离线，未安装，见 §5）；round-014/015/017 均 BLOCKED，电视当前
+  仍为 round-011 APK。
