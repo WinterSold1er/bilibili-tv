@@ -1,0 +1,43 @@
+[07:38:37] dump 19-exitdlg OK (41542B -> docs/e2e/rounds/round-028/dumps/19-exitdlg.xml)
+[07:38:41] dump 19-home OK (41542B -> docs/e2e/rounds/round-028/dumps/19-home.xml)
+[07:38:41] tap 229,44
+[07:38:44] dump 19-code5-mine OK (12783B -> docs/e2e/rounds/round-028/dumps/19-code5-mine.xml)
+[07:38:44] 19-code5-mine: 「网络诊断」未命中/屏外，先 DPAD_DOWN×6 复 dump
+[07:38:44] key DPAD_DOWN(20)
+[07:38:44] key DPAD_DOWN(20)
+[07:38:45] key DPAD_DOWN(20)
+[07:38:45] key DPAD_DOWN(20)
+[07:38:45] key DPAD_DOWN(20)
+[07:38:46] key DPAD_DOWN(20)
+[07:38:49] dump 19-code5-mine-scrolled-1 OK (17342B -> docs/e2e/rounds/round-028/dumps/19-code5-mine-scrolled-1.xml)
+[07:38:49] 19-code5-mine: tap 「网络诊断」父容器中心 (1065,364) bounds=(981, 297, 1150, 432)（尝试 1/2）
+[07:38:49] tap 1065,364
+[07:38:50] screenshot 19-code5-after -> OK (docs/e2e/rounds/round-028/screenshots/19-code5-after.png)
+[07:38:50] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.NetDiagnosisActivity
+[07:38:52] dump 19-code5-poll OK (9107B -> docs/e2e/rounds/round-028/dumps/19-code5-poll.xml)
+[07:38:56] dump 19-code5-poll OK (9107B -> docs/e2e/rounds/round-028/dumps/19-code5-poll.xml)
+[07:39:01] dump 19-code5-poll OK (9096B -> docs/e2e/rounds/round-028/dumps/19-code5-poll.xml)
+[07:39:01] key BACK(4)
+[07:39:04] dump 19-code11-mine OK (17342B -> docs/e2e/rounds/round-028/dumps/19-code11-mine.xml)
+[07:39:04] 19-code11-mine: tap 「帮助与反馈」父容器中心 (553,364) bounds=(469, 297, 638, 432)（尝试 1/2）
+[07:39:04] tap 553,364
+[07:39:04] screenshot 19-code11-after -> OK (docs/e2e/rounds/round-028/screenshots/19-code11-after.png)
+[07:39:04] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HelpFeedbackActivity
+[07:39:06] dump 19-code11-poll OK (17991B -> docs/e2e/rounds/round-028/dumps/19-code11-poll.xml)
+[07:39:07] key BACK(4)
+[07:39:09] dump 19-code7-mine OK (17342B -> docs/e2e/rounds/round-028/dumps/19-code7-mine.xml)
+[07:39:09] 19-code7-mine: tap 「协议&隐私保护」父容器中心 (383,510) bounds=(299, 443, 468, 578)（尝试 1/2）
+[07:39:09] tap 383,510
+[07:39:10] screenshot 19-code7-after -> OK (docs/e2e/rounds/round-028/screenshots/19-code7-after.png)
+[07:39:10] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.ScrollableWebViewActivity
+[07:39:12] dump 19-code7-after OK (2921B -> docs/e2e/rounds/round-028/dumps/19-code7-after.xml)
+[07:39:12] key BACK(4)
+[07:39:15] dump 19-code15-mine OK (17342B -> docs/e2e/rounds/round-028/dumps/19-code15-mine.xml)
+[07:39:15] 19-code15-mine: tap 「扫码投屏」父容器中心 (724,510) bounds=(640, 443, 809, 578)（尝试 1/2）
+[07:39:15] tap 724,510
+[07:39:16] screenshot 19-code15-after -> OK (docs/e2e/rounds/round-028/screenshots/19-code15-after.png)
+[07:39:16] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.WebViewActivity
+[07:39:18] dump 19-code15-after OK (4578B -> docs/e2e/rounds/round-028/dumps/19-code15-after.xml)
+[07:39:18] key BACK(4)
+[07:39:19] key BACK(4)
+[07:39:20] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity

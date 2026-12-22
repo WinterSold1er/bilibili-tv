@@ -89,6 +89,9 @@ public class MineActivity extends ScaledActivityBase {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 冷态直启须先 Prefs.init：loadData 经 get/getRaw → AuthSession.getCookieHeader()
+        // → Prefs.buvid3() 兜底，未 init 抛 IllegalStateException 崩溃（与各 Activity 同口径）。
+        Prefs.init(this);
         AuthSession.init(this);
         TvAuthStore.init(this);
         setContentViewScaled(R.layout.activity_mine);
@@ -253,12 +256,16 @@ public class MineActivity extends ScaledActivityBase {
 
     private void loadData() {
         final int generation = ++loadGeneration;
+        // 统一登录态门控（Web Cookie 或 TV 任一）：Web Cookie 态无 access_key
+        // 时照传空串，get/getRaw 通道自动携带 AuthSession Cookie，服务端判定；
+        // 失败走各回调 onError 保留本地 fallback，不显示假数据。
+        boolean loggedIn = MinePageLogic.isLoggedIn(
+                AuthSession.isLogin(), TvAuthStore.isValid());
         String accessKey = TvAuthStore.isValid() ? TvAuthStore.accessKey() : "";
-        boolean hasKey = !TextUtils.isEmpty(accessKey);
 
-        // info_bar：先用本地缓存兜底，再以 myinfo 覆盖（无 key/失败保留兜底）
+        // info_bar：先用本地缓存兜底，再以 myinfo 覆盖（未登录/失败保留兜底）
         applyLocalAccountFallback();
-        if (hasKey) {
+        if (loggedIn) {
             BiliClient.fetchMyInfo(accessKey, new BiliClient.Callback<Models.AccountInfo>() {
                 @Override
                 public void onSuccess(Models.AccountInfo data) {
@@ -349,7 +356,7 @@ public class MineActivity extends ScaledActivityBase {
             // personalCard.assertInfo 决定（applyVipBar），与 follow 无关。
         } else {
             showInfoBar();
-            // 未登录：vip_bar 与三大容器保持 GONE（官方未登录态）
+            // 未登录：不调任何数据接口，vip_bar 与三大容器保持 GONE（官方未登录态）
         }
     }
 

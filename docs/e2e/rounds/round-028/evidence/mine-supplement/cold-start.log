@@ -1,0 +1,30 @@
+=== Mine supplement start 2026-12-23 07:41:54 +0800 ===
+--- dropbox data_app_crash baseline ---
+/data/system/dropbox/data_app_crash@1797974988400.txt
+/data/system/dropbox/data_app_crash@1797975009358.txt
+/data/system/dropbox/data_app_crash@1797981936493.txt
+count=3
+--- force-stop ---
+force_stop_exit=0
+--- cold direct start MineActivity ---
+Starting: Intent { cmp=com.wintersold1er.bilitv/.MineActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.wintersold1er.bilitv/.MineActivity
+TotalTime: 372
+WaitTime: 374
+Complete
+--- foreground after 5s ---
+    topResumedActivity=ActivityRecord{d10e77e u0 com.wintersold1er.bilitv/.MineActivity t696}
+--- dump ---
+/sdcard/mine-cold.xml: 1 file pulled, 0 skipped. 20.0 MB/s (15816 bytes in 0.001s)
+--- logcat (Mine / FATAL / Exception) ---
+I/ActivityTaskManager(  256): START u0 {flg=0x10000000 cmp=com.wintersold1er.bilitv/.MineActivity} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+I/ActivityManager(  256): Start proc 48604:com.wintersold1er.bilitv/u0a87 for next-top-activity {com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity}
+D/CoreBackPreview(  256): Window{11508ea u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4ed8278, mPriority=0, mIsAnimationCallback=false}
+I/ActivityTaskManager(  256): Displayed com.wintersold1er.bilitv/.MineActivity for user 0: +372ms
+D/AndroidRuntime(48724): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime(48724): Using default boot image
+I/AndroidRuntime(48724): Leaving lock profiling enabled
+D/AndroidRuntime(48724): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime(48724): Shutting down VM

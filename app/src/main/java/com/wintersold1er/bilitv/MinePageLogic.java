@@ -140,8 +140,9 @@ public final class MinePageLogic {
      *  prefs 的 sessdata）或 TV 态（{@code TvAuthStore.isValid()}，bilitv_tv_auth
      *  的 access_key）任一成立即已登录。LoginActivity 登录成功只写
      *  TvAuthStore、不写 AuthSession，故仅认 AuthSession 会把 TV 登录用户
-     *  误判未登录（出厂 app 中恒 false）；Mine 数据路径（loadData）本就以
-     *  TvAuthStore.isValid() 决定是否拉 myinfo/combine，与此谓词一致。 */
+     *  误判未登录（出厂 app 中恒 false）；Mine 数据路径（loadData）亦以
+     *  此谓词决定是否拉 myinfo/combine 等，Web Cookie 态以空 access_key
+     *  照传（Cookie 鉴权，服务端判定）。 */
     public static boolean isLoggedIn(boolean webLogin, boolean tvValid) {
         return webLogin || tvValid;
     }

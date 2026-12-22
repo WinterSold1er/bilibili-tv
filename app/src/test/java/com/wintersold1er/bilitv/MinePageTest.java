@@ -793,6 +793,46 @@ public class MinePageTest {
     }
 
     @Test
+    public void loadDataGatesOnUnifiedLoginWithEmptyAccessKeyForCookieState()
+            throws Exception {
+        // Web Cookie 登录态（AuthSession 有 sessdata、TvAuthStore 无 access_key）
+        // 实测（emulator-5556，uname=lsCoco）：空 access_key + Cookie 调
+        // myinfo/combine/personal_center/to_views 均成功（UID/Lv/vip_bar/
+        // 稍后再看容器可见），故 loadData 门控为统一登录谓词而非 hasKey；
+        // 无登录仍不调。cheese/fav 与 follow 无可见数据时容器自动隐藏，
+        // 保留统一门控不影响未登录/失败降级。
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        String load = segment(src, "private void loadData()",
+                "private void applyLocalAccountFallback()");
+        assertTrue("loadData must gate on unified isLoggedIn predicate",
+                load.contains("boolean loggedIn = MinePageLogic.isLoggedIn(")
+                        && load.contains("AuthSession.isLogin(), TvAuthStore.isValid())"));
+        assertTrue("Web Cookie state must pass empty access_key, not skip the call",
+                load.contains("String accessKey = TvAuthStore.isValid()"
+                        + " ? TvAuthStore.accessKey() : \"\";"));
+        assertFalse("loadData must not gate on non-empty access_key (hasKey)",
+                load.contains("hasKey"));
+        assertTrue("all six data fetches must be inside the loggedIn gate",
+                load.contains("if (loggedIn) {")
+                        && load.indexOf("if (loggedIn) {")
+                                < load.indexOf("BiliClient.fetchMyInfo(accessKey")
+                        && load.indexOf("BiliClient.fetchFollow(accessKey, 1")
+                                < load.indexOf("} else {"));
+        for (String fetch : new String[]{"fetchMyInfo", "fetchCombine",
+                "fetchPersonalCenter", "fetchCheeseFavList", "fetchWatchLater",
+                "fetchFollow"}) {
+            assertTrue(fetch + " must be called from loadData", load.contains(fetch + "("));
+        }
+        // 冷态直启：onCreate 先 Prefs.init（getCookieHeader → Prefs.buvid3 兜底）。
+        String onCreate = segment(src, "protected void onCreate",
+                "protected void onDestroy()");
+        assertTrue("onCreate must init Prefs before loadData (cold-start crash)",
+                onCreate.indexOf("Prefs.init(this)") >= 0
+                        && onCreate.indexOf("Prefs.init(this)")
+                                < onCreate.indexOf("loadData();"));
+    }
+
+    @Test
     public void mineLoggedOutTextsAlignWithOfficialAndGuestNameHiddenWhenEmpty()
             throws Exception {
         String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");

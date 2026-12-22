@@ -1,0 +1,9 @@
+I/ActivityTaskManager(  256): START u0 {flg=0x10000000 cmp=com.wintersold1er.bilitv/.MineActivity} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+I/ActivityManager(  256): Start proc 48604:com.wintersold1er.bilitv/u0a87 for next-top-activity {com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity}
+D/CoreBackPreview(  256): Window{11508ea u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4ed8278, mPriority=0, mIsAnimationCallback=false}
+I/ActivityTaskManager(  256): Displayed com.wintersold1er.bilitv/.MineActivity for user 0: +372ms
+D/AndroidRuntime(48724): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime(48724): Using default boot image
+I/AndroidRuntime(48724): Leaving lock profiling enabled
+D/AndroidRuntime(48724): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime(48724): Shutting down VM

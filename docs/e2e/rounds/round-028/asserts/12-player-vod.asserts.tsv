@@ -1,0 +1,5 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 播放器）
+playback_screens	PASS	播放画面非黑（两帧任一）: 12-player-vod.png PASS VERDICT=PASS mean=70.363 stddev=45.398; 12-player-vod-2.png PASS VERDICT=PASS mean=70.651 stddev=45.631
+content_type_vod_form	PASS	VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见且无直播形态项（唤出轮次 1；docs/e2e/rounds/round-028/dumps/12-menu-probe.xml）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）
+playback_metrics:VOD解码会话	PASS	新增播放证据记录 20 条（解码类 2 / 播放会话类 17 / 其它 1；类型: audio.focus,audio.service.focus,audio.track.95,audiotrack,codec；codecs: OMX.google.aac.decoderx83 OMX.google.h264.decoderx83；第 1 读到；证据 docs/e2e/rounds/round-028/evidence/12-metrics.txt）
