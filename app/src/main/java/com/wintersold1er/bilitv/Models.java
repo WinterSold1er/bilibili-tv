@@ -864,6 +864,63 @@ public final class Models {
         public int hasReadAll;
     }
 
+    // ------------------------------------------------------------ 版本升级（Phase 2，code 1）
+    // 官方 /x/tv/upgradeV2 返回 GeneralResponse<BiliUpgradeInfoV2>
+    // （decoded smali/.../ui/upgrade/{BaseBiliUpgradeInfo,BiliUpgradeInfoV2}.smali）：
+    // fastjson @JSONField 仅 is_force/is_push/is_gray/is_upgrade，其余字段按
+    // 字段名映射；Patch：a=@JSONField("new_id")、b=@JSONField("old_id")、
+    // c/d 无注解（按字段名）、e:J（long，readLong/writeLong），见
+    // decoded BiliUpgradeInfoV2$Patch.smali:33-49。
+
+    /** 升级基类：ver/build/size/url/hash/path + is_force/is_push（@JSONField）。 */
+    public static class BaseBiliUpgradeInfo implements java.io.Serializable {
+        private static final long serialVersionUID = 1L;
+        public String ver;
+        public int build;
+        public long size;
+        public String url;
+        public String hash;
+        public String path;
+        @SerializedName("is_force")
+        public int isForce;
+        @SerializedName("is_push")
+        public int isPush;
+    }
+
+    /** upgradeV2 data（官方 BiliUpgradeInfoV2）：appId/title/desc/info/mtime/patch/
+     *  isTvPlatform/isChannel + is_gray/is_upgrade（@JSONField）/policy。 */
+    public static class BiliUpgradeInfoV2 extends BaseBiliUpgradeInfo {
+        private static final long serialVersionUID = 1L;
+        public int appId;
+        public String title;
+        public String desc;
+        public String info;
+        public long mtime;
+        public UpgradePatch patch;
+        public boolean isTvPlatform;
+        public boolean isChannel;
+        @SerializedName("is_gray")
+        public int isGray;
+        @SerializedName("is_upgrade")
+        public int isUpgrade;
+        public int policy;
+    }
+
+    /** 升级补丁（官方 BiliUpgradeInfoV2$Patch.smali）：a=@JSONField("new_id")、
+     *  b=@JSONField("old_id")、c/d 无注解按字段名、e 为 long。缺
+     *  @SerializedName 时真实 JSON 的 new_id/old_id 恒解析为 null（reviewer-49
+     *  缺陷 1），故 a/b 必须显式标注、e 必须为 long。 */
+    public static class UpgradePatch implements java.io.Serializable {
+        private static final long serialVersionUID = 1L;
+        @SerializedName("new_id")
+        public String a;
+        @SerializedName("old_id")
+        public String b;
+        public String c;
+        public String d;
+        public long e;
+    }
+
     /**
      * Tab 扩展（官方 FeedbackExt，smali/.../feedback/data/FeedbackExt.smali）：
      * {@code ext_type} / {@code feed_link} / {@code jump_url} 三字段均经

@@ -109,11 +109,32 @@ public class MinePageTest {
 
     @Test
     public void fallbackTitleAndLabelRoundTrip() {
+        // 逐项锚定官方文案（decoded SettingAdapter packed-switch base 4 +
+        // res/values/strings.xml / smali 字面量核实）：code 4/6/7/8/12/15/16
+        // 分别取 setting_about / setting_player_lab / setting_permission
+        // (& 为半角) / setting_mode_change / setting_help_playercheck /
+        // "\u626b\u7801\u6295\u5c4f" / tv_assistant_entry_title；
+        // 其余 0/1/5/11/13/14 保持已核对文案。防回退至旧臆造词。
+        assertEquals("设置", MinePageLogic.fallbackTitle(0));
+        assertEquals("版本升级", MinePageLogic.fallbackTitle(1));
+        assertEquals("关于我们", MinePageLogic.fallbackTitle(4));
+        assertEquals("网络诊断", MinePageLogic.fallbackTitle(5));
+        assertEquals("播放实验室", MinePageLogic.fallbackTitle(6));
+        assertEquals("协议&隐私保护", MinePageLogic.fallbackTitle(7));
+        assertEquals("模式切换", MinePageLogic.fallbackTitle(8));
+        assertEquals("帮助与反馈", MinePageLogic.fallbackTitle(11));
+        assertEquals("播放检测", MinePageLogic.fallbackTitle(12));
+        assertEquals("隐私设置", MinePageLogic.fallbackTitle(13));
+        assertEquals("通知中心", MinePageLogic.fallbackTitle(14));
+        assertEquals("扫码投屏", MinePageLogic.fallbackTitle(15));
+        assertEquals("TV 助手", MinePageLogic.fallbackTitle(16));
         for (int code : MinePageLogic.FALLBACK_CODES_OLD_STYLE) {
             assertFalse(MinePageLogic.fallbackTitle(code).isEmpty());
             assertEquals(code, MinePageLogic.codeForLabel(MinePageLogic.labelForCode(code)));
         }
         assertEquals("", MinePageLogic.fallbackTitle(999));
+        assertEquals("", MinePageLogic.fallbackTitle(9));
+        assertEquals("", MinePageLogic.fallbackTitle(10));
         assertEquals("", MinePageLogic.labelForCode(999));
     }
 
@@ -410,15 +431,18 @@ public class MinePageTest {
 
     @Test
     public void implementedCodesRouteToActivities() {
-        // Phase 1/2a + Phase 2：about(4) / net_diagnosis(5) /
+        // Phase 1/2a + Phase 2：upgrade(1) / about(4) / net_diagnosis(5) /
         // permission_info(7) / help_feedback(11) / player_check(12) /
         // notification_center(14) / proj_guide(15) 已实现，其余仍为
         // Phase 2/3 未实现 no-op。code 12 经 uri 优先路径打开
-        // WebViewActivity（仅合法 https），无有效 uri 时 MineActivity no-op。
-        for (int code : new int[]{4, 5, 7, 11, 12, 14, 15}) {
+        // WebViewActivity（仅合法 https），无有效 uri 时 MineActivity no-op；
+        // code 1 检查升级后开 UpgradeActivity（UpgradeLogic 状态机）。
+        for (int code : new int[]{1, 4, 5, 7, 11, 12, 14, 15}) {
             assertTrue("code " + code + " must be implemented",
                     MinePageLogic.isImplementedCode(code));
         }
+        assertEquals("com.wintersold1er.bilitv.UpgradeActivity",
+                MinePageLogic.routeClassName(1));
         assertEquals("com.wintersold1er.bilitv.AboutActivity",
                 MinePageLogic.routeClassName(4));
         assertEquals("com.wintersold1er.bilitv.NetDiagnosisActivity",
@@ -433,7 +457,7 @@ public class MinePageTest {
                 MinePageLogic.routeClassName(14));
         assertEquals("com.wintersold1er.bilitv.WebViewActivity",
                 MinePageLogic.routeClassName(15));
-        for (int code : new int[]{0, 1, 6, 8, 13, 16, -1, 999}) {
+        for (int code : new int[]{0, 6, 8, 13, 16, -1, 999}) {
             assertFalse("code " + code + " must stay Phase 2/3 no-op",
                     MinePageLogic.isImplementedCode(code));
             assertNull(MinePageLogic.routeClassName(code));

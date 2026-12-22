@@ -1,0 +1,4 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+menu_items	PASS	控制条菜单命中（rid 口径）: 下一集/倍速/设置可见+清晰度 label 正则（label='720P 高清'；唤出轮次 1；docs/e2e/rounds/round-018/dumps/13-menu.xml）
+menu_vod_form	PASS	VOD 形态菜单确认（rid 口径）：btn_menu_next/btn_menu_speed 可见，无直播形态项（唤出轮次 1；docs/e2e/rounds/round-018/dumps/13-menu.xml）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）

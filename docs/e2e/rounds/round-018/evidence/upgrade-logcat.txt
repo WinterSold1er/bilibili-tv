@@ -1,0 +1,7 @@
+=== upgrade logcat excerpt (tap 2026-12-23 02:43:58 +0800; credentials redacted) ===
+12-22 18:43:58.421 27207 27207 D BiliTV.Api: GET https://api.bilibili.com/x/tv/upgradeV2?mobi_app=android_tv_yst&model=redroid14_x86_64&sdkint=34&channel=master&seed=50&sysver=14&brand=redroid
+12-22 18:43:59.686 27207 27207 W MineActivity: upgrade check failed: 接口数据为空
+=== crash buffer target pkg ===
+0
+=== dropbox target pkg ===
+0

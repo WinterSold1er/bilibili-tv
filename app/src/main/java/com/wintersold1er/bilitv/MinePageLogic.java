@@ -108,18 +108,18 @@ public final class MinePageLogic {
     public static String fallbackTitle(int code) {
         switch (code) {
             case 0: return "设置";
-            case 8: return "切换模式";
+            case 8: return "模式切换";
             case 11: return "帮助与反馈";
             case 1: return "版本升级";
-            case 4: return "关于";
+            case 4: return "关于我们";
             case 5: return "网络诊断";
-            case 6: return "播放器实验室";
-            case 7: return "权限信息";
-            case 12: return "播放器检测";
-            case 15: return "项目指引";
+            case 6: return "播放实验室";
+            case 7: return "协议&隐私保护";
+            case 12: return "播放检测";
+            case 15: return "扫码投屏";
             case 13: return "隐私设置";
             case 14: return "通知中心";
-            case 16: return "电视助手";
+            case 16: return "TV 助手";
             default: return "";
         }
     }
@@ -223,17 +223,21 @@ public final class MinePageLogic {
      *  player_check(12) → WebViewActivity（仅设置行带合法 https uri 时打开，
      *  见 {@link #resolvePlayerCheckUrl}，否则 MineActivity 安全 no-op）；
      *  proj_guide(15) → WebViewActivity；
-     *  notification_center(14) → NotificationCenterActivity；其余为 Phase 2/3
-     *  未实现，no-op。 */
+     *  notification_center(14) → NotificationCenterActivity；
+     *  upgrade(1) → 检查升级后 UpgradeActivity（见 {@link UpgradeLogic}）；
+     *  其余为 Phase 2/3 未实现，no-op。 */
     public static boolean isImplementedCode(int code) {
-        return code == 4 || code == 5 || code == 7 || code == 11
+        return code == 1 || code == 4 || code == 5 || code == 7 || code == 11
                 || code == 12 || code == 14 || code == 15;
     }
 
     /** code → 目标 Activity 类名（与 {@link #isImplementedCode} 同集）；
-     *  code 12 的 WebViewActivity 仅在 uri 合法 https 时实际启动。 */
+     *  code 12 的 WebViewActivity 仅在 uri 合法 https 时实际启动；
+     *  code 1 为检查后弹窗，route 仅表示已实现目标页。 */
     public static String routeClassName(int code) {
         switch (code) {
+            case 1:
+                return "com.wintersold1er.bilitv.UpgradeActivity";
             case 4:
                 return "com.wintersold1er.bilitv.AboutActivity";
             case 5:

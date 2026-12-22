@@ -30,7 +30,7 @@
     （默认 INSTRUMENT|instrLog|instrument4003|FAULT-INJECT），命中 → DIRTY_BUILD 中止。
 
 用法：
-  python3 tools/emulator-e2e/run_round.py                       # 全量 19 步
+  python3 tools/emulator-e2e/run_round.py                       # 全量 21 步
   python3 tools/emulator-e2e/run_round.py --only 00,01,07       # 指定步骤（--only 非 00 时自动补跑 00）
   python3 tools/emulator-e2e/run_round.py --list                # 步骤计划（不碰设备）
   python3 tools/emulator-e2e/run_round.py --dry-run             # 校验计划（不碰设备、不建目录）
@@ -289,6 +289,8 @@ STEPS = [
     ("16", "legal-agreement", "用户协议页", "LegalTextActivity", PKG + "/.LegalTextActivity", ""),
     ("17", "exit-dialog", "首页两段 BACK（go2Top→退出确认弹窗）", "MainActivity(弹窗)", PKG + "/.MainActivity", ""),
     ("18", "login-page-modes", "登录页三模式（扫码/手机号/账号密码）", "LoginActivity", PKG + "/.LoginActivity", ""),
+    ("19", "mine-phase2-pages", "个人中心 Phase 2 四入口（网络诊断/帮助与反馈/协议&隐私保护/扫码投屏）", "MineActivity→Phase2 页面", PKG + "/.MineActivity", ""),
+    ("20", "notification-center-direct", "通知中心直启页面（code14 仅页面级）", "NotificationCenterActivity", PKG + "/.NotificationCenterActivity", ""),
 ]
 
 # 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
@@ -4851,11 +4853,435 @@ def step_17(rnd):
     rnd.end()
 
 
+# ------------------------------------------------------------------ step 19/20（Phase 2 页面）
+# 网络诊断结果终态文案（strings_net_diagnosis.xml 源码口径）：check_result 初始
+# 「正在检测网络状态...」；检测完成换成全正常 / 三类不可达之一。判据取显式
+# 终态集合 + 宽松子串兜底（异常文案后续改字时「未连接/未联网/网络访问错误」
+# 仍可命中），绝不把「正在检测中」当结果。
+NETDIAG_TERMINAL_TEXTS = ("网络一切正常哦~", "TV设备未连接上路由器",
+                          "路由器未联网", "网络访问错误")
+NETDIAG_CHECKING_TEXT = "正在检测网络状态..."
+# 默认 60s（env E2E_NETDIAG_WAIT 覆盖）：最坏耗时 NetDiagnosisLogic 两次 ping
+# 各 20s 超时 + 网关 5s + Internet 延迟 1s ≈ 46s，20s 默认会把慢链路误判 FAIL。
+NETDIAG_WAIT_S = float(os.environ.get("E2E_NETDIAG_WAIT", "60"))
+NETDIAG_POLL_S = float(os.environ.get("E2E_NETDIAG_POLL", "1.0"))
+# 帮助页 Tab 渲染有界轮询（env E2E_HELP_WAIT/E2E_HELP_POLL 覆盖）：静态标题
+# help_title 不随加载/空态移除，Tab 仅 fetch 成功后渲染，单次 dump 会误判。
+HELP_WAIT_S = float(os.environ.get("E2E_HELP_WAIT", "10"))
+HELP_POLL_S = float(os.environ.get("E2E_HELP_POLL", "1.0"))
+# Phase 2 setting_rv 入口（MinePageLogic.fallbackTitle 官方本地文案，code
+# 5/11/7/15）：每项 (文案别名组, 目标 Activity, kind, code)。reviewer-45 官方
+# 文案审计后 code7「权限信息」→「协议&隐私保护」、code15「项目指引」→
+# 「扫码投屏」（code5/11 不变）；新旧文案均接受，兼容未改 fallback 的构建。
+# tag 按 code 唯一化（19-code5/11/7/15）：两 WebView 项 kind 同为 webview，
+# 若按 kind 拼 tag 其 dump/截图会互相覆盖。
+PHASE2_ENTRIES = (
+    (("网络诊断",), PKG + "/.NetDiagnosisActivity", "netdiag", 5),
+    (("帮助与反馈",), PKG + "/.HelpFeedbackActivity", "help", 11),
+    (("协议&隐私保护", "权限信息"), PKG + "/.ScrollableWebViewActivity", "webview", 7),
+    (("扫码投屏", "项目指引"), PKG + "/.WebViewActivity", "webview", 15),
+)
+
+
+def _find_setting_by_text(root, labels):
+    """setting_rv 网格内文案精确等于 labels 任一者的 setting_title 节点
+    （同 _find_about_setting 口径：服务端 title 优先，文案未知 ≠ 缺失）。
+    → (bounds, node) 或 None。"""
+    if isinstance(labels, str):
+        labels = (labels,)
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if not (n.get("resource-id") or "").endswith("/setting_title"):
+            continue
+        if node_label(n) not in labels:
+            continue
+        b = parse_bounds(n.get("bounds"))
+        if b:
+            return b, n
+    return None
+
+
+def _open_phase2_entry(rnd, tag_prefix, label, expect_act):
+    """MineActivity 内定位 setting_rv「label」项并 tap（同 _enter_about 滚动
+    判据：仅父容器 setting_item_root bounds 完全屏内才 tap；屏外按 root
+    bounds 方向 DPAD_UP/DOWN×6 复 dump；至多 3 轮/滚动 2 次）。
+    屏内命中后两级 tap（中心 → inset 点，级间复 dump 重定位，同 _enter_about
+    前两级；禁无门控 DPAD_CENTER 盲激活）。
+    → (ok, stage)：stage ∈ ok / grid_empty（dump 成功但无任何 setting_title，
+    网格未布局 → FAIL 口径）/ tap_missed（tap 已发生、两级均未达目标
+    Activity → 调用方记 FAIL）/ unverified（dump 不可用 / 有 setting_title 但
+    无该文案（服务端 title 未知）/ 始终屏外 → 调用方记 UNVERIFIED）。"""
+    disp = label[0] if isinstance(label, (tuple, list)) else label
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    last_ok, last_root = False, None
+    for attempt in range(3):
+        ok, root, _ = rnd.dump(f"{tag_prefix}-mine"
+                               if attempt == 0 else f"{tag_prefix}-mine-scrolled-{attempt}")
+        last_ok, last_root = ok, root
+        hit = _find_setting_by_text(root, label) if ok and root is not None else None
+        if hit is not None and _bounds_on_screen(hit[0], w, h):
+            for _try in range(2):
+                tb = _about_root_bounds(root, hit[0])
+                if not _bounds_on_screen(tb, w, h):
+                    tb = hit[0]
+                px, py = center_of(tb) if _try == 0 else _about_inset_point(tb)
+                rnd.slog(f"{tag_prefix}-mine: tap 「{disp}」父容器"
+                         f"{'中心' if _try == 0 else 'inset 点'} ({px},{py}) bounds={tb}（尝试 {_try + 1}/2）")
+                rnd.tap(px, py)
+                if _wait_fg(rnd, expect_act, timeout_s=5.0):
+                    return True, "", "ok"
+                if _try == 0:
+                    time.sleep(1)
+                    ok_r, root_r, _ = rnd.dump(f"{tag_prefix}-mine-retry")
+                    hit_r = (_find_setting_by_text(root_r, label)
+                             if ok_r and root_r is not None else None)
+                    if hit_r is None or not _bounds_on_screen(hit_r[0], w, h):
+                        break  # tap 已发生但复 dump 无屏内项 → tap_missed
+                    root, hit = root_r, hit_r
+            return False, ("两次 tap（中心/inset 点）后 5s 内未达目标 Activity: "
+                           f"fg={rnd.fg_activity() or '<未知>'}（期望 {expect_act}）"), "tap_missed"
+        if attempt < 2:
+            if hit is not None:
+                rb = _about_root_bounds(root, hit[0])
+                scroll_key = "DPAD_UP" if rb and rb[1] < 0 else "DPAD_DOWN"
+            else:
+                scroll_key = "DPAD_DOWN"
+            rnd.slog(f"{tag_prefix}-mine: 「{disp}」未命中/屏外，先 {scroll_key}×6 复 dump")
+            for _ in range(6):
+                rnd.key(scroll_key, settle=0.35)
+            time.sleep(1)
+    if not last_ok or last_root is None:
+        return False, f"{tag_prefix}-mine dump 通道不可用（滚动复 dump 仍不可用）", "unverified"
+    if _find_setting_by_text(last_root, label) is not None:
+        return False, "目标项在 dump 中但滚动后 bounds 仍屏外，无法屏内 tap（dump 已留档）", "unverified"
+    if not _has_setting_title(last_root):
+        return False, ("MineActivity setting_rv 网格无任何 setting_title 节点"
+                       "（fallback 码表恒含 Phase 2 四码，网格未布局属实缺失）"), "grid_empty"
+    return False, (f"setting_title 节点存在但无「{disp}」文案——服务端 title 优先，"
+                   "标题未知时不判缺失（dump 已留档）"), "unverified"
+
+
+def _netdiag_result_text(root):
+    """check_result 节点文案；无该 rid → None（dump 未含结果行）。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/check_result"):
+            return node_label(n)
+    return None
+
+
+def _netdiag_terminal(text):
+    """check_result 是否已达终态：显式终态文案集合或异常子串命中；
+    「正在检测网络状态...」/空 → 未达。"""
+    if not text or text == NETDIAG_CHECKING_TEXT:
+        return False
+    return (text in NETDIAG_TERMINAL_TEXTS
+            or any(s in text for s in ("正常", "未连接", "未联网", "网络访问错误")))
+
+
+def step_19(rnd):
+    """Phase 2 个人中心四入口真实导航：气泡「个人中心」→ MineActivity →
+    setting_rv 依次「网络诊断」(code5)/「帮助与反馈」(code11)/
+    「协议&隐私保护」(code7)/「扫码投屏」(code15；新旧文案均接受)。
+    每项 tap→轮询前台→dump 断言→截图→
+    BACK 回 Mine（单项失败不崩溃，继续下一项；网格未布局时中止剩余项）。
+    ⚠️ 全程仅锚点 tap / DPAD 滚动，禁 OK/CENTER 盲激活；WebView 页不改 UI。"""
+    rnd.begin(STEPS[19])
+    if rnd.ensure_home("19") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键")
+        _no_new_crash(rnd, "19-mine-phase2-pages")
+        rnd.end()
+        return
+    time.sleep(2)
+    ok, why = _enter_mine(rnd, "19")
+    if not ok:
+        rnd.unverified("phase2_nav", why)
+        _no_new_crash(rnd, "19-mine-phase2-pages")
+        rnd.end()
+        return
+    for labels, expect_act, kind, code in PHASE2_ENTRIES:
+        label = labels[0]
+        tag = f"19-code{code}"
+        entered, why, stage = _open_phase2_entry(rnd, tag, label, expect_act)
+        if not entered:
+            if stage == "grid_empty":
+                rnd.record("phase2_nav", "FAIL", why,
+                           expected="setting_rv 网格含 setting_title 节点（fallback 恒含 Phase 2 四码）",
+                           actual="missing")
+                break
+            if stage == "tap_missed":
+                # tap 已发生且 fg 不符 → 实证未进入，记 FAIL（区别于未找到/
+                # 屏外/ dump 不可用 → UNVERIFIED）。
+                if kind == "webview":
+                    rnd.record(f"phase2_webview:{label}", "FAIL", why,
+                               expected=expect_act, actual=rnd.fg_activity() or "<未知>")
+                else:
+                    rnd.record(f"phase2_nav:{label}", "FAIL", why,
+                               expected=expect_act, actual=rnd.fg_activity() or "<未知>")
+            else:
+                rnd.unverified(f"phase2_nav:{label}", why)
+            if not act_matches(rnd.fg_activity(), PKG + "/.MineActivity"):
+                # tap 可能落入意外页面：BACK 尝试归位，仍非 Mine 则冷启动重进，
+                # 保证后续项从干净起点开始（单项失败不连带崩溃）。
+                rnd.key("BACK")
+                if not _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=3.0):
+                    rnd.cold_home()
+                    ok2, why2 = _enter_mine(rnd, "19-reenter")
+                    if not ok2:
+                        rnd.unverified("phase2_nav:reenter", why2)
+                        break
+            continue
+        rnd.shot(f"{tag}-after")
+        _assert_activity(rnd, expect_act, label=f"「{label}」入口")
+        if kind == "netdiag":
+            # 有界轮询 check_result 终态（实测可达 ~10-20s）：dump 不可用
+            # → 提前结束轮询按未达记 FAIL（证据不可得时不假 PASS）。
+            terminal = None
+            deadline = time.time() + NETDIAG_WAIT_S
+            while time.time() < deadline:
+                ok_d, root_d, _ = rnd.dump(f"{tag}-poll")
+                if not ok_d or root_d is None:
+                    break
+                txt = _netdiag_result_text(root_d)
+                if txt is None:
+                    break  # 前台已达但 dump 无结果行 → 证据异常，提前记未达
+                if _netdiag_terminal(txt):
+                    terminal = txt
+                    break
+                time.sleep(NETDIAG_POLL_S)
+            if terminal is not None:
+                rnd.record("phase2_netdiag_result", "PASS",
+                           f"check_result 终态文案: {terminal!r}（正常/不可达类）")
+            else:
+                rnd.record("phase2_netdiag_result", "FAIL",
+                           f"{NETDIAG_WAIT_S:.0f}s 内 check_result 未达终态"
+                           "（仍检测中 / dump 不可用；dump 已留档）",
+                           expected="check_result 终态（网络一切正常哦~ 或不可达类文案）",
+                           actual=terminal or "checking/unavailable")
+        elif kind == "help":
+            # 有界轮询：静态标题 help_title 不随加载/空态/失败移除，Tab 仅
+            # fetch 成功后渲染 → 判据必须 help_title（rid+文案）且至少一个
+            # help_tab_title；轮询期间要求前台仍为 HelpFeedbackActivity。
+            # 若已见 Tab 后前台自动转 WebViewActivity（首 Tab 为 WEBVIEW 时
+            # renderContent 自动打开属页面行为）→ 视为 Tab 已渲染，PASS。
+            help_ok, help_dump_ok, help_tab_seen, help_left = False, False, False, False
+            deadline = time.time() + HELP_WAIT_S
+            while time.time() < deadline:
+                ok_d, root_d, _ = rnd.dump(f"{tag}-poll")
+                help_dump_ok = bool(ok_d and root_d is not None)
+                if not help_dump_ok:
+                    break
+                if _has_rid(root_d, "help_tab_title"):
+                    help_tab_seen = True
+                title_ok = any(node_label(n) == "帮助与反馈"
+                               and (n.get("resource-id") or "").endswith("/help_title")
+                               for n in iter_nodes(root_d))
+                if title_ok and help_tab_seen:
+                    if act_matches(rnd.fg_activity(), PKG + "/.HelpFeedbackActivity"):
+                        help_ok = True
+                        break
+                    if act_matches(rnd.fg_activity(), PKG + "/.WebViewActivity") or \
+                            act_matches(rnd.fg_activity(), PKG + "/.ScrollableWebViewActivity"):
+                        # Tab 已渲染且页面自动开 WebView，不误判为缺 Tab。
+                        help_ok = True
+                        break
+                    help_left = True
+                    break  # 已离开帮助页且无自动开 WebView 证据 → 证据不足
+                if not act_matches(rnd.fg_activity(), PKG + "/.HelpFeedbackActivity"):
+                    help_left = True
+                    break  # 前台已离开帮助页（Tab 未渲染证据）→ 不判 PASS/FAIL
+                time.sleep(HELP_POLL_S)
+            if help_ok:
+                rnd.record("phase2_help_title", "PASS",
+                           "HelpFeedback 轮询命中 help_title「帮助与反馈」+ 至少一个 help_tab_title")
+            elif not help_dump_ok or help_left:
+                rnd.unverified("phase2_help_title",
+                               f"{tag}-poll dump 通道不可用" if not help_dump_ok
+                               else "轮询期间前台已离开 HelpFeedbackActivity，Tab 证据不足")
+            else:
+                rnd.record("phase2_help_title", "FAIL",
+                           f"{HELP_WAIT_S:.0f}s 轮询内 help_title+help_tab_title 未同时在场"
+                           f"（标题在场但 Tab 无 → 加载/空态/失败未渲染 Tab；dump 已留档）",
+                           expected="help_title=帮助与反馈 且至少一个 help_tab_title",
+                           actual="tab_missing")
+        else:
+            # WebView 页：uiautomator dump 可能无文本（round-015 实测权限信息
+            # dump 仅 8 节点）→ 只证前台 + dump 通道 + 截图，不查文案。
+            ok_d, root_d, _ = rnd.dump(f"{tag}-after")
+            if not ok_d or root_d is None:
+                rnd.unverified(f"phase2_webview:{label}",
+                               "WebView 页 dump 通道不可用（前台/截图已留档）")
+            else:
+                rnd.record(f"phase2_webview:{label}", "PASS",
+                           f"前台 {expect_act} + dump 可用（WebView 文本可为空，不查文案）")
+        # BACK 回 MineActivity；未达则尝试冷启动重进（同上单项隔离）。
+        rnd.key("BACK")
+        if not _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=3.0):
+            rnd.slog(f"19 收尾：BACK 后未达 MineActivity（fg={rnd.fg_activity() or '<未知>'}）")
+            rnd.cold_home()
+            ok2, why2 = _enter_mine(rnd, "19-reenter")
+            if not ok2:
+                rnd.unverified("phase2_nav:reenter", why2)
+                break
+    # 终态回 MainActivity：仍在 Mine 则 BACK；已在 Main 则直接断言。
+    if act_matches(rnd.fg_activity(), PKG + "/.MineActivity"):
+        rnd.key("BACK")
+        _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0)
+    _assert_activity(rnd, PKG + "/.MainActivity", label="BACK 回首页")
+    _no_new_crash(rnd, "19-mine-phase2-pages")
+    rnd.end()
+
+
+def _focused_notification_tab(root):
+    """dump 中 focused="true" 的 notification_tab_item 内部 notification_tab_title
+    文案；无焦点 Tab → None。Tab 切换判据（round-017 实测：初焦系统通知 Tab，
+    DPAD_RIGHT 后焦点落预约提醒 Tab item）。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if n.get("focused") != "true":
+            continue
+        if not (n.get("resource-id") or "").endswith("/notification_tab_item"):
+            continue
+        for d in n.iter("node"):
+            if (d.get("resource-id") or "").endswith("/notification_tab_title") and node_label(d):
+                return node_label(d)
+        return None
+    return None
+
+
+def _notification_tab_switch(rnd, ok_d, root_d):
+    """Tab 切换门控：先确认焦点在 Tab 行（数据态首焦可能在列表首项，单发
+    RIGHT 是竞态）——有界 DPAD_UP×3 复 dump 找回 Tab 焦点，仍不在 Tab 行
+    → UNVERIFIED 且不发 RIGHT/CENTER（避免列表项误触）。RIGHT 后复 dump
+    仅当 focused 节点确为「预约提醒」Tab item 才 PASS 并门控发 DPAD_CENTER
+    （无门控 CENTER 会激活列表首项/全部已读等写操作）；选中态为下划线颜色，
+    dump 无判别字段 → 选中后仅留档不硬判。"""
+    def _do_right():
+        rnd.key("DPAD_RIGHT")
+        time.sleep(1)
+        ok_t, root_t, _ = rnd.dump("20-notification-center-tab2")
+        if not ok_t or root_t is None:
+            rnd.unverified("notification_tab_switch", "切 Tab 后 dump 通道不可用，焦点未核对")
+            return
+        if _focused_notification_tab(root_t) == "预约提醒":
+            rnd.record("notification_tab_switch", "PASS",
+                        "DPAD_RIGHT 后焦点落「预约提醒」Tab item（round-017 口径）")
+            rnd.key("DPAD_CENTER")
+            time.sleep(1)
+            ok_s, root_s, _ = rnd.dump("20-notification-center-tab2-selected")
+            if ok_s and root_s is not None:
+                rnd.slog(f"20 切 Tab 后选中留档: focused_tab={_focused_notification_tab(root_s)} "
+                         f"status_present={_has_rid(root_s, 'notification_status')} "
+                         f"list_present={_has_rid(root_s, 'notification_list')}")
+        else:
+            rnd.unverified("notification_tab_switch",
+                            f"DPAD_RIGHT 后焦点 Tab={_focused_notification_tab(root_t)!r}"
+                            "（未稳落预约提醒；dump 已留档，未发 DPAD_CENTER）")
+    focused_tab = _focused_notification_tab(root_d) if ok_d else None
+    if focused_tab is not None:
+        if focused_tab == "预约提醒":
+            rnd.record("notification_tab_switch", "PASS",
+                        "焦点已在「预约提醒」Tab item（无须 RIGHT）")
+        else:
+            _do_right()
+        return
+    if ok_d:
+        for _up in range(3):
+            rnd.key("DPAD_UP")
+            time.sleep(0.5)
+            ok_u, root_u, _ = rnd.dump(f"20-notification-center-focus-{_up + 1}")
+            if not ok_u or root_u is None:
+                break
+            focused_tab = _focused_notification_tab(root_u)
+            if focused_tab:
+                break
+    if focused_tab is None:
+        rnd.unverified("notification_tab_switch",
+                       "有界 DPAD_UP×3 复 dump 后焦点仍不在 Tab 行"
+                       "（或首 dump 不可用）——未发 RIGHT/CENTER，避免列表项误触")
+    elif focused_tab == "预约提醒":
+        rnd.record("notification_tab_switch", "PASS",
+                    "DPAD_UP 后焦点已在「预约提醒」Tab item（无须 RIGHT）")
+    else:
+        _do_right()
+
+
+def step_20(rnd):
+    """通知中心页面级直启测试：官方旧样式 fallback 列表不含 code14
+    （通知中心），MineActivity 网格无法触达 → 仅直启页面本体验证。
+    ⚠️ 直启仅页面级测试，不证 UI 入口可达性；不点条目/全部已读等写操作。"""
+    rnd.begin(STEPS[20])
+    if rnd.ensure_home("20") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键")
+        _no_new_crash(rnd, "20-notification-center-direct")
+        rnd.end()
+        return
+    time.sleep(1)
+    rnd.slog("通知中心页面级直启（am start -W，不清数据）；fallback 不含 code14，"
+             "直启仅证页面本体，入口可达性不在本步判据内")
+    r = rnd.dev.shr(f"am start -W -n {PKG}/.NotificationCenterActivity", timeout=30)
+    if not r.ok:
+        rnd.unverified("nav_notification_center",
+                       f"am start NotificationCenterActivity 失败 rc={r.rc} timed_out={r.timed_out}")
+        _no_new_crash(rnd, "20-notification-center-direct")
+        rnd.end()
+        return
+    if not _wait_fg(rnd, PKG + "/.NotificationCenterActivity", timeout_s=5.0):
+        _assert_activity(rnd, PKG + "/.NotificationCenterActivity")
+        _no_new_crash(rnd, "20-notification-center-direct")
+        rnd.end()
+        return
+    rnd.shot("20-notification-center")
+    _assert_activity(rnd, PKG + "/.NotificationCenterActivity")
+    _no_new_crash(rnd, "20-notification-center-direct")
+    ok_d, root_d, _ = rnd.dump("20-notification-center")
+    if not ok_d or root_d is None:
+        rnd.unverified("notification_anchors", "20-notification-center dump 通道不可用，锚点未执行")
+    else:
+        title_ok = any(node_label(n) == "通知中心"
+                       and (n.get("resource-id") or "").endswith("/notification_title")
+                       for n in iter_nodes(root_d))
+        tab_texts = [node_label(n) for n in iter_nodes(root_d)
+                     if (n.get("resource-id") or "").endswith("/notification_tab_title")]
+        if title_ok and "系统通知" in tab_texts and "预约提醒" in tab_texts:
+            rnd.record("notification_anchors", "PASS",
+                       "标题「通知中心」(notification_title) + Tab 系统通知/预约提醒 齐备")
+        else:
+            rnd.record("notification_anchors", "FAIL",
+                       f"通知中心锚点缺失: title_ok={title_ok} tab_texts={tab_texts}（dump 已留档）",
+                       expected="notification_title=通知中心 + Tab 系统通知/预约提醒",
+                       actual=f"title_ok={title_ok} tabs={tab_texts}")
+        # 列表 / 空态 / 错误态留档（仅记录现状，不硬判数据态）。
+        if _has_rid(root_d, "notification_status"):
+            status_txt = next((node_label(n) for n in iter_nodes(root_d)
+                               if (n.get("resource-id") or "").endswith("/notification_status")), "")
+            rnd.record("notification_state", "PASS",
+                       f"状态行在场（空态/错误态）: {status_txt!r}")
+        elif _has_rid(root_d, "notification_list"):
+            rnd.record("notification_state", "PASS", "notification_list 列表容器在场")
+        else:
+            rnd.unverified("notification_state",
+                           "dump 无 notification_status 与 notification_list（可能加载中）")
+    # Tab 切换门控见 _notification_tab_switch：焦点须先在 Tab 行，RIGHT 后
+    # 复 dump 确认「预约提醒」才发 DPAD_CENTER（禁无门控 CENTER 误触写操作）。
+    _notification_tab_switch(rnd, ok_d, root_d)
+    rnd.key("BACK")
+    _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0)
+    _assert_activity(rnd, PKG + "/.MainActivity", label="BACK 回首页")
+    rnd.end()
+
+
 STEP_FUNCS = {
     "00": step_00, "01": step_01, "02": step_02, "03": step_03, "04": step_04,
     "05": step_05, "06": step_06, "07": step_07, "08": step_08, "09": step_09,
     "10": step_10, "11": step_11, "12": step_12, "13": step_13, "14": step_14,
     "15": step_15, "16": step_16, "17": step_17, "18": step_18,
+    "19": step_19, "20": step_20,
 }
 
 
@@ -7425,6 +7851,327 @@ def selftest():
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             expect("step18: DOWN 后仍 QR 面板 → login_panel:sms FAIL",
                    aids.get("login_panel:sms") == "FAIL", str(sorted(aids)))
+            rnd.close()
+
+        # ---- step 19/20：Phase 2 个人中心四入口 + 通知中心直启 ----
+        nodlg19 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
+        home_mine19 = ("<hierarchy><node text=\"个人中心\" "
+                       "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
+                       "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
+        def _mine_grid19(*labels):
+            parts = ["<hierarchy>",
+                     "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,300][1240,640]\"/>"]
+            for i, lab in enumerate(labels):
+                y1, y2 = 300 + i * 80, 400 + i * 80
+                parts.append(f"<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" "
+                             f"bounds=\"[40,{y1}][240,{y2}]\" clickable=\"true\"/>")
+                parts.append(f"<node text=\"{lab.replace('&', '&amp;')}\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" "
+                             f"bounds=\"[60,{y1 + 20}][200,{y1 + 50}]\"/>")
+            return "".join(parts) + "</hierarchy>"
+        mine_grid19 = _mine_grid19("网络诊断", "帮助与反馈", "协议&隐私保护", "扫码投屏")
+        netdiag_ok19 = ("<hierarchy>"
+                        "<node text=\"网络诊断\" resource-id=\"com.wintersold1er.bilitv:id/diagnosis_title\" bounds=\"[100,60][300,110]\"/>"
+                        "<node text=\"正常\" resource-id=\"com.wintersold1er.bilitv:id/diagnosis_tv_status\" bounds=\"[100,150][200,180]\"/>"
+                        "<node text=\"网络一切正常哦~\" resource-id=\"com.wintersold1er.bilitv:id/check_result\" bounds=\"[200,600][900,640]\"/>"
+                        "</hierarchy>")
+        help_ok19 = ("<hierarchy>"
+                     "<node text=\"帮助与反馈\" resource-id=\"com.wintersold1er.bilitv:id/help_title\" bounds=\"[100,55][350,104]\"/>"
+                     "<node text=\"快捷反馈\" resource-id=\"com.wintersold1er.bilitv:id/help_tab_title\" bounds=\"[100,145][245,188]\"/>"
+                     "</hierarchy>")
+        webview_empty19 = "<hierarchy><node bounds=\"[0,0][1280,720]\"/></hierarchy>"
+        webview_guide19 = ("<hierarchy><node text=\"扫码投屏页\" bounds=\"[100,100][400,150]\"/>"
+                           "</hierarchy>")
+
+        def _run19(dumps, tap_map, key_map, key_fn=None):
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = dumps
+            dev.screencap_plan = [True] * 4
+            dev.on_tap = lambda n: setattr(dev, "fg", tap_map.get(n, dev.fg)) if n in tap_map else None
+            if key_fn is not None:
+                # 滚动例：DOWN 等键不应占用 BACK 的 (code,count) 序号，改按 BACK 计数。
+                dev.on_key = lambda code, count: key_fn(dev, code)
+            else:
+                dev.on_key = lambda code, count: setattr(dev, "fg", key_map.get((code, count), dev.fg)) if (code, count) in key_map else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_19(rnd)
+            return dev, rnd
+
+        _tap19 = {1: PKG + "/.MineActivity", 2: PKG + "/.NetDiagnosisActivity",
+                  3: PKG + "/.HelpFeedbackActivity", 4: PKG + "/.ScrollableWebViewActivity",
+                  5: PKG + "/.WebViewActivity"}
+        _key19 = {(4, 1): PKG + "/.MineActivity", (4, 2): PKG + "/.MineActivity",
+                  (4, 3): PKG + "/.MineActivity", (4, 4): PKG + "/.MineActivity",
+                  (4, 5): PKG + "/.MainActivity"}
+        _dumps19 = [nodlg19.encode(), home_mine19.encode(), mine_grid19.encode(),
+                    netdiag_ok19.encode(), mine_grid19.encode(), help_ok19.encode(),
+                    mine_grid19.encode(), webview_empty19.encode(),
+                    mine_grid19.encode(), webview_guide19.encode()]
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run19(_dumps19, _tap19, _key19)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step19: 四入口全程 PASS（网络诊断终态/帮助标题/WebView 前台）",
+                   aids.get("phase2_netdiag_result") == "PASS"
+                   and aids.get("phase2_help_title") == "PASS"
+                   and aids.get("phase2_webview:协议&隐私保护") == "PASS"
+                   and aids.get("phase2_webview:扫码投屏") == "PASS"
+                   and aids.get("activity") == "PASS"
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            expect("step19: 5 次 tap（气泡+四入口），无 OK/CENTER",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 5
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events))
+            rnd.close()
+        # step19 负例：check_result 始终检测中 → phase2_netdiag_result FAIL（缩短轮询窗口）
+        netdiag_checking19 = ("<hierarchy>"
+                              "<node text=\"正在检测网络状态...\" resource-id=\"com.wintersold1er.bilitv:id/check_result\" bounds=\"[200,600][900,640]\"/>"
+                              "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            _saved_wait = globals()["NETDIAG_WAIT_S"]
+            globals()["NETDIAG_WAIT_S"] = 2.0
+            try:
+                dev, rnd = _run19([nodlg19.encode(), home_mine19.encode(), mine_grid19.encode(),
+                                   netdiag_checking19.encode(), netdiag_checking19.encode(),
+                                   netdiag_checking19.encode(), mine_grid19.encode(), help_ok19.encode(),
+                                   mine_grid19.encode(), webview_empty19.encode(),
+                                   mine_grid19.encode(), webview_guide19.encode()],
+                                  _tap19, _key19)
+            finally:
+                globals()["NETDIAG_WAIT_S"] = _saved_wait
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step19: check_result 未达终态 → phase2_netdiag_result FAIL",
+                   aids.get("phase2_netdiag_result") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step19 负例：帮助页缺标题与 Tab → phase2_help_title FAIL
+        help_bad19 = ("<hierarchy>"
+                      "<node text=\"加载失败，请重试\" resource-id=\"com.wintersold1er.bilitv:id/help_status\" bounds=\"[200,400][600,440]\"/>"
+                      "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            _saved_hwait, _saved_hpoll = globals()["HELP_WAIT_S"], globals()["HELP_POLL_S"]
+            globals()["HELP_WAIT_S"], globals()["HELP_POLL_S"] = 1.0, 0.2
+            try:
+                dev, rnd = _run19([nodlg19.encode(), home_mine19.encode(), mine_grid19.encode(),
+                                   netdiag_ok19.encode(), mine_grid19.encode()]
+                                  + [help_bad19.encode()] * 6
+                                  + [mine_grid19.encode(), webview_empty19.encode(),
+                                     mine_grid19.encode(), webview_guide19.encode()],
+                                  _tap19, _key19)
+            finally:
+                globals()["HELP_WAIT_S"], globals()["HELP_POLL_S"] = _saved_hwait, _saved_hpoll
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step19: 帮助页缺标题/Tab → 轮询耗尽 phase2_help_title FAIL",
+                   aids.get("phase2_help_title") == "FAIL", str(aids))
+            rnd.close()
+        # step19 负例：加载态（静态标题在场、Tab 未渲染）→ 轮询耗尽 FAIL（不恒真 PASS）
+        help_loading19 = ("<hierarchy>"
+                          "<node text=\"帮助与反馈\" resource-id=\"com.wintersold1er.bilitv:id/help_title\" bounds=\"[100,55][350,104]\"/>"
+                          "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            _saved_hwait, _saved_hpoll = globals()["HELP_WAIT_S"], globals()["HELP_POLL_S"]
+            globals()["HELP_WAIT_S"], globals()["HELP_POLL_S"] = 1.0, 0.2
+            try:
+                dev, rnd = _run19([nodlg19.encode(), home_mine19.encode(), mine_grid19.encode(),
+                                   netdiag_ok19.encode(), mine_grid19.encode()]
+                                  + [help_loading19.encode()] * 6
+                                  + [mine_grid19.encode(), webview_empty19.encode(),
+                                     mine_grid19.encode(), webview_guide19.encode()],
+                                  _tap19, _key19)
+            finally:
+                globals()["HELP_WAIT_S"], globals()["HELP_POLL_S"] = _saved_hwait, _saved_hpoll
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step19: 帮助加载态（标题在/Tab 无）→ 轮询后 phase2_help_title FAIL",
+                   aids.get("phase2_help_title") == "FAIL", str(aids))
+            rnd.close()
+        # step19 负例：协议&隐私保护两次 tap 后前台不符 → tap_missed → phase2_webview FAIL
+        _tap19_bad = dict(_tap19)
+        _tap19_bad[4] = PKG + "/.HelpFeedbackActivity"
+        _tap19_bad[6] = PKG + "/.WebViewActivity"  # 两级 tap 后 tap 编号 +1
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run19([nodlg19.encode(), home_mine19.encode(), mine_grid19.encode(),
+                               netdiag_ok19.encode(), mine_grid19.encode(), help_ok19.encode(),
+                               mine_grid19.encode(), mine_grid19.encode(),  # 中心 tap + inset 复 dump
+                               mine_grid19.encode(), webview_guide19.encode()],
+                              _tap19_bad, _key19)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step19: 协议&隐私保护前台不符 → phase2_webview:协议&隐私保护 FAIL 且整步 FAIL",
+                   aids.get("phase2_webview:协议&隐私保护") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step19 负例：网格无任何 setting_title → phase2_nav FAIL 且中止剩余项
+        mine_empty19 = ("<hierarchy><node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" "
+                        "bounds=\"[40,300][1240,640]\"/></hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run19([nodlg19.encode(), home_mine19.encode(),
+                               mine_empty19.encode(), mine_empty19.encode(), mine_empty19.encode()],
+                              _tap19, _key19)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step19: 网格无 setting_title → phase2_nav FAIL 且仅气泡 1 tap 中止",
+                   aids.get("phase2_nav") == "FAIL"
+                   and len([e for e in dev.events if e[0] == "sh"
+                            and str(e[1]).startswith("input tap")]) == 1, str(aids))
+            rnd.close()
+
+        # step19 正例：Mine 网格滚动路径——扫码投屏首屏屏外（y>720），
+        # DPAD_DOWN×6 复 dump 后屏内命中并 tap 成功（非首屏直达）。
+        mine_grid_off19 = ("<hierarchy>"
+                           "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,300][1240,640]\"/>"
+                           "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,300][240,380]\" clickable=\"true\"/>"
+                           "<node text=\"网络诊断\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" bounds=\"[60,320][200,350]\"/>"
+                           "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,760][240,840]\" clickable=\"true\"/>"
+                           "<node text=\"扫码投屏\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" bounds=\"[60,780][200,810]\"/>"
+                           "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            _backs19 = {"n": 0}
+
+            def _key_scroll(dev, code):
+                if code == 4:
+                    _backs19["n"] += 1
+                    dev.fg = (PKG + "/.MainActivity" if _backs19["n"] >= 5
+                              else PKG + "/.MineActivity")
+            dev, rnd = _run19([nodlg19.encode(), home_mine19.encode(), mine_grid19.encode(),
+                               netdiag_ok19.encode(), mine_grid19.encode(), help_ok19.encode(),
+                               mine_grid19.encode(), webview_empty19.encode(),
+                               mine_grid_off19.encode(), mine_grid19.encode(),
+                               webview_guide19.encode()],
+                              _tap19, _key19, key_fn=_key_scroll)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step19: 目标项首屏屏外 → DPAD_DOWN 滚动复 dump 后命中 PASS",
+                   aids.get("phase2_webview:扫码投屏") == "PASS"
+                   and rnd.steps[0]["verdict"] == "PASS"
+                   and any(e[0] == "sh" and "keyevent 20" in str(e[1]) for e in dev.events),
+                   str(aids))
+            rnd.close()
+        # step19 负例：服务端 title 未知（有 setting_title 但无四入口文案）
+        # → phase2_nav UNVERIFIED（不假 FAIL），不盲 tap。
+        mine_unknown19 = _mine_grid19("自定义设置甲", "自定义设置乙")
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run19([nodlg19.encode(), home_mine19.encode()]
+                              + [mine_unknown19.encode()] * 12, _tap19, _key19)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step19: 服务端 title 未知 → phase2_nav:网络诊断 UNVERIFIED 且仅气泡 tap",
+                   aids.get("phase2_nav:网络诊断") == "UNVERIFIED"
+                   and "phase2_nav:网络诊断" not in [a["id"] for a in rnd.steps[0]["assertions"]
+                                                     if a["verdict"] == "FAIL"]
+                   and len([e for e in dev.events if e[0] == "sh"
+                            and str(e[1]).startswith("input tap")]) == 1, str(aids))
+            rnd.close()
+        # step19 文案兼容：旧 fallback 文案（权限信息/项目指引）仍命中新旧
+        # 双文案查找；新文案同样命中（reviewer-45 官方文案审计切换）。
+        _old_grid19 = _mine_grid19("网络诊断", "帮助与反馈", "权限信息", "项目指引")
+        _root_old19 = ET.fromstring(_old_grid19)
+        expect("step19: _find_setting_by_text 旧文案别名命中（权限信息/项目指引）",
+               _find_setting_by_text(_root_old19, ("协议&隐私保护", "权限信息")) is not None
+               and _find_setting_by_text(_root_old19, ("扫码投屏", "项目指引")) is not None)
+        expect("step19: _find_setting_by_text 新文案命中",
+               _find_setting_by_text(ET.fromstring(mine_grid19),
+                                     ("协议&隐私保护", "权限信息")) is not None)
+
+        # ---- step 20：通知中心直启 ----
+        def _notif_xml(focus_idx, status=""):
+            items = []
+            for i, lab in enumerate(("系统通知", "预约提醒")):
+                x1 = 100 + i * 165
+                items.append(f"<node resource-id=\"com.wintersold1er.bilitv:id/notification_tab_item\" "
+                             f"bounds=\"[{x1},145][{x1 + 145},191]\" focused=\"{'true' if i == focus_idx else 'false'}\" clickable=\"true\">"
+                             f"<node text=\"{lab}\" resource-id=\"com.wintersold1er.bilitv:id/notification_tab_title\" "
+                             f"bounds=\"[{x1},148][{x1 + 145},188]\"/></node>")
+            st = (f"<node text=\"{status}\" resource-id=\"com.wintersold1er.bilitv:id/notification_status\" "
+                  f"bounds=\"[645,418][735,451]\"/>" if status else "")
+            return ("<hierarchy><node text=\"通知中心\" resource-id=\"com.wintersold1er.bilitv:id/notification_title\" "
+                    "bounds=\"[100,55][230,104]\"/>" + "".join(items) + st + "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg19.encode(), _notif_xml(0, "暂无通知").encode(),
+                                    _notif_xml(1, "暂无通知").encode(), _notif_xml(1, "暂无通知").encode()]
+            dev.screencap_plan = [True]
+            dev.sh_map.append(("NotificationCenterActivity",
+                               lambda cmd: (setattr(dev, "fg", PKG + "/.NotificationCenterActivity"), "")[1]))
+            dev.on_key = lambda code, count: setattr(dev, "fg", PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_20(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step20: 直启通知中心 → 标题/双 Tab/空态 PASS",
+                   aids.get("notification_anchors") == "PASS"
+                   and aids.get("notification_state") == "PASS"
+                   and aids.get("activity") == "PASS", str(aids))
+            expect("step20: DPAD_RIGHT 焦点移至预约提醒 → notification_tab_switch PASS",
+                   aids.get("notification_tab_switch") == "PASS", str(aids))
+            expect("step20: 直启 am start -W 无 -S（页面级，不清数据）",
+                   any(e[0] == "sh" and "am start -W -n" in str(e[1])
+                       and "NotificationCenterActivity" in str(e[1]) and " -S " not in str(e[1])
+                       for e in dev.events))
+            rnd.close()
+        # step20 负例：直启失败 → nav_notification_center UNVERIFIED（不伪造到达）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.shr_override = CmdResult(1, "", "Error: can't find service")
+            dev.uidump_responses = [nodlg19.encode()]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_20(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step20: am start 失败 → nav_notification_center UNVERIFIED",
+                   aids.get("nav_notification_center") == "UNVERIFIED", str(sorted(aids)))
+            rnd.close()
+        # step20 负例：DPAD_RIGHT 后焦点仍在「系统通知」→ UNVERIFIED 且不发 DPAD_CENTER
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg19.encode(), _notif_xml(0, "暂无通知").encode(),
+                                    _notif_xml(0, "暂无通知").encode()]
+            dev.screencap_plan = [True]
+            dev.sh_map.append(("NotificationCenterActivity",
+                               lambda cmd: (setattr(dev, "fg", PKG + "/.NotificationCenterActivity"), "")[1]))
+            dev.on_key = lambda code, count: setattr(dev, "fg", PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_20(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step20: Tab 未切（焦点仍系统通知）→ UNVERIFIED 且无 DPAD_CENTER",
+                   aids.get("notification_tab_switch") == "UNVERIFIED"
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1]) for e in dev.events),
+                   str(aids))
+            rnd.close()
+        # step20 负例：锚点缺失（无 notification_title）→ notification_anchors FAIL
+        notif_no_title20 = ("<hierarchy>"
+                            "<node resource-id=\"com.wintersold1er.bilitv:id/notification_tab_item\" bounds=\"[100,145][245,191]\" focused=\"true\" clickable=\"true\">"
+                            "<node text=\"系统通知\" resource-id=\"com.wintersold1er.bilitv:id/notification_tab_title\" bounds=\"[100,148][245,188]\"/></node>"
+                            "<node resource-id=\"com.wintersold1er.bilitv:id/notification_tab_item\" bounds=\"[265,145][410,191]\" focused=\"false\" clickable=\"true\">"
+                            "<node text=\"预约提醒\" resource-id=\"com.wintersold1er.bilitv:id/notification_tab_title\" bounds=\"[265,148][410,188]\"/></node>"
+                            "<node text=\"暂无通知\" resource-id=\"com.wintersold1er.bilitv:id/notification_status\" bounds=\"[645,418][735,451]\"/>"
+                            "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg19.encode(), notif_no_title20.encode(),
+                                    _notif_xml(1, "暂无通知").encode(),
+                                    _notif_xml(1, "暂无通知").encode()]
+            dev.screencap_plan = [True]
+            dev.sh_map.append(("NotificationCenterActivity",
+                               lambda cmd: (setattr(dev, "fg", PKG + "/.NotificationCenterActivity"), "")[1]))
+            dev.on_key = lambda code, count: setattr(dev, "fg", PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_20(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step20: 锚点缺失（无 notification_title）→ notification_anchors FAIL",
+                   aids.get("notification_anchors") == "FAIL", str(aids))
             rnd.close()
 
         # ---- H6：step_12 确定性 VOD 导航（未达/弹窗守卫/形态探针）----

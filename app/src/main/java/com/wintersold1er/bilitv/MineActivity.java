@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -78,6 +79,9 @@ public class MineActivity extends ScaledActivityBase {
     /** 异步回调代次守卫：loadData 每次自增，回调捕获旧代次即丢弃（防销毁后触 View）。 */
     private volatile int loadGeneration;
     private boolean settingDecorationAdded;
+    /** code 1 检查升级防重入（请求级，仿官方 upgrade.b:Z：请求中恒 true，
+     *  成功/错误回调清零；Activity 级 {@code i} 初值语义由本守卫覆盖）。 */
+    private boolean upgradeCheckInFlight;
 
     private final List<SettingRow> settingRows = new ArrayList<>();
     private final List<Models.HistoryItem> historyItems = new ArrayList<>();
@@ -555,7 +559,7 @@ public class MineActivity extends ScaledActivityBase {
         settingRows.clear();
         for (int code : MinePageLogic.resolveSettingCodes(null)) {
             settingRows.add(new SettingRow(code, MinePageLogic.labelForCode(code),
-                    MinePageLogic.fallbackTitle(code), null));
+                    MinePageLogic.fallbackTitle(code), null, null));
         }
         bindSettingRv();
     }
@@ -577,7 +581,11 @@ public class MineActivity extends ScaledActivityBase {
                 }
             }
             settingRows.add(new SettingRow(code, MinePageLogic.labelForCode(code),
-                    TextUtils.isEmpty(title) ? MinePageLogic.fallbackTitle(code) : title, uri));
+                    TextUtils.isEmpty(title) ? MinePageLogic.fallbackTitle(code) : title, uri,
+                    // code 1 副文案保留 data.version.hasUpdate（官方 SettingAdapter
+                    // onBind code 1）；无 version / 未登录兜底 → null → tv_prompt GONE。
+                    code == 1 ? UpgradeLogic.promptText(data.version, PassportCrypto.CHANNEL)
+                            : null));
         }
         bindSettingRv();
     }
@@ -619,6 +627,9 @@ public class MineActivity extends ScaledActivityBase {
             return;
         }
         switch (code) {
+            case 1: // upgrade → 检查升级（Toast 检查中 + 防重入 + upgradeV2）
+                checkUpgrade();
+                break;
             case 4: // about
                 startActivity(new Intent(this, AboutActivity.class));
                 break;
@@ -653,6 +664,53 @@ public class MineActivity extends ScaledActivityBase {
                 Log.i(TAG, "setting code=" + code + ": no route");
                 break;
         }
+    }
+
+    /** code 1：Toast「检查中」→ 防重入 → fetchUpgradeV2 → 状态机：
+     *  null/错误 → Toast「已经是最新版本」；isChannel → 无动作；
+     *  其余 → UpgradeActivity（带 info）。有意简化（reviewer-49 缺陷 6 选
+     *  (b)）：isUpgrade==1 亦开弹窗内下载，非官方 a$d 后台下载路径——登记见
+     *  {@link UpgradeLogic} 类注释。文案取 strings 资源。 */
+    private void checkUpgrade() {
+        Toast.makeText(this, R.string.upgrade_checking, Toast.LENGTH_SHORT).show();
+        if (upgradeCheckInFlight) {
+            Log.i(TAG, "upgrade check already in flight, ignored");
+            return;
+        }
+        upgradeCheckInFlight = true;
+        BiliClient.fetchUpgradeV2(new BiliClient.Callback<Models.BiliUpgradeInfoV2>() {
+            @Override
+            public void onSuccess(Models.BiliUpgradeInfoV2 info) {
+                upgradeCheckInFlight = false;
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                switch (UpgradeLogic.decide(info)) {
+                    case LATEST_TOAST:
+                        Toast.makeText(MineActivity.this, R.string.upgrade_already_latest,
+                                Toast.LENGTH_SHORT).show();
+                        break;
+                    case IGNORE:
+                        break; // isChannel：官方仅 listener(true)，无 Toast / 无弹窗
+                    case OPEN_DIALOG:
+                        UpgradeActivity.open(MineActivity.this, info);
+                        break;
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                upgradeCheckInFlight = false;
+                // 记录真实原因（不再静默吞掉），文案仍 fail-closed 走官方口径。
+                Log.w(TAG, "upgrade check failed: " + reason);
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                // 官方错误在无品牌旁路时最终走同一「已经是最新版本」Toast。
+                Toast.makeText(MineActivity.this, R.string.upgrade_already_latest,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     /** 初始焦点（参照 MainActivity.ensureInitialFocus 幂等模式）：已有有效
@@ -731,12 +789,19 @@ public class MineActivity extends ScaledActivityBase {
         final String label;
         final String title;
         final String uri;
+        /** code 1 副文案（tv_prompt）；其它行 null → GONE。 */
+        final String prompt;
 
         SettingRow(int code, String label, String title, String uri) {
+            this(code, label, title, uri, null);
+        }
+
+        SettingRow(int code, String label, String title, String uri, String prompt) {
             this.code = code;
             this.label = label;
             this.title = title;
             this.uri = uri;
+            this.prompt = prompt;
         }
     }
 
@@ -762,6 +827,19 @@ public class MineActivity extends ScaledActivityBase {
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             SettingRow row = rows.get(position);
             holder.title.setText(row.title == null ? "" : row.title);
+            // tv_prompt（code 1）：有新版本 → 橙 #e9653a + 加粗 + shape 背景；
+            // 已是最新版本 → grey_40；无 prompt → GONE。颜色/加粗判定走 UpgradeLogic。
+            if (holder.prompt != null && !TextUtils.isEmpty(row.prompt)) {
+                holder.prompt.setText(row.prompt);
+                holder.prompt.setTextColor(UpgradeLogic.promptColorForText(row.prompt));
+                holder.prompt.setTypeface(null, UpgradeLogic.promptBoldForText(row.prompt)
+                        ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                holder.prompt.setBackgroundResource(UpgradeLogic.isNeedUpgradePrompt(row.prompt)
+                        ? R.drawable.shape_e9653a_4radius : 0);
+                holder.prompt.setVisibility(View.VISIBLE);
+            } else if (holder.prompt != null) {
+                holder.prompt.setVisibility(View.GONE);
+            }
             // root + setting_title 子视图同一回调：点 title 中心不被子视图吞掉。
             // 透传 row.uri：code 7/15 优先用服务端 uri，无 uri 时 H5Url 兜底。
             bindForwardingClick(holder.root, v -> onClick.accept(row.code, row.uri));
@@ -775,11 +853,13 @@ public class MineActivity extends ScaledActivityBase {
         static final class Holder extends RecyclerView.ViewHolder {
             final View root;
             final TextView title;
+            final TextView prompt;
 
             Holder(@NonNull View itemView) {
                 super(itemView);
                 root = itemView;
                 title = itemView.findViewById(R.id.setting_title);
+                prompt = itemView.findViewById(R.id.tv_prompt);
             }
         }
     }

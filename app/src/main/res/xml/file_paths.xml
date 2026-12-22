@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider 路径（UpgradeActivity 安装升级包）：仅暴露实际下载目录，
+     externalFilesDir(update) 为主，cacheDir/update 为兜底；不暴露
+     cache/files/external-cache 等整目录根。 -->
+<paths>
+    <external-files-path name="update" path="update/" />
+    <cache-path name="cache_update" path="update/" />
+</paths>

@@ -1,0 +1,27 @@
+=== final-state round-018 (after upgrade supplement) ===
+2026-12-23 02:44:21 +0800
+adb: ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556
+--- shell id ---
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- foreground ---
+    topResumedActivity=ActivityRecord{2990301 u0 com.wintersold1er.bilitv/.MainActivity t614}
+Failed to write while dumping service activity: Broken pipe
+--- dumpsys package ---
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    lastUpdateTime=2026-12-22 18:32:10
+      firstInstallTime=2026-12-18 04:02:31
+--- uname key only ---
+<string name="uname">lsCoco</string>
+uname_count=1
+--- local / device base.apk sha256 ---
+c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c  app/build/outputs/apk/release/app-release.apk
+path=/data/app/~~7sWCLDSRqrGdmKh6D34bxg==/com.wintersold1er.bilitv-mieJ-h_ChfRPRka_NwiAtQ==/base.apk
+c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c  /data/app/~~7sWCLDSRqrGdmKh6D34bxg==/com.wintersold1er.bilitv-mieJ-h_ChfRPRka_NwiAtQ==/base.apk
+--- crash / dropbox (target package counts) ---
+logcat -b crash grep com.wintersold1er count=0
+dumpsys dropbox grep com.wintersold1er count=0
+--- E2E summary ---
+2026-12-23T02:32:26 2026-12-23T02:41:32 overall UNVERIFIED exit_code 0 totals {'PASS': 19, 'FAIL': 0, 'UNVERIFIED': 2}
+--- upgrade supplement ---
+tap 2026-12-23 02:43:58 +0800 -> GET upgradeV2 issued; MineActivity: upgrade check failed: 接口数据为空; foreground stayed MineActivity; no UpgradeActivity; detail evidence/upgrade-supplement.md

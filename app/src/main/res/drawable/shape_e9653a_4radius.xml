@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 官方 shape_e9653a_4radius：升级副文案「有新版本」徽标底（#e9653a / 4dp 圆角）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/color_e9653a" />
+    <corners android:radius="4dp" />
+</shape>

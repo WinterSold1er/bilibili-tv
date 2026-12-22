@@ -9,6 +9,7 @@
     <color name="white">#FFFFFFFF</color>               <!-- 选中 tab 文字、卡片标题 -->
     <color name="white_70">#B3FFFFFF</color>            <!-- 默认 tab 文字 -->
     <color name="white_text">#FFEEEEEE</color>          <!-- 焦点描边、气泡焦点底、标题兜底 -->
+    <color name="color_e9653a">#FFE9653A</color>        <!-- 官方 color_e9653a：升级副文案「有新版本」橙 -->
     <color name="white_text_40">#66EEEEEE</color>       <!-- 气泡默认文字 -->
     <color name="white_text_70">#B3EEEEEE</color>       <!-- hero 分类/标签/描述文字 -->
     <color name="grey_white">#FFEEEEEE</color>          <!-- hero 标题兜底 -->

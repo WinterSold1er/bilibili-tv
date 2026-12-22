@@ -22,4 +22,23 @@
         android:maxLines="1"
         android:textColor="@color/white_text"
         android:textSize="15.33sp" />
+    <!-- code 1（upgrade）副文案：官方 recycler_view_item_personal_setting tv_prompt；
+         绑定时按 UpgradeLogic 设文本/颜色/加粗/shape，无 prompt 时 GONE。 -->
+    <TextView
+        android:id="@+id/tv_prompt"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:longClickable="false"
+        android:maxLines="1"
+        android:paddingStart="4dp"
+        android:paddingTop="1dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="1dp"
+        android:textColor="@color/grey_40"
+        android:textSize="11sp"
+        android:visibility="gone" />
 </LinearLayout>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 版本升级 code 1：官方文案（decoded res/values/strings.xml setting_need_upgrade
+     / setting_upgrade_newest 与 UpgradeActivity 字面量核实）；纯逻辑判定走 UpgradeLogic。 -->
+<resources>
+    <string name="upgrade_title">版本升级</string>
+    <string name="upgrade_checking">检查中</string>
+    <string name="upgrade_already_latest">已经是最新版本</string>
+    <string name="upgrade_downloading">正在下载</string>
+    <string name="upgrade_ensure">前往更新</string>
+    <string name="upgrade_cancel">知道啦～</string>
+    <string name="upgrade_prepare_download">准备下载</string>
+    <string name="upgrade_md5_failed">md5校验失败</string>
+    <string name="upgrade_download_failed">下载失败</string>
+    <string name="upgrade_content_type_error">下载文件类型异常</string>
+    <string name="upgrade_install_permission_denied">请允许安装未知应用后重试</string>
+    <string name="upgrade_error">出错啦！请稍后再试吧～</string>
+    <string name="setting_need_upgrade">有新版本</string>
+    <string name="setting_upgrade_newest">已是最新版本</string>
+</resources>

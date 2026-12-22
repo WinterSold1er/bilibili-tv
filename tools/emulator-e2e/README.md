@@ -8,7 +8,7 @@
 ## 用法
 
 ```bash
-# 全量 19 步（00 准备 + 01–18 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
+# 全量 21 步（00 准备 + 01–20 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
 python3 tools/emulator-e2e/run_round.py
 
 # 指定步骤（逗号分隔；NN / NN-slug / slug 均可；--only 不含 00 时自动补跑 00 基线）
@@ -57,7 +57,7 @@ python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
 写入与返回同一变量）；有 FAIL / round_failed 的轮次必为 1，不再出现「overall=FAIL 但
 exit_code=0」的自相矛盾产物。
 
-## 步骤计划（19 步）
+## 步骤计划（21 步）
 
 | ID | 功能面 | 期望前台 | 导航/断言要点 | 风险 |
 |---|---|---|---|---|
@@ -80,6 +80,8 @@ exit_code=0」的自相矛盾产物。
 | 16 | 用户协议页 | LegalTextActivity | 同 15 进 AboutActivity → dump 找 `btn_about_agreement`「用户协议」钮 → tap → 断言前台 `LegalTextActivity`；dump 断言协议页锚点 `legal_title`「用户协议」/`legal_scroll`/`legal_body`；BACK → 记录回 AboutActivity（不硬判失败）。About 页无协议钮 → FAIL；dump 不可用 → UNVERIFIED | - |
 | 17 | 首页两段 BACK（go2Top→退出确认弹窗） | MainActivity(弹窗) | 冷启动 → `17-pre` dump 判起始焦点：**内容区持焦**（如 `row_card_root`）→ 第 1 次 BACK 应 go2Top（`back_go_top_official`：无退出弹窗 + 焦点落顶栏 `tab_item`/`bubble_server` 等）并拍 `17-go2top` 基准 → 第 2 次 BACK（不发 OK/CENTER）出弹窗；**顶栏持焦**则第 1 次 BACK 即出弹窗。弹窗段：diff(基准,弹窗)≥2.0；dump 断言 `exit_cancel`+`exit_confirm` 双 id 或「取消\|确定」文案；dump 不可用 → UNVERIFIED；**绝不点「确定」**，关闭用 BACK | - |
 | 18 | 登录页三模式（扫码/手机号/账号密码） | LoginActivity | **页面测试直启**：`am start -W -n PKG/.LoginActivity`（**不带 `-S` 清数据**；全程不点任何登录/发送验证码/退出操作）；dump 断言三模式文案「扫码登录\|手机号验证\|账号密码登录」+ 默认 QR 面板 rid（`panel_qr`/`iv_tv_qrcode` 在场、`panel_sms`/`panel_account`/`et_sms_phone` 缺席）→ DPAD_DOWN（焦点触发切面板，`LoginActivity.bindModeFocus`）→ `panel_sms`/`et_sms_phone`/`et_sms_code` → 再 DOWN → `panel_account`/`et_account_username`/`et_account_password`；BACK 回 MainActivity | - |
+| 19 | 个人中心 Phase 2 四入口（网络诊断/帮助与反馈/协议&隐私保护/扫码投屏） | MineActivity→各目标页 | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv` 依次 tap 四项（code 5/11/7/15，官方本地新文案；code7 旧别名「权限信息」、code15 旧别名「项目指引」兼容接受；tag 按 code 唯一化 `19-code5/11/7/15` 防 dump/截图撞名；**仅父容器 `setting_item_root` bounds 完全屏内才 tap**，屏外按 root bounds 方向 DPAD_UP/DOWN×6 复 dump，至多 3 轮/滚动 2 次；屏内命中两级 tap 中心→inset 点、级间复 dump 重定位，禁无门控 DPAD_CENTER）；网络诊断有界轮询 `check_result` 终态（默认 ≤`E2E_NETDIAG_WAIT`=60s，覆盖两次 ping 各 20s 超时+网关 5s+延迟 1s 最坏耗时）；帮助与反馈有界轮询（`E2E_HELP_WAIT`=10s）要求 `help_title`「帮助与反馈」**且**至少一个 `help_tab_title` 且前台仍为 HelpFeedbackActivity；协议&隐私保护/扫码投屏只证前台 + dump 通道 + 截图（WebView 文本可为空，不查文案）；每项 BACK 回 Mine（未达则冷启动重进，单项失败不连带崩溃）；终态 BACK 回 MainActivity | -（禁 OK/CENTER 盲激活；不改 WebView 内容） |
+| 20 | 通知中心直启页面（code14 仅页面级） | NotificationCenterActivity | **页面级直启**：`am start -W -n PKG/.NotificationCenterActivity`（**不带 `-S`**）——官方旧样式 fallback 列表不含 code14，MineActivity 网格无法触达，直启仅证页面本体、不证入口可达性；断言前台 + `notification_title`「通知中心」+ Tab「系统通知」「预约提醒」+ 列表/空态/错误态（`notification_status`/`notification_list`）留档；Tab 切换门控：焦点须先在 Tab 行（不在则有界 DPAD_UP×3 复 dump 找回，仍不在不发 RIGHT/CENTER），DPAD_RIGHT 后复 dump 确认焦点为「预约提醒」才门控发 DPAD_CENTER 选中留档（焦点口径，选中态为下划线颜色 dump 不可判）；BACK 回 MainActivity。不点条目/全部已读等写操作 | - |
 
 `--only` 不含 00 时自动补跑 00（基线/冷启动是后续步骤前提）。
 
@@ -102,6 +104,10 @@ exit_code=0」的自相矛盾产物。
 | mine_anchor:* / mine_no_legacy / mine_scroll（step 04） | MineActivity 结构锚点 rid 口径：顶部 dump 只断言首屏 `scroll_view`；`settings_title`「常用功能」/`setting_rv`/`setting_item_root` 在**滚动后** dump 断言（真机顶部 dump 无设置区），缺失 → FAIL；`info_bar` 初态 INVISIBLE 仍在 dump（uiautomator 仅排除 GONE 子树、在场≠可见）→ 仅记日志不作断言；`vip_bar` 仅登录+combine personalCard 可见，未登录 INVISIBLE 不作断言（只记日志）；`mine_no_legacy`：**仅 rid 口径**——顶部+滚动后 dump 合并查旧覆盖页 rid（`live_square_entry`/`vip_header`/`sub_content`/`page_account`）任一在场 → FAIL，整页文案子串不查（服务端 title/desc 驱动）；`mine_scroll:grid_visible`：下滚后 `setting_rv` 与至少一个 bounds 完全屏内的 `setting_item_root`（屏外已布局节点在 dump 中也算在场，不作屏内证据）；`pixel_diff` 仅在 `setting_rv` bounds 有位移/溢出几何证据（或顶部无 `setting_rv` 而滚动后有）时要求 |
 | about_anchors / legal_anchors（step 15/16） | 静态布局锚点 rid 口径：About 页 `about_title`「关于我们」/`about_body`/`btn_about_agreement`「用户协议」/`about_version`；协议页 `legal_title`「用户协议」/`legal_scroll`/`legal_body`——缺任一 → FAIL，dump 不可用 → UNVERIFIED。入口分流：`nav_about_entry` 仅 dump 成功且网格无任何 `setting_title` 节点 → FAIL；dump 不可用 / 服务端标题未知（有 `setting_title` 但无「关于」文案）/ 关于项始终屏外 / 气泡·Mine 未达 / tap 后未达目标页 → UNVERIFIED。tap 前必须校验关于项 bounds 完全屏内 |
 | login_panel:*（step 18） | 面板 rid 口径（uiautomator 仅排除 GONE 子树；判据依赖三面板 GONE/VISIBLE 切换语义）：当前模式面板 rid 在场且其余面板/输入 rid 缺席才 PASS；visible 缺失或 hidden 残留 → FAIL（DOWN 未切面板不装成功）；dump 不可用 → UNVERIFIED |
+| phase2_nav / phase2_nav:*（step 19 入口） | `setting_title` 文案精确命中 + 父容器 `setting_item_root` bounds 完全屏内才 tap（同 step 15 滚动判据；屏内两级 tap 中心→inset 点）；dump 成功且网格无任何 `setting_title` 节点 → **FAIL**（fallback 码表恒含 Phase 2 四码）并中止剩余项；dump 不可用 / 有 `setting_title` 但无目标文案（服务端 title 优先，标题未知）/ 始终屏外 → UNVERIFIED；两次 tap 后仍未达目标 Activity（`tap_missed`，tap 已发生且 fg 不符）→ **FAIL**（WebView 项记 `phase2_webview:*` FAIL，其余记 `phase2_nav:*` FAIL）。注：root 屏外时回退 tap 文案 bounds（MineActivity 已 bindForwardingClick 转发，见代码 `_open_phase2_entry`） |
+| phase2_netdiag_result（step 19） | `NetDiagnosisActivity` 有界轮询（默认 ≤60s/1s，`E2E_NETDIAG_WAIT`/`E2E_NETDIAG_POLL` 覆盖）`check_result` 终态：显式终态文案「网络一切正常哦~」或三类不可达（TV 设备未连接上路由器/路由器未联网/网络访问错误，含宽松子串兜底）→ PASS；超时仍「正在检测网络状态...」或 dump 无结果行/不可用 → **FAIL**（绝不把检测中当结果） |
+| phase2_help_title / phase2_webview:*（step 19） | 帮助页：有界轮询（`E2E_HELP_WAIT`=10s/`E2E_HELP_POLL`=1s）要求 `help_title`（rid+文案「帮助与反馈」）**且**至少一个 `help_tab_title` 且前台仍为 HelpFeedbackActivity → PASS（已见 Tab 后自动开 WebView 属页面行为，仍 PASS）；轮询耗尽仍无 Tab → **FAIL**，dump 不可用或前台离开帮助页 → UNVERIFIED（静态标题不随加载/空态移除，单次 dump 不判）；WebView 页（`ScrollableWebViewActivity`/`WebViewActivity`）：只证前台 + dump 通道 + 截图（WebView 文本可为空，round-015 实测），dump 不可用 → UNVERIFIED |
+| notification_anchors / notification_tab_switch（step 20） | `notification_title`「通知中心」+ `notification_tab_title` 含「系统通知」「预约提醒」齐备 → PASS，缺 → FAIL，dump 不可用 → UNVERIFIED；Tab 切换门控：焦点须先在 Tab 行（有界 DPAD_UP×3 复 dump 找回，仍不在 → UNVERIFIED 且不发 RIGHT/CENTER），DPAD_RIGHT 后 `focused="true"` 的 `notification_tab_item` 内部文案为「预约提醒」→ PASS 并门控发 DPAD_CENTER 选中留档（无门控 CENTER 禁发，避免激活列表首项/全部已读；选中态下划线颜色 dump 不可判，仅留档不硬判）；未稳落 → UNVERIFIED |
 | region:软键盘 | 键区 stddev ≥ 1.5（dump 键位包围盒优先，回退设计区×scale） |
 | logcat_probe | 注入唯一 tag → 读回成功（阳性对照；失败 → 日志类断言降级，不构成「无 FATAL」证据） |
 | search_input_onscreen | ENTER 前 dump 验证 keyword 上屏：**只认 search_text（R.id.search_text）/EditText 输入节点**含关键词——任意节点兜底已废（历史/热搜/联想等页面文案含 'mv' 会对空输入框假 PASS）；输入节点存在但无关键词 → FAIL（输入链路未生效）；dump 无输入节点锚点 → UNVERIFIED（不可证，不拿页面其它文本作证据）；dump 不可用 → UNVERIFIED |
@@ -230,7 +236,7 @@ ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 ```bash
 python3 -m py_compile tools/emulator-e2e/run_round.py tools/emulator-e2e/pngstat.py
 python3 tools/emulator-e2e/pngstat.py --selftest    # 12/12（合成 PNG 断言栈）
-python3 tools/emulator-e2e/run_round.py --selftest  # 412/412（几何/锚点/聚合/守卫/洁净扫描严格判据/
+python3 tools/emulator-e2e/run_round.py --selftest  # 424/424（几何/锚点/聚合/守卫/洁净扫描严格判据/
                                                    #  metrics 双形态解析与证据分级（含时间戳指纹/
                                                    #  无损 kv 往返）/命令通道语义/exit_code 同源/
                                                    #  known-defects 非空分支/
@@ -262,5 +268,8 @@ python3 tools/emulator-e2e/run_round.py --selftest  # 412/412（几何/锚点/�
                                                     #  焦点非关于 root 不发 CENTER/屏外按
                                                     #  bounds 方向 UP·DOWN 滚动/
                                                     #  三级均未达 UNVERIFIED）、
-                                                   #  18 登录三模式面板逐切与未切 FAIL）
+                                                   #  18 登录三模式面板逐切与未切 FAIL、
+                                                   #  19 Phase 2 四入口全程 PASS 与网络诊断未达/
+                                                   #  帮助缺标题/WebView 前台不符/网格空 FAIL 负例、
+                                                   #  20 通知中心直启与 DPAD_RIGHT 切 Tab 及直启失败 UNVERIFIED）
 ```

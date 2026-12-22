@@ -1,0 +1,61 @@
+# build-and-tests — round-018 (worker-e2e-round18, 2026-12-23 CST)
+
+设备：emulator-5556（redroid14，1280x720 @ 240dpi）；所有 adb 调用均带 ANDROID_ADB_SERVER_PORT=5041；
+shell id = uid=0(root)；未执行 adb kill-server / 卸载 / pm clear / 清数据 / 退出登录 / KEYCODE_POWER(26)。
+工作树含未提交新改动（MinePageLogic 官方 fallback 文案修正 + 版本升级 code1：tv_prompt 副文案、
+点击检查 upgradeV2 + UpgradeActivity 弹窗下载安装/FileProvider + E2E step19/20）；
+本轮未修改任何源码、测试或工具链，未 git commit/push，未改 round-017 既有文件。
+原始日志：/tmp/round018-evidence/{selftests,unit-tests,release-build,install,e2e-stdout}.log（/tmp 临时件）。
+
+## 0. 前置网络可达（step_00 判据复现）
+2026-12-23 02:30 CST：`ping -c 1 -W 3 api.bilibili.com` → 1 received, 0% loss（116.163.15.200）；
+`ping -c 1 -W 3 www.bilibili.com` → 1 received, 0% loss（221.15.71.67）。E2E step_00 network_reachability PASS。
+
+## 1. 工具自测
+- `python3 tools/emulator-e2e/run_round.py --selftest` → SELFTEST: **429/429 通过**，exit=0（02:30:56 CST）
+- `python3 tools/emulator-e2e/run_round.py --list` → 共 **21 步**（00–20），含新增
+  19 mine-phase2-pages（MineActivity）与 20 notification-center-direct（NotificationCenterActivity），exit=0
+- `python3 tools/emulator-e2e/pngstat.py --selftest` → SELFTEST: **12/12 通过**，exit=0
+
+## 2. 全量单测（新鲜重跑）
+`./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks`
+→ BUILD SUCCESSFUL in 6s（22 actionable tasks: 22 executed；02:31:09→02:31:16 CST），exit=0。
+- XML 聚合（app/build/test-results/testDebugUnitTest/*.xml，62 个文件）：tests=**862** failures=0 errors=0 skipped=0。
+（期望 862/0/0/0；较 round-017 的 843 增长 +19。）
+
+## 3. Release 构建
+`./gradlew :app:assembleRelease` → BUILD SUCCESSFUL in 39s（44 actionable tasks: 19 executed, 1 from cache, 24 up-to-date；02:31:20→02:31:59 CST），exit=0。
+- APK：app/build/outputs/apk/release/app-release.apk
+- 大小：7,818,048 B
+- sha256：c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c
+（与 round-017 的 bf3ba7608224… 不同，系本轮文案/升级/step19-20 新改动；轮内 step_00 build_clean PASS。）
+
+## 4. 保数据安装（install -r）
+- 安装前证据：evidence/00-pre-install-login.txt（02:32:07 CST）
+  uname_count=1，uname_value=lsCoco；versionName=0.10.0-beta，versionCode=10010；
+  firstInstallTime=2026-12-18 04:02:31；lastUpdateTime=2026-12-22 17:29:31（round-017 安装）；
+  设备 base.apk sha256=bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a（7,801,235 B）。
+- `ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk`
+  → Performing Streamed Install / Success，INSTALL_EXIT=0（02:32:09 CST）。
+- 安装后证据：evidence/00-post-install-login.txt（02:32:10 CST）
+  uname_count=1，uname_value=lsCoco（登录态保留）；firstInstallTime 不变；
+  lastUpdateTime 更新为 2026-12-22 18:32:10；设备 base.apk sha256=c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c（与本地一致）。
+- 仅校验 bilitv_auth.xml 中 uname 键的计数/值，未输出 token/SESSDATA/cookie 明文。
+- 注：run_round.py 对 `--out` 目录非空即拒绝（防混轮），故安装证据先写于 /tmp 再随轮次目录
+  恢复至 evidence/（时间戳为安装时实测值，内容未改动）；E2E 启动时 docs/e2e/rounds/round-018 确不存在。
+
+## 5. 全量 E2E（21 步）
+`ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 --out docs/e2e/rounds/round-018 --baseline docs/e2e/rounds/round-017/summary.json --known-defects docs/e2e/rounds/round-017/defects.json`
+- 开始 2026-12-23T02:32:26，结束 2026-12-23T02:41:32，墙钟 546s；进程退出码 0。
+- SUMMARY steps=21 PASS=19 FAIL=0 UNVERIFIED=2 overall=UNVERIFIED exit_code=0；断言 P120 / F0 / U2。
+- defects.json：defects=[]（App 缺陷 0、工具/环境问题 0）；NEW_DEFECT 0。
+- 通道全部 OK：logcat/dropbox/media_metrics/screencap/uiautomator；step_00 全部 11 条 PASS（含 network_reachability、build_clean）。
+- step_03 / step_07 UNVERIFIED（数据态，与 round-017 一致）；新增 step_19（P10/F0/U0）与 step_20（P6/F0/U0）首次自动化均 PASS。
+
+## 6. 版本升级补充实测
+详见 evidence/upgrade-supplement.md（02:42→02:44 CST）：
+MineActivity setting grid 中「版本升级」行在场（root [640,297][809,432]），tv_prompt 三次 dump 均缺席
+（GONE，无 server version 数据）；tap 后发出 `GET /x/tv/upgradeV2`，返回空数据
+（`MineActivity: upgrade check failed: 接口数据为空`），前台仍 MineActivity、无 UpgradeActivity、无崩溃；
+Toast 未捕获（如实记录，不臆造）。BACK 回 MainActivity，uname_count=1 / uname_value=lsCoco，
+logcat -b crash 与 dropbox 目标包计数均为 0，见 evidence/00-final-state.txt。

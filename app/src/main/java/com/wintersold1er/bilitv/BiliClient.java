@@ -585,6 +585,46 @@ public final class BiliClient {
         getRaw(followUrl(accessKey, followType, 1), cb);
     }
 
+    // ------------------------------------------------------------ 版本升级（Phase 2，code 1）
+
+    /** GET /x/tv/upgradeV2 URL：参数/顺序/缺省策略见 {@link UpgradeLogic}。
+     *  无 access_key、无签名；channel 简化为 {@link PassportCrypto#CHANNEL}。 */
+    static String upgradeV2Url(String model, int sdkInt, String channel,
+                               String sysver, String brand) {
+        return UpgradeLogic.buildUpgradeV2Url(PassportCrypto.MOBI_APP, model, sdkInt,
+                channel, sysver, brand);
+    }
+
+    /** 检查升级（官方 b.l）：Build 值 + PassportCrypto 渠道口径，经 getRaw 统一
+     *  通道取原始文本后由 {@link UpgradeLogic#parseUpgradeInfo} 解析——
+     *  null/空/code!=0/畸形统一 onError，MineActivity 按「已经是最新版本」
+     *  处理（与官方 null/错误最终 Toast 口径一致）。日志经 redactAccessKey
+     *  脱敏（本 URL 无 access_key，同口径防御）。 */
+    public static void fetchUpgradeV2(final Callback<Models.BiliUpgradeInfoV2> cb) {
+        if (cb == null) {
+            return;
+        }
+        String url = upgradeV2Url(
+                Build.MODEL, Build.VERSION.SDK_INT, PassportCrypto.CHANNEL,
+                Build.VERSION.RELEASE, Build.BRAND);
+        getRaw(url, new Callback<String>() {
+            @Override
+            public void onSuccess(String text) {
+                Models.BiliUpgradeInfoV2 info = UpgradeLogic.parseUpgradeInfo(text);
+                if (info == null) {
+                    cb.onError("接口数据为空");
+                } else {
+                    cb.onSuccess(info);
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                cb.onError(reason);
+            }
+        });
+    }
+
     // ------------------------------------------------------------ 通知中心（Phase 2，code 14）
 
     /** GET /x/tv/message/list（官方 YstSecondaryApiService.fetchNotifications：
