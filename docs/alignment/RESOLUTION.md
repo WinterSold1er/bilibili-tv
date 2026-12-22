@@ -28,6 +28,14 @@
 > `docs/e2e/evidence/tv-deploy-round018.md` 已由另一成员生成（2026-12-23
 > 02:47–02:48，BLOCKED：跳板机 `weather` 离线，未安装），本文只读引用、
 > 未修改；电视部署状态仍按 round-011 APK 口径（见 §4 第 5 项）。
+> 2026-12-23 Round 6 增补依据：commit `f795500`（父 `be0bd92`，已推送），
+> `docs/e2e/rounds/round-019/`（`REPORT.md` / `summary.json` / `defects.json` /
+> `evidence/build-and-tests.txt` / `evidence/setting-supplement.md`）、
+> `docs/e2e/rounds/round-020/`（`REPORT.md` / `summary.json` / `defects.json` /
+> `evidence/build-and-tests.txt` / `evidence/smoke-supplement.md`）。
+> `docs/e2e/evidence/tv-deploy-round020.md` 已由另一成员生成（2026-12-23
+> 03:41，BLOCKED：跳板机 `weather` 离线，未安装），本文只读引用、
+> 未修改；电视部署状态仍按 round-011 APK 口径。
 > 代码基线：HEAD `647040c`（已推送 `origin main`，父 `7bb7d29`；另 `7b0355d`
 > 为 round-014 TV 部署 BLOCKED 记录）；此前 `29c8bc8`
 > （TRI 对齐 + round-004~010 证据）、`d395c2a`（round-010 电视部署记录）、
@@ -37,6 +45,7 @@
 > §1.2 与 §2/§3/§4 的 2026-12-23 增补以 `a8b5fb7` 为准。
 > §1.3 与 TRI-04/18/33 行、§3/§4 的 Phase 2b 增补以 `16f0abf` 为准。
 > §1.4 与 §3/§4 的 Round 5 增补以 `df8e86e` 为准。
+> §1.5 与 §1.1/§3/§4 的 Round 6 增补以 `f795500` 为准。
 
 状态口径：**已实现** = 代码已落地并有单测/E2E 覆盖；**阻塞** = 数据源/端点/支付/
 承载能力未证实或栈内无等价能力，不做假入口；**不适用** = 官方形态在 app 架构下
@@ -137,9 +146,12 @@ Phase 2b 补齐 `notification_center`（code 14），`isImplementedCode` 更新�
 Round 5 补齐 `upgrade`（code 1），`isImplementedCode` 更新为
 `{1,4,5,7,11,12,14,15}`（见 §1.4；无 server `version` 数据时 `tv_prompt`
 为 GONE）。
+Round 6 补齐设置页 `SettingActivity`（code 0 / 13），`isImplementedCode`
+更新为 `{0,1,4,5,7,11,12,13,14,15}`（见 §1.5；播放设置仅在线人数 / 清晰度
+两行消费点、隐私 / 高级为子集，分区管理临时复用 `RegionManageActivity`）。
 仍未实现（点击安全 no-op，不做假入口）：setting grid 其余目标页
-（`setting_activity` / `privacy_settings` /
-`player_lab` / `change_mode`）、`switch_account`、vip_bar 中
+（`player_lab` / `change_mode`）、已登录态 `switch_account` 账号管理页
+（未登录态已接 `LoginActivity`，见 §1.5）、vip_bar 中
 vip_buy / coupon 点击（privilege / capital 已有 URL 门控 WebView 跳转，
 但需 `access_key` 数据支撑）、`cl_my_asset` → `/coupon`、container_watch_later
 / hot 点击、`his_favo_guide_model`；myinfo / combine 需 `access_key` 实测。
@@ -337,12 +349,95 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   空 → 日志「接口数据为空」→ 前台仍 `MineActivity`、无
   `UpgradeActivity`、无崩溃；Toast 未捕获，如实记录。未实际下载 / 安装。
 
+## 1.5 Round 6（2026-12-23，`f795500`）
+
+> 本节为 §1.4 之后 Round 6 收口：设置页 `SettingActivity`（code 0 / 13）与
+> Mine 未登录态对齐，含 reviewer-52 调查结论。TRI 34 项口径不变
+> （code 0 / 13 不属于 TRI 34 项）；数字以 `docs/e2e/rounds/round-019/`、
+> `docs/e2e/rounds/round-020/` 产物为准。
+
+### SettingActivity（code 0 / 13，已实现）
+
+- **入口与左栏**：`activity_setting` 左栏四 tab——播放设置 / 隐私设置 /
+  高级设置 / 分区管理，右栏内容容器；`bundle_position` int 优先、
+  string 兜底解析（缺失 / 越界 → 0）；code 0 → pos 0（播放设置）、
+  code 13（`privacy_settings` / info_bar privacy）→ pos 1（隐私设置）。
+  Manifest 已注册 `SettingActivity`；`MinePageLogic` `isImplementedCode`
+  增 0 / 13、`routeClassName(0/13)=SettingActivity`；`MineActivity`
+  case 0 / 13 → `SettingActivity`。纯逻辑在 `SettingPageLogic`
+  （零 Android 依赖）。
+- **播放设置（已实现并实测）**：仅有真实消费点 / 数据的两行——清晰度
+  （复用 `Prefs.getQuality()`，`PlayerActivity` 起播消费，实测当前
+  720P 高清 selected）、在线人数显示（`Prefs.getOnlineDisplay()`，
+  `PlayerActivity` 已消费，实测开启只读）。其它行（画面比例 / 编码格式 /
+  跳过片头片尾 / 开机自动播放 / 音量均衡 / 解码等）因无消费点 / 数据未
+  展示——`SettingPageLogic` gating 逻辑由单测覆盖，不做假入口。
+- **隐私设置**：`GET /x/tv/setting/privacy?access_key`（`TvAuthStore`
+  key，空串 fallback）；列表过滤 `radio==null` / labels 空项；点击不同项
+  → 立即提交 `POST /x/tv/setting/privacy_submit?access_key&
+  guest_access_key&appkey`，JSON body 官方形状
+  `{"settings":[{"name":...,"radio_selected":...}]}`；同值 no-op；
+  防重入；成功才更新本地 `selected`，失败不改本地 + Toast；加载 / 空 /
+  错误 + 重试；缓存，二次进入不重复请求。本地 `home_switch` 追加与
+  末尾「注销账号」未实现（注释登记）。
+- **高级设置**：个性化推荐 switch——`Prefs` 键
+  `" individuation_setting_switch"`（前导空格实证，默认 true）；关闭时
+  确认对话框「关闭个性化内容推荐」/「保持现状」「关闭」；`GET
+  /x/tv/global_config` 获取 `feedIntroduce.desc` 说明（失败回落本地
+  文案 + 错误重试）；开启方向直接持久化。
+- **分区管理**：tab 临时复用现有 `RegionManageActivity`（启动；返回后
+  选中状态保持），不复制第二套实现。
+- 审查：reviewer-46 规格 → worker-setting-page → reviewer-53 **REJECT**
+  （提交体形状、pane 重入缓存、tab3 初始、guest 脱敏、低项）→
+  worker-setting-page-fix → reviewer-54 **APPROVE**。
+
+### Mine 未登录态对齐（reviewer-52 调查后修复）
+
+- 未登录 `switch_account`「立即登录」点击 → `LoginActivity`；已登录
+  「账号管理」点击 no-op（账号管理页未实现）；未登录 `logoutTip`
+  「登录后解锁更多权益」；`guestName` 仅服务端 `info.guestName` 非空
+  显示、空则 GONE（不再显示「未登录」）；旧字符串
+  `mine_not_logged_in` / `mine_login_action` 删除。
+- 统一登录谓词 `MinePageLogic.isLoggedIn(AuthSession.isLogin(),
+  TvAuthStore.isValid())` 用于 `switch_account` 点击、
+  `applyLocalAccountFallback`、`applyVipBar` / `shouldShowVipBar`；
+  `applyAccountInfo` 复位 `switch_account` 文案。
+- 审查：worker-mine-login-state → reviewer-55 **REJECT**（`AuthSession.isLogin()`
+  生产恒 false 误判 TV 登录用户）→ worker-mine-login-state-fix →
+  reviewer-56 **APPROVE**。
+- reviewer-52 其它结论：直播菜单 type=41 官方存在且 app 一致，无需改；
+  营销气泡落点 `MineActivity` 系无 `VipActivity` 的代理（P3 保持，注明）；
+  未登录问题已修。
+
+### 测试 / round-019 / round-020
+
+- round-019（`docs/e2e/rounds/round-019/`）：21 步 **PASS 19 / FAIL 0 /
+  UNVERIFIED 2**（step03 / step07 数据态），断言 **P120 / F0 / U2**
+  （122 条），`defects.json=[]`；单测 **885/0/0/0**（63 个 XML，Setting
+  修复版，未含最终登录谓词修复）；APK 7,846,816 B，sha256
+  `b8cbebf9cca40c72ed13f3a04c4bcca7e009fc05d3bd3c895425314adb163413`。
+  SettingActivity 补充实测（`evidence/setting-supplement.md`）：Mine tap
+  「设置」→ `SettingActivity` 四 tab；播放设置（清晰度 720P、在线人数
+  开启只读）；隐私设置加载成功（同步历史记录 / 展示收藏记录均开启）；
+  高级设置个性化推荐开启 + 服务端说明文字 + 点关闭弹出确认框
+  （「保持现状」/「关闭」）选「保持现状」；分区管理 tap →
+  `RegionManageActivity` → BACK 返回；已登录 `switch_account` tap
+  no-op；无崩溃。
+- round-020（`docs/e2e/rounds/round-020/`）：最终验收；21 步
+  **PASS 19 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言
+  **P120 / F0 / U2**（122 条），`defects.json=[]`；单测 **887/0/0/0**
+  （63 个 XML；较 round-019 的 885 增长 +2）；APK 7,847,065 B，sha256
+  `1e526fc70ea0a39ca1c78ab2a58a6b5fee48b6f675384da713306e4772f01e33`；
+  轻量补充核验（`evidence/smoke-supplement.md`）：`SettingActivity` 四
+  tab、隐私加载 2 项、已登录 `switch_account` no-op、无崩溃。
+- 工具 selftest `run_round.py` **429/429**、`pngstat.py` 12/12（21 步）。
+
 ## 2. reviewer-4 额外缺口（`docs/alignment` 仅 vectr note #1380 留档）
 
 | 缺口 | 状态 | 证据 / 原因 | 解锁条件 |
 |---|---|---|---|
 | 直播线路(14) | **已实现** | 官方证据与实现规格见 vectr #1380（`live_stream_v2` / `LiveLine` / `LineMenuData`）；实现见 TRI-29 行证据；reviewer-11 REJECT → 整改 → reviewer-12 APPROVE（vectr #1390/#1392） | —（已随 `16721d0` + round-011 部署电视） |
-| 「关于我们 / 用户协议 / 隐私政策 / 设置列表」入口 | **已实现（Phase 1 + Phase 2 首批）** | 2026-12-22 按官方 `MainMyFragment` 重建独立 `MineActivity`：`setting_rv` 6 列网格（fallback 10 项，服务端 `personal_center` 有 `access_key` 时优先），`about`（code 4）→ `AboutActivity` → 用户协议 → `LegalTextActivity` 已通（E2E step15/16 PASS，round-013/014）；2026-12-23 Phase 2 首批 `isImplementedCode={4,5,7,11,12,15}`（code 5/11/7/15 进入目标页，code 12 uri 门控），code 16 已过滤；Phase 2b 补齐通知中心 code 14，`isImplementedCode={4,5,7,11,12,14,15}`（见 §1.3）；Round 5 补齐版本升级 code 1，`isImplementedCode={1,4,5,7,11,12,14,15}`（见 §1.4，有意简化与延后项登记在案）。隐私 / 设置 / 模式 / 播放实验室等其余 setting 项目标页仍未实现（见 §1.2 / `PHASE2_BACKLOG.md`），且无 `access_key` 时服务端 `settings` 字段仍为空、回落 fallback——模拟器登录态仍为 Web Cookie（`bilitv_auth`，`uname=lsCoco`），`TvAuthStore` 无 `access_key` | 其余 setting 目标页需逐页实现 / 实测；服务端 `settings` 结构需 TV `access_key` 登录态实测 |
+| 「关于我们 / 用户协议 / 隐私政策 / 设置列表」入口 | **已实现（Phase 1 + Phase 2 首批 + Round 6）** | 2026-12-22 按官方 `MainMyFragment` 重建独立 `MineActivity`：`setting_rv` 6 列网格（fallback 10 项，服务端 `personal_center` 有 `access_key` 时优先），`about`（code 4）→ `AboutActivity` → 用户协议 → `LegalTextActivity` 已通（E2E step15/16 PASS，round-013/014）；2026-12-23 Phase 2 首批 `isImplementedCode={4,5,7,11,12,15}`（code 5/11/7/15 进入目标页，code 12 uri 门控），code 16 已过滤；Phase 2b 补齐通知中心 code 14，`isImplementedCode={4,5,7,11,12,14,15}`（见 §1.3）；Round 5 补齐版本升级 code 1，`isImplementedCode={1,4,5,7,11,12,14,15}`（见 §1.4，有意简化与延后项登记在案）；Round 6 补齐设置页 code 0 / 13，`isImplementedCode={0,1,4,5,7,11,12,13,14,15}`（见 §1.5）。仅模式（code 8）/ 播放实验室（code 6）等 setting 项目标页仍未实现（见 §1.5 / `PHASE2_BACKLOG.md`），且无 `access_key` 时服务端 `settings` 字段仍为空、回落 fallback——模拟器登录态仍为 Web Cookie（`bilitv_auth`，`uname=lsCoco`），`TvAuthStore` 无 `access_key` | 模式 / 播放实验室等 setting 目标页需逐页实现 / 实测；服务端 `settings` 结构需 TV `access_key` 登录态实测 |
 | 「我的资产 / 权益中心」 | 部分实现（宿主已具备，数据仍阻塞） | 官方 `x/tv/user/combine?access_key=` 的 `personal_card.vip_jump_url` / `AssetInfo.jump_url` 走 H5 通用路由；Phase 2 首批已落地 WebView / H5 宿主（`WebViewActivity` / `ScrollableWebViewActivity` + `H5Url`），privilege / capital / `cl_my_asset` 经 URL 判定非空才开 WebView、否则 no-op（round-015 补充实测覆盖 code 7/15 WebView 加载）。旧自研说明弹窗 `showAcctNoticeDialog` 已随个人中心重建删除；Phase 1 仅做 `vip_bar` / `cl_my_asset` 展示 gating（无数据 GONE）；无 `access_key` 时字段为空 | 需 TV `access_key` 实测 combine 响应 / URL 数据；vip_buy / coupon → `/coupon` 仍待补 |
 | 播放方式 mode 4 列表循环 | 不适用 | 仅 legacy 定义；menu JSON 只有 2501 / 2503 可达 | — |
 
@@ -395,6 +490,17 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   （7,818,048 B）；升级补充实测 tap → `GET upgradeV2` 空数据 →
   fail-closed 留在 `MineActivity`，无 server `version` 数据时
   `tv_prompt` GONE（见 §1.4）。
+- **Round 6（SettingActivity code 0/13 + Mine 未登录态）**：Setting 页
+  reviewer-46 规格 → reviewer-53 REJECT → fix → reviewer-54 **APPROVE**；
+  Mine 未登录态 worker-mine-login-state → reviewer-55 REJECT（统一登录
+  谓词误判）→ fix → reviewer-56 **APPROVE**。全量单测 round-019
+  **885/0/0/0** → round-020 **887/0/0/0**（63 个 XML）；工具 selftest
+  **429/429**、`pngstat.py` 12/12。round-019 / round-020 21 步均
+  **PASS 19 / FAIL 0 / UNVERIFIED 2**、断言 P120/F0/U2、exit 0、
+  `defects.json=[]`；APK `b8cbebf9…`（7,846,816 B）/ `1e526fc7…`
+  （7,847,065 B）；Setting 补充实测四 tab 可达、无崩溃，round-020
+  轻量补充核验四 tab / 隐私 2 项 / 已登录 `switch_account` no-op
+  （见 §1.5）。
 - **Phase 2b（903 + 通知中心 code 14）**：reviewer-39 / 41（play 903）REJECT →
   整改 → reviewer-41 REJECT（启动异常）→ fix2 → reviewer-43 **APPROVE**；
   reviewer-40 / 42 / 44（通知）REJECT → fix → reviewer-42 REJECT（code 小数）
@@ -438,11 +544,12 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
 2. **端点 / 数据未证实**：TRI-05（DSP 能力）、06、09、10、11、12、14、15、16。
    TRI-18（903）已随 Phase 2b 实现（打开官方 `/faq` 页，见 §1.3）。
 3. **数据态（非缺陷）**：step03 气泡、step07「猜你想搜」随服务端数据变化而 UNVERIFIED。
-4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的设置 / 隐私 /
-   模式（code 0 / 13 / 8）、`player_lab` 与播放器检测完整页（code 12
-   目前仅 uri 门控）、帮助反馈 FEEDBACK / KEFU 提交端点、`switch_account`、
-   vip_bar 中 vip_buy / coupon 与 `cl_my_asset` → `/coupon`、watch_later /
-   hot 点击、`his_favo_guide_model`——任务清单见
+4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的模式（code 8）与
+   `player_lab`（code 6）、播放器检测完整页（code 12 目前仅 uri 门控）、
+   帮助反馈 FEEDBACK / KEFU 提交端点、已登录态 `switch_account` 账号
+   管理页（未登录态已接 `LoginActivity`）、vip_bar 中 vip_buy / coupon
+   与 `cl_my_asset` → `/coupon`、watch_later / hot 点击、
+   `his_favo_guide_model`——任务清单见
    `docs/alignment/PHASE2_BACKLOG.md`。首批已完成：WebView / H5 宿主 +
    code 7/15/privilege/capital 门控、code 5 net_diagnosis、code 11
    help_feedback（部分）、code 12 uri 门控、code 16 tv_assistant 过滤
@@ -451,7 +558,11 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    （`isImplementedCode={4,5,7,11,12,14,15}`）；Round 5 已完成：code 1
    upgrade（副文案 + upgradeV2 检查 + UpgradeActivity 弹窗下载安装，
    `isImplementedCode={1,4,5,7,11,12,14,15}`；有意简化与品牌旁路 /
-   自动检查 / `patch` 等延后项见 §1.4）。
+   自动检查 / `patch` 等延后项见 §1.4）；Round 6 已完成：code 0 / 13
+   `SettingActivity`（播放设置子集 / 隐私服务端列表 + 立即提交 / 高级
+   个性化推荐 + `global_config` / 分区管理复用 `RegionManageActivity`；
+   本地 home_switch / 注销账号未实现）与 Mine 未登录态统一登录谓词
+   （`isImplementedCode={0,1,4,5,7,11,12,13,14,15}`；见 §1.5）。
 5. **TV 部署**：round-014 APK 未入电视（两次尝试均 BLOCKED，电视不可达，
    见 `tv-deploy-round014.md` §1–§6 与 §7 重试）；round-015 部署亦 BLOCKED
    （2026-12-23 00:33–00:34，跳板机 `weather` 离线，两轮未安装，见
@@ -462,6 +573,9 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    `docs/e2e/evidence/tv-deploy-round018.md`（2026-12-23 02:47–02:48，
    跳板机 `weather` 离线，**BLOCKED**、未安装，只读引用）。待唤醒跳板机 /
    电视后重跑部署流程。
+   round-020 的 TV 部署记录 `docs/e2e/evidence/tv-deploy-round020.md`
+   （2026-12-23 03:41，跳板机 `weather` 离线，**BLOCKED**、未安装，
+   只读引用）；round-019 无 TV 部署记录。
    电视当前为 round-011 APK。
 
 > 本表为对齐阶段收口文档；后续若解锁条件满足，应逐项补实现并以新一轮 E2E 复验，

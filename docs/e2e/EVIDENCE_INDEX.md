@@ -12,7 +12,7 @@
 docs/e2e/
   README.md                     # 流程、目录约定、判据与红线、轮次记录表
   FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14；Round 6 + round-019/020 见 §15）
   EVIDENCE_INDEX.md             # 本文件
   evidence/
     build-and-tests.md          # 构建/单测/洁净扫描/APK 探针/部署去向汇总
@@ -23,6 +23,7 @@ docs/e2e/
     tv-deploy-round015.md       # TCL 电视部署 round-015 APK（dde75393…，BLOCKED：跳板机 weather 离线，未安装）
     tv-deploy-round017.md       # TCL 电视部署 round-017 APK（bf3ba760…，BLOCKED：跳板机 weather 离线，未安装）
     tv-deploy-round018.md       # TCL 电视部署 round-018 APK（c837af07…，BLOCKED：跳板机 weather 离线，未安装）
+    tv-deploy-round020.md       # TCL 电视部署 round-020 APK（1e526fc7…，BLOCKED：跳板机 weather 离线，未安装）
     tv-playback-bug-diagnosis.md  # TV 播放中途黑屏→转圈→回 0:00 诊断与保位修复记录
   rounds/
     round-001/                  # 第 1 轮（FAIL：EMU-08-pixel-diff-）
@@ -34,6 +35,8 @@ docs/e2e/
     round-016/                  # Phase 2b 首跑：环境瞬断留档 FAIL（见 §9，无 REPORT.md）
     round-017/                  # Phase 2b 最终验收轮（见 §9）
     round-018/                  # Round 5 验证轮：21 步，文案修正 + 版本升级 code 1（见 §10）
+    round-019/                  # Round 6 验证轮：SettingActivity code 0/13 + Mine 未登录态（见 §11）
+    round-020/                  # Round 6 最终验收轮：登录谓词小修重跑（见 §11）
 ```
 
 ## 2. 每轮通用文件布局
@@ -269,6 +272,32 @@ reviewer-50 APPROVE。数字以 `rounds/round-018/summary.json` 为最终依据�
 | 升级补充实测 | `rounds/round-018/evidence/upgrade-supplement.md` | 02:42→02:44：Mine「版本升级」行在场；无 server `version` 数据时 `tv_prompt` GONE（三次 dump 均无节点，未臆造副文案）；tap → `GET upgradeV2` 返回空 → 日志「接口数据为空」→ 前台仍 `MineActivity`、无 `UpgradeActivity`、无崩溃；Toast 未捕获如实记录；未下载 / 安装 |
 | 升级补充 dump/截图 | `rounds/round-018/evidence/upgrade-dumps/`、`upgrade-shots/`、`upgrade-logcat.txt` | `upgrade-mine-{0,1,2,3}.xml` / `.png`（grid 行序与文案核对）、`upgrade-after-tap.xml`、`upgrade-{before,after}-tap.png`、脱敏 logcat 摘录 |
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.4、`docs/alignment/PHASE2_BACKLOG.md` §7.2 | Round 5 清单、审查 / 单测 / round-018 验证状态；剩余：设置 / 隐私 / 模式 / player_lab / 检测完整页、FEEDBACK/KEFU、资产 coupon/H5 需 `access_key`、watch_later/hot/his_favo_guide、switch_account；版本升级延后项（品牌旁路 / 自动检查 / `patch` / `is_push` / `is_gray` / `policy`） |
+
+## 11. Round 6 + round-019/020 证据索引（2026-12-23）
+
+2026-12-23，commit `f795500`（父 `be0bd92`）：设置页 `SettingActivity`
+（code 0 / 13，`isImplementedCode={0,1,4,5,7,11,12,13,14,15}`）与 Mine
+未登录态统一登录谓词。审查：Setting reviewer-53 REJECT → fix →
+reviewer-54 APPROVE；Mine reviewer-55 REJECT → fix → reviewer-56
+APPROVE。数字以各轮 `summary.json` 为最终依据。
+`docs/e2e/evidence/tv-deploy-round020.md` 已由另一成员生成（2026-12-23
+03:41，**BLOCKED**：跳板机 `weather` 离线，未安装），本文只读引用、
+未修改；电视当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-019 | 2026-12-23 | **19/0/2** | **120/0/2** | **0** | **`b8cbebf9…`**（7,846,816 B，`b8cbebf9cca40c72ed13f3a04c4bcca7e009fc05d3bd3c895425314adb163413`） | **885/0/0/0**（63 个 XML） | `REPORT.md`（03:13–03:22，547s）；`defects.json=[]`；`evidence/setting-supplement.md` + `setting-supplement-dumps/` + `setting-supplement-shots/`（四 tab 实测）；`evidence/build-and-tests.txt`（selftest 429/429 + 12/12） |
+| round-020 | 2026-12-23 | **19/0/2** | **120/0/2** | **0** | **`1e526fc7…`**（7,847,065 B，`1e526fc70ea0a39ca1c78ab2a58a6b5fee48b6f675384da713306e4772f01e33`） | **887/0/0/0**（63 个 XML） | **最终验收**：`REPORT.md`（03:27–03:36，539s）；`defects.json=[]`；`evidence/smoke-supplement.md` + `smoke-supplement-dumps/` + `smoke-supplement-shots/`（轻量补充核验）；`evidence/build-and-tests.txt`（selftest 429/429 + 12/12） |
+
+### 11.1 Setting 补充实测与审查指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| round-019 Setting 补充实测 | `rounds/round-019/evidence/setting-supplement.md` | Mine tap「设置」→ `SettingActivity` 左栏四 tab（播放设置 / 隐私设置 / 高级设置 / 分区管理）；播放设置清晰度 720P 高清 selected、在线人数显示开启只读；隐私设置加载成功（同步历史记录 / 展示收藏记录均开启，无加载中 / 空 / 错误态）；高级设置个性化推荐开启 + 服务端 `global_config` 说明文字，点关闭弹出确认框（「保持现状」/「关闭」）选「保持现状」未改持久化；分区管理 → `RegionManageActivity` → BACK 返回；已登录 `switch_account` tap no-op；崩溃核查目标包 0 |
+| round-020 轻量补充核验 | `rounds/round-020/evidence/smoke-supplement.md` | Mine →「设置」直进 `SettingActivity` 四 tab 齐备；隐私设置等 3s 列表已加载（2 项）；BACK 回 Mine；已登录 `switch_account` tap 仍 no-op；无崩溃。完整四 tab 实测引用 round-019 |
+| Round 6 审查 | reviewer-53 → fix → reviewer-54（Setting）；reviewer-55 → fix → reviewer-56（Mine 未登录态）；reviewer-52 调查 | Setting 提交体形状 / pane 重入缓存 / tab3 初始 / guest 脱敏整改后 APPROVE；`AuthSession.isLogin()` 生产恒 false 误判整改后 APPROVE；type=41 官方存在且 app 一致无需改、营销气泡 `MineActivity` 代理 P3 保持 |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.5、`docs/alignment/PHASE2_BACKLOG.md` §7.3 | Round 6 清单、审查 / 单测 / round-019/020 验证状态；剩余：mode（code 8）、`player_lab`（code 6）、`player_check` 完整页、HelpFeedback type1/3（FEEDBACK / KEFU）提交端点、myinfo / combine 实测、vip / coupon、已登录 `switch_account` 账号管理页、watch_later / hot 点击、`his_favo_guide_model`；设置页未实现子项（播放其余行、隐私 `home_switch` / 注销账号） |
+| TV 部署 round-020 | `evidence/tv-deploy-round020.md` | **BLOCKED**：2026-12-23 03:41 跳板机 `weather` ssh 超时 / `tailscale` offline（last seen 4h ago）未建隧道，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…` |
 
 ## 5. 检索建议
 

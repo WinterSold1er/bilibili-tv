@@ -23,7 +23,7 @@ docs/e2e/
     screenshots/ dumps/ asserts/ logs/ evidence/   # 分步证据
     REPORT.md                #   该轮中文报告（轮次元信息/结果表/缺陷与根因）
   FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13；Round 5 + round-018 见 §14；Round 6 + round-019/020 见 §15）
   EVIDENCE_INDEX.md          # 【最终】证据总索引（跨轮次证据定位）
 ```
 
@@ -103,6 +103,8 @@ python3 tools/emulator-e2e/run_round.py \
 | round-016 | 2026-12-23 | FAIL（P16/F1/U2，断言 P103/F1/U2，exit 1） | 1（环境瞬断留档：step00 `network_reachability` FAIL `EMU-00-network-reachability`，`api.bilibili.com` 不可达；其余 18 步 P16/U2；无完整 REPORT.md，留档 summary/defects/asserts/dumps 与部分 `phase2b-supplement*.md`） | [summary.json](rounds/round-016/summary.json) |
 | round-017 | 2026-12-23 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（Phase 2b 最终验收：843 tests；APK `bf3ba760` 7,801,235 B，commit `16f0abf`；step00 环境瞬断已恢复；补充实测通知中心直启 + 903 到达 `HelpFeedbackActivity`） | [REPORT.md](rounds/round-017/REPORT.md) |
 | round-018 | 2026-12-23 | UNVERIFIED（P19/F0/U2，断言 P120/F0/U2，exit 0） | 0（Round 5：21 步，step19/20 首次自动化均 PASS；862 tests；APK `c837af07` 7,818,048 B，commit `df8e86e`；升级补充实测 tap → upgradeV2 空数据 fail-closed，无 server version 数据时 tv_prompt GONE） | [REPORT.md](rounds/round-018/REPORT.md) |
+| round-019 | 2026-12-23 | UNVERIFIED（P19/F0/U2，断言 P120/F0/U2，exit 0） | 0（Round 6：SettingActivity code 0/13 + Mine 未登录态；885 tests；APK `b8cbebf9` 7,846,816 B，commit `f795500`；Setting 补充实测四 tab 可达、无崩溃） | [REPORT.md](rounds/round-019/REPORT.md) |
+| round-020 | 2026-12-23 | UNVERIFIED（P19/F0/U2，断言 P120/F0/U2，exit 0） | 0（**最终验收**：登录谓词小修重跑；887 tests；APK `1e526fc7` 7,847,065 B；轻量补充核验四 tab / 隐私 2 项 / 已登录 `switch_account` no-op、无崩溃） | [REPORT.md](rounds/round-020/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -195,3 +197,31 @@ step19 PASS（P10）、step20 PASS（P6）。升级补充实测
 无 `UpgradeActivity`、无崩溃，Toast 未捕获如实记录。TV 部署记录
 `evidence/tv-deploy-round018.md`（2026-12-23 02:47–02:48，跳板机
 `weather` 离线，**BLOCKED**、未安装）；电视当前仍为 round-011 APK。
+
+**2026-12-23 Round 6 + round-019/020（commit `f795500`，父 `be0bd92`）**：
+设置页 `SettingActivity`（code 0 / 13：左栏播放设置 / 隐私设置 / 高级设置
+/ 分区管理，`bundle_position` int/string 解析；播放设置仅清晰度 / 在线人数
+两行有消费点，隐私服务端列表 + 立即提交、高级个性化推荐 + `global_config`
+说明、分区管理复用 `RegionManageActivity`；`isImplementedCode` 更新为
+`{0,1,4,5,7,11,12,13,14,15}`）与 Mine 未登录态对齐（统一登录谓词
+`MinePageLogic.isLoggedIn(AuthSession.isLogin(), TvAuthStore.isValid())`、
+未登录「立即登录」→ `LoginActivity`、已登录 `switch_account` no-op）。
+审查 Setting reviewer-53 REJECT → fix → reviewer-54 APPROVE；Mine
+reviewer-55 REJECT → fix → reviewer-56 APPROVE；全量单测 round-019
+**885/0/0/0** → round-020 **887/0/0/0**（63 个 XML），selftest
+**429/429** + 12/12。round-019 与 round-020 21 步均为 **PASS 19 / FAIL 0 /
+UNVERIFIED 2**（step03 / step07 数据态），断言 P120/F0/U2，`defects.json=[]`；
+round-019 APK 7,846,816 B，sha256
+`b8cbebf9cca40c72ed13f3a04c4bcca7e009fc05d3bd3c895425314adb163413`；
+round-020（最终验收）APK 7,847,065 B，sha256
+`1e526fc70ea0a39ca1c78ab2a58a6b5fee48b6f675384da713306e4772f01e33`。
+Setting 补充实测（`rounds/round-019/evidence/setting-supplement.md`）：Mine
+tap「设置」→ `SettingActivity` 四 tab；播放设置（清晰度 720P、在线人数
+开启只读）；隐私设置加载成功（同步历史记录 / 展示收藏记录均开启）；高级
+设置个性化推荐开启 + 服务端说明文字，点关闭弹出确认框选「保持现状」；
+分区管理 → `RegionManageActivity` → BACK 返回；已登录 `switch_account`
+tap no-op；无崩溃。round-020 轻量补充核验
+（`rounds/round-020/evidence/smoke-supplement.md`）：四 tab、隐私加载 2 项、
+已登录 `switch_account` no-op，无崩溃。TV 部署记录
+`evidence/tv-deploy-round020.md`（2026-12-23 03:41，跳板机 `weather`
+离线，**BLOCKED**、未安装，只读引用）；电视当前仍为 round-011 APK。
