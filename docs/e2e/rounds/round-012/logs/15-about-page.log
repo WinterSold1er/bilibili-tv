@@ -1,0 +1,12 @@
+[22:05:48] dump 15-exitdlg OK (41857B -> docs/e2e/rounds/round-012/dumps/15-exitdlg.xml)
+[22:05:52] dump 15-home OK (41857B -> docs/e2e/rounds/round-012/dumps/15-home.xml)
+[22:05:52] tap 229,44
+[22:05:54] dump 15-mine OK (9437B -> docs/e2e/rounds/round-012/dumps/15-mine.xml)
+[22:05:54] key DPAD_DOWN(20)
+[22:05:55] key DPAD_DOWN(20)
+[22:05:55] key DPAD_DOWN(20)
+[22:05:56] key DPAD_DOWN(20)
+[22:05:56] key DPAD_DOWN(20)
+[22:05:56] key DPAD_DOWN(20)
+[22:06:00] dump 15-mine-scrolled OK (16802B -> docs/e2e/rounds/round-012/dumps/15-mine-scrolled.xml)
+[22:06:00] tap 895,364

@@ -104,6 +104,14 @@
         <!-- fix-acct-notice：关于页 / 协议·隐私页（官方 AboutActivity /
              UserAgreementActivity / UserPrivacyActivity 独立全屏 Activity 惯例；
              横屏、继承 Theme.BiliTV.Fullscreen，配置同 LiveSquareActivity）。 -->
+        <!-- 个人中心（官方 MainMyActivity 独立 Activity 惯例） -->
+        <activity
+            android:name=".MineActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
         <activity
             android:name=".AboutActivity"
             android:theme="@style/Theme.BiliTV.Fullscreen"

@@ -1,0 +1,641 @@
+package com.wintersold1er.bilitv;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import org.junit.Test;
+
+import java.io.File;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+
+/**
+ * 个人中心 Phase 1 单测（JVM）：
+ * SettingAdapter label→code 与 fallback；personal_center/myinfo/combine JSON 解析
+ * （含 null/缺字段/空 settings）；vip_bar gating；容器可见性；about 路由；
+ * URL 构造与 access_key 脱敏；旧 overlay 已移除的源码断言。
+ */
+public class MinePageTest {
+
+    private static final Gson GSON = new Gson();
+
+    private static File repoFile(String repoRelativePath) {
+        File dir = new File(System.getProperty("user.dir", ".")).getAbsoluteFile();
+        File[] candidates = {
+                new File(dir, repoRelativePath),
+                new File(dir, "app/" + repoRelativePath),
+                // gradle test user.dir 为 app/ 模块目录时：app/<path> → ../<path>
+                new File(new File(dir, ".."), repoRelativePath),
+                new File(new File(dir, ".."), "app/" + repoRelativePath),
+        };
+        for (File f : candidates) {
+            if (f.exists()) {
+                return f;
+            }
+        }
+        return candidates[0];
+    }
+
+    private static String readRepo(String path) throws Exception {
+        return new String(Files.readAllBytes(repoFile(path).toPath()), StandardCharsets.UTF_8);
+    }
+
+    private static Models.PersonalCenterData.SettingItem item(String label, String title) {
+        Models.PersonalCenterData.SettingItem it = new Models.PersonalCenterData.SettingItem();
+        it.label = label;
+        it.title = title;
+        return it;
+    }
+
+    // ------------------------------------------------------------ label→code
+
+    @Test
+    public void labelToCodeMatchesOfficialSettingAdapter() {
+        assertEquals(13, MinePageLogic.codeForLabel("privacy_settings"));
+        assertEquals(14, MinePageLogic.codeForLabel("notification_center"));
+        assertEquals(0, MinePageLogic.codeForLabel("setting"));
+        assertEquals(8, MinePageLogic.codeForLabel("change_mode"));
+        assertEquals(11, MinePageLogic.codeForLabel("help_feedback"));
+        assertEquals(1, MinePageLogic.codeForLabel("upgrade"));
+        assertEquals(4, MinePageLogic.codeForLabel("about"));
+        assertEquals(5, MinePageLogic.codeForLabel("net_diagnosis"));
+        assertEquals(6, MinePageLogic.codeForLabel("player_lab"));
+        assertEquals(7, MinePageLogic.codeForLabel("permission_info"));
+        assertEquals(12, MinePageLogic.codeForLabel("player_check"));
+        assertEquals(15, MinePageLogic.codeForLabel("proj_guide"));
+        assertEquals(16, MinePageLogic.codeForLabel("tv_assistant"));
+        assertEquals(-1, MinePageLogic.codeForLabel("unknown_label"));
+        assertEquals(-1, MinePageLogic.codeForLabel(null));
+        assertEquals(-1, MinePageLogic.codeForLabel(""));
+    }
+
+    @Test
+    public void fallbackOldStyleArrayIsOfficialOrder() {
+        assertArrayEquals(new int[]{0, 8, 11, 1, 4, 5, 6, 7, 12, 15},
+                MinePageLogic.FALLBACK_CODES_OLD_STYLE);
+        assertFalse(MinePageLogic.isNewStyleDefault());
+        assertEquals(Arrays.asList(0, 8, 11, 1, 4, 5, 6, 7, 12, 15),
+                MinePageLogic.resolveSettingCodes(null));
+        assertEquals(Arrays.asList(0, 8, 11, 1, 4, 5, 6, 7, 12, 15),
+                MinePageLogic.resolveSettingCodes(new ArrayList<>()));
+    }
+
+    @Test
+    public void serverSettingsPreferredAndDeduped() {
+        List<Models.PersonalCenterData.SettingItem> server = new ArrayList<>();
+        server.add(item("about", "关于我们"));
+        server.add(item("setting", "设置"));
+        server.add(item("about", "重复"));
+        server.add(item("bogus", "未知"));
+        server.add(null);
+        assertEquals(Arrays.asList(4, 0), MinePageLogic.resolveSettingCodes(server));
+        // 全部未知 label → 回落本地 fallback，不渲染空列表
+        List<Models.PersonalCenterData.SettingItem> bogus = new ArrayList<>();
+        bogus.add(item("bogus", "x"));
+        assertEquals(10, MinePageLogic.resolveSettingCodes(bogus).size());
+    }
+
+    @Test
+    public void fallbackTitleAndLabelRoundTrip() {
+        for (int code : MinePageLogic.FALLBACK_CODES_OLD_STYLE) {
+            assertFalse(MinePageLogic.fallbackTitle(code).isEmpty());
+            assertEquals(code, MinePageLogic.codeForLabel(MinePageLogic.labelForCode(code)));
+        }
+        assertEquals("", MinePageLogic.fallbackTitle(999));
+        assertEquals("", MinePageLogic.labelForCode(999));
+    }
+
+    // ------------------------------------------------------------ JSON 解析
+
+    @Test
+    public void personalCenterParsesSettingsAndVersion() {
+        // 官方真实 JSON 名（PersonalCenterBean @JSONField 核实）：
+        // settings/tip_dialog/version；SettingItem.subtitle；
+        // TipDialog switch/confirm_schema；VersionBean has_update。
+        String json = "{\"code\":0,\"message\":\"0\",\"ttl\":1,\"data\":{"
+                + "\"settings\":[{\"label\":\"about\",\"title\":\"关于\",\"icon\":\"\",\"uri\":\"\",\"type\":0,\"subtitle\":\"子\"},"
+                + "{\"label\":\"setting\",\"title\":\"设置\"}],"
+                + "\"version\":{\"has_update\":true},"
+                + "\"tip_dialog\":{\"switch\":true,\"image\":\"\",\"confirm_schema\":\"\"}}}";
+        Type t = new TypeToken<Models.Envelope<Models.PersonalCenterData>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.PersonalCenterData> r =
+                BiliClient.parseEnvelopeResponse(json, t);
+        assertTrue(r.isSuccess());
+        assertEquals(2, r.data.settings.size());
+        assertEquals("about", r.data.settings.get(0).label);
+        assertEquals("子", r.data.settings.get(0).subTitle);
+        assertTrue(r.data.version.hasUpdate);
+        assertTrue(r.data.tipDialog.dialogSwitch);
+    }
+
+    @Test
+    public void personalCenterMissingSettingsFallsBack() {
+        String json = "{\"code\":0,\"data\":{\"version\":{\"has_update\":false}}}";
+        Type t = new TypeToken<Models.Envelope<Models.PersonalCenterData>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.PersonalCenterData> r =
+                BiliClient.parseEnvelopeResponse(json, t);
+        assertTrue(r.isSuccess());
+        assertNull(r.data.settings);
+        assertEquals(10, MinePageLogic.resolveSettingCodes(r.data.settings).size());
+    }
+
+    @Test
+    public void personalCenterOldCamelCaseNamesMustNotParse() {
+        // 反掩盖断言：旧臆造名 settingItems/versionBean/hasUpdate 不应被解析。
+        String json = "{\"code\":0,\"data\":{\"settingItems\":[{\"label\":\"about\"}],"
+                + "\"versionBean\":{\"hasUpdate\":true}}}";
+        Type t = new TypeToken<Models.Envelope<Models.PersonalCenterData>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.PersonalCenterData> r =
+                BiliClient.parseEnvelopeResponse(json, t);
+        assertTrue(r.isSuccess());
+        assertNull(r.data.settings);
+        assertNull(r.data.version);
+    }
+
+    @Test
+    public void personalCenterNullDataIsErrorNotFake() {
+        Type t = new TypeToken<Models.Envelope<Models.PersonalCenterData>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.PersonalCenterData> r =
+                BiliClient.parseEnvelopeResponse("{\"code\":0,\"data\":null}", t);
+        assertFalse(r.isSuccess());
+        BiliClient.EnvelopeParseResult<Models.PersonalCenterData> r2 =
+                BiliClient.parseEnvelopeResponse("{\"code\":-101,\"message\":\"no login\"}", t);
+        assertFalse(r2.isSuccess());
+    }
+
+    @Test
+    public void myInfoParsesFaceUserLevelVip() {
+        // 官方真实 JSON 名（AccountInfo getter @JSONField 核实）：
+        // name/vip{due_date/label/status/type}。
+        String json = "{\"code\":0,\"data\":{\"face\":\"https://i0.hdslb.com/a.png\","
+                + "\"name\":\"测试用户\",\"mid\":12345,\"level\":4,"
+                + "\"guest_name\":\"\",\"vip\":{\"due_date\":1893456000,\"status\":1,\"type\":2,"
+                + "\"label\":{\"path\":\"https://i0.hdslb.com/label.png\"}}}}";
+        Type t = new TypeToken<Models.Envelope<Models.AccountInfo>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.AccountInfo> r =
+                BiliClient.parseEnvelopeResponse(json, t);
+        assertTrue(r.isSuccess());
+        assertEquals("测试用户", r.data.userName);
+        assertEquals("https://i0.hdslb.com/a.png", r.data.face);
+        assertEquals(12345L, r.data.mid);
+        assertEquals(4, r.data.level);
+        assertEquals(1893456000L, r.data.vipInfo.dueDate);
+        assertEquals(1, r.data.vipInfo.status);
+        assertEquals(2, r.data.vipInfo.type);
+        assertEquals("https://i0.hdslb.com/label.png", r.data.vipInfo.label.path);
+    }
+
+    @Test
+    public void myInfoOldNamesMustNotParse() {
+        // 反掩盖断言：user_name/vip_info/end_time/vip_status 不应被解析。
+        String json = "{\"code\":0,\"data\":{\"user_name\":\"访客\",\"mid\":1,"
+                + "\"vip_info\":{\"end_time\":1893456000,\"vip_status\":1}}}";
+        Type t = new TypeToken<Models.Envelope<Models.AccountInfo>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.AccountInfo> r =
+                BiliClient.parseEnvelopeResponse(json, t);
+        assertTrue(r.isSuccess());
+        assertNull(r.data.userName);
+        assertNull(r.data.vipInfo);
+    }
+
+    @Test
+    public void myInfoMissingVipInfoStaysNull() {
+        String json = "{\"code\":0,\"data\":{\"name\":\"访客\",\"mid\":1}}";
+        Type t = new TypeToken<Models.Envelope<Models.AccountInfo>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.AccountInfo> r =
+                BiliClient.parseEnvelopeResponse(json, t);
+        assertTrue(r.isSuccess());
+        assertNull(r.data.vipInfo);
+        assertNull(r.data.face);
+    }
+
+    @Test
+    public void combineParsesPersonalCardAssetAndVipInfo() {
+        // 官方真实 JSON 名（VipUserCombineInfo @JSONField 核实）：
+        // personal_card/vip_info/coupon_info；assert/icon_text/jump_url/pop_num；
+        // vip_icon_text/vip_jump_url/order_icon_text；overdue_time/pay_type/vip_type。
+        String json = "{\"code\":0,\"data\":{\"personal_card\":{"
+                + "\"vip_icon_text\":\"权益中心\",\"vip_jump_url\":\"https://example.com/vip\","
+                + "\"order_icon_text\":\"订购信息\",\"internal_link_id\":\"vip\","
+                + "\"assert\":{\"icon_text\":\"我的资产\",\"jump_url\":\"https://example.com/asset\",\"pop_num\":2}},"
+                + "\"vip_info\":{\"mid\":1,\"overdue_time\":1893456000,\"vip_type\":2,\"status\":1},"
+                + "\"coupon_info\":{\"coupon_num\":\"3\"}}}";
+        Type t = new TypeToken<Models.Envelope<Models.VipCombineData>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.VipCombineData> r =
+                BiliClient.parseEnvelopeResponse(json, t);
+        assertTrue(r.isSuccess());
+        assertEquals("权益中心", r.data.personalCard.vipIconText);
+        assertEquals("https://example.com/vip", r.data.personalCard.vipJumpUrl);
+        assertEquals("vip", r.data.personalCard.internalLinkId);
+        assertNotNull(r.data.personalCard.assetInfo);
+        assertEquals("我的资产", r.data.personalCard.assetInfo.iconText);
+        assertEquals("https://example.com/asset", r.data.personalCard.assetInfo.jumpUrl);
+        assertEquals(2, r.data.personalCard.assetInfo.popNum);
+        assertEquals(1893456000L, r.data.vipInfo.overdueTime);
+        assertEquals("3", r.data.couponInfo.couponNum);
+    }
+
+    @Test
+    public void combineOldCamelCaseNamesMustNotParse() {
+        // 反掩盖断言：assertInfo/jumpurl/personalCard 不应被解析。
+        String json = "{\"code\":0,\"data\":{\"personalCard\":{"
+                + "\"assertInfo\":{\"jumpurl\":\"https://example.com/asset\"}}}}";
+        Type t = new TypeToken<Models.Envelope<Models.VipCombineData>>() {
+        }.getType();
+        BiliClient.EnvelopeParseResult<Models.VipCombineData> r =
+                BiliClient.parseEnvelopeResponse(json, t);
+        assertTrue(r.isSuccess());
+        assertNull(r.data.personalCard);
+    }
+
+    // ------------------------------------------------------------ vip_bar gating
+
+    private Models.VipCombineData combineWithAsset(boolean withAsset) {
+        Models.VipCombineData d = new Models.VipCombineData();
+        d.personalCard = new Models.VipCombineData.PersonalCard();
+        d.personalCard.vipIconText = "权益中心";
+        d.personalCard.orderIconText = "订购信息";
+        if (withAsset) {
+            d.personalCard.assetInfo = new Models.VipCombineData.AssetInfo();
+            d.personalCard.assetInfo.jumpUrl = "https://example.com/asset";
+        }
+        return d;
+    }
+
+    @Test
+    public void vipBarGating() {
+        assertFalse(MinePageLogic.shouldShowVipBar(true, null));
+        assertFalse(MinePageLogic.shouldShowVipBar(false, combineWithAsset(true)));
+        assertTrue(MinePageLogic.shouldShowVipBar(true, combineWithAsset(true)));
+        // assertInfo null → capital_btn GONE；非空 → VISIBLE
+        assertFalse(MinePageLogic.shouldShowCapitalBtn(combineWithAsset(false)));
+        assertTrue(MinePageLogic.shouldShowCapitalBtn(combineWithAsset(true)));
+        assertFalse(MinePageLogic.shouldShowCapitalBtn(null));
+        assertTrue(MinePageLogic.shouldShowCouponBtn(combineWithAsset(true)));
+        Models.VipCombineData noOrder = combineWithAsset(true);
+        noOrder.personalCard.orderIconText = "";
+        assertFalse(MinePageLogic.shouldShowCouponBtn(noOrder));
+    }
+
+    @Test
+    public void vipTextsAndCouponBadge() {
+        assertEquals("开通会员立享丰富权益", MinePageLogic.vipDeadlineText(null));
+        Models.VipCombineData d = combineWithAsset(true);
+        d.vipInfo = new Models.VipCombineData.VipInfo();
+        d.vipInfo.overdueTime = 1893456000L;
+        // status 默认 0（非 status==1）：即使 overdue_time>0 也不得套日期
+        // （官方 ax3:644-646 仅 status==1 格式化，其余走 cond_20 兜底）。
+        assertEquals("开通会员立享丰富权益", MinePageLogic.vipDeadlineText(d));
+        assertFalse(MinePageLogic.vipDeadlineText(d).contains("2030"));
+        assertFalse(MinePageLogic.vipDeadlineText(d).contains("1893456000"));
+        // status==1 正例：固定默认 Locale/时区后断言日期，不依赖运行机默认时区/locale。
+        Locale prevLocale = Locale.getDefault();
+        TimeZone prevTz = TimeZone.getDefault();
+        try {
+            Locale.setDefault(Locale.CHINA);
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
+            d.vipInfo.status = 1;
+            // 1893456000 = 2030-01-01 00:00 UTC = 08:00 Asia/Shanghai，同日。
+            // 官方：秒级 overdue_time → yyyy-MM-dd + "%s到期"，绝不输出原始时间戳。
+            assertEquals("2030-01-01到期", MinePageLogic.vipDeadlineText(d));
+            assertFalse(MinePageLogic.vipDeadlineText(d).contains("1893456000"));
+            // status!=1（已过期等）且 overdue_time>0 → 兜底文案，不含日期。
+            d.vipInfo.status = 2;
+            assertEquals("开通会员立享丰富权益", MinePageLogic.vipDeadlineText(d));
+            assertFalse(MinePageLogic.vipDeadlineText(d).contains("2030"));
+            // status==1 但 overdue_time<=0 → 兜底文案（官方 overdueTime==0 跳过格式化）。
+            d.vipInfo.status = 1;
+            d.vipInfo.overdueTime = 0;
+            assertEquals("开通会员立享丰富权益", MinePageLogic.vipDeadlineText(d));
+        } finally {
+            Locale.setDefault(prevLocale);
+            TimeZone.setDefault(prevTz);
+        }
+        // vip_buy_btn 官方文案：无卡 → ""（不臆造）；status==1 → 立即续费，否则立即开通。
+        assertEquals("", MinePageLogic.vipBuyText(null));
+        d.vipInfo.status = 0;
+        assertEquals("立即开通", MinePageLogic.vipBuyText(d));
+        d.vipInfo.status = 1;
+        assertEquals("立即续费", MinePageLogic.vipBuyText(d));
+        // vipIconText 官方归 privilege_button（ax3:432-478）。
+        assertEquals("权益中心", MinePageLogic.privilegeText(d));
+        assertEquals("", MinePageLogic.privilegeText(null));
+        d.couponInfo = new Models.VipCombineData.CouponInfo();
+        d.couponInfo.couponNum = "0";
+        assertFalse(MinePageLogic.shouldShowCouponBadge(d));
+        d.couponInfo.couponNum = "3";
+        assertTrue(MinePageLogic.shouldShowCouponBadge(d));
+        assertTrue(MinePageLogic.assetJumpAvailable(d));
+        assertFalse(MinePageLogic.assetJumpAvailable(combineWithAsset(false)));
+    }
+
+    @Test
+    public void vipDeadlineRequiresStatusOne() {
+        Locale prevLocale = Locale.getDefault();
+        TimeZone prevTz = TimeZone.getDefault();
+        try {
+            Locale.setDefault(Locale.CHINA);
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
+            Models.VipCombineData d = combineWithAsset(true);
+            d.vipInfo = new Models.VipCombineData.VipInfo();
+            d.vipInfo.overdueTime = 1893456000L;
+            // status==1 → 日期（1893456000 = 2030-01-01 08:00 Asia/Shanghai）。
+            d.vipInfo.status = 1;
+            assertEquals("2030-01-01到期", MinePageLogic.vipDeadlineText(d));
+            // status!=1（0/2/已过期）且 overdue_time>0 → 兜底文案，不含日期/时间戳。
+            for (int status : new int[]{0, 2, -1}) {
+                d.vipInfo.status = status;
+                assertEquals("开通会员立享丰富权益", MinePageLogic.vipDeadlineText(d));
+                assertFalse(MinePageLogic.vipDeadlineText(d).contains("2030"));
+                assertFalse(MinePageLogic.vipDeadlineText(d).contains("1893456000"));
+            }
+        } finally {
+            Locale.setDefault(prevLocale);
+            TimeZone.setDefault(prevTz);
+        }
+    }
+
+    // ------------------------------------------------------------ 容器
+
+    @Test
+    public void containerVisibilityFromCount() {
+        assertFalse(MinePageLogic.containerVisible(0));
+        assertTrue(MinePageLogic.containerVisible(1));
+        assertFalse(MinePageLogic.historyVisible(0));
+        assertTrue(MinePageLogic.historyVisible(2));
+    }
+
+    @Test
+    public void countContainerItemsEmptyNullAndError() {
+        assertEquals(0, MinePageLogic.countContainerItems(null));
+        assertEquals(0, MinePageLogic.countContainerItems(""));
+        assertEquals(0, MinePageLogic.countContainerItems("{\"code\":0,\"data\":[]}"));
+        assertEquals(0, MinePageLogic.countContainerItems("{\"code\":-101,\"data\":[1]}"));
+        assertEquals(0, MinePageLogic.countContainerItems("not json"));
+        assertEquals(2, MinePageLogic.countContainerItems("{\"code\":0,\"data\":[{},{}]}"));
+        assertEquals(3, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"list\":[{},{},{}]}}"));
+        assertEquals(0, MinePageLogic.countContainerItems("{\"code\":0,\"data\":null}"));
+    }
+
+    @Test
+    public void extractContainerDescOnlyWhenPresent() {
+        assertNull(MinePageLogic.extractContainerDesc(null));
+        assertNull(MinePageLogic.extractContainerDesc("{\"code\":0,\"data\":{\"list\":[{}]}}"));
+        assertEquals("共 12 条", MinePageLogic.extractContainerDesc(
+                "{\"code\":0,\"data\":{\"remindMsg\":\"共 12 条\"}}"));
+    }
+
+    // ------------------------------------------------------------ 路由
+
+    @Test
+    public void onlyAboutIsImplementedRoute() {
+        assertTrue(MinePageLogic.isImplementedCode(4));
+        assertEquals("com.wintersold1er.bilitv.AboutActivity",
+                MinePageLogic.routeClassName(4));
+        for (int code : new int[]{0, 1, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16}) {
+            assertFalse("code " + code + " must stay Phase 2/3 no-op",
+                    MinePageLogic.isImplementedCode(code));
+            assertNull(MinePageLogic.routeClassName(code));
+        }
+    }
+
+    // ------------------------------------------------------------ URL / 脱敏
+
+    @Test
+    public void personalCenterUrlsCarryAccessKey() {
+        assertTrue(BiliClient.personalCenterUrl("KEY1")
+                .startsWith(BiliClient.BASE + "/x/tv/personal_center?access_key=KEY1"));
+        assertTrue(BiliClient.myInfoUrl("KEY1")
+                .startsWith(BiliClient.BASE + "/x/tv/account/myinfo?access_key=KEY1"));
+        assertTrue(BiliClient.combineUrl("KEY1")
+                .startsWith(BiliClient.BASE + "/x/tv/user/combine?access_key=KEY1"));
+        // 官方 personal/b.smali B()：appkey+ps=4+login_guide_type，无 pn。
+        String cheese = BiliClient.cheeseFavListUrl("KEY1");
+        assertTrue(cheese.contains("&appkey=" + TvAuthClient.APPKEY));
+        assertTrue(cheese.contains("&ps=4"));
+        assertTrue(cheese.contains("&login_guide_type=0"));
+        assertFalse(cheese.contains("pn="));
+        // J0()：pn+ps=50+login_guide_type。
+        String later = BiliClient.watchLaterUrl("KEY1", 2);
+        assertTrue(later.contains("/x/tv/to_views"));
+        assertTrue(later.contains("&ps=50&login_guide_type=0"));
+        // L()/a1()：follow_type+pn+ps=50+login_guide_type+input_scene=0。
+        String follow = BiliClient.followUrl("KEY1", 2, 1);
+        assertTrue(follow.contains("follow_type=2"));
+        assertTrue(follow.contains("&ps=50&login_guide_type=0"));
+        assertTrue(follow.contains("&input_scene=0"));
+        // 空 key 不抛异常（未登录路径）
+        assertTrue(BiliClient.personalCenterUrl(null).endsWith("access_key="));
+    }
+
+    @Test
+    public void tvBrandMatchesBiliConfigGetBrand() {
+        // BiliConfig.getBrand()：BRAND 含 skyworth/coocaa（大小写不敏感）
+        // → "kukai"，否则 channel（master）。
+        assertEquals("kukai", PassportCrypto.resolveTvBrand("skyworth"));
+        assertEquals("kukai", PassportCrypto.resolveTvBrand("SKYWORTH"));
+        assertEquals("kukai", PassportCrypto.resolveTvBrand("coocaa"));
+        assertEquals("kukai", PassportCrypto.resolveTvBrand("CoocaaTV"));
+        assertEquals("master", PassportCrypto.resolveTvBrand("Hisense"));
+        assertEquals("master", PassportCrypto.resolveTvBrand(null));
+        assertEquals("master", PassportCrypto.resolveTvBrand(""));
+    }
+
+    @Test
+    public void mineActivityLifecycleAndFocusGuards() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        assertTrue("generation guard missing", src.contains("isStale(generation)"));
+        assertTrue("onDestroy cleanup missing", src.contains("removeCallbacksAndMessages(null)"));
+        assertTrue("bounded focus retry missing", src.contains("scheduleFocusAttempt"));
+        assertTrue("decoration dedup missing", src.contains("settingDecorationAdded"));
+        // follow(2) 死请求已删：cl_my_asset gating 由 combine assertInfo 决定。
+        assertFalse("fetchFollow(2) dead request must be removed",
+                src.contains("fetchFollow(accessKey, 2"));
+        assertFalse("privilege/vip_buy fabricated fallback must be gone",
+                src.contains("开通超级大会员"));
+    }
+
+    @Test
+    public void accessKeyRedactedInUrls() {
+        String redacted = BiliClient.redactAccessKey(
+                BiliClient.personalCenterUrl("SECRET-KEY"));
+        assertFalse(redacted.contains("SECRET-KEY"));
+        assertTrue(redacted.contains("access_key=***"));
+    }
+
+    // ------------------------------------------------------------ 旧 overlay 移除断言
+
+    @Test
+    public void legacyMineOverlayRemovedFromMainActivity() throws Exception {
+        String main = readRepo("app/src/main/java/com/wintersold1er/bilitv/MainActivity.java");
+        for (String banned : new String[]{
+                "showMineOverlay", "buildMinePage", "convergeMineOverlayFocus",
+                "refreshMine", "applyAccountPage", "showAcctNoticeDialog",
+                "minePageView", "mineScroll", "mineVip", "page_account",
+                "live_square_entry", "R.id.vip_header", "R.id.sub_content"}) {
+            assertFalse("MainActivity must not reference " + banned, main.contains(banned));
+        }
+        assertTrue(main.contains("MineActivity.class"));
+    }
+
+    @Test
+    public void mineActivityWiredInManifestAndLayout() throws Exception {
+        String manifest = readRepo("app/src/main/AndroidManifest.xml");
+        assertTrue(manifest.contains(".MineActivity"));
+        String layout = readRepo("app/src/main/res/layout/activity_mine.xml");
+        for (String id : new String[]{"scroll_view", "vip_bar",
+                "container_favorite_v2", "container_watch_later", "container_hot",
+                "cl_my_asset", "history_title", "history_rv", "settings_title", "setting_rv"}) {
+            assertTrue("activity_mine.xml missing @" + id, layout.contains("@+id/" + id));
+        }
+        // 官方 vip_bar_title 是图片（0x7f0c00eb:12 SimpleDraweeView），非文本。
+        assertFalse("vip_bar_title must not hardcode fabricated text",
+                layout.contains("超级大会员"));
+        assertTrue("vip_bar_title must be an ImageView with drawable",
+                layout.contains("<ImageView") && layout.contains("@drawable/vip_bar_title"));
+        String account = readRepo("app/src/main/res/layout/view_person_center_account.xml");
+        for (String id : new String[]{"info_bar", "img_avatar", "name", "logout_tip",
+                "tv_level", "tv_uid", "guest_name", "switch_account",
+                "privacy_settings", "tvNotificationCenter"}) {
+            assertTrue("view_person_center_account.xml missing @" + id,
+                    account.contains("@+id/" + id));
+        }
+        // info 钮 nextFocusDown 不得指向初态 GONE 的容器行。
+        assertFalse("info buttons must not nextFocusDown to GONE container",
+                account.contains("nextFocusDown=\"@id/container_favorite_v2\""));
+        File pageAccount = repoFile("app/src/main/res/layout/page_account.xml");
+        assertFalse("page_account.xml must be deleted", pageAccount.exists());
+    }
+
+    // ------------------------------------------------------------ 子视图吞点击回归
+
+    private static String segment(String src, String start, String end) {
+        int s = src.indexOf(start);
+        assertTrue("segment start missing: " + start, s >= 0);
+        int e = end == null ? src.length() : src.indexOf(end, s + start.length());
+        assertTrue("segment end missing after " + start + ": " + end, e > s);
+        return src.substring(s, e);
+    }
+
+    /** 某 @+id 视图的 opening tag（属性全在起始标签内）。 */
+    private static String openingTag(String xml, String id) {
+        String marker = "@+id/" + id;
+        int s = xml.indexOf(marker);
+        assertTrue("layout missing @" + marker, s >= 0);
+        int e = xml.indexOf('>', s);
+        assertTrue("unterminated opening tag for @" + marker, e > s);
+        return xml.substring(s, e);
+    }
+
+    private static void assertNonInteractiveChild(String tag, String id) {
+        assertTrue(id + " child must not consume touch: " + tag,
+                tag.contains("android:clickable=\"false\""));
+        assertTrue(id + " child must not steal DPAD focus: " + tag,
+                tag.contains("android:focusable=\"false\""));
+        assertTrue(id + " child must not steal touch-mode focus: " + tag,
+                tag.contains("android:focusableInTouchMode=\"false\""));
+        assertTrue(id + " child must not long-click: " + tag,
+                tag.contains("android:longClickable=\"false\""));
+    }
+
+    private static void assertFocusableRoot(String tag, String id) {
+        assertTrue(id + " root must stay clickable for tap: " + tag,
+                tag.contains("android:clickable=\"true\""));
+        assertTrue(id + " root must stay focusable for DPAD: " + tag,
+                tag.contains("android:focusable=\"true\""));
+        assertTrue(id + " root must stay focusable in touch mode: " + tag,
+                tag.contains("android:focusableInTouchMode=\"true\""));
+    }
+
+    @Test
+    public void settingAndHistoryAdaptersForwardChildClicks() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        String helper = segment(src, "private static void bindForwardingClick",
+                "private void loadData()");
+        assertTrue("helper must bind root", helper.contains("root.setOnClickListener(listener)"));
+        assertTrue("helper must recurse into descendants",
+                helper.contains("forwardClickToDescendants(root, listener)"));
+        assertTrue("helper must bind every descendant",
+                helper.contains("child.setOnClickListener(listener)"));
+        assertTrue("helper must keep descendants out of DPAD focus",
+                helper.contains("child.setFocusable(false)")
+                        && helper.contains("child.setFocusableInTouchMode(false)")
+                        && helper.contains("child.setLongClickable(false)"));
+        assertTrue("helper must recurse, not only direct children",
+                helper.contains("forwardClickToDescendants(child, listener)"));
+        assertTrue("helper must null-guard", helper.contains("root == null || listener == null"));
+
+        String setting = segment(src, "private static final class SettingAdapter",
+                "private static final class HistoryAdapter");
+        assertTrue("setting adapter must forward title taps with the row code",
+                setting.contains("bindForwardingClick(holder.root, v -> onClick.accept(row.code))"));
+        assertFalse("setting adapter must not rely on root-only listener (title swallows tap)",
+                setting.contains("holder.root.setOnClickListener"));
+
+        String history = segment(src, "private static final class HistoryAdapter", null);
+        assertTrue("history adapter must forward cover/title taps with the item",
+                history.contains("bindForwardingClick(holder.root, v -> onClick.accept(item))"));
+        assertFalse("history adapter must not rely on root-only listener (cover/title swallow tap)",
+                history.contains("holder.root.setOnClickListener"));
+    }
+
+    @Test
+    public void mineContainersForwardChildClicksViaHelper() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        for (String container : new String[]{"containerFavorite", "containerWatchLater",
+                "containerHot", "clMyAsset"}) {
+            assertTrue(container + " must forward child clicks",
+                    src.contains("bindForwardingClick(" + container + ","));
+            assertFalse(container + " must not rely on root-only listener",
+                    src.contains(container + ".setOnClickListener"));
+        }
+    }
+
+    @Test
+    public void childViewsInMineLayoutsAreNonInteractive() throws Exception {
+        String setting = readRepo("app/src/main/res/layout/item_setting.xml");
+        assertFocusableRoot(openingTag(setting, "setting_item_root"), "setting_item_root");
+        assertNonInteractiveChild(openingTag(setting, "setting_title"), "setting_title");
+
+        String history = readRepo("app/src/main/res/layout/item_mine_history.xml");
+        assertFocusableRoot(openingTag(history, "mine_history_root"), "mine_history_root");
+        assertNonInteractiveChild(openingTag(history, "mine_history_cover"), "mine_history_cover");
+        assertNonInteractiveChild(openingTag(history, "mine_history_title"), "mine_history_title");
+
+        String mine = readRepo("app/src/main/res/layout/activity_mine.xml");
+        for (String root : new String[]{"container_favorite_v2", "container_watch_later",
+                "container_hot", "cl_my_asset"}) {
+            assertFocusableRoot(openingTag(mine, root), root);
+        }
+        for (String child : new String[]{"favorite_title_v2", "favorite_description_v2",
+                "watch_later_title", "watch_later_description", "hot_title", "hot_login",
+                "hot_description", "tv_my_asset", "tvCouponCount", "ts_my_asset_desc"}) {
+            assertNonInteractiveChild(openingTag(mine, child), child);
+        }
+    }
+
+    private static void assertArrayEquals(int[] expected, int[] actual) {
+        assertEquals(Arrays.toString(expected), Arrays.toString(actual));
+    }
+}

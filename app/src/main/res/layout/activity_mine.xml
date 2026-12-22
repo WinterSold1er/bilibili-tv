@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 个人中心（官方 fragment_main_my_ex = APKTOOL_RENAMED_0x7f0c00eb，尺寸 ÷1.5，
+     LinearLayout 实现——本项目无 ConstraintLayout 依赖）：
+     NestedScrollView#scroll_view > LinearLayout > info_bar（include）+ vip_bar
+     + 四功能容器行 + history_title/history_rv + settings_title/setting_rv（Grid 6 列）。 -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scroll_view"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black"
+    android:clipChildren="false"
+    android:focusable="false"
+    android:focusableInTouchMode="false"
+    android:overScrollMode="never"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingStart="37.78dp"
+        android:paddingEnd="37.78dp"
+        android:paddingTop="17.33dp"
+        android:paddingBottom="34.67dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <include
+                layout="@layout/view_person_center_account"
+                android:layout_width="380.89dp"
+                android:layout_height="174.22dp" />
+
+            <!-- vip_bar：invisible→VISIBLE（combine 数据驱动 gating） -->
+            <LinearLayout
+                android:id="@+id/vip_bar"
+                android:layout_width="378.67dp"
+                android:layout_height="174.22dp"
+                android:layout_marginStart="17.33dp"
+                android:background="@drawable/bg_mine_container"
+                android:nextFocusRight="@null"
+                android:orientation="vertical"
+                android:paddingStart="23.11dp"
+                android:paddingTop="12.93dp"
+                android:paddingEnd="17.33dp"
+                android:paddingBottom="20.67dp"
+                android:visibility="invisible">
+                <!-- 官方 0x7f0c00eb:12 vip_bar_title 为 SimpleDraweeView 图片
+                     （@drawable 静态图，195×50），非文本：复用官方 drawable，
+                     无文案，禁止硬编码标题文本。 -->
+                <ImageView
+                    android:id="@+id/vip_bar_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:src="@drawable/vip_bar_title" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12.93dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/tv_vip_deadline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="开通会员立享丰富权益"
+                        android:textColor="@color/white_70"
+                        android:textSize="17.33sp" />
+                    <TextView
+                        android:id="@+id/tv_vip_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="13dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="2.53dp"
+                        android:paddingBottom="2.53dp"
+                        android:text="自动续费中"
+                        android:textColor="@color/white_70"
+                        android:textSize="15.33sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="17.33dp"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/vip_buy_btn"
+                        android:layout_width="123.73dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_mine_btn"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:nextFocusUp="@id/vip_buy_btn"
+                    android:textColor="@color/white_text"
+                    android:textSize="18.67sp"
+                    android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/privilege_button"
+                        android:layout_width="123.73dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="17.33dp"
+                        android:background="@drawable/bg_mine_btn"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:gravity="center"
+                        android:nextFocusUp="@id/privilege_button"
+                        android:text="@string/vip_privilege"
+                        android:textColor="@color/white_text"
+                        android:textSize="18.67sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/capital_btn"
+                        android:layout_width="123.73dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="17.33dp"
+                        android:background="@drawable/bg_mine_btn"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:gravity="center"
+                        android:nextFocusUp="@id/capital_btn"
+                        android:text="@string/my_capital"
+                        android:textColor="@color/white_text"
+                        android:textSize="18.67sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/coupon_button"
+                        android:layout_width="123.73dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="17.33dp"
+                        android:background="@drawable/bg_mine_btn"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:gravity="center"
+                        android:nextFocusRight="@id/coupon_button"
+                        android:nextFocusUp="@id/coupon_button"
+                        android:text="订购信息"
+                        android:textColor="@color/white_text"
+                        android:textSize="18.67sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/coupon_bage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/bg_mine_badge"
+                        android:gravity="center"
+                        android:paddingStart="6.67dp"
+                        android:paddingEnd="6.67dp"
+                        android:textColor="@color/white"
+                        android:textSize="15.33sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- his_favo_guide_model：gone 占位，不实现 -->
+        <View
+            android:id="@+id/his_favo_guide_model"
+            android:layout_width="wrap_content"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <!-- 四功能容器行：收藏 / 稍后再看 / 最近常看 / 我的资产（非空才 VISIBLE） -->
+        <LinearLayout
+            android:id="@+id/mine_containers_row"
+            android:layout_width="match_parent"
+            android:layout_height="110.22dp"
+            android:layout_marginTop="25.33dp"
+            android:clipChildren="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/container_favorite_v2"
+                android:layout_width="189.33dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_mine_container"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:nextFocusLeft="@null"
+                android:orientation="vertical"
+                android:paddingStart="23.11dp"
+                android:paddingTop="30.4dp"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/favorite_title_v2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:longClickable="false"
+                    android:text="@string/my_favorite"
+                    android:textColor="@color/white_text"
+                    android:textSize="18.67sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/favorite_description_v2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12.93dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:ellipsize="end"
+                    android:longClickable="false"
+                    android:singleLine="true"
+                    android:textColor="@color/white_70"
+                    android:textSize="17.33sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/container_watch_later"
+                android:layout_width="189.33dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="14.22dp"
+                android:background="@drawable/bg_mine_container"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:orientation="vertical"
+                android:paddingStart="23.11dp"
+                android:paddingTop="30.4dp"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/watch_later_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:longClickable="false"
+                    android:text="@string/watch_later"
+                    android:textColor="@color/white_text"
+                    android:textSize="18.67sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/watch_later_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12.93dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:ellipsize="end"
+                    android:longClickable="false"
+                    android:singleLine="true"
+                    android:textColor="@color/white_70"
+                    android:textSize="17.33sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/container_hot"
+                android:layout_width="189.33dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="14.22dp"
+                android:background="@drawable/bg_mine_container"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:orientation="vertical"
+                android:paddingStart="23.11dp"
+                android:paddingTop="30.4dp"
+                android:visibility="gone">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:longClickable="false"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/hot_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:longClickable="false"
+                        android:text="@string/mine_recently_watched"
+                        android:textColor="@color/white_text"
+                        android:textSize="18.67sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/hot_login"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:longClickable="false"
+                        android:paddingStart="32.67dp"
+                        android:paddingEnd="32.67dp"
+                        android:paddingTop="2.53dp"
+                        android:paddingBottom="2.53dp"
+                        android:text="@string/history_login"
+                        android:textColor="@color/white"
+                        android:textSize="17.33sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/hot_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12.93dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:ellipsize="end"
+                    android:longClickable="false"
+                    android:singleLine="true"
+                    android:textColor="@color/white_70"
+                    android:textSize="17.33sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cl_my_asset"
+                android:layout_width="189.33dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="14.22dp"
+                android:background="@drawable/bg_mine_container"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:orientation="vertical"
+                android:paddingStart="23.11dp"
+                android:paddingTop="30.4dp"
+                android:visibility="gone">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:longClickable="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/tv_my_asset"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:longClickable="false"
+                        android:maxLines="1"
+                        android:text="@string/my_capital"
+                        android:textColor="@color/white_text"
+                        android:textSize="18.67sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/tvCouponCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8.8dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:background="@drawable/bg_mine_badge"
+                        android:gravity="center"
+                        android:longClickable="false"
+                        android:paddingStart="7.11dp"
+                        android:paddingEnd="7.11dp"
+                        android:singleLine="true"
+                        android:textColor="@color/white"
+                        android:textSize="15.33sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/ts_my_asset_desc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12.93dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:ellipsize="end"
+                    android:longClickable="false"
+                    android:singleLine="true"
+                    android:textColor="@color/white_70"
+                    android:textSize="17.33sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 我在看（本地历史横向卡） -->
+        <TextView
+            android:id="@+id/history_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="27.33dp"
+            android:focusable="false"
+            android:text="@string/my_saw"
+            android:textColor="@color/white_70"
+            android:textSize="18.67sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/history_rv"
+            android:layout_width="match_parent"
+            android:layout_height="110.22dp"
+            android:layout_marginTop="17.33dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:descendantFocusability="afterDescendants"
+            android:paddingStart="17.33dp"
+            android:paddingEnd="17.33dp"
+            android:paddingTop="17.33dp"
+            android:paddingBottom="17.33dp"
+            android:visibility="gone" />
+
+        <!-- 常用功能（Grid 6 列） -->
+        <TextView
+            android:id="@+id/settings_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20.87dp"
+            android:focusable="false"
+            android:text="@string/usual_settings"
+            android:textColor="@color/white_70"
+            android:textSize="18.67sp"
+            android:textStyle="bold" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/setting_rv"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14.67dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:descendantFocusability="afterDescendants" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

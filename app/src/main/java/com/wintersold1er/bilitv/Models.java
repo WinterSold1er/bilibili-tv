@@ -633,4 +633,123 @@ public final class Models {
         public long duration;     // 视频总时长（秒）
         public long view_at;      // 最近观看（秒级时间戳）
     }
+
+    // ---------------------------------------------------------------- 个人中心（MainMyFragment / fragment_main_my_ex）
+
+    /** /x/tv/account/myinfo data（官方 AccountInfo，getter @JSONField 名核实：
+     *  face/name/level/mid/guest_name/vip{due_date/label/status/type}）。
+     *  AccountInfo.smali:163-164(face)、:409-423(name/vip)；
+     *  VipUserInfo.smali:195-266(due_date/label/status/type)。 */
+    public static class AccountInfo {
+        @SerializedName("face")
+        public String face;
+        @SerializedName("name")
+        public String userName;
+        public long mid;
+        public int level;
+        @SerializedName("guest_name")
+        public String guestName;
+        @SerializedName("vip")
+        public VipUserInfo vipInfo;
+        public static class VipUserInfo {
+            /** 秒级时间戳（VipUserInfo.smali:195-197，getter getEndTime）。 */
+            @SerializedName("due_date")
+            public long dueDate;
+            /** VipUserInfo$VipLabel：仅 path 字段（smali:37,104-119）。 */
+            public VipLabel label;
+            /** 1=有效期内（VIP_STATUS_WITHIN_DATE，VipUserInfo.smali:33）。 */
+            public int status;
+            public int type;
+            public static class VipLabel {
+                public String path;
+            }
+        }
+    }
+
+    /** /x/tv/personal_center data（官方 PersonalCenterBean 字段子集，
+     *  @JSONField 名核实：settings/tip_dialog/version/style；SettingItem:
+     *  subtitle；TipDialog: switch/confirm_schema；VersionBean: has_update）。 */
+    public static class PersonalCenterData {
+        @SerializedName("settings")
+        public List<SettingItem> settings;
+        @SerializedName("tip_dialog")
+        public TipDialog tipDialog;
+        @SerializedName("version")
+        public VersionBean version;
+        public Integer style;
+        public static class SettingItem {
+            public String label;
+            public String title;
+            public String icon;
+            public String uri;
+            @SerializedName("subtitle")
+            public String subTitle;
+            public int type;
+        }
+        public static class TipDialog {
+            @SerializedName("switch")
+            public boolean dialogSwitch;
+            public String image;
+            @SerializedName("confirm_schema")
+            public String schema;
+        }
+        public static class VersionBean {
+            @SerializedName("has_update")
+            public boolean hasUpdate;
+        }
+    }
+
+    /** /x/tv/user/combine data（官方 VipUserCombineInfo 字段子集，@JSONField 名核实：
+     *  coupon_info/personal_card/vip_info；PersonalCard: assert/internal_link_id/
+     *  order_icon_text/pic_url/vip_icon_text/vip_jump_url；VipInfo: overdue_time/
+     *  pay_channel_id/pay_type/vip_type；AssetInfo: icon_text/jump_url/pop_num；
+     *  CouponInfo: coupon_num）。 */
+    public static class VipCombineData {
+        @SerializedName("personal_card")
+        public PersonalCard personalCard;
+        @SerializedName("vip_info")
+        public VipInfo vipInfo;
+        @SerializedName("coupon_info")
+        public CouponInfo couponInfo;
+        public static class PersonalCard {
+            @SerializedName("assert")
+            public AssetInfo assetInfo;
+            @SerializedName("internal_link_id")
+            public String internalLinkId;
+            public String logo;
+            @SerializedName("order_icon_text")
+            public String orderIconText;
+            @SerializedName("pic_url")
+            public String picUrl;
+            public String title;
+            @SerializedName("vip_icon_text")
+            public String vipIconText;
+            @SerializedName("vip_jump_url")
+            public String vipJumpUrl;
+        }
+        public static class VipInfo {
+            public long mid;
+            @SerializedName("overdue_time")
+            public long overdueTime;
+            @SerializedName("pay_channel_id")
+            public String payChannelId;
+            @SerializedName("pay_type")
+            public int payType;
+            public int status;
+            @SerializedName("vip_type")
+            public int vipType;
+        }
+        public static class AssetInfo {
+            @SerializedName("icon_text")
+            public String iconText;
+            @SerializedName("jump_url")
+            public String jumpUrl;
+            @SerializedName("pop_num")
+            public int popNum;
+        }
+        public static class CouponInfo {
+            @SerializedName("coupon_num")
+            public String couponNum;
+        }
+    }
 }

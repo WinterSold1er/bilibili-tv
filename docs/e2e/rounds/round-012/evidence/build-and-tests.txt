@@ -1,0 +1,62 @@
+=== round-012 build-and-tests ===
+设备：redroid14 模拟器 emulator-5556（ANDROID_ADB_SERVER_PORT=5041）
+预检：ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 shell id => uid=0(root)（无需 root 提升）
+docs/e2e/rounds/round-012 预检时不存在；无并发 run_round 进程；/tmp/emulator-e2e-emulator-5556.lock 为残留 PID 3750156（进程已不存在，ps -p 3750156 无输出）。
+未修改任何源码/测试/工具链文件，未 git commit/push。
+工作树含未提交新改动（个人中心页重建 MineActivity 等 + 登录三模式 + BiliClient tv_brand 修复 + E2E 工具改写 19 步；git diff --stat：23 个已跟踪文件 +1873/-1386，另有未跟踪新增 MineActivity/LoginModeStateMachine 等与测试文件；HEAD=7bb7d29）。
+
+--- 工具链自测 ---
+1) 2026-12-22 21:55:14 ~ 21:55:27 CST
+   命令：python3 tools/emulator-e2e/run_round.py --selftest
+   结果：SELFTEST: 388/388 通过（exit 0，日志 /tmp/round012-selftest-run_round.log）
+2) 2026-12-22 21:55:27 CST
+   命令：python3 tools/emulator-e2e/pngstat.py --selftest
+   结果：SELFTEST: 12/12 通过（exit 0，日志 /tmp/round012-selftest-pngstat.log）
+
+--- 全量单测（强制新鲜重跑） ---
+1) 2026-12-22 21:56:20 ~ 21:56:21 CST（首次）
+   命令：./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline
+   结果：BUILD SUCCESSFUL in 826ms（22 actionable tasks: 1 executed, 1 from cache, 20 up-to-date；:app:testDebugUnitTest FROM-CACHE）
+   XML 汇总（app/build/test-results/testDebugUnitTest/*.xml，56 个文件）：tests=738 failures=0 errors=0 skipped=0
+   注：:app:testDebugUnitTest 为 FROM-CACHE，故追加强制重跑。
+2) 2026-12-22 21:56:50 ~ 21:56:58 CST（强制重跑，实跑）
+   命令：./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks
+   结果：BUILD SUCCESSFUL in 7s（22 actionable tasks: 22 executed；:app:testDebugUnitTest 实跑）
+   XML 汇总：xml_files=56 tests=738 failures=0 errors=0 skipped=0
+   结论：738/0/0/0，与预期约 738 且 0 failures 一致。
+
+--- Release 构建 ---
+2026-12-22 21:57:07 ~ 21:57:42 CST
+命令：./gradlew :app:assembleRelease
+结果：BUILD SUCCESSFUL in 35s（44 actionable tasks: 19 executed, 1 from cache, 24 up-to-date）
+APK：app/build/outputs/apk/release/app-release.apk
+大小：7748917 bytes（mtime 2026-12-22 21:57:17.814228837 +0800）
+sha256：86bdc108e64aba8cbb42093472ea142931c5d454583d0a9cfa5458ec282bbdec
+与 round-011 不同（round-011：7715142 bytes，sha256 bdc2f7eae1ed090451a9a73c0ea81885ecb9feeb91f94d93bfac0d14d3752d01），因本轮含未提交新改动已重打包。
+versionCode=10010 versionName=0.10.0-beta（dumpsys package，见 00-pre/post-install-login.txt）
+
+--- 保数据安装 ---
+安装前：docs/e2e/rounds/round-012/evidence/00-pre-install-login.txt
+  设备 base.apk sha256=bdc2f7eae1ed090451a9a73c0ea81885ecb9feeb91f94d93bfac0d14d3752d01（7715142 bytes，即 round-011 APK；lastUpdateTime=2026-12-22 12:03:30）
+  firstInstallTime=2026-12-18 04:02:31；uname_count=1 uname_value=lsCoco
+安装：2026-12-22 21:58:23 ~ 21:58:41 CST
+  ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk
+  结果：Performing Streamed Install / Success（INSTALL_EXIT=0，见 /tmp/round012-install.log）
+安装后：docs/e2e/rounds/round-012/evidence/00-post-install-login.txt
+  设备 base.apk sha256=86bdc108e64aba8cbb42093472ea142931c5d454583d0a9cfa5458ec282bbdec（与本地一致，7748917 bytes）
+  lastUpdateTime=2026-12-22 13:58:24（设备 UTC）；firstInstallTime=2026-12-18 04:02:31（不变）；uname_count=1 uname_value=lsCoco（保留）
+  未卸载、未 pm clear、未清数据、未点退出登录、未发 KEYCODE_POWER(26)。
+  注：--out 目录预检时不存在；安装前后证据先暂存 /tmp/round012-evidence/，E2E 完成后再并回 docs/e2e/rounds/round-012/evidence/，内容未改动。
+
+--- 全量 E2E ---
+命令：ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 --out docs/e2e/rounds/round-012 --baseline docs/e2e/rounds/round-011/summary.json --known-defects docs/e2e/rounds/round-011/defects.json
+开始：2026-12-22T21:59:09；结束：2026-12-22T22:07:12；墙钟 483s；退出码 1
+SUMMARY：steps=19 PASS=13 FAIL=2 UNVERIFIED=4 overall=FAIL
+断言：P93 F4 U4（101 条）；defects.json defects=4（NEW_DEFECTS 4，均 is_new=true）
+FAIL 步骤：
+  step 04 bubble-mine FAIL P9/F3/U0：mine_anchor:settings_title / mine_anchor:setting_rv / mine_anchor:setting_grid（04-mine-top.xml 顶部 dump 未见，04-mine-bottom.xml 下滚后含全部锚点，mine_scroll:grid_visible PASS）
+  step 12 player-vod FAIL P4/F1/U0：playback_screens（12-player-vod.png uniform mean=79.014 stddev=0.255 FAIL；12-player-vod-2.png mean=94.464 stddev=67.274 PASS；playback_metrics:VOD解码会话 PASS 20 条）
+UNVERIFIED 步骤：03（气泡无历史/收藏）、07（猜你想搜）、15（tap 关于 5s 内未达 AboutActivity，fg 仍 MineActivity）、16（同 tap，未达 LegalTextActivity，fg 仍 MineActivity；assert_id 仍为 nav_about_entry）
+PASS 重点：step 10 直启 LiveSquare PASS；step 11 直播间 PASS（工具内重试后起播非黑，解码证据 22 条）；step 17 两段 BACK 全 PASS（MEANDIFF=17.688）；step 18 登录三模式 PASS（qr/sms/account 面板各 PASS，BACK 回首页）
+终态（2026-12-22 22:08:34 CST，见 evidence/00-final-state.txt）：前台 MainActivity；uname_count=1 uname_value=lsCoco；firstInstallTime=2026-12-18 04:02:31 不变，lastUpdateTime=2026-12-22 13:58:24；dropbox 最新文件 2026-12-22 12:55 UTC（早于本轮开始 13:59 UTC），全程 18 条 no_new_crash 全 PASS（0→0），未见本轮新增目标包崩溃。
+未重试掩盖任何 FAIL/NEW_DEFECT/UNVERIFIED，原始产物已保留。

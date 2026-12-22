@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 常用功能 setting_rv item（Grid 6 列，ItemDecoration 18/15px ÷1.5 = 12dp/10dp）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/setting_item_root"
+    android:layout_width="100dp"
+    android:layout_height="80dp"
+    android:background="@drawable/bg_mine_btn"
+    android:clickable="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:gravity="center"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/setting_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clickable="false"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:ellipsize="end"
+        android:longClickable="false"
+        android:maxLines="1"
+        android:textColor="@color/white_text"
+        android:textSize="15.33sp" />
+</LinearLayout>

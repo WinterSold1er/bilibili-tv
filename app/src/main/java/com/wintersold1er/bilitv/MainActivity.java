@@ -108,7 +108,7 @@ public class MainActivity extends ScaledActivityBase {
     /** fix-home：覆盖页（搜索/我的——气泡 CENTER 进入，非 tab；BACK 返回内容 tab）。 */
     private View overlayPage;
     /** fix-tab-overlay-heal-crash（P0）：contentRoot 变更窗口标志。swapContentPage /
-     *  showSearchOverlay / showMineOverlay 的 removeAllViews/addView 期间，框架焦点重分配
+     *  showSearchOverlay 的 removeAllViews/addView 期间，框架焦点重分配
      *  （旧焦点位于被移除视图内时同步触发）可重入 selectTab/swapContentPage → 嵌套 addView
      *  破坏子数组/父指针（verify-v30 A' 崩溃：heal 路径 addView 遇陈旧父）。窗口内的
      *  重入 selectTab/swap/heal 一律跳过（用户事件为独立消息，不受影响）。 */
@@ -117,12 +117,6 @@ public class MainActivity extends ScaledActivityBase {
      *  累计「不变量破坏」计数——为将来竞态定位留证据，本身不收敛、不 swap。 */
     private int invariantBrokenCount;
     private View searchPageView;
-    private View minePageView;
-    /** P3-5/G3-10：最近一次打开「我的」覆盖页的顶栏气泡（个人中心气泡）——
-     *  BACK 关闭覆盖页后焦点恢复到该气泡（宿主缺失/隐藏时回退 overlaySourceBubble）。 */
-    private View mineBubbleView;
-    /** P3-5：触发覆盖页的气泡视图（关闭后焦点恢复回退链）。 */
-    private View overlaySourceBubble;
     private boolean searchOverlayStarted;
     /** fix-home：restoreTabFocus 期间抑制「焦点即选中」（选中 tab 为图片 tab 不可聚焦时）。 */
     private boolean suppressFocusSelect;
@@ -164,18 +158,6 @@ public class MainActivity extends ScaledActivityBase {
     private FeedPage<Models.VideoCard> searchFeed;
     private String lastKeyword = "";
 
-    // 我的（GM-033 官方 VIP 中心：账号页控件 + 会员影视榜）
-    private ScrollView mineScroll;
-    private TextView mineVipName;
-    private TextView mineVipTip;
-    private TextView mineLoginButton;
-    private TextView mineAssetButton;     // 我的资产（G5-09：仅登录态可见）
-    private TextView minePrivilegeButton; // 权益中心（G5-09：仅登录态可见）
-    private View[] acctSlots;       // [0]=image_big_layout，[1..6]=image_layout1..6
-    private TextView[] acctTitles;  // [0]=title_big，[1..6]=title1..6
-    private ImageView[] acctCovers; // [0]=iv_img_big，[1..6]=img1..6
-    private RankAdapter acctRankAdapter;
-    private List<Models.VideoCard> acctRankCards; // popular 缓存（成功一次后复用）
     private boolean navRefreshing;
 
     private final Handler clockHandler = new Handler(Looper.getMainLooper());
@@ -422,10 +404,10 @@ public class MainActivity extends ScaledActivityBase {
             }
         });
         // P3-5/G3-10：账号气泡 = 「我的」覆盖页入口气泡；记录视图供 BACK 关闭后焦点恢复。
-        mineBubbleView = addBubble(getString(R.string.bubble_account), new Runnable() {
+        addBubble(getString(R.string.bubble_account), new Runnable() {
             @Override
             public void run() {
-                showMineOverlay();
+                startActivity(new Intent(MainActivity.this, MineActivity.class));
             }
         }, true);
         addMarketingBubble();
@@ -450,9 +432,7 @@ public class MainActivity extends ScaledActivityBase {
         bubble.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                // P3-5：营销位 = 账号区/VIP 权益覆盖页入口；记录触发气泡供 BACK 焦点恢复
-                overlaySourceBubble = bubble;
-                showMineOverlay();
+                startActivity(new Intent(MainActivity.this, MineActivity.class));
                 tabScroll.post(MainActivity.this::syncTabRowVisibility);
             }
         });
@@ -463,7 +443,7 @@ public class MainActivity extends ScaledActivityBase {
     }
 
     /** 静态气泡构建；opensMine=true 标记该气泡打开「我的」覆盖页（记录触发视图供焦点恢复）。
-     *  返回气泡视图（调用方记录账号气泡 mineBubbleView）。 */
+     *  返回气泡视图。 */
     private View addBubble(String text, final Runnable action, final boolean opensMine) {
         View bubble = LayoutInflater.from(this)
                 .inflate(R.layout.item_bubble, bubbleList, false);
@@ -482,9 +462,6 @@ public class MainActivity extends ScaledActivityBase {
         bubble.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (opensMine) {
-                    overlaySourceBubble = v;
-                }
                 action.run();
                 // 搜索气泡会 requestFocus 到内容区输入框：焦点离开 tab/气泡区后
                 // 无焦点监听触发，需手动同步 tab 行显隐
@@ -639,10 +616,6 @@ public class MainActivity extends ScaledActivityBase {
         }
         bubbleList.removeAllViews();
         bubbleViews.clear();
-        // P3-5/G3-10：气泡行整体重建 → 旧入口气泡视图失效，清空引用防 BACK 焦点
-        // 恢复指向已脱离视图树的节点（重建后由 addBubble/addServerBubble 重记录）
-        mineBubbleView = null;
-        overlaySourceBubble = null;
         buildServerBubbles(data);
     }
 
@@ -766,10 +739,6 @@ public class MainActivity extends ScaledActivityBase {
         root.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                // P3-5/G3-10：个人中心气泡（103）= 覆盖页入口气泡 → 记录触发视图
-                if (item.type == 103) {
-                    overlaySourceBubble = root;
-                }
                 onServerBubbleClick(item);
             }
         });
@@ -781,10 +750,6 @@ public class MainActivity extends ScaledActivityBase {
         bubbleViews.add(root);
         // audit7 FAIL-1：气泡行统一关闭系统默认焦点高亮（焦点态由 bg_bubble 药丸自绘）。
         disableSystemFocusHighlight(root);
-        // P3-5/G3-10：个人中心气泡（103）记录为覆盖页入口气泡（BACK 焦点恢复目标）
-        if (item.type == 103) {
-            mineBubbleView = root;
-        }
         // 气泡仅焦点高亮，CENTER/点击才触发跳转（同静态气泡语义）
     }
 
@@ -794,7 +759,7 @@ public class MainActivity extends ScaledActivityBase {
             // 官方搜索入口：内容区覆盖页（与静态搜索入口同行为）
             startActivity(new Intent(MainActivity.this, SearchActivity.class));
         } else if (item.type == 103) {
-            showMineOverlay();
+            startActivity(new Intent(MainActivity.this, MineActivity.class));
         } else {
             openUriOrToast(item.uri);
         }
@@ -830,12 +795,8 @@ public class MainActivity extends ScaledActivityBase {
         bubble.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                // P3-5：营销位点击恒路由到 VIP 权益覆盖页链路——
-                // 有 uri 走 openUriOrToast（yst:// → 覆盖页；其余 VIEW/Toast），
-                // 无 uri（服务端缺字段）直接落覆盖页，不再死端 Toast 后焦点悬空。
-                overlaySourceBubble = bubble;
                 if (item.uri == null || item.uri.trim().isEmpty()) {
-                    showMineOverlay();
+                    startActivity(new Intent(MainActivity.this, MineActivity.class));
                 } else {
                     openUriOrToast(item.uri);
                 }
@@ -871,10 +832,9 @@ public class MainActivity extends ScaledActivityBase {
         }
         // G5-10：营销位 yst://（官方 type=19 由 APK 内营销/VIP 页承接）。
         // 官方 VIP 售卖页为 H5/支付碎片（VipActivity/PayActivity，无布局 dump
-        // 证据，复刻即臆造）→ 路由到现有「我的」覆盖页 VIP 卡（开通超级大会员），
-        // 消除开发者 Toast「营销入口暂不支持」，营销入口进入 VIP 权益区。
+        // 证据，复刻即臆造）→ 路由到个人中心 MineActivity vip_bar（开通超级大会员）。
         if (uri.startsWith("yst://")) {
-            showMineOverlay();
+            startActivity(new Intent(MainActivity.this, MineActivity.class));
             return;
         }
         try {
@@ -1456,13 +1416,10 @@ public class MainActivity extends ScaledActivityBase {
         syncTabRowVisibility();
     }
 
-    /** 当前内容页是否位于顶部（决定 UP 键是否回 tab 行）。fix-home：覆盖页（搜索/我的）
-     *  单独判定——搜索页焦点在输入框或 feed 在顶、我的页滚动在顶。 */
+    /** 当前内容页是否位于顶部（决定 UP 键是否回 tab 行）。fix-home：搜索覆盖页
+     *  单独判定——搜索页焦点在输入框或 feed 在顶。 */
     private boolean isCurrentPageAtTop() {
         if (overlayPage != null) {
-            if (overlayPage == minePageView) {
-                return mineScroll == null || mineScroll.getScrollY() == 0;
-            }
             return (keywordEdit != null && keywordEdit.hasFocus())
                     || (searchFeed != null && searchFeed.isAtTop());
         }
@@ -1836,18 +1793,12 @@ public class MainActivity extends ScaledActivityBase {
                 tabScroll.getVisibility() == View.GONE, isFocusInTopChrome());
         switch (action) {
             case CLOSE_OVERLAY:
-                // fix-home：覆盖页（搜索/我的，气泡 CENTER 进入）→ BACK 返回当前 tab 内容页
-                boolean wasMine = overlayPage == minePageView;
+                // fix-home：搜索覆盖页（气泡 CENTER 进入）→ BACK 返回当前 tab 内容页
                 overlayPage = null;
                 View page = selectedTab >= 0 && selectedTab < pages.length
                         ? getOrCreatePage(selectedTab) : null;
                 swapContentPage(page);
                 // fix-focus P1：覆盖页移除后原焦点随之失效 → 焦点恢复。
-                // G3-10：「我的」覆盖页关闭 → 恢复焦点到顶栏个人中心入口气泡
-                // （宿主缺失/隐藏回退触发气泡，再回退 tab 行），不留悬空 NONE。
-                if (wasMine && restoreMineBubbleFocus()) {
-                    return true;
-                }
                 // （要求：切页/返回时焦点恢复到原 tab），避免返回后焦点悬空 NONE。
                 restoreTabFocus();
                 return true;
@@ -1923,18 +1874,6 @@ public class MainActivity extends ScaledActivityBase {
     private boolean isFocusInTabRow() {
         View focused = getCurrentFocus();
         return focused != null && isViewInContainer(focused, tabScroll);
-    }
-
-    /** G3-10：覆盖页关闭后焦点恢复到顶栏入口气泡（个人中心 → 触发气泡 → 失败返回
-     *  false 由调用方回退 tab 行）。气泡行重建/隐藏时引用失效 → isShown 兜底跳过。 */
-    private boolean restoreMineBubbleFocus() {
-        View[] chain = {mineBubbleView, overlaySourceBubble};
-        for (View v : chain) {
-            if (v != null && v.isShown() && v.isFocusable() && requestFocusForPlace(v)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** 当前焦点是否位于气泡行。 */
@@ -2519,12 +2458,11 @@ public class MainActivity extends ScaledActivityBase {
                 || !focused.isFocusable()) {
             return false;
         }
-        if (focused == contentRoot || focused == tabScroll || focused == homeScroll
-                || focused == mineScroll) {
+        if (focused == contentRoot || focused == tabScroll || focused == homeScroll) {
             return false;
         }
-        // integration12：滚动容器（RecyclerView）自身持焦 = 无效——与 homeScroll/
-        // mineScroll 同语义（容器持焦时焦点分发/a11y 异常，需重放到具体卡片）；
+        // integration12：滚动容器（RecyclerView）自身持焦 = 无效——与 homeScroll
+        // 同语义（容器持焦时焦点分发/a11y 异常，需重放到具体卡片）；
         // 精选页 rv 抢焦实证（5560：双图卡不可聚焦）。
         if (focused instanceof RecyclerView) {
             return false;
@@ -3299,15 +3237,14 @@ public class MainActivity extends ScaledActivityBase {
         card.setOnClickListener(v -> {
             // fix-home-focus-sweep P2-3：原子卡规则后初始焦点落在用户卡根本身
             // （card_root）——旧实现登录态 no-op，卡根持焦后 OK 即「死焦点」。
-            // 登录态 → 打开「我的」覆盖页（账号卡语义，与个人中心气泡同一入口
-            // 链路：overlayPage=minePageView，BACK 经 restoreMineBubbleFocus 回顶栏）；
+            // 登录态 → 打开个人中心 MineActivity（账号卡语义，与个人中心气泡同一入口）；
             // 未登录态保持 doLogin。登出钮（btn_logout）独立可聚焦/可点击——
             // fix-logout-focus：登出入口 = 卡根持焦 DOWN 显式达 btn_logout
             // （updateHomeLogoutFocusChain），登出后锚回 btn_login（doLogout）。
             if (!AuthSession.isLogin()) {
                 doLogin();
             } else {
-                showMineOverlay();
+                startActivity(new Intent(MainActivity.this, MineActivity.class));
             }
         });
         // G-05：首页页懒构建（getOrCreatePage）晚于 onCreate/onResume 的
@@ -3492,50 +3429,6 @@ public class MainActivity extends ScaledActivityBase {
         }
     }
 
-    /** fix-home P0：我的覆盖页——气泡「账号」/「营销位」CENTER 进入。 */
-    private void showMineOverlay() {
-        if (minePageView == null) {
-            minePageView = buildMinePage();
-            minePageView.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        overlayPage = minePageView;
-        // fix-tab-overlay-heal-crash（P0）L3：变更窗口——移除内容页（持焦卡所在页）时
-        // 框架同步焦点重分配 → 持焦 tab onFocusChange → 重入 selectTab 清空 overlayPage
-        // 并嵌套 swap（verify-v30 A' 崩溃根因：影视持焦 → 个人中心 → 崩溃）→ 窗口内
-        // 重入一律被守卫拦截，overlayPage 不被抹、子数组不被破坏。
-        contentMutating = true;
-        try {
-            contentRoot.removeAllViews();
-            contentRoot.addView(minePageView);
-        } finally {
-            contentMutating = false;
-        }
-        syncTabRowVisibility();
-        refreshMine();
-        // fix-auth G3-10：账号页初始焦点——旧实现打开覆盖页后无任何焦点放置，
-        // dump 无 focused 节点（遥控「无焦点」观感），首个 DOWN 直接落最底部榜单卡。
-        // 气泡 CENTER 进入时旧焦点（气泡行）仍「有效」，ensureInitialFocus 幂等
-        // 守卫会 no-op → 焦点滞留气泡行。先显式收敛到覆盖页顶部主按钮
-        // （登录/开通超级大会员 = 官方顶部用户卡位），失败再交 ensureInitialFocus
-        // 有界重试兜底。DOWN 按卡序遍历，不落底、不跳空。
-        convergeMineOverlayFocus();
-        ensureInitialFocus("mine-overlay");
-    }
-
-    /** G3-10：「我的」覆盖页焦点收敛——顶部主按钮（登录/开通超级大会员）优先，
-     *  隐藏/不可聚焦时回退覆盖页首个可聚焦可见控件（findFirstFocusable 口径）；
-     *  两者皆败返回 false 由调用方 ensureInitialFocus 兜底。 */
-    private void convergeMineOverlayFocus() {
-        View top = mineLoginButton;
-        if (top == null || !top.isShown() || !top.isFocusable()) {
-            top = findFirstFocusable(minePageView);
-        }
-        if (top != null && requestFocusForPlace(top)) {
-            tabScroll.post(this::syncTabRowVisibility);
-        }
-    }
-
     // ---------------------------------------------------------------- 搜索页
 
     private View buildSearchPage() {
@@ -3648,215 +3541,6 @@ public class MainActivity extends ScaledActivityBase {
 
     // ---------------------------------------------------------------- 我的页
 
-    /** GM-033：我的覆盖页 = 官方 VIP 中心 1:1 复刻（off_08_home2.xml）。
-     *  VIP 卡（vip_name/vip_tip/login/我的资产/权益中心）+ 会员影视榜区（大卡位+title_big、
-     *  右列/第二行小卡位+title1..6、底部标题、sub_content 排行行）。
-     *  旧自研清晰度单选/登出按钮/版本号非官方页面结构，移除——清晰度在播放器设置面板设置，
-     *  登出保留在首页用户卡（applyAccountTo home 分支）。 */
-    private View buildMinePage() {
-        View page = LayoutInflater.from(this).inflate(R.layout.page_account, null);
-        mineScroll = page.findViewById(R.id.mine_scroll);
-        // fix-home-focus-sweep：「我的」覆盖页容器同口径去焦——ScrollView 默认
-        // focusable=true（isValidFocus 本就把 mineScroll 持焦判无效），去焦保持与
-        // homeScroll/FeedPage 网格一致的「容器不持焦」语义；子视图获焦滚动不受影响。
-        mineScroll.setFocusable(false);
-        mineScroll.setFocusableInTouchMode(false);
-
-        // VIP 卡控件（官方 id 原样保留，便于真机 XML dump 与官方对照断言）
-        mineVipName = page.findViewById(R.id.vip_name);
-        mineVipTip = page.findViewById(R.id.vip_tip);
-        mineLoginButton = page.findViewById(R.id.login);
-        mineLoginButton.setOnClickListener(v -> doLogin());
-        mineAssetButton = page.findViewById(R.id.vip_header_coupon_bt);
-        minePrivilegeButton = page.findViewById(R.id.vip_header_privilege_bt);
-        // fix-acct-notice（A）：官方两钮为服务端 H5 跳转——privilege_button→
-        // personalCard.vipJumpUrl、cl_my_asset→AssetInfo.jumpurl，均经
-        // RouteHelper.handStrUrl（reviewer-8 核实）。本客户端无 TV access_key/权益
-        // 接口、取不到真实数据 → OK 弹说明对话框（我的资产含 AuthSession 已有的
-        // 当前账号/大会员到期），不造数据、不仿造官方 H5。焦点/可见性口径不变：
-        // 保持可聚焦、仅登录态出现（applyAccountPage G5-09），未登录两钮 GONE。
-        mineAssetButton.setOnClickListener(v -> showAcctNoticeDialog(v,
-                getString(R.string.acct_coupon_bt), acctAssetNoticeMessage()));
-        minePrivilegeButton.setOnClickListener(v -> showAcctNoticeDialog(v,
-                getString(R.string.acct_privilege_bt),
-                getString(R.string.acct_notice_privilege_msg)));
-        // G5-02 修复：「直播广场」入口（官方个人中心 LiveJumpHelper → /livesquare）。
-        View liveSquareEntry = page.findViewById(R.id.live_square_entry);
-        if (liveSquareEntry != null) {
-            liveSquareEntry.setOnClickListener(v ->
-                    startActivity(new Intent(this, LiveSquareActivity.class)));
-        }
-        // 会员影视榜区：大卡位 + 6 小卡位（title_big/title1..6 + 封面），popular 数据填充
-        acctSlots = new View[]{
-                page.findViewById(R.id.image_big_layout),
-                page.findViewById(R.id.image_layout1),
-                page.findViewById(R.id.image_layout2),
-                page.findViewById(R.id.image_layout3),
-                page.findViewById(R.id.image_layout4),
-                page.findViewById(R.id.image_layout5),
-                page.findViewById(R.id.image_layout6)};
-        acctTitles = new TextView[]{
-                page.findViewById(R.id.title_big),
-                page.findViewById(R.id.title1),
-                page.findViewById(R.id.title2),
-                page.findViewById(R.id.title3),
-                page.findViewById(R.id.title4),
-                page.findViewById(R.id.title5),
-                page.findViewById(R.id.title6)};
-        acctCovers = new ImageView[]{
-                page.findViewById(R.id.iv_img_big),
-                page.findViewById(R.id.img1),
-                page.findViewById(R.id.img2),
-                page.findViewById(R.id.img3),
-                page.findViewById(R.id.img4),
-                page.findViewById(R.id.img5),
-                page.findViewById(R.id.img6)};
-
-        // sub_content 排行行：复用首页 RankAdapter（官方 main_left6 sub_content 复刻：
-        // 序号区 92 + 竖版封面 125 + 角标 37x21，卡 pitch 238）
-        acctRankAdapter = new RankAdapter(this::playVideo);
-        RecyclerView rankRow = page.findViewById(R.id.sub_content);
-        // fix-home-focus-sweep P2-1：覆盖页排行行同口径去焦（容器不持焦）。
-        rankRow.setFocusable(false);
-        rankRow.setFocusableInTouchMode(false);
-        rankRow.setLayoutManager(new LinearLayoutManager(
-                this, LinearLayoutManager.HORIZONTAL, false));
-        rankRow.setAdapter(acctRankAdapter);
-
-        return page;
-    }
-
-    /** fix-acct-notice：「我的资产」对话框正文 = 接口说明 + 当前账号/大会员到期
-     *  （AuthSession 已有 nav 缓存数据；uname 空回退「已登录」——同 applyAccountTo
-     *  口径）。两钮仅登录态可见（applyAccountPage），此处无需再判登录态。 */
-    private String acctAssetNoticeMessage() {
-        String name = TextUtils.isEmpty(AuthSession.uname())
-                ? getString(R.string.account_login_done) : AuthSession.uname();
-        return getString(R.string.acct_notice_asset_msg) + "\n"
-                + getString(R.string.acct_notice_account_fmt, name, AuthSession.vipLabel());
-    }
-
-    /**
-     * fix-acct-notice（A）：「我的资产/权益中心」说明对话框（服务端 H5 入口未接入的
-     * 如实告知，不造数据）。
-     *
-     * <p>窗口口径复用 {@link ExitConfirmDialog}：Dialog 是独立窗口、不经过
-     * ScaledLayout → 透明全屏窗口 + dim 0.6 + 对面板按 UiScale 同公式
-     * （min(W/1024, H/576)）缩放、pivot=面板自身中心（P3-4 结论：面板
-     * layout_gravity=center 居中后绕自身中心缩放不移动视觉中心）。面板为退出
-     * 弹窗同款 313dp 宽黑色圆角面板（dialog_exit_bg），单枚「确定」钮
-     * 114x32dp（dialog_exit_btn_bg 焦点态，同退出弹窗钮固定尺寸）。</p>
-     *
-     * <p>D-pad：唯一可聚焦钮默认落焦，焦点无其它候选、几何搜索不会逃逸；
-     * BACK 关闭 = Dialog 默认 cancelable 语义。关闭后焦点显式回来源钮
-     * （同 restoreMineBubbleFocus 防御口径——不依赖框架恢复旧窗口焦点；
-     * 来源钮 GONE/不可聚焦时跳过，由框架焦点搜索兜底）。</p>
-     */
-    private void showAcctNoticeDialog(final View sourceButton, String title, String message) {
-        final Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        // 根节点 + 面板：面板 313dp 宽（退出弹窗同宽），layout_gravity=center 居中。
-        // root 显式 match_parent（setContentView 保留既有 params）——全屏根节点 +
-        // 中心 pivot 缩放才不会裁切放大后的面板（同 dialog_exit_confirm 根口径）。
-        FrameLayout root = new FrameLayout(this);
-        root.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundResource(R.drawable.dialog_exit_bg);
-        // 左右内边距 16dp（24px）、上下 21.33dp（32px，退出弹窗钮行上下 margin 同值）
-        panel.setPadding(dp(16), dp(21.33f), dp(16), dp(21.33f));
-        root.addView(panel, new FrameLayout.LayoutParams(dp(313),
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-
-        // 标题：退出弹窗标题同值 14.22sp（21.33px）white_text，居中。
-        TextView titleView = new TextView(this);
-        titleView.setText(title);
-        titleView.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white_text));
-        titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14.22f);
-        titleView.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleLp.gravity = Gravity.CENTER_HORIZONTAL;
-        panel.addView(titleView, titleLp);
-
-        // 正文说明：10.67sp（16px）white_text_70，行距 +4dp（多行说明含账号行）。
-        TextView messageView = new TextView(this);
-        messageView.setText(message);
-        messageView.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white_text_70));
-        messageView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 10.67f);
-        messageView.setLineSpacing(dp(4), 1f);
-        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        msgLp.topMargin = dp(13.33f);
-        panel.addView(messageView, msgLp);
-
-        // 单枚「确定」钮：114x32dp（退出弹窗钮同固定尺寸），OK 关闭。
-        TextView confirm = new TextView(this);
-        confirm.setText(R.string.acct_notice_confirm);
-        confirm.setBackgroundResource(R.drawable.dialog_exit_btn_bg);
-        confirm.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white_text));
-        confirm.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12.8f);
-        confirm.setGravity(Gravity.CENTER);
-        confirm.setFocusable(true);
-        confirm.setFocusableInTouchMode(true);
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(dp(114), dp(32));
-        btnLp.gravity = Gravity.CENTER_HORIZONTAL;
-        btnLp.topMargin = dp(21.33f);
-        confirm.setOnClickListener(v -> dialog.dismiss());
-        panel.addView(confirm, btnLp);
-
-        dialog.setContentView(root);
-        dialog.setOnDismissListener(d -> {
-            // 关闭后焦点显式回来源钮（防御；GONE/不可聚焦 → 跳过，框架几何搜索兜底）。
-            // post 执行：dismiss 监听时窗口焦点尚未交还 Activity 窗口，
-            // 立即 requestFocus 会被拒（5556 实测）；post 到下一帧窗口已复焦。
-            if (sourceButton != null) {
-                sourceButton.post(() -> {
-                    if (sourceButton.isShown() && sourceButton.isFocusable()) {
-                        sourceButton.requestFocus();
-                    }
-                });
-            }
-        });
-        dialog.show();
-        // 窗口属性必须在 show() 之后设置（同 ExitConfirmDialog onCreate 时机）：
-        // 主题在 show 期间应用并重置窗口属性，show 前 setAttributes 会被冲掉 →
-        // 浮动 wrap 窗口（实测 470x310、面板被缩到 0.45x）；show 后设置才生效为
-        // 全屏窗口（5556 实测退出弹窗同口径 1280x648 → 缩放 1.125）。
-        Window win = dialog.getWindow();
-        if (win != null) {
-            win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            WindowManager.LayoutParams lp = win.getAttributes();
-            // 窗口必须全屏：根节点 MatchParent + 中心 pivot 缩放才不会裁切放大后的面板
-            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
-            lp.height = WindowManager.LayoutParams.MATCH_PARENT;
-            lp.gravity = Gravity.CENTER;
-            lp.dimAmount = 0.6f;
-            win.setAttributes(lp);
-            win.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        }
-        // 面板缩放（同 ExitConfirmDialog：root.post 取 root 尺寸按 UiScale 公式，
-        // pivot=面板自身中心——面板 layout_gravity=center 居中后绕自身中心缩放
-        // 不移动视觉中心）。
-        root.post(() -> {
-            int w = root.getWidth();
-            int h = root.getHeight();
-            if (w > 0 && h > 0) {
-                float scale = Math.min(w / (float) UiScale.DESIGN_W_PX,
-                        h / (float) UiScale.DESIGN_H_PX);
-                if (scale > 0) {
-                    panel.setPivotX(panel.getWidth() / 2f);
-                    panel.setPivotY(panel.getHeight() / 2f);
-                    panel.setScaleX(scale);
-                    panel.setScaleY(scale);
-                }
-            }
-        });
-        confirm.requestFocus();
-    }
-
     @Override
     protected void onDestroy() {
         // DLNA 投屏：应用真正退出（isFinishing）即停接收服务（设备从局域网消失，
@@ -3866,13 +3550,6 @@ public class MainActivity extends ScaledActivityBase {
                     com.wintersold1er.bilitv.cast.DlnaCastService.class));
         }
         super.onDestroy();
-    }
-
-    private void refreshMine() {
-        refreshAccountAreas();
-        clampQualityToVip();
-        refreshNavIfLogin();
-        loadAcctRankFeed();
     }
 
     // ---------------------------------------------------------------- 账号
@@ -3923,7 +3600,7 @@ public class MainActivity extends ScaledActivityBase {
         }
     }
 
-    /** 按登录态渲染所有账号区（首页用户卡 + 账号页 VIP 卡）。 */
+    /** 按登录态渲染账号区（首页用户卡）。 */
     private void refreshAccountAreas() {
         applyAccountTo(homeLoginAvatar, homeLoginUname, homeLoginVip,
                 homeLoginButton, homeLogoutButton);
@@ -3932,7 +3609,6 @@ public class MainActivity extends ScaledActivityBase {
         // 不留指向不可见视图的 nextFocus）。所有登录态变更入口（首绑/onResume/
         // 登录回跳/登出/nav 过期降级）均汇于此，链与可见性恒同帧一致。
         updateHomeLogoutFocusChain();
-        applyAccountPage();
     }
 
     /** fix-logout-focus 方案A：首页用户卡「卡根 ↔ 登出钮」显式焦点链维护。
@@ -3967,40 +3643,6 @@ public class MainActivity extends ScaledActivityBase {
         } else {
             // GONE/不可聚焦：清除显式链，回退默认几何搜索（无悬空 nextFocus）。
             homeLoginCardRoot.setNextFocusDownId(View.NO_ID);
-        }
-    }
-
-    /** GM-033 + fix-auth G3-01：账号页 VIP 卡按登录态三态渲染。
-     *  未登录（官方 home.png）：未登录 + 登录后可观看大会员清晰度 + 「登录」按钮；
-     *  已登录非大会员（官方 off_08_home2）：昵称 + 尚未开通 + 「开通超级大会员」；
-     *  已登录大会员：昵称 + vipLabel（到期日）+ 「开通超级大会员」。
-     *  旧实现未登录态复用已登录非会员默认文案（昵称空 + 尚未开通 + 开通超级大会员），
-     *  与官方不符——「尚未开通」仅属已登录非会员态。按钮点击恒走 doLogin()
-     *  （官方「开通超级大会员」为购买 H5，TV 端无对应页面）。 */
-    private void applyAccountPage() {
-        if (mineVipName == null) {
-            return; // 页面尚未构建
-        }
-        if (AuthSession.isLogin()) {
-            String name = AuthSession.uname();
-            mineVipName.setText(TextUtils.isEmpty(name)
-                    ? getString(R.string.account_login_done) : name);
-            mineVipTip.setText(AuthSession.isVip() ? AuthSession.vipLabel()
-                    : getString(R.string.home_vip_inactive));
-            mineLoginButton.setText(R.string.acct_login_open_vip);
-        } else {
-            mineVipName.setText(R.string.account_not_login);
-            mineVipTip.setText(R.string.home_login_tip);
-            mineLoginButton.setText(R.string.home_login_action);
-        }
-        // G5-09：「我的资产/权益中心」仅登录态出现（官方 home.png 未登录卡无此二钮，
-        // off_08_home2.xml 登录非 VIP 态才有）——未登录态隐藏，避免残留。
-        int assetVis = AuthSession.isLogin() ? View.VISIBLE : View.GONE;
-        if (mineAssetButton != null) {
-            mineAssetButton.setVisibility(assetVis);
-        }
-        if (minePrivilegeButton != null) {
-            minePrivilegeButton.setVisibility(assetVis);
         }
     }
 
@@ -4081,66 +3723,6 @@ public class MainActivity extends ScaledActivityBase {
     private void clampQualityToVip() {
         if (!AuthSession.isVip() && Prefs.getQuality() >= Prefs.QN_VIP_MIN) {
             Prefs.setQuality(Prefs.QN_720);
-        }
-    }
-
-    /** GM-033：账号页「会员影视榜」数据（popular，经 HomeFetchGate ≥2s 节流）。
-     *  成功后缓存复用；失败不缓存，下次进页重试（不阻塞页面主体）。 */
-    private void loadAcctRankFeed() {
-        if (acctRankCards != null) {
-            applyAcctRankFeed();
-            return;
-        }
-        HomeFetchGate.run(() -> BiliClient.fetchPopular(1, new BiliClient.Callback<Models.PopularData>() {
-            @Override
-            public void onSuccess(Models.PopularData data) {
-                if (data != null && data.list != null && !data.list.isEmpty()) {
-                    acctRankCards = data.list;
-                }
-                applyAcctRankFeed();
-            }
-
-            @Override
-            public void onError(String reason) {
-                // 榜单失败静默：槽位保持可聚焦（焦点描边可见），下次进页重试
-            }
-        }));
-    }
-
-    /** 把 popular 数据落到榜单行 + 大卡位/6 小卡位（title_big=第 1 条，title1..6=第 2..7 条）。 */
-    private void applyAcctRankFeed() {
-        if (acctRankAdapter == null || acctRankCards == null) {
-            return;
-        }
-        acctRankAdapter.setItems(acctRankCards);
-        fillAcctSlots(acctRankCards);
-    }
-
-    /** 填充 7 个卡位：标题（官方实测 title_big 与 title1..6 为不同条目）+ 封面 + 点击播放。
-     *  条目不足或失败时槽位无标题/封面无图，仍可聚焦（官方焦点描边），点击无动作。 */
-    private void fillAcctSlots(@Nullable List<Models.VideoCard> list) {
-        if (acctSlots == null || list == null) {
-            return;
-        }
-        for (int i = 0; i < acctSlots.length; i++) {
-            View slot = acctSlots[i];
-            TextView title = acctTitles[i];
-            ImageView cover = acctCovers[i];
-            if (slot == null || title == null || cover == null || i >= list.size()) {
-                continue;
-            }
-            final Models.VideoCard card = list.get(i);
-            if (card == null) {
-                continue;
-            }
-            title.setText(card.title);
-            // 封面统一入口（P3-2 同口径）：normalizeCoverUrl 归一 + loadCover（透明
-            // 占位露卡位 bg_acct_slot 底 + 圆角 + 失败 1.2s 重试）。
-            int radius = cover.getResources().getDimensionPixelSize(R.dimen.cover_radius);
-            PgcAdapter.loadCover(cover, cover,
-                    PgcAdapter.normalizeCoverUrl(card.pic), radius);
-            final View slotFinal = slot;
-            slotFinal.setOnClickListener(v -> playVideo(card));
         }
     }
 

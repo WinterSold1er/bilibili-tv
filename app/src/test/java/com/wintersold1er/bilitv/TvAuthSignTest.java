@@ -16,8 +16,9 @@ import java.util.Map;
  * 纯逻辑单元测试（JVM）：TV 扫码登录签名 + auth_code/poll 响应解析 + local_id 格式。
  * 不触碰 Android API / 网络 / SharedPreferences。
  *
- * 签名期望值由独立实现（Python hashlib.md5 + urllib.parse.urlencode，
- * 与探测报告 tv-login-probe 的最小复现脚本同构）按同一协议规则离线计算；
+ * 签名期望值由独立实现（Python hashlib.md5 + RFC 3986 百分号编码，
+ * 与官方 SignedQuery.b() 同构；字母数字参数与探测脚本 urlencode 结果相同）
+ * 按同一协议规则离线计算；
  * 测试常量全部使用占位假值（XXTESTLOCAL.../test-appsec/ACCESS_KEY_PLACEHOLDER），
  * 不含任何真实凭据。协议依据：replica-audit12/tv-login-probe/REPORT.md §2/§3。
  */
@@ -78,13 +79,49 @@ public class TvAuthSignTest {
 
     @Test
     public void signParamsUrlEncodesValues() {
-        // 探测脚本用 urllib.parse.urlencode（quote_plus：空格 → '+'）：
-        // 期望串 a=x+y&b=1 + "sec" 的 md5 由 python 独立计算
+        // 官方 SignedQuery.b() 为 RFC 3986（空格 → %20，非 quote_plus 的 '+'）：
+        // 期望串 a=x%20y&b=1 + "sec" 的 md5 由 python 独立计算
         Map<String, String> p = new LinkedHashMap<>();
         p.put("b", "1");
         p.put("a", "x y");
-        assertEquals("0c13fefb09ea8209bd91580cd2dc7d43",
+        assertEquals("dd1f180cea847fe0328d4b4d18f86df7",
                 TvAuthClient.signParams(p, "sec"));
+    }
+
+    @Test
+    public void rfc3986EncodeBoundaryCharacters() {
+        // 未保留集原样保留；其余一律 %XX 大写 hex
+        assertEquals("AZaz09-_.~", TvAuthClient.rfc3986Encode("AZaz09-_.~"));
+        assertEquals("x%20y", TvAuthClient.rfc3986Encode("x y"));
+        assertEquals("x%2Ay", TvAuthClient.rfc3986Encode("x*y"));
+        assertEquals("x~y", TvAuthClient.rfc3986Encode("x~y")); // ~ 不编码
+        assertEquals("x%2By", TvAuthClient.rfc3986Encode("x+y"));
+        assertEquals("%2F%3F%26%3D%25", TvAuthClient.rfc3986Encode("/?&=%"));
+        assertEquals("%E4%B8%AD%E6%96%87", TvAuthClient.rfc3986Encode("中文"));
+        assertEquals("", TvAuthClient.rfc3986Encode(null));
+    }
+
+    @Test
+    public void signParamsRfc3986SpecialValues() {
+        // 各特殊值期望 md5 由 python 对 RFC 3986 规范串独立计算：
+        // a=<编码>&b=1 + "sec"
+        assertEquals("5c7f6c72ee6948025f3b7068dbf99998",
+                signOf("x*y")); // a=x%2Ay&b=1sec
+        assertEquals("ff27d1c9627699574e017b7555af9ec3",
+                signOf("x~y")); // a=x~y&b=1sec
+        assertEquals("003dd0ec638b06a507eb63015e168e76",
+                signOf("x+y")); // a=x%2By&b=1sec
+        assertEquals("0b240a77926e85ef047672864eabcdc4",
+                signOf("中文")); // a=%E4%B8%AD%E6%96%87&b=1sec
+        assertEquals("3d935b66b731683d77ee4f424860ef41",
+                signOf("AZaz09-_.~")); // 未保留集不编码
+    }
+
+    private static String signOf(String aValue) {
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("b", "1");
+        p.put("a", aValue);
+        return TvAuthClient.signParams(p, "sec");
     }
 
     @Test

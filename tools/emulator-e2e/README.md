@@ -8,7 +8,7 @@
 ## 用法
 
 ```bash
-# 全量 18 步（00 准备 + 01–17 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
+# 全量 19 步（00 准备 + 01–18 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
 python3 tools/emulator-e2e/run_round.py
 
 # 指定步骤（逗号分隔；NN / NN-slug / slug 均可；--only 不含 00 时自动补跑 00 基线）
@@ -57,7 +57,7 @@ python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
 写入与返回同一变量）；有 FAIL / round_failed 的轮次必为 1，不再出现「overall=FAIL 但
 exit_code=0」的自相矛盾产物。
 
-## 步骤计划（18 步）
+## 步骤计划（19 步）
 
 | ID | 功能面 | 期望前台 | 导航/断言要点 | 风险 |
 |---|---|---|---|---|
@@ -65,20 +65,21 @@ exit_code=0」的自相矛盾产物。
 | 01 | 首页默认页（推荐） | MainActivity | 非黑屏/无新崩溃/dump tab 锚点「推荐\|在追」 | - |
 | 02 | 首页 tab 遍历 | MainActivity | 冷启动 → UP + RIGHT×2（推荐→影视→动画）；diff(01,02)≥2.0 | - |
 | 03 | 气泡「历史/收藏」入口 | HistoryActivity | dump 锚点存在才 tap；**当前服务端气泡行无此气泡 → 如实 UNVERIFIED**（入口不存在≠入口坏） | - |
-| 04 | 气泡「个人中心」→我的覆盖页 | MainActivity(覆盖页) | 顶栏气泡「个人中心」（`bubble_server`）锚点 tap；顶部 dump 断言「直播广场」（覆盖页顶部VIP卡）→ DOWN×12 下滚 → 底部 dump 断言「会员影视榜」（覆盖页底部会员影视榜）（分步采集，uiautomator 排除屏外节点）；滚动前后视觉 diff | **high：覆盖页只读，全程禁 OK/CENTER**（覆盖页无登出钮；登出钮仅首页用户卡 `btn_logout`） |
+| 04 | 气泡「个人中心」→MineActivity 个人中心页 | MineActivity | 顶栏气泡「个人中心」（`bubble_server`）锚点 tap → **≤5s 短轮询等转场** → 断言前台 `MineActivity`；**顶部 dump 只断言首屏 `scroll_view`**（真机 round-012：未滚动顶部 dump 无设置区——uiautomator 不输出屏外未布局节点）；`info_bar` 初态 INVISIBLE 仍在 dump 中、在场恒真 → **仅记日志不作断言**；`vip_bar` 仅登录+combine 才可见，只记日志不作断言。DOWN×12 下滚 → **滚动后 dump** 断言设置区 `settings_title`「常用功能」/`setting_rv`/`setting_item_root` + `setting_rv` 与**屏内**（bounds 完全屏内）网格项 + 仅在 `setting_rv` bounds 有位移/溢出几何证据（或顶部无 `setting_rv` 而滚动后有）时才要求滚动前后视觉 diff（无溢出贴满屏则跳过并日志说明）+ 顶部+滚动后合并查**旧覆盖页 rid 不存在**（仅 `live_square_entry`/`vip_header`/`sub_content`/`page_account` rid 口径；服务端文案含「直播广场/会员影视榜」不判残留）；BACK → 断言回 `MainActivity` | **high：全程禁 OK/CENTER**（仅锚点 tap / DOWN 滚动） |
 | 05 | 在追→我的常看→历史收藏页 | HistoryActivity | dump 锚点导航「在追」tab → 「我的常看」入口卡；rail 文案「历史记录\|我的收藏」；导航失败冷启动归位（BACK 会触发首页退出弹窗） | - |
 | 06 | 收藏页（收藏模式） | HistoryActivity | 05 路径 → pre 校验初始态（历史记录.sel=true）→ **DPAD_DOWN 落焦「我的收藏」**（回退 tap 聚焦）→ **DPAD_CENTER 激活** → 判别断言：rail selected 反转 + 收藏结构标记（folder_root/fav_content_host/tv_folder_title 或空态文案）+ 历史时间戳不残留 + 「N 个内容」计数屏内（按实际 1280x720 判越界）；清理**单 BACK** | - |
 | 07 | 搜索页初始态 | SearchActivity | 气泡「搜索」tap（回退 SEARCH 键 84）；进入后**有界轮询等待动态区上屏**（`07-search-wait` dump，至多 `E2E_SEARCH_DYNAMIC_WAIT`=9s、每 `E2E_SEARCH_DYNAMIC_POLL`=1s 一次，命中「大家都在搜」/「猜你想搜」任一即停；轮询只等待不记断言，最终仍以独立 `07-search` dump 断言——rec_words 经 HomeFetchGate 串行门可能延迟，固定 sleep 后单次 dump 易落空）；软键盘区域断言：**dump 键位字符包围盒优先**（数据驱动），回退设计区×scale；静态区「综合\|默认排序」必在（缺失=FAIL）；动态区「猜你想搜」「大家都在搜」**拆独立断言**（SearchActivity 两分区各自数据为空即整体隐藏）——任一分区缺席记该分区 UNVERIFIED，不连带误报 FAIL；hotwords 标题断言官方本地 `title_hot_search`「大家都在搜」（`strings.xml:1068` / `defaults/e.smali:1146`；App `SearchActivity:888-893` 不采用服务端 `hotwords.title`「热门搜索」——**旧文案「热门搜索」已废**）；dump 失败路径同样显式记 UNVERIFIED（不静默跳过） | - |
 | 08 | 搜索关键词结果 | SearchActivity | 入口同上 + `input text 'mv'` + **ENTER 前 dump 验证 keyword 上屏**（只认 search_text/EditText 输入节点——任意节点兜底已废：历史/热搜/联想等页面文案含关键词会对空输入框假 PASS；锚点缺失 → UNVERIFIED，不拿页面其它文本作证据——区分输入链路失败 vs 提交链路失败）+ ENTER；结果页 diff≥1.5；activity 不符时抓任务栈留证（区分 stray BACK vs App 自退） | - |
 | 09 | 分区管理页 | RegionManageActivity | UP → RIGHT×14 右滚到端 → dump「分区管理」锚点 → CENTER 激活；唯一 OK 用途=激活入口；页面断言官方列表锚点 `region_manage_root`/`region_list_container`/`rv_region_manage` + ≥1 个 `tv_region_name` 分区行，且无 `tv_page_title` 页标题 | **high：进入后只读，绝不 OK 任何启停/排序项** |
-| 10 | 直播广场页 | LiveSquareActivity | 官方入口：顶栏气泡「个人中心」→ 我的覆盖页（VIP 中心）→ VIP 卡 `live_square_entry`「直播广场」锚点 tap（无本地硬编码顶栏「直播」气泡）；「全部推荐」文案 | - |
-| 11 | 直播广场→直播间 | PlayerActivity(直播) | 官方入口同 10（个人中心气泡→覆盖页 `live_square_entry`）→ **直播广场到达校验先行**（fg=LiveSquareActivity，或 dump 命中**页面专属 resource-id** `live_square_title`/`live_square_body`——通用文案「直播广场/全部推荐」不作兜底：MainActivity 覆盖页 live_square_entry 也含该文案；入口 tap 未到达（如仍停首页）→ UNVERIFIED 中止，绝不选卡——防误开 VOD 假 PASS）；**metrics 基线先于播放触发采集**（卡片 tap/盲键之前；进直播广场属导航）；dump 引导 tap 首个卡片——限定 `live_square_body` 子树内 clickable `card_root`（源码级锚点；card_root 在 15 个布局复用，不能单凭 rid 判别）；**卡片 tap 后 1s 间隔轮询 fg ≤8s 确认进入 PlayerActivity，未达 re-dump 重选卡再试一次**；仍未达 → 现场留证（dump/截图/tag 精确 logcat 切片/任务栈）记 UNVERIFIED，播放断言不执行；盲键 DOWN×3+CENTER 仅无卡可用时兜底；**单次 fg 查询门控**（activity 断言与播放断言共用同一次查询结果）：未达 PlayerActivity → 画面断言不执行且 playback_screens 显式 UNVERIFIED、playback_metrics 同样显式 UNVERIFIED（禁止静默省略——播放器秒退不得整步 PASS）；播放证据=metrics 新增记录分级判据（见下表）；播放中截图 FAIL 优先帧判+加载态先判（见断言判据表） | high |
+| 10 | 直播广场页 | LiveSquareActivity | **页面测试直启**：`am start -W -n PKG/.LiveSquareActivity`（旧入口「我的覆盖页 VIP 卡 `live_square_entry`」已随 MineActivity 重构删除；官方 UI 入口仅历史 isLive 数据分支，数据不可控，不作入口可达性断言）；断言前台 + 「全部推荐」文案 | - |
+| 11 | 直播广场→直播间 | PlayerActivity(直播) | 直启同 10 → **直播广场到达校验先行**（fg=LiveSquareActivity，或 dump 命中**页面专属 resource-id** `live_square_title`/`live_square_body`——通用文案「直播广场/全部推荐」不作兜底：首页内容卡也含该文案；直启未到达（如仍停首页）→ UNVERIFIED 中止，绝不选卡——防误开 VOD 假 PASS）；**metrics 基线先于播放触发采集**（卡片 tap/盲键之前；进直播广场属导航）；dump 引导 tap 首个卡片——限定 `live_square_body` 子树内 clickable `card_root`（源码级锚点；card_root 在 15 个布局复用，不能单凭 rid 判别）；**卡片 tap 后 1s 间隔轮询 fg ≤8s 确认进入 PlayerActivity，未达 re-dump 重选卡再试一次**；仍未达 → 现场留证（dump/截图/tag 精确 logcat 切片/任务栈）记 UNVERIFIED，播放断言不执行；盲键 DOWN×3+CENTER 仅无卡可用时兜底；**单次 fg 查询门控**（activity 断言与播放断言共用同一次查询结果）：未达 PlayerActivity → 画面断言不执行且 playback_screens 显式 UNVERIFIED、playback_metrics 同样显式 UNVERIFIED（禁止静默省略——播放器秒退不得整步 PASS）；播放证据=metrics 新增记录分级判据（见下表）；播放中截图 FAIL 优先帧判+加载态先判（见断言判据表） | high |
 | 12 | VOD 播放（首页首卡） | PlayerActivity | 冷启动 → home dump 留首卡证据+弹窗守卫 → **播放触发（CENTER）前** metrics 基线 → **CENTER 后 1s 间隔轮询 fg ≤10s**，未达 → 现场留证 UNVERIFIED（播放断言不执行）→ **单次 fg 查询门控**（同 11：未达 → 画面/形态/metrics 全显式 UNVERIFIED）→ **菜单探针判别 VOD/直播形态**（content_type_vod_form：**rid 口径**——复用唤出多轮时序确认菜单可见后，btn_menu_next/btn_menu_speed 可见且无 btn_menu_live_square 等直播项 rid → PASS；整页文案匹配已废——标题/简介含「倍速」「直播广场」不构成形态证据；直播形态 → UNVERIFIED，不拿直播页当 VOD 测）；播放证据同 11；logcat 切片 tag 白名单留档 | high |
 | 13 | 播放器控制条唤出 | PlayerActivity | **保活期捕获**（round-001 根因修复）：「DOWN→保活(截图+dump)→菜单容器 rid 命中即停」循环 ≤3 轮。菜单 3s 自动隐藏（PlayerActivity.MENU_AUTO_HIDE_DELAY_MS=3000 源码口径）而 uiautomator dump 单次实测 2–5s——快照常落在收起后（hideMenu→bottomBar GONE，uiautomator 排除 GONE 子树）致三轮全 miss 假 UNVERIFIED；修复=后台线程每 1s 发 DPAD_UP(19) 保活键覆盖截图+dump 全程（源码口径：dispatchKeyEvent 收口点 menuVisible 期间任意键 ACTION_DOWN 重置计时；DPAD_UP 分两态——reviewer-8 修正，不得笼统称「恒纯焦点移动」：menuVisible 期间=moveMenuFocusVertical 纯焦点移动（无点击/无 seek/不开面板/不收菜单），菜单隐藏态=onKeyDown DPAD_UP 分支调 showMenu() 重新唤出控制条（对保活属正向兜底：菜单被误收时下一发保活键重新唤出，非副作用；详见「已知局限」节）；LEFT/RIGHT/OK/BACK/MENU 均有副作用已排除），保活次数/覆盖时长记入步骤日志；断言只认菜单容器节点（**rid 口径**）：**btn_menu_next/btn_menu_speed/btn_menu_settings rid 在场 + 清晰度 label 正则**（tv_menu_quality_label 锚点提取；实际标签=qualityLabelDesc「720P 高清/1080P 蓝光/4K」形态，「清晰度」字面永不出现）——整页文案匹配已废（标题借「倍速」假命中根除）；**menu_vod_form** 判别 VOD 形态（rid 口径）；菜单未唤出（无菜单 rid）→ 两断言 UNVERIFIED；直播形态命中 → 两断言 UNVERIFIED（形态差异属设计，不记假 FAIL）；**dump 盲态保护**保留：菜单可见但 0 可见文本 → UNVERIFIED，菜单可见且有可见文本而菜单项 rid 缺席才 FAIL | high |
 | 14 | 播放器设置面板 | PlayerActivity | 同 13 唤出路径（保活期捕获）→ menu_vod_form 判别（rid 口径）→ **btn_menu_settings rid 锚点**引导 tap 设置项（整页文案「设置」可命中标题，已废）→ 面板行硬断言官方 5 行「播放方式/弹幕设置/线路/全屏长按【OK】效果/更多」且不含已移除「自动播放」（PlayerSettingsPanel.rebuildRows 源码口径；官方 5 行缺任一或出现「自动播放」=FAIL；面板行无 rid，文案为面板内容唯一口径）+ 面板截图；tap 后 dump 仍为菜单形态（菜单容器 rid 在场、面板行缺席）→ UNVERIFIED「tap 未生效」（区分面板开了但缺行=FAIL） | high |
-| 15 | 关于页 | —（无官方入口，不导航） | 官方 VIP 中心页（我的覆盖页）无「常用功能」区块与「关于我们」入口（自研入口已移除）；AboutActivity 当前无官方 UI 导航路径 → 显式 UNVERIFIED（`nav_about_entry`），不伪造导航/断言，仅 `no_new_crash` | - |
-| 16 | 用户协议页 | —（无官方入口，不导航） | 官方 VIP 中心页（我的覆盖页）无「常用功能」区块与「用户协议」入口（自研入口已移除）；LegalTextActivity 当前无官方 UI 导航路径 → 显式 UNVERIFIED（`nav_agreement_entry`），不伪造导航/断言，仅 `no_new_crash` | - |
+| 15 | 关于页 | AboutActivity | 真实导航：首页气泡「个人中心」→ MineActivity（≤5s 轮询）→ dump 找 `setting_rv` 网格内「关于」/「关于我们」项（`setting_title` rid；**仅 bounds 完全屏内才 tap 父容器 `setting_item_root` 中心**（文案节点本身不可点击），屏外按 about root bounds 方向滚动后复 dump（`top<0` 在屏上方 → DPAD_UP×6；在屏下方 → DPAD_DOWN×6；未命中无 bounds 证据 → DPAD_DOWN×6 探查），至多 3 轮（滚动至多 2 次）；屏内 tap 三级策略：① `setting_item_root` 中心 tap → ② 复 dump 重定位后 inset 点 tap（left+18/top+16，避开标题子 TextView 中心吞点击）→ ③ 仍在 MineActivity **且焦点复 dump（`mine-focus`）校验 `focused="true"` 节点确为关于 `setting_item_root`（bounds 与 about root 一致）时**才发 DPAD_CENTER（不发其它键；焦点落在 switch_account/container/history 等其它节点、或焦点复 dump 不可用/无屏内关于项 → **不发 CENTER，降 `about_unverified`**）；①② 每级 5s 未达 → 复 dump 重定位再试下一级，复 dump 无屏内关于项则直接 UNVERIFIED；三级均未达 → UNVERIFIED）→ 断言前台 `AboutActivity`；dump 断言 About 锚点 `about_title`「关于我们」/`about_body`/`btn_about_agreement`「用户协议」/`about_version`；BACK → 断言回 MineActivity，再 BACK 回 MainActivity（第二段只记录不硬判失败）。dump 成功且网格无任何 `setting_title` 节点 → **FAIL**（`MinePageLogic` fallback 码表恒含 code=4，网格未布局属实缺失）；dump 不可用 / 有 `setting_title` 但无关于文案（服务端 title 优先，标题未知）/ 关于项始终屏外 / 气泡·Mine 未达 / 第三级焦点未验证 → UNVERIFIED | - |
+| 16 | 用户协议页 | LegalTextActivity | 同 15 进 AboutActivity → dump 找 `btn_about_agreement`「用户协议」钮 → tap → 断言前台 `LegalTextActivity`；dump 断言协议页锚点 `legal_title`「用户协议」/`legal_scroll`/`legal_body`；BACK → 记录回 AboutActivity（不硬判失败）。About 页无协议钮 → FAIL；dump 不可用 → UNVERIFIED | - |
 | 17 | 首页两段 BACK（go2Top→退出确认弹窗） | MainActivity(弹窗) | 冷启动 → `17-pre` dump 判起始焦点：**内容区持焦**（如 `row_card_root`）→ 第 1 次 BACK 应 go2Top（`back_go_top_official`：无退出弹窗 + 焦点落顶栏 `tab_item`/`bubble_server` 等）并拍 `17-go2top` 基准 → 第 2 次 BACK（不发 OK/CENTER）出弹窗；**顶栏持焦**则第 1 次 BACK 即出弹窗。弹窗段：diff(基准,弹窗)≥2.0；dump 断言 `exit_cancel`+`exit_confirm` 双 id 或「取消\|确定」文案；dump 不可用 → UNVERIFIED；**绝不点「确定」**，关闭用 BACK | - |
+| 18 | 登录页三模式（扫码/手机号/账号密码） | LoginActivity | **页面测试直启**：`am start -W -n PKG/.LoginActivity`（**不带 `-S` 清数据**；全程不点任何登录/发送验证码/退出操作）；dump 断言三模式文案「扫码登录\|手机号验证\|账号密码登录」+ 默认 QR 面板 rid（`panel_qr`/`iv_tv_qrcode` 在场、`panel_sms`/`panel_account`/`et_sms_phone` 缺席）→ DPAD_DOWN（焦点触发切面板，`LoginActivity.bindModeFocus`）→ `panel_sms`/`et_sms_phone`/`et_sms_code` → 再 DOWN → `panel_account`/`et_account_username`/`et_account_password`；BACK 回 MainActivity | - |
 
 `--only` 不含 00 时自动补跑 00（基线/冷启动是后续步骤前提）。
 
@@ -92,12 +93,15 @@ exit_code=0」的自相矛盾产物。
 | build_clean | APK 解压扫 dex/arsc/so 无 `INSTRUMENT\|instrLog\|instrument4003\|FAULT-INJECT`（env `E2E_DIRTY_KEYWORDS` 可覆盖）；命中 → FAIL(DIRTY_BUILD) 中止本轮。**严格判据**：统计成功读取的目标数；任一目标读取异常、zip 内无 dex（空扫描面）或缺 resources.arsc → rc=2/UNVERIFIED（洁净性不可证），空扫描绝不伪装 CLEAN。pull 通道失败/本地文件缺失/0 字节 → UNVERIFIED（任何路径必记 build_clean 断言，绝不静默缺失） |
 | activity | 前台组件 == 期望（归一比较：Manifest 相对简写 vs mCurrentFocus 全限定两种形态）；软着陆命中 → UNVERIFIED。**步骤 11/12 单次查询门控**：同一次 fg 查询结果既记 activity 断言又门控播放画面/形态/metrics——门控不过时三者显式 UNVERIFIED（禁止静默省略；播放器秒退/前台变空绝不得整步 PASS） |
 | screen_not_blank | 5<mean<250 且 stddev≥1（暗色主题稀疏内容页不误杀；判据同 tv-e2e fix-sweep-black-criterion） |
-| playback_screens | 播放中两帧截图 **FAIL 优先帧判** + **加载态先判（H4）**：任一帧黑 → 先 dump 判加载/缓冲态（loading_scrim/tv_player_loading id 或「加载中」文案）——加载态画面天然近纯黑（草稿轮 step12 BUFFERING 截帧假 FAIL 教训）：loading → 短重试（≤2 轮×5s）等起播，重试帧非黑 → PASS（正向证据优先）；重试帧黑且 dump 不可用（unknown）→ **UNVERIFIED（状态不可证，unknown 先于 FAIL 判——不判 App 黑屏）**；重试帧黑且仍 loading → 重试耗尽 UNVERIFIED（环境加载态）；重试帧黑且 playing（加载标记消失）→ FAIL（真黑屏候选）；首帧黑且 playing（dump 无加载标记）→ FAIL。无 FAIL 任一非黑 → PASS；两帧判据均异常/不完整 → UNVERIFIED——工具异常绝不伪装成 App 黑屏 FAIL。证据保留：截图（含重试帧）+ 加载态 dump + logcat 切片 |
+| playback_screens | 播放中两帧截图 **FAIL 优先帧判** + **加载态先判（H4）**：任一帧黑 → 先 dump 判加载/缓冲态（loading_scrim/tv_player_loading id 或「加载中」文案）——加载态画面天然近纯黑（草稿轮 step12 BUFFERING 截帧假 FAIL 教训）：loading → 短重试（≤2 轮×5s）等起播，重试帧非黑 → PASS（正向证据优先）；重试帧黑且 dump 不可用（unknown）→ **UNVERIFIED（状态不可证，unknown 先于 FAIL 判——不判 App 黑屏）**；重试帧黑且仍 loading → 重试耗尽 UNVERIFIED（环境加载态）；重试帧黑且 playing（加载标记消失）→ FAIL（真黑屏候选）；**playing 态一帧 PASS + 一帧 FAIL → 单帧瞬态补拍验证**（round-012 step12 首帧 uniform 灰 stddev≈0.25、3s 后帧正常且解码 metrics 正常——redroid screencap/TextureView 偶发空帧瞬态，非 app 黑屏）：补拍 ≤2 帧、间隔 ~1s、`<base>-rN.png` 留档、不发键不改变播放状态，任一补拍帧非黑 → PASS（detail 记「首帧异常经重拍恢复，环境 screencap 瞬态」）；补拍帧全非 PASS → 维持 FAIL。其余 playing 组合（两帧 FAIL / FAIL+UNVERIFIED 等）→ FAIL。绝不改为「两帧任一 PASS 即 PASS」无条件放过，必须过补拍验证。无 FAIL 任一非黑 → PASS；两帧判据均异常/不完整 → UNVERIFIED——工具异常绝不伪装成 App 黑屏 FAIL。证据保留：截图（含重试帧/补拍帧）+ 加载态 dump + logcat 切片 |
 | no_new_crash | dropbox 目标包条目相对轮初基线无增量（限定 dropbox 通道，不外推绝对无崩溃）。**结构化校验**：`--print` 全文 rc=0 + 非空 + `Drop box contents` 有效头后**本地计数**（废弃远端 `grep -c` pipeline——dumpsys 失败时远端 grep 仍输出 0，会伪装成无崩溃）；校验失败/通道不可用 → UNVERIFIED |
 | playback_metrics | 播放触发前/后 media.metrics 快照差集（**基线先于播放触发采集**；快照显式校验 pidof 纯数字 + dumpsys rc=0 + metrics 有效头，失败落盘 `# baseline_ok=0 reason=...`；差集按**内容指纹多重集计数**（type+ts+**tstr 时间戳**+uid+pid+pkg+排序 kv，kv 经 JSON 尾**无损往返**——含空格/嵌套花括号的值如 audiotrack.attributes 不碎），绝不用行首 dump 序号/记录 id 作差集键——旧记录淘汰致序号前移不误判新增、新记录复用旧序号不漏报；锚定行解析防 uid=/pid= 数字子串误读；兼容方括号（TCL）与花括号（redroid/Android 13）两种记录形态，按 pid/uid/callingPackage 归因过滤）。**PASS 硬判据**：新增记录中至少 1 条解码类（`android.media.mediacodec*`/`android.media.codec*`/`android.media.player*` 字段或 media.codec/media:frame/video.decoder/codec.* 类型）或播放会话类（audio.* 且归因本 App）；仅「有新增」不再构成 PASS；0 条/仅非解码类 → UNVERIFIED（0≠不健康）；播放后 pidof 超时/rc 异常 → UNVERIFIED（App 存活性不可证）；**仅 rc=1 且 stdout/stderr 均空白才属「无匹配进程」形态，且先重试一次排除设备瞬时 offline——重试仍静默才判进程消失 FAIL；rc=1 带 stderr/非空输出（device offline 等）→ UNVERIFIED，绝不判消失** |
 | menu_items / menu_vod_form / settings_panel / deep_text | 菜单断言 **rid 口径**（uiautomator 排除 GONE 子树 → 菜单容器/菜单项 rid 在 dump ⇔ VISIBLE）：menu_items 只认菜单容器节点（btn_menu_next/btn_menu_speed/btn_menu_settings rid + tv_menu_quality_label 文本正则）——整页文案匹配已废（标题借「倍速」假命中根除）；menu_vod_form 判别 VOD 形态（btn_menu_next/btn_menu_speed）vs 直播形态（btn_menu_live_square/btn_menu_live_booking/btn_menu_watch_phone）；settings_panel 设置入口 tap 锚定 btn_menu_settings rid，面板行硬断言官方 5 行（播放方式/弹幕设置/线路/全屏长按【OK】效果/更多）且不含已移除「自动播放」，区分「面板未打开（tap 未生效）=UNVERIFIED」与「面板开了但缺行/含已移除行=FAIL」（面板行程序化无 rid，文案为唯一口径）；菜单未唤出/dump 不可用/盲态 → UNVERIFIED |
 | deep_text:搜索页静态区 / 动态区（step 07） | 静态区「综合\|默认排序」全命中 PASS、缺失 FAIL（非数据驱动）；动态区「猜你想搜」「大家都在搜」**拆独立断言**，各自 `dynamic=True`：全缺 → 该分区 UNVERIFIED（数据为空即隐藏，`hot_guess.list` 为空时「猜你想搜」不存在属数据态，非恒真）；hotwords 标题以官方本地 `title_hot_search`「大家都在搜」为准（服务端 `hotwords.title`「热门搜索」旧文案已废）。进入搜索页后先有界轮询 `07-search-wait`（≤9s/1s，命中任一动态标记即停），最终断言取独立 `07-search` dump；dump 不可用 → UNVERIFIED |
 | pixel_diff:* | 相邻截图 MEANDIFF ≥ 阈值（页面 2.0 / 搜索 1.5；env 可覆盖） |
+| mine_anchor:* / mine_no_legacy / mine_scroll（step 04） | MineActivity 结构锚点 rid 口径：顶部 dump 只断言首屏 `scroll_view`；`settings_title`「常用功能」/`setting_rv`/`setting_item_root` 在**滚动后** dump 断言（真机顶部 dump 无设置区），缺失 → FAIL；`info_bar` 初态 INVISIBLE 仍在 dump（uiautomator 仅排除 GONE 子树、在场≠可见）→ 仅记日志不作断言；`vip_bar` 仅登录+combine personalCard 可见，未登录 INVISIBLE 不作断言（只记日志）；`mine_no_legacy`：**仅 rid 口径**——顶部+滚动后 dump 合并查旧覆盖页 rid（`live_square_entry`/`vip_header`/`sub_content`/`page_account`）任一在场 → FAIL，整页文案子串不查（服务端 title/desc 驱动）；`mine_scroll:grid_visible`：下滚后 `setting_rv` 与至少一个 bounds 完全屏内的 `setting_item_root`（屏外已布局节点在 dump 中也算在场，不作屏内证据）；`pixel_diff` 仅在 `setting_rv` bounds 有位移/溢出几何证据（或顶部无 `setting_rv` 而滚动后有）时要求 |
+| about_anchors / legal_anchors（step 15/16） | 静态布局锚点 rid 口径：About 页 `about_title`「关于我们」/`about_body`/`btn_about_agreement`「用户协议」/`about_version`；协议页 `legal_title`「用户协议」/`legal_scroll`/`legal_body`——缺任一 → FAIL，dump 不可用 → UNVERIFIED。入口分流：`nav_about_entry` 仅 dump 成功且网格无任何 `setting_title` 节点 → FAIL；dump 不可用 / 服务端标题未知（有 `setting_title` 但无「关于」文案）/ 关于项始终屏外 / 气泡·Mine 未达 / tap 后未达目标页 → UNVERIFIED。tap 前必须校验关于项 bounds 完全屏内 |
+| login_panel:*（step 18） | 面板 rid 口径（uiautomator 仅排除 GONE 子树；判据依赖三面板 GONE/VISIBLE 切换语义）：当前模式面板 rid 在场且其余面板/输入 rid 缺席才 PASS；visible 缺失或 hidden 残留 → FAIL（DOWN 未切面板不装成功）；dump 不可用 → UNVERIFIED |
 | region:软键盘 | 键区 stddev ≥ 1.5（dump 键位包围盒优先，回退设计区×scale） |
 | logcat_probe | 注入唯一 tag → 读回成功（阳性对照；失败 → 日志类断言降级，不构成「无 FATAL」证据） |
 | search_input_onscreen | ENTER 前 dump 验证 keyword 上屏：**只认 search_text（R.id.search_text）/EditText 输入节点**含关键词——任意节点兜底已废（历史/热搜/联想等页面文案含 'mv' 会对空输入框假 PASS）；输入节点存在但无关键词 → FAIL（输入链路未生效）；dump 无输入节点锚点 → UNVERIFIED（不可证，不拿页面其它文本作证据）；dump 不可用 → UNVERIFIED |
@@ -164,14 +168,23 @@ ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 - **只操作 `emulator-5556`**；所有 adb 命令强制 `-s`；serial 校验在构造层硬拒绝其它值。
 - **绝不发送 POWER(26)/任何待机键**（keycode 层黑名单硬拒绝）；不 `adb kill-server`。
 - **绝不卸载 App / pm clear / 清数据**——模拟器登录态（uname=lsCoco）不可恢复。
-- **绝不点「退出登录」**（首页用户卡 `btn_logout`；我的覆盖页无登出钮）与退出弹窗**「确定」**（exit_confirm）；
-  04 覆盖页全程禁 OK/CENTER；09 分区管理只读。
+- **绝不点「退出登录」**（首页用户卡 `btn_logout`；MineActivity 无登出钮）与退出弹窗**「确定」**（exit_confirm）；
+  04 个人中心全程禁 OK/CENTER；09 分区管理只读；18 登录页只切模式看面板，绝不点登录/发码/退出。
 - 报告中不泄露 token/SESSDATA/cookie 明文（登录态只查键名与 uname）。
 
 ## 已知局限（如实记录）
 
 - 03 气泡「历史/收藏」在当前服务端数据下不存在 → 恒 UNVERIFIED（数据态，非缺陷）；
   若未来气泡行回到静态兜底分支才会真实进入。
+- 04/15/16 `info_bar`/`vip_bar`/容器行均数据 gating：未登录时 `vip_bar` 与三大容器
+  恒不可见（官方未登录态）、`info_bar` 须等 `loadData` 回调 `showInfoBar`——断言只
+  硬认恒在的 `settings_title`/`setting_rv`/网格项，`info_bar` 缺席时复 dump
+  一次（`04-mine-info-retry`）**仅记日志**（在场不等于可见，复 dump 仍无
+  **不记 UNVERIFIED、不作断言**）、`vip_bar` 只记日志；15/16 关于项文案取「关于」（fallback）或
+  「关于我们」（服务端 title 优先），二者皆认。
+- 10/11 直播广场为 harness 直启（`am start -W`），官方 UI 入口仅历史 isLive
+  数据分支（数据不可控）——页面级断言有效，入口可达性不在本轮证实范围；
+  直启成功（rc=0）≠ 到达，仍以 fg/页面专属 rid 双确认门控选卡。
 - 11 直播卡片选择限定 `live_square_body` 子树内 clickable `card_root`（源码级锚点，
   非旧「右侧启发式」）；卡片 tap 后 1s 轮询 fg ≤8s + 一次 re-dump 重试，仍未达
   PlayerActivity 判 UNVERIFIED 并留存 dump/截图/logcat 切片/任务栈，不以盲键成功
@@ -217,12 +230,14 @@ ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 ```bash
 python3 -m py_compile tools/emulator-e2e/run_round.py tools/emulator-e2e/pngstat.py
 python3 tools/emulator-e2e/pngstat.py --selftest    # 12/12（合成 PNG 断言栈）
-python3 tools/emulator-e2e/run_round.py --selftest  # 379/379（几何/锚点/聚合/守卫/洁净扫描严格判据/
+python3 tools/emulator-e2e/run_round.py --selftest  # 412/412（几何/锚点/聚合/守卫/洁净扫描严格判据/
                                                    #  metrics 双形态解析与证据分级（含时间戳指纹/
                                                    #  无损 kv 往返）/命令通道语义/exit_code 同源/
                                                    #  known-defects 非空分支/
                                                    #  H1 设备锁争用与释放/H2 弹窗取消复验与 residue
                                                    #  中止/H3 菜单文案与形态判别/H4 加载态黑帧分流/
+                                                   #  playing 态单帧瞬态补拍（补拍恢复 PASS/
+                                                   #  补拍全 FAIL 维持 FAIL/两帧全 PASS 不补拍）/
                                                    #  H5 卡片未达留证/H6 VOD 形态探针/H7 切片命令/
                                                    #  H8 上屏校验/pidof 静默重试/
                                                    #  reviewer-5(R5) 五缺陷判别性用例：H1 同一 fh
@@ -237,5 +252,15 @@ python3 tools/emulator-e2e/run_round.py --selftest  # 379/379（几何/锚点/�
                                                    #  reviewer-8 三缺陷判别性用例：保活 shr 失败
                                                    #  语义(rc≠0/超时)/interval·attempts 校验
                                                    #  (0/负/≥3/非整数)/实时计数与 join 超时
-                                                   #  生命周期——经回填判别（回填即 BAD））
+                                                   #  生命周期——经回填判别（回填即 BAD）/
+                                                   #  MineActivity 重构适配：step04 结构锚点/
+                                                   #  旧覆盖页残留 FAIL/底部截图失败 UNVERIFIED、
+                                                   #  10/11 直启入口与基线时序、15/16 关于/
+                                                   #  协议真实导航与缺失 FAIL 负例、15 关于项
+                                                    #  三级激活（中心→inset→焦点复 dump 校验
+                                                    #  focused=关于 root 才 DPAD_CENTER 兜底/
+                                                    #  焦点非关于 root 不发 CENTER/屏外按
+                                                    #  bounds 方向 UP·DOWN 滚动/
+                                                    #  三级均未达 UNVERIFIED）、
+                                                   #  18 登录三模式面板逐切与未切 FAIL）
 ```

@@ -1,0 +1,25 @@
+=== final-state round-012 (post-E2E, verification only) ===
+2026-12-22 22:08:34 +0800
+adb: ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- foreground ---
+    topResumedActivity=ActivityRecord{3f0805e u0 com.wintersold1er.bilitv/.MainActivity t562}
+--- uname key only ---
+uname_count=1
+uname_value=lsCoco
+--- version/times ---
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    lastUpdateTime=2026-12-22 13:58:24
+      firstInstallTime=2026-12-18 04:02:31
+--- dropbox newest files (device UTC) ---
+total 712
+-rw------- 1 system system  1913 2026-12-22 12:55 system_server_strictmode@1797944113051.txt
+-rw------- 1 system system  1602 2026-12-22 12:55 system_server_strictmode@1797944113050.txt
+-rw------- 1 system system  1601 2026-12-22 12:55 system_server_strictmode@1797944113049.txt
+-rw------- 1 system system 54568 2026-12-22 12:55 SYSTEM_TOMBSTONE_PROTO_WITH_HEADERS@1797944112890.dat.gz
+-rw------- 1 system system 13720 2026-12-22 12:55 SYSTEM_TOMBSTONE@1797944112874.txt.gz
+-rw------- 1 system system  5357 2026-12-22 12:55 system_app_native_crash@1797944112868.txt
+-rw------- 1 system system  5316 2026-12-22 12:55 SYSTEM_TOMBSTONE_PROTO_WITH_HEADERS@1797944112395.dat.gz
+--- E2E summary ---
+started 2026-12-22T21:59:09 finished 2026-12-22T22:07:12 overall FAIL exit 1 totals {'PASS': 13, 'FAIL': 2, 'UNVERIFIED': 4}

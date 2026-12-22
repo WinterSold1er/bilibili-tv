@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 官方 TV 端扫码登录页文案（唯一登录方式） -->
+<!-- 官方 TV 端单页三模式登录页文案（LoginDialog 布局：扫码 / 手机号验证 / 账号密码登录） -->
 <resources>
+    <string name="login_title">登录</string>
+    <string name="login_qr">扫码登录</string>
+    <string name="login_phone_number">手机号验证</string>
+    <string name="login_account">账号密码登录</string>
     <string name="login_tvqr_status_loading">正在生成二维码…</string>
     <string name="login_tvqr_status_success">登录成功</string>
     <string name="login_tvqr_hint">打开哔哩哔哩手机客户端，点击扫一扫扫描二维码</string>
@@ -8,4 +12,15 @@
     <string name="login_tvqr_countdown">二维码有效期 %1$s</string>
     <string name="login_tvqr_expired">二维码已过期</string>
     <string name="login_tvqr_refresh">刷新二维码</string>
+    <string name="login_phone_hint">请输入手机号</string>
+    <string name="login_sms_send_code">获取验证码</string>
+    <string name="login_sms_send_code_countdown">%1$s 秒后重新获取</string>
+    <string name="login_sms_code_hint">请输入 6 位验证码</string>
+    <string name="login_sms_login">登录</string>
+    <string name="login_sms_sending">正在发送验证码…</string>
+    <string name="login_sms_code_sent">验证码已发送</string>
+    <string name="login_sms_logging_in">正在登录…</string>
+    <string name="login_account_username_tips">请输入手机号或邮箱</string>
+    <string name="login_account_password_tips">请输入密码</string>
+    <string name="login_account_logging_in">正在登录…</string>
 </resources>

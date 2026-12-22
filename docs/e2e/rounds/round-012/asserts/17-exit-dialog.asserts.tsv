@@ -1,0 +1,7 @@
+back_precondition	PASS	起始焦点在内容区（row_card_root），首 BACK 应 go2Top 并消费
+back_go_top_official	PASS	第 1 次 BACK: 无退出弹窗 + 焦点落顶栏（tab_item；docs/e2e/rounds/round-012/dumps/17-after-go2top.xml）
+screen_not_blank	PASS	VERDICT=PASS mean=10.484 stddev=26.725（17-exit-dialog.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 弹窗挂在 MainActivity）
+pixel_diff:退出弹窗出现	PASS	MEANDIFF=17.688 >= 2.0（{'meandiff': 17.688, 'maxdiff': 255, 'changedfrac': 0.3336}）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+exit_dialog	PASS	退出弹窗在场（双 id 判据=True，取消/确定文案=True；docs/e2e/rounds/round-012/dumps/17-dialog.xml）

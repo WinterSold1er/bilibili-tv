@@ -1,74 +1,273 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 登录页：官方 TV 端扫码登录（唯一登录方式）。
-     大尺寸居中二维码 + 扫码状态/有效期倒计时 + 刷新二维码按钮；D-pad 可操作。
-     画布 1024x576@240：二维码初始 300dp，LoginActivity.fitQrImage 按根布局可用高与
-     ≤55% 设计画布高运行时收敛（保持正方形，白底+8dp padding 与位图 4 模块静区构成完整 quiet zone）。 -->
+<!-- 登录页：官方 TV 端单页三模式（LoginDialog 布局结构对齐）。
+     左 rv_login_menu 对应：垂直模式列表（扫码登录 / 手机号验证 / 账号密码登录），
+     模式项获得焦点即切右侧面板（OnFocusChangeListener hasFocus=true 语义）；
+     右 cl_function_container 对应：QRView / PhoneNumberView / AccountView 三面板，
+     默认 QR visible、另两 gone。画布 1024x576@240，ScaledActivityBase 缩放。
+     差异：官方为 BaseHalfScreenActivity Dialog + 自研键盘；本页为 Activity，
+     输入框用系统 EditText（D-pad/遥控键盘输入），模式列表用 LinearLayout 代替 RecyclerView。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/login_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/root_black"
-    android:gravity="center"
-    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingLeft="24dp"
     android:paddingTop="12dp"
     android:paddingRight="24dp"
     android:paddingBottom="12dp">
 
-    <ImageView
-        android:id="@+id/iv_tv_qrcode"
-        android:layout_width="300dp"
-        android:layout_height="300dp"
-        android:background="@android:color/white"
-        android:contentDescription="@string/login_tvqr_qr_desc"
-        android:padding="8dp"
-        android:scaleType="fitCenter" />
-
-    <TextView
-        android:id="@+id/tv_tv_qr_status"
-        android:layout_width="wrap_content"
+    <!-- 左：登录模式列表（官方 rv_login_menu） -->
+    <LinearLayout
+        android:id="@+id/login_mode_list"
+        android:layout_width="220dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center"
-        android:text="@string/login_tvqr_status_loading"
-        android:textColor="@color/text_primary"
-        android:textSize="15sp" />
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/tv_tv_qr_hint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center"
-        android:text="@string/login_tvqr_hint"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp" />
+        <TextView
+            android:id="@+id/tv_login_mode_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/login_title"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/tv_tv_qr_countdown"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:gravity="center"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp" />
+        <TextView
+            android:id="@+id/btn_mode_qr"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/dialog_exit_btn_bg"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/login_qr"
+            android:textColor="@color/white_text"
+            android:textSize="15sp" />
 
-    <!-- 刷新二维码按钮：官方钮口径 114x32dp + dialog_exit_btn_bg（默认半透明/焦点品牌粉），
-         方向键焦点锁在自身（唯一可聚焦控件）。 -->
-    <TextView
-        android:id="@+id/btn_tv_qr_retry"
-        android:layout_width="114dp"
-        android:layout_height="32dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/dialog_exit_btn_bg"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
+        <TextView
+            android:id="@+id/btn_mode_sms"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/dialog_exit_btn_bg"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/login_phone_number"
+            android:textColor="@color/white_text"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/btn_mode_account"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/dialog_exit_btn_bg"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:text="@string/login_account"
+            android:textColor="@color/white_text"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- 右：面板容器（官方 cl_function_container） -->
+    <LinearLayout
+        android:id="@+id/cl_function_container"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="40dp"
+        android:layout_weight="1"
         android:gravity="center"
-        android:nextFocusDown="@id/btn_tv_qr_retry"
-        android:nextFocusLeft="@id/btn_tv_qr_retry"
-        android:nextFocusRight="@id/btn_tv_qr_retry"
-        android:nextFocusUp="@id/btn_tv_qr_retry"
-        android:text="@string/login_tvqr_refresh"
-        android:textColor="@color/white_text"
-        android:textSize="12.8sp" />
+        android:orientation="vertical">
+
+        <!-- QR 面板（官方 qr_view，默认 visible） -->
+        <LinearLayout
+            android:id="@+id/panel_qr"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <ImageView
+                android:id="@+id/iv_tv_qrcode"
+                android:layout_width="300dp"
+                android:layout_height="300dp"
+                android:background="@android:color/white"
+                android:contentDescription="@string/login_tvqr_qr_desc"
+                android:padding="8dp"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/tv_tv_qr_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="@string/login_tvqr_status_loading"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tv_tv_qr_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="@string/login_tvqr_hint"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tv_tv_qr_countdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btn_tv_qr_retry"
+                android:layout_width="114dp"
+                android:layout_height="32dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:text="@string/login_tvqr_refresh"
+                android:textColor="@color/white_text"
+                android:textSize="12.8sp" />
+        </LinearLayout>
+
+        <!-- 手机号验证面板（官方 PhoneNumberView，默认 gone） -->
+        <LinearLayout
+            android:id="@+id/panel_sms"
+            android:layout_width="420dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/et_sms_phone"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:hint="@string/login_phone_hint"
+                android:inputType="phone"
+                android:maxLength="11"
+                android:textColor="@color/white_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/btn_sms_send_code"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:text="@string/login_sms_send_code"
+                android:textColor="@color/white_text"
+                android:textSize="14sp" />
+
+            <EditText
+                android:id="@+id/et_sms_code"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:hint="@string/login_sms_code_hint"
+                android:inputType="number"
+                android:maxLength="6"
+                android:textColor="@color/white_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/btn_sms_login"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:text="@string/login_sms_login"
+                android:textColor="@color/white_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tv_sms_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- 账号密码面板（官方 AccountView，默认 gone） -->
+        <LinearLayout
+            android:id="@+id/panel_account"
+            android:layout_width="420dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/et_account_username"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:hint="@string/login_account_username_tips"
+                android:inputType="text"
+                android:textColor="@color/white_text"
+                android:textSize="15sp" />
+
+            <EditText
+                android:id="@+id/et_account_password"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:hint="@string/login_account_password_tips"
+                android:inputType="textPassword"
+                android:textColor="@color/white_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/btn_account_login"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/dialog_exit_btn_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:text="@string/login_account"
+                android:textColor="@color/white_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tv_account_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

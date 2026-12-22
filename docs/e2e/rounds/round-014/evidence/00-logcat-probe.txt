@@ -1,0 +1,2 @@
+--------- beginning of main
+12-22 14:43:30.681 49674 49674 I EMU_E2E_PROBE_3950323: probe-message

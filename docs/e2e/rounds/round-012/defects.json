@@ -1,0 +1,94 @@
+{
+ "generated_at": "2026-12-22T22:07:12",
+ "serial": "emulator-5556",
+ "app_version": "0.10.0-beta",
+ "defects": [
+  {
+   "id": "EMU-04-mine-anchor-settings-title",
+   "step": "04",
+   "slug": "bubble-mine",
+   "page": "MineActivity",
+   "assert_id": "mine_anchor:settings_title",
+   "expected": "settings_title=常用功能",
+   "actual": "missing",
+   "severity": "medium",
+   "category": "app",
+   "evidence": [
+    "screenshots/04-bubble-mine-bottom.png",
+    "screenshots/04-bubble-mine.png",
+    "dumps/04-exitdlg.xml",
+    "dumps/04-home.xml",
+    "dumps/04-mine-bottom.xml",
+    "dumps/04-mine-top.xml",
+    "asserts/04-bubble-mine.asserts.tsv"
+   ],
+   "is_new": true
+  },
+  {
+   "id": "EMU-04-mine-anchor-setting-rv",
+   "step": "04",
+   "slug": "bubble-mine",
+   "page": "MineActivity",
+   "assert_id": "mine_anchor:setting_rv",
+   "expected": "setting_rv",
+   "actual": "missing",
+   "severity": "medium",
+   "category": "app",
+   "evidence": [
+    "screenshots/04-bubble-mine-bottom.png",
+    "screenshots/04-bubble-mine.png",
+    "dumps/04-exitdlg.xml",
+    "dumps/04-home.xml",
+    "dumps/04-mine-bottom.xml",
+    "dumps/04-mine-top.xml",
+    "asserts/04-bubble-mine.asserts.tsv"
+   ],
+   "is_new": true
+  },
+  {
+   "id": "EMU-04-mine-anchor-setting-grid",
+   "step": "04",
+   "slug": "bubble-mine",
+   "page": "MineActivity",
+   "assert_id": "mine_anchor:setting_grid",
+   "expected": "≥1 setting_item_root",
+   "actual": "missing",
+   "severity": "medium",
+   "category": "app",
+   "evidence": [
+    "screenshots/04-bubble-mine-bottom.png",
+    "screenshots/04-bubble-mine.png",
+    "dumps/04-exitdlg.xml",
+    "dumps/04-home.xml",
+    "dumps/04-mine-bottom.xml",
+    "dumps/04-mine-top.xml",
+    "asserts/04-bubble-mine.asserts.tsv"
+   ],
+   "is_new": true
+  },
+  {
+   "id": "EMU-12-playback-screens",
+   "step": "12",
+   "slug": "player-vod",
+   "page": "PlayerActivity",
+   "assert_id": "playback_screens",
+   "expected": "任一帧非黑",
+   "actual": "[('12-player-vod.png', 'FAIL', 'VERDICT=FAIL mean=79.014 stddev=0.255 reason=uniform(std<1)'), ('12-player-vod-2.png', 'PASS', 'VERDICT=PASS mean=94.464 stddev=67.274')]",
+   "severity": "high",
+   "category": "app",
+   "evidence": [
+    "screenshots/12-menu-probe-shot.png",
+    "screenshots/12-player-vod-2.png",
+    "screenshots/12-player-vod.png",
+    "dumps/12-exitdlg.xml",
+    "dumps/12-home.xml",
+    "dumps/12-loading.xml",
+    "dumps/12-menu-probe.xml",
+    "dumps/12-preview-check.xml",
+    "dumps/12-preview-wait1.xml",
+    "asserts/12-player-vod.asserts.tsv"
+   ],
+   "is_new": true
+  }
+ ]
+}

@@ -20,7 +20,7 @@ import androidx.annotation.Nullable;
  * 首屏含「非官方第三方客户端，与哔哩哔哩官方无关」声明，见 strings.xml
  * about_body）。</p>
  *
- * <p>入口：账号页「常用设置」→ 关于我们（MainActivity.buildMinePage 接线）。
+ * <p>入口：个人中心 MineActivity「常用功能」→ 关于我们。
  * 3 钮：用户协议/隐私政策/未成年人保护 → {@link LegalTextActivity}。
  * D-pad 初始焦点落首钮（显式 requestFocus + post 兜底，同 LiveSquareActivity/
  * ExitConfirmDialog 口径）；BACK 退出回账号页（默认 finish）。</p>

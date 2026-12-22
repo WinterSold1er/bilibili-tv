@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -26,19 +27,26 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 /**
- * 登录页（横屏深色，D-pad 可操作）——仅保留哔哩哔哩官方 TV 端扫码登录：
- * 进入页面自动申请二维码（passport-tv-login/qrcode/auth_code，
- * local_id+ts+appkey+sign）→ 本地 ZXing 渲染居中二维码 → 每 3s 轮询
- * poll（86039 未扫码继续 / 86038 已失效 / 0 成功返回 data.access_token）。
- * 成功后 access_key 存独立 prefs（TvAuthStore/bilitv_tv_auth），
- * setResult(RESULT_OK) 并关闭页面。
- *
- * 异常处理：
- * - 网络连续失败达到阈值、签名错误（-3）、参数错误（-400）等终态提示并转为手动刷新；
- * - 二维码本地有效期倒计时归零时自动刷新（上限后转手动），手动刷新重置自动计数；
- * - onPause/onDestroy 取消轮询与倒计时，请求代次序号丢弃在途异步回调。
+ * 登录页（横屏深色，D-pad 可操作）——官方 TV 端单页三模式（LoginDialog 对齐）：
+ * 左侧模式列表（扫码登录 / 手机号验证 / 账号密码登录，LoginAdapter 顺序），
+ * 模式项获得焦点即切右侧面板（QRView / PhoneNumberView / AccountView，
+ * 默认 QR visible、另两 GONE）；右侧面板容器为 cl_function_container。
+ * <p>
+ * 扫码：passport-tv-login/qrcode/auth_code + poll（保留既有 TvAuthClient
+ * 流程与 TvQrStateMachine 状态机）。短信：/key 加密手机号 → sms/send
+ * （cid=86、60s 倒计时）→ 6 位码 login/sms。账号：/key 加密用户名/密码
+ * （hash+明文 RSA）→ login。成功统一 TvAuthStore.saveTvCredential
+ * （access_key/refresh_token/mid/expires_at）+ setResult(RESULT_OK) + finish，
+ * 不写 Web AuthSession Cookie。
+ * <p>
+ * 架构差异：官方为 BaseHalfScreenActivity Dialog + 自研键盘；本页为
+ * Activity + 系统 EditText，模式列表用 LinearLayout 代替 RecyclerView。
+ * 异常处理：网络/业务失败以中文提示落状态文本，不吞异常、不假成功；
+ * onPause/onDestroy 取消轮询与倒计时，请求代次丢弃在途回调；日志脱敏
+ * （不打印手机号/密码/验证码/token 明文）。
  */
 public class LoginActivity extends ScaledActivityBase {
 
@@ -58,18 +66,39 @@ public class LoginActivity extends ScaledActivityBase {
     private static final long COUNTDOWN_TICK_MS = 1000L;
 
     private LinearLayout rootView;
+    private View panelQr;
+    private View panelSms;
+    private View panelAccount;
+    private TextView modeQr;
+    private TextView modeSms;
+    private TextView modeAccount;
     private ImageView qrImage;
     private TextView qrStatus;
     private TextView qrCountdown;
     private TextView qrRetry;
+    private EditText etSmsPhone;
+    private TextView btnSmsSendCode;
+    private EditText etSmsCode;
+    private TextView btnSmsLogin;
+    private TextView tvSmsStatus;
+    private EditText etAccountUsername;
+    private EditText etAccountPassword;
+    private TextView btnAccountLogin;
+    private TextView tvAccountStatus;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final LoginModeStateMachine modeState = new LoginModeStateMachine();
+    private final SmsResendGate smsGate = new SmsResendGate(PassportCrypto.RESEND_INTERVAL_MS);
     private final TvQrStateMachine qrState = new TvQrStateMachine(
             TV_QR_POLL_INTERVAL_MS, TV_QR_LOCAL_EXPIRE_MS,
             TV_QR_POLL_MAX_NET_ERRORS, TV_QR_MAX_AUTO_REFRESH);
     /** 请求代次：每次开始新流程/取消时自增，异步回调按代次丢弃过期结果。 */
     private int requestGeneration;
     private boolean paused;
+    /** 本次登录会话 id（短信/账号请求共用，官方 login_session_id）。 */
+    private String loginSessionId;
+    /** 短信/账号在途状态（切模式 reset、onPause resetForPause 保留会话，见 LoginBusyState）。 */
+    private final LoginBusyState busyState = new LoginBusyState();
 
     private final Runnable pollTask = new Runnable() {
         @Override
@@ -95,65 +124,135 @@ public class LoginActivity extends ScaledActivityBase {
         }
     };
 
+    private final Runnable smsCountdownTask = new Runnable() {
+        @Override
+        public void run() {
+            refreshSmsCountdown();
+        }
+    };
+
+    /** 刷新短信重发倒计时文案（onPause 已停任务，onResume 恢复显示）。 */
+    private void refreshSmsCountdown() {
+        if (isFinishing() || isDestroyed() || paused) {
+            return;
+        }
+        long remaining = smsGate.remainingMs(System.currentTimeMillis());
+        if (remaining > 0L) {
+            btnSmsSendCode.setText(getString(R.string.login_sms_send_code_countdown,
+                    SmsResendGate.countdownSeconds(remaining)));
+            handler.postDelayed(smsCountdownTask, COUNTDOWN_TICK_MS);
+        } else {
+            btnSmsSendCode.setText(R.string.login_sms_send_code);
+        }
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Prefs.init(this);
         TvAuthStore.init(this);
         setContentViewScaled(R.layout.activity_login);
-        // R-16：登录页沉浸（与 MainActivity 同款 flags：隐藏状态栏+三键导航+immersive sticky）
         enterImmersive();
+        loginSessionId = UUID.randomUUID().toString().replace("-", "");
 
         rootView = findViewById(R.id.login_root);
+        panelQr = findViewById(R.id.panel_qr);
+        panelSms = findViewById(R.id.panel_sms);
+        panelAccount = findViewById(R.id.panel_account);
+        modeQr = findViewById(R.id.btn_mode_qr);
+        modeSms = findViewById(R.id.btn_mode_sms);
+        modeAccount = findViewById(R.id.btn_mode_account);
         qrImage = findViewById(R.id.iv_tv_qrcode);
         qrStatus = findViewById(R.id.tv_tv_qr_status);
         qrCountdown = findViewById(R.id.tv_tv_qr_countdown);
         qrRetry = findViewById(R.id.btn_tv_qr_retry);
+        etSmsPhone = findViewById(R.id.et_sms_phone);
+        btnSmsSendCode = findViewById(R.id.btn_sms_send_code);
+        etSmsCode = findViewById(R.id.et_sms_code);
+        btnSmsLogin = findViewById(R.id.btn_sms_login);
+        tvSmsStatus = findViewById(R.id.tv_sms_status);
+        etAccountUsername = findViewById(R.id.et_account_username);
+        etAccountPassword = findViewById(R.id.et_account_password);
+        btnAccountLogin = findViewById(R.id.btn_account_login);
+        tvAccountStatus = findViewById(R.id.tv_account_status);
 
-        // 二维码按可用高度约束：1024x576 画布下避免大尺寸二维码越过屏幕底部裁切；
-        // 首次有效布局后收敛为 min(原始边长, 根布局可用高, ≤55% 设计画布高)，保持正方形。
         rootView.getViewTreeObserver().addOnGlobalLayoutListener(
                 new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
                     @Override
                     public void onGlobalLayout() {
                         int avail = rootView.getHeight();
                         if (avail <= 0) {
-                            return; // ScaledLayout 画布尚未定尺寸，等下一次布局
+                            return;
                         }
                         rootView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                         fitQrImage(qrImage, avail);
                     }
                 });
 
-        qrRetry.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startTvQrFlow(true); // 手动刷新重置自动刷新计数
-            }
-        });
+        bindModeFocus(modeQr, LoginModeStateMachine.Mode.QR);
+        bindModeFocus(modeSms, LoginModeStateMachine.Mode.SMS);
+        bindModeFocus(modeAccount, LoginModeStateMachine.Mode.ACCOUNT);
+        applyModeVisibility(modeState.visibilityFor(LoginModeStateMachine.Mode.QR));
+
+        qrRetry.setOnClickListener(v -> startTvQrFlow(true));
+        btnSmsSendCode.setOnClickListener(v -> sendSmsCode());
+        btnSmsLogin.setOnClickListener(v -> loginWithSms());
+        btnAccountLogin.setOnClickListener(v -> loginWithAccount());
 
         ensureTouchFocusable(qrRetry);
-        if (!qrRetry.requestFocus()) {
-            qrRetry.post(new Runnable() {
-                @Override
-                public void run() {
-                    qrRetry.requestFocus();
-                }
-            });
+        ensureTouchFocusable(modeQr);
+        ensureTouchFocusable(modeSms);
+        ensureTouchFocusable(modeAccount);
+        if (!modeQr.requestFocus()) {
+            modeQr.post(() -> modeQr.requestFocus());
         }
-
         startTvQrFlow(true);
+    }
+
+    // ---------------------------------------------------------------- 模式切换
+
+    /** 官方 OnFocusChangeListener 语义：仅 hasFocus=true 时切面板。 */
+    private void bindModeFocus(final View item, final LoginModeStateMachine.Mode mode) {
+        item.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) {
+                return;
+            }
+            selectMode(mode);
+        });
+    }
+
+    private void selectMode(LoginModeStateMachine.Mode mode) {
+        if (mode == modeState.current() && panelVisible(mode)) {
+            return;
+        }
+        LoginModeStateMachine.Visibility vis = modeState.onFocusGained(mode);
+        applyModeVisibility(vis);
+        // 切模式统一复位在途 busy 与短信会话缓存：代次自增使在途回调过期丢弃，
+        // 避免发码/登录中切走后 busy 永久锁死、旧 captcha_key/tel_encrypt 串号。
+        busyState.reset();
+        if (mode == LoginModeStateMachine.Mode.QR) {
+            if (!qrState.isPollActive() && qrState.state() != TvQrStateMachine.STATE_LOADING) {
+                startTvQrFlow(true);
+            }
+        } else {
+            cancelTvQrSession();
+        }
+    }
+
+    private boolean panelVisible(LoginModeStateMachine.Mode mode) {
+        View p = mode == LoginModeStateMachine.Mode.QR ? panelQr
+                : mode == LoginModeStateMachine.Mode.SMS ? panelSms : panelAccount;
+        return p != null && p.getVisibility() == View.VISIBLE;
+    }
+
+    private void applyModeVisibility(LoginModeStateMachine.Visibility vis) {
+        panelQr.setVisibility(vis.qr ? View.VISIBLE : View.GONE);
+        panelSms.setVisibility(vis.sms ? View.VISIBLE : View.GONE);
+        panelAccount.setVisibility(vis.account ? View.VISIBLE : View.GONE);
     }
 
     // ---------------------------------------------------------------- TV 端扫码登录
 
-    /**
-     * TV 扫码登录流程入口：申请二维码 → 渲染 → 起轮询（≥3s）。
-     * local_id 由 {@link TvAuthStore#localId()} 持久化保证稳定（申请/轮询同会话）。
-     *
-     * @param manual true=用户手动刷新/首次进入（重置自动刷新计数）；
-     *               false=二维码过期自动重取（保留自动刷新计数用于上限保护）
-     */
     private void startTvQrFlow(boolean manual) {
         if (isFinishing() || isDestroyed()) {
             return;
@@ -166,24 +265,12 @@ public class LoginActivity extends ScaledActivityBase {
         qrCountdown.setText("");
         qrImage.setImageBitmap(null);
 
-        ensureTouchFocusable(qrRetry);
-        if (getCurrentFocus() == null) {
-            if (!qrRetry.requestFocus()) {
-                qrRetry.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        qrRetry.requestFocus();
-                    }
-                });
-            }
-        }
-
         final String localId = TvAuthStore.localId();
         TvAuthClient.requestQrCode(localId, new BiliClient.Callback<TvAuthClient.TvQrCode>() {
             @Override
             public void onSuccess(TvAuthClient.TvQrCode data) {
                 if (isFinishing() || isDestroyed() || gen != requestGeneration) {
-                    return; // 页面已退出/已开始新流程：丢弃过期回调
+                    return;
                 }
                 if (qrState.state() != TvQrStateMachine.STATE_LOADING) {
                     return;
@@ -210,7 +297,6 @@ public class LoginActivity extends ScaledActivityBase {
         });
     }
 
-    /** 轮询二维码状态（间隔 ≥3s，自续 postDelayed；每步状态由纯状态机判定）。 */
     private void pollTvQrcode() {
         if (isFinishing() || isDestroyed() || !qrState.isPollActive()) {
             return;
@@ -227,7 +313,7 @@ public class LoginActivity extends ScaledActivityBase {
                     @Override
                     public void onSuccess(TvAuthClient.TvPollResult result) {
                         if (isFinishing() || isDestroyed() || gen != requestGeneration) {
-                            return; // 已取消（离开页面/开始新流程）或异步迟到：丢弃
+                            return;
                         }
                         TvQrStateMachine.Step step =
                                 qrState.onPollResult(result, System.currentTimeMillis());
@@ -248,7 +334,6 @@ public class LoginActivity extends ScaledActivityBase {
                 });
     }
 
-    /** 应用状态机步骤到 UI / 定时器（代次不符或页面销毁时忽略）。 */
     private void applyStep(TvQrStateMachine.Step step, int gen) {
         if (step == null || step.action == TvQrStateMachine.ACT_NONE) {
             return;
@@ -274,10 +359,6 @@ public class LoginActivity extends ScaledActivityBase {
                 qrCountdown.setText("");
                 handler.removeCallbacks(pollTask);
                 stopCountdownTicker();
-                if (getCurrentFocus() == null) {
-                    ensureTouchFocusable(qrRetry);
-                    qrRetry.requestFocus();
-                }
                 break;
             default:
                 break;
@@ -337,7 +418,182 @@ public class LoginActivity extends ScaledActivityBase {
         finish();
     }
 
-    /** 取消当前 TV 扫码轮询/倒计时并使在途异步回调失效（离页/销毁/新流程）。 */
+    /** 短信/账号成功统一收尾（与扫码同一字段映射与收尾）；错误按当前模式落面板。 */
+    private void handlePassportLoginSuccess(PassportCrypto.AccessToken token,
+                                            boolean accountMode) {
+        if (token == null || TextUtils.isEmpty(token.accessToken)) {
+            showSmsOrAccountError("登录成功但未返回 access_token，请重试", accountMode);
+            return;
+        }
+        long expiresAt = token.expiresAtMillis(System.currentTimeMillis());
+        if (!TvAuthStore.saveTvCredential(token.accessToken, token.refreshToken,
+                token.mid, expiresAt)) {
+            showSmsOrAccountError("TV 凭据保存失败，请重试", accountMode);
+            return;
+        }
+        Log.i(TAG, "tv passport login success: mid=" + token.mid
+                + " expiresAt=" + (expiresAt > 0 ? expiresAt : "unknown"));
+        Toast.makeText(this, R.string.login_tvqr_status_success, Toast.LENGTH_SHORT).show();
+        setResult(RESULT_OK, new Intent());
+        finish();
+    }
+
+    // ---------------------------------------------------------------- 短信模式
+
+    private void sendSmsCode() {
+        if (busyState.isSmsBusy()) {
+            return;
+        }
+        String phone = etSmsPhone.getText() == null
+                ? "" : etSmsPhone.getText().toString().trim();
+        if (!PassportCrypto.isValidPhone(phone)) {
+            tvSmsStatus.setText("请输入正确的手机号（11 位）");
+            return;
+        }
+        // 换号先于冷却判断：与发码缓存手机号不同则作废旧会话并释放
+        // 旧号码的 60s 冷却，避免新号码被上一号码冷却连带拦截；
+        // 同一手机号仍受 smsGate 冷却约束。
+        if (!busyState.smsPhoneMatches(phone)) {
+            busyState.reset();
+            smsGate.reset();
+        }
+        if (!smsGate.canSend(System.currentTimeMillis())) {
+            tvSmsStatus.setText("请稍后再获取验证码");
+            return;
+        }
+        tvSmsStatus.setText(R.string.login_sms_sending);
+        final int gen = busyState.beginSms();
+        TvSmsClient.sendCode(phone, TvAuthStore.did16(), loginSessionId,
+                TvAuthStore.deviceTouristId(),
+                new BiliClient.Callback<PassportCrypto.SmsSendResult>() {
+                    @Override
+                    public void onSuccess(PassportCrypto.SmsSendResult result) {
+                        if (isFinishing() || isDestroyed()
+                                || !busyState.finishSms(gen)) {
+                            return;
+                        }
+                        // tel_encrypt 不再嵌套取 key：loginWithCode 在为空时
+                        // 重新拉 key 加密，避免旧回调覆盖/静默置 null。
+                        busyState.recordSmsSession(gen, result.captchaKey, phone, null);
+                        long now = System.currentTimeMillis();
+                        smsGate.recordSent(now);
+                        tvSmsStatus.setText(R.string.login_sms_code_sent);
+                        handler.removeCallbacks(smsCountdownTask);
+                        handler.postDelayed(smsCountdownTask, COUNTDOWN_TICK_MS);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        if (isFinishing() || isDestroyed()
+                                || !busyState.finishSms(gen)) {
+                            return;
+                        }
+                        tvSmsStatus.setText(reason);
+                    }
+                });
+    }
+
+    private void loginWithSms() {
+        if (busyState.isSmsBusy()) {
+            return;
+        }
+        String phone = etSmsPhone.getText() == null
+                ? "" : etSmsPhone.getText().toString().trim();
+        if (!PassportCrypto.isValidPhone(phone)) {
+            tvSmsStatus.setText("请输入正确的手机号（11 位）");
+            return;
+        }
+        String code = etSmsCode.getText() == null
+                ? "" : etSmsCode.getText().toString().trim();
+        if (!PassportCrypto.isValidSmsCode(code)) {
+            tvSmsStatus.setText("请输入 6 位验证码");
+            return;
+        }
+        if (TextUtils.isEmpty(busyState.smsCaptchaKey())) {
+            tvSmsStatus.setText("请先获取验证码");
+            return;
+        }
+        if (!busyState.smsPhoneMatches(phone)) {
+            // 旧手机号的会话缓存作废并释放重发冷却：新手机号可立即发码，
+            // 不被上一号码的 60s 冷却连带拦截。
+            busyState.reset();
+            smsGate.reset();
+            tvSmsStatus.setText("手机号已变更，请重新获取验证码");
+            return;
+        }
+        tvSmsStatus.setText(R.string.login_sms_logging_in);
+        final int gen = busyState.beginSms();
+        TvSmsClient.loginWithCode(phone, busyState.smsTelEncrypt(), code,
+                busyState.smsCaptchaKey(), TvAuthStore.did16(), loginSessionId,
+                TvAuthStore.deviceTouristId(),
+                new BiliClient.Callback<PassportCrypto.AccessToken>() {
+                    @Override
+                    public void onSuccess(PassportCrypto.AccessToken token) {
+                        if (isFinishing() || isDestroyed()
+                                || !busyState.finishSms(gen)) {
+                            return;
+                        }
+                        handlePassportLoginSuccess(token, false);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        if (isFinishing() || isDestroyed()
+                                || !busyState.finishSms(gen)) {
+                            return;
+                        }
+                        tvSmsStatus.setText(reason);
+                    }
+                });
+    }
+
+    // ---------------------------------------------------------------- 账号密码模式
+
+    private void loginWithAccount() {
+        if (busyState.isAccountBusy()) {
+            return;
+        }
+        String username = etAccountUsername.getText() == null
+                ? "" : etAccountUsername.getText().toString().trim();
+        String password = etAccountPassword.getText() == null
+                ? "" : etAccountPassword.getText().toString();
+        if (!PassportCrypto.isValidAccountInput(username, password)) {
+            tvAccountStatus.setText("请输入账号和密码");
+            return;
+        }
+        tvAccountStatus.setText(R.string.login_account_logging_in);
+        final int gen = busyState.beginAccount();
+        TvAccountClient.login(username, password, TvAuthStore.did16(),
+                loginSessionId, TvAuthStore.deviceTouristId(),
+                new BiliClient.Callback<PassportCrypto.AccessToken>() {
+                    @Override
+                    public void onSuccess(PassportCrypto.AccessToken token) {
+                        if (isFinishing() || isDestroyed()
+                                || !busyState.finishAccount(gen)) {
+                            return;
+                        }
+                        handlePassportLoginSuccess(token, true);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        if (isFinishing() || isDestroyed()
+                                || !busyState.finishAccount(gen)) {
+                            return;
+                        }
+                        tvAccountStatus.setText(reason);
+                    }
+                });
+    }
+
+    private void showSmsOrAccountError(String message, boolean accountMode) {
+        if (accountMode) {
+            tvAccountStatus.setText(message);
+        } else {
+            tvSmsStatus.setText(message);
+        }
+    }
+
     private void cancelTvQrSession() {
         requestGeneration++;
         qrState.cancel();
@@ -347,14 +603,6 @@ public class LoginActivity extends ScaledActivityBase {
 
     // ---------------------------------------------------------------- 纯逻辑：TV 扫码状态机
 
-    /**
-     * TV 扫码登录状态机（无 Android API 依赖，JVM 单测可直接验证）：
-     * - {@link #STATE_LOADING} --申请成功--> {@link #STATE_WAITING}
-     * - WAITING --86039--> WAITING（继续轮询）
-     * - WAITING --86038/本地超时--> 自动刷新（≤maxAutoRefreshes）或 ERROR（手动刷新）
-     * - WAITING --0 + access_token--> SUCCESS；0 缺 access_token 按失败处理
-     * - WAITING ---3/-400/其他业务码/网络失败达阈值--> ERROR（停止轮询，等手动刷新）
-     */
     static final class TvQrStateMachine {
 
         static final int STATE_IDLE = 0;
@@ -630,7 +878,6 @@ public class LoginActivity extends ScaledActivityBase {
         try {
             Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
             hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-            // QR 规范静区至少 4 个模块；纠错等级 M（15% 冗余，扫码鲁棒性/密度平衡）
             hints.put(EncodeHintType.MARGIN, 4);
             hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
             BitMatrix matrix = new QRCodeWriter().encode(
@@ -658,8 +905,11 @@ public class LoginActivity extends ScaledActivityBase {
         super.onResume();
         if (paused) {
             paused = false;
-            // 从后台返回登录页：重新申请二维码并开始轮询（停止期间旧码已取消）
-            startTvQrFlow(true);
+            if (modeState.current() == LoginModeStateMachine.Mode.QR) {
+                startTvQrFlow(true);
+            } else if (modeState.current() == LoginModeStateMachine.Mode.SMS) {
+                refreshSmsCountdown();
+            }
         }
     }
 
@@ -667,6 +917,10 @@ public class LoginActivity extends ScaledActivityBase {
     protected void onPause() {
         super.onPause();
         paused = true;
+        handler.removeCallbacks(smsCountdownTask);
+        // 保留短信会话缓存（resetForPause）：与 SmsResendGate 冷却期一致，
+        // 暂停回来已有 captcha_key 仍可登录，不被迫等满 60s 重发。
+        busyState.resetForPause();
         cancelTvQrSession();
     }
 

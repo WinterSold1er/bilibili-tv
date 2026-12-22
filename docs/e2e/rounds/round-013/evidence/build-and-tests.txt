@@ -1,0 +1,59 @@
+=== round-013 build-and-tests ===
+设备：redroid14 模拟器 emulator-5556（ANDROID_ADB_SERVER_PORT=5041）
+预检：ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 shell id => uid=0(root)（无需 root 提升）
+docs/e2e/rounds/round-013 预检时不存在；无并发 run_round 进程；/tmp/emulator-e2e-emulator-5556.lock 为残留 PID 3881008（进程已不存在，ps -p 3881008 无输出）。
+未修改任何源码/测试/工具链文件，未 git commit/push。
+工作树含未提交新改动（个人中心页重建 MineActivity 等 + 登录三模式 + BiliClient tv_brand 修复 + E2E 工具改写 19 步；git diff --stat：23 个已跟踪文件 +2548/-1391，另有未跟踪新增 MineActivity/LoginModeStateMachine 等与测试文件；HEAD=7bb7d29）。
+
+--- 工具链自测 ---
+1) 2026-12-22 22:29:32 ~ 22:29:45 CST
+   命令：python3 tools/emulator-e2e/run_round.py --selftest
+   结果：SELFTEST: 409/409 通过（exit 0，日志 /tmp/round013-run_round-selftest.log）
+2) 2026-12-22 22:29:45 CST
+   命令：python3 tools/emulator-e2e/pngstat.py --selftest
+   结果：SELFTEST: 12/12 通过（exit 0，日志 /tmp/round013-pngstat-selftest.log）
+
+--- 全量单测（强制新鲜重跑） ---
+2026-12-22 22:29:50 ~ 22:29:56 CST
+命令：./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks
+结果：BUILD SUCCESSFUL in 6s（22 actionable tasks: 22 executed；:app:testDebugUnitTest 实跑，非 FROM-CACHE）
+XML 汇总（app/build/test-results/testDebugUnitTest/*.xml，56 个文件）：tests=741 failures=0 errors=0 skipped=0
+结论：741/0/0/0，与预期约 741 且 0 failures 一致；相对 round-012（738）新增 3 条测试。
+
+--- Release 构建 ---
+2026-12-22 22:30:04 ~ 22:30:11 CST
+命令：./gradlew :app:assembleRelease --offline
+结果：BUILD SUCCESSFUL in 7s（44 actionable tasks: 15 executed, 1 from cache, 28 up-to-date）
+APK：app/build/outputs/apk/release/app-release.apk
+大小：7749210 bytes（mtime 2026-12-22 22:30）
+sha256：2e44112d4be9012415554d749652de3fd077c3d2580d48de6bc0ce41fd816c80
+与 round-012 不同（round-012：7748917 bytes，sha256 86bdc108e64aba8cbb42093472ea142931c5d454583d0a9cfa5458ec282bbdec），因工作树整改后已重打包。
+versionCode=10010 versionName=0.10.0-beta（dumpsys package，见 00-pre/post-install-login.txt）
+
+--- 保数据安装 ---
+安装前：docs/e2e/rounds/round-013/evidence/00-pre-install-login.txt
+  设备 base.apk sha256=86bdc108e64aba8cbb42093472ea142931c5d454583d0a9cfa5458ec282bbdec（7748917 bytes，即 round-012 APK；lastUpdateTime=2026-12-22 13:58:24）
+  firstInstallTime=2026-12-18 04:02:31；uname_count=1 uname_value=lsCoco
+安装：2026-12-22 22:31:56 CST
+  ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk
+  结果：Performing Streamed Install / Success（INSTALL_EXIT=0，见 /tmp/round013-install.log）
+安装后：docs/e2e/rounds/round-013/evidence/00-post-install-login.txt
+  设备 base.apk sha256=2e44112d4be9012415554d749652de3fd077c3d2580d48de6bc0ce41fd816c80（与本地一致，7749210 bytes）
+  lastUpdateTime=2026-12-22 14:31:56（设备 UTC）；firstInstallTime=2026-12-18 04:02:31（不变）；uname_count=1 uname_value=lsCoco（保留）
+  未卸载、未 pm clear、未清数据、未点退出登录、未发 KEYCODE_POWER(26)。
+  注：--out 目录预检时不存在；安装前后证据先暂存 /tmp/round013-evidence/，E2E 完成后再并回 docs/e2e/rounds/round-013/evidence/，内容未改动。
+
+--- 全量 E2E ---
+命令：ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 --out docs/e2e/rounds/round-013 --baseline docs/e2e/rounds/round-012/summary.json --known-defects docs/e2e/rounds/round-012/defects.json
+开始：2026-12-22T22:32:05；结束：2026-12-22T22:40:04；墙钟 479s；退出码 0
+SUMMARY：steps=19 PASS=17 FAIL=0 UNVERIFIED=2 overall=UNVERIFIED
+断言：P104 F0 U2（106 条）；defects.json defects=[]（0 个缺陷，无 NEW_DEFECT）
+修复验证：
+  step 04 bubble-mine PASS P11/F0/U0：滚动后 mine_anchor:settings_title/setting_rv/setting_grid 全 PASS，mine_no_legacy PASS（MEANDIFF=33.82）
+  step 12 player-vod PASS P5/F0/U0：playback_screens 两帧均 PASS（138.994/64.974 与 57.292/68.304），解码证据 20 条
+  step 15 about-page PASS P5/F0/U0：经 MineActivity setting grid 关于项进入 AboutActivity，about_anchors 全命中
+  step 16 legal-agreement PASS P5/F0/U0：经 About 页用户协议进入 LegalTextActivity，legal_anchors 全命中
+  step 18 login-page-modes PASS P8/F0/U0；step 10/11、17 保持 PASS
+UNVERIFIED（数据态，非 FAIL）：step 03（当前气泡行无历史/收藏气泡）、step 07（动态区「猜你想搜」缺失，「大家都在搜」PASS）
+终态（2026-12-22 22:40:15 CST，见 evidence/00-final-state.txt）：前台 MainActivity；uname_count=1 uname_value=lsCoco；firstInstallTime=2026-12-18 04:02:31 不变，lastUpdateTime=2026-12-22 14:31:56；dropbox 最新条目 2026-12-22 12:55:13 UTC（早于本轮开始），全程 18 条 no_new_crash 全 PASS（0→0），未见本轮新增目标包崩溃。
+未重试掩盖任何 FAIL/NEW_DEFECT/UNVERIFIED（工具内置补拍/重试按其判据逻辑执行，原始产物已保留）。

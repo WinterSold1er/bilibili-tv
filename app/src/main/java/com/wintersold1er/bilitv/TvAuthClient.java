@@ -9,8 +9,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -35,7 +33,7 @@ import okhttp3.ResponseBody;
  * - 轮询 POST /x/passport-tv-login/qrcode/poll：同签名参数 + auth_code →
  *   86039 未扫码 / 86038 已失效 / 0 成功（data.access_token 即 TV access_key，
  *   另含 refresh_token/expires_in/mid）；
- * - 签名 sign = md5(除 sign 外参数按 key 字典序、值 URL 编码拼成 k=v&... 串
+ * - 签名 sign = md5(除 sign 外参数按 key 字典序、值 RFC 3986 百分号编码拼成 k=v&... 串
  *   + app_secret)（探测报告 §3，服务端真校验：错 sign → -3）；
  * - ts 无防重放时间窗、UA 无要求、二维码会话不绑 appkey（报告 §3 消融实测）；
  * - 轮询建议 ≥3s 一次（由调用方 LoginActivity 控制间隔），二维码有效期 ≥7 分钟；
@@ -92,10 +90,14 @@ public final class TvAuthClient {
 
     /**
      * TV 登录标准签名（探测报告 §3 已服务端验证）：除 sign 外全部参数按 key
-     * 字典序（TreeMap 自然序）排序，值做 URL 编码（与探测脚本
-     * urllib.parse.urlencode 同构；本流程参数值均为字母数字，编码不改变结果），
+     * 字典序（TreeMap 自然序）排序，值做 RFC 3986 百分号编码
+     * （官方 SignedQuery.b() 口径：空格→%20、*→%2A、~ 不编码、+→%2B；
+     * 区别于 URLEncoder 的 form 编码空格→+、* 保留、~→%7E），
      * 拼成 k=v&k=v... 串后末尾直接拼 app_secret，取 32 位小写 MD5。
-     * sign 本身不参与排序拼接。
+     * sign 本身不参与排序拼接。QR 链路参数（local_id/ts/auth_code/appkey）
+     * 均为字母数字，RFC 3986 与 form 编码结果相同，切换不影响已实证的
+     * 扫码申请/轮询；含空格/特殊字符的公共参数（model/brand 等）才需要
+     * 与官方 native 签名串一致。
      *
      * @param params 待签名参数（null 键/值跳过；调用方保证 sign 不在其中）
      * @param appsec 客户端 app_secret
@@ -106,14 +108,19 @@ public final class TvAuthClient {
             throw new IllegalArgumentException("签名参数为空");
         }
         StringBuilder sb = new StringBuilder();
-        for (Map.Entry<String, String> e : new TreeMap<String, String>(params).entrySet()) {
-            if (e.getKey() == null || e.getValue() == null) {
-                continue; // null 键/值不参与签名
+        // 先过滤 null 键/值再入 TreeMap（TreeMap 不接受 null 键），
+        // 与 encodeFormBody 共用同一过滤口径。
+        TreeMap<String, String> sorted = new TreeMap<String, String>();
+        for (Map.Entry<String, String> e : params.entrySet()) {
+            if (e.getKey() != null && e.getValue() != null) {
+                sorted.put(e.getKey(), e.getValue());
             }
+        }
+        for (Map.Entry<String, String> e : sorted.entrySet()) {
             if (sb.length() > 0) {
                 sb.append('&');
             }
-            sb.append(e.getKey()).append('=').append(urlEncode(e.getValue()));
+            sb.append(e.getKey()).append('=').append(rfc3986Encode(e.getValue()));
         }
         if (sb.length() == 0) {
             throw new IllegalArgumentException("签名参数无有效键值");
@@ -122,13 +129,32 @@ public final class TvAuthClient {
         return md5Hex(sb.toString());
     }
 
-    /** URL 编码（UTF-8，form 参数值）；UTF-8 必受支持，理论不可达的兜底返回原值。 */
-    private static String urlEncode(String s) {
-        try {
-            return URLEncoder.encode(s, "UTF-8");
-        } catch (UnsupportedEncodingException e) {
-            return s;
+    /**
+     * RFC 3986 百分号编码（UTF-8）：仅未保留字符
+     * {@code A-Z a-z 0-9 - _ . ~} 原样保留，其余字节一律 {@code %XX}
+     * （大写 hex）。与官方 SignedQuery.b() 一致：空格→%20、*→%2A、
+     * +→%2B、~ 保留。签名与表单 body 均用此编码（%20 与 + 在表单
+     * 解析端等价解码为空格，签名串以解码后值重新 RFC 3986 编码为准）。
+     */
+    public static String rfc3986Encode(String s) {
+        if (s == null) {
+            return "";
         }
+        StringBuilder sb = new StringBuilder(s.length());
+        for (byte b : s.getBytes(Charset.forName("UTF-8"))) {
+            int c = b & 0xFF;
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+                    || (c >= '0' && c <= '9')
+                    || c == '-' || c == '_' || c == '.' || c == '~') {
+                sb.append((char) c);
+            } else {
+                // 大写 hex（%2A 而非 %2a）：与官方 SignedQuery.b() 口径一致
+                sb.append('%');
+                sb.append("0123456789ABCDEF".charAt((c >> 4) & 0xF));
+                sb.append("0123456789ABCDEF".charAt(c & 0xF));
+            }
+        }
+        return sb.toString();
     }
 
     /** 32 位小写 MD5。 */
@@ -380,21 +406,16 @@ public final class TvAuthClient {
         });
     }
 
-    /** 组签名 body（字典序 + URL 编码 + sign 追加）→ POST 表单 → 回传原始 JSON。 */
+    /** 组签名 body（字典序 + RFC 3986 编码 + sign 追加）→ POST 表单 → 回传原始 JSON。 */
     private static void postSignedForm(final String url, final String label,
                                        Map<String, String> params,
                                        final BiliClient.Callback<String> cb) {
         String body;
         try {
             String sign = signParams(params, APPSEC);
-            StringBuilder sb = new StringBuilder();
-            for (Map.Entry<String, String> e : new TreeMap<String, String>(params).entrySet()) {
-                if (sb.length() > 0) {
-                    sb.append('&');
-                }
-                sb.append(e.getKey()).append('=').append(urlEncode(e.getValue()));
-            }
-            body = sb + "&sign=" + sign;
+            // body 与签名同一过滤口径：encodeFormBody 跳过 null 键/值，
+            // 与 signParams 一致，避免 null 变 "" 后参与 body 却不参与签名。
+            body = encodeFormBody(params) + "&sign=" + sign;
         } catch (RuntimeException re) {
             postError(cb, "签名失败：" + safeMsg(re));
             return;
@@ -433,6 +454,28 @@ public final class TvAuthClient {
                 }
             }
         });
+    }
+
+    /**
+     * 表单 body：字典序 k=v（值 RFC 3986 编码），跳过 null 键/值——
+     * 与 {@link #signParams} 的 null 过滤口径一致，保证签名串与 body
+     * 使用同一参数集。纯逻辑可测（不含 sign，调用方追加 {@code &sign=}）。
+     */
+    static String encodeFormBody(Map<String, String> params) {
+        StringBuilder sb = new StringBuilder();
+        TreeMap<String, String> sorted = new TreeMap<String, String>();
+        for (Map.Entry<String, String> e : params.entrySet()) {
+            if (e.getKey() != null && e.getValue() != null) {
+                sorted.put(e.getKey(), e.getValue());
+            }
+        }
+        for (Map.Entry<String, String> e : sorted.entrySet()) {
+            if (sb.length() > 0) {
+                sb.append('&');
+            }
+            sb.append(e.getKey()).append('=').append(rfc3986Encode(e.getValue()));
+        }
+        return sb.toString();
     }
 
     // ---------------------------------------------------------------- 工具

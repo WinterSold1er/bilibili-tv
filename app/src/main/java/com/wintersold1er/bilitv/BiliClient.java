@@ -498,6 +498,93 @@ public final class BiliClient {
                 + enc(accessKey == null ? "" : accessKey);
     }
 
+    // ---------------------------------------------------------------- 个人中心（MainMyFragment）
+
+    /** /x/tv/personal_center（官方 BiliApiApiService.getPersonalCenter，access_key 查询）。 */
+    static String personalCenterUrl(String accessKey) {
+        return BASE + "/x/tv/personal_center?access_key="
+                + enc(accessKey == null ? "" : accessKey);
+    }
+
+    /** /x/tv/account/myinfo（官方 TvAccountService.getAccountInfo）。 */
+    static String myInfoUrl(String accessKey) {
+        return BASE + "/x/tv/account/myinfo?access_key="
+                + enc(accessKey == null ? "" : accessKey);
+    }
+
+    /** /x/tv/user/combine（官方 VipUserCombineInfo 数据源）。 */
+    static String combineUrl(String accessKey) {
+        return BASE + "/x/tv/user/combine?access_key="
+                + enc(accessKey == null ? "" : accessKey);
+    }
+
+    /** login_guide_type 官方来源：ContentFilterSwitch.getSwitchFilter() 读
+     *  SharedPreferences(content_filter/switch_flag)，默认 "0"（smali:217-251）。
+     *  本应用无该偏好存储 → 按官方默认 "0"（未证实用户改过的值）。 */
+    static final String LOGIN_GUIDE_TYPE_DEFAULT = "0";
+
+    /** /x/tv/cheese/fav/list（官方 personal/b.smali B() QueryMap：
+     *  access_key + appkey(BiliConfig.getAccessKey()，TV appkey 口径同
+     *  TvAuthClient.APPKEY) + ps=4 + login_guide_type；官方无 pn）。 */
+    static String cheeseFavListUrl(String accessKey) {
+        return BASE + "/x/tv/cheese/fav/list?access_key="
+                + enc(accessKey == null ? "" : accessKey)
+                + "&appkey=" + enc(TvAuthClient.APPKEY)
+                + "&ps=4&login_guide_type=" + LOGIN_GUIDE_TYPE_DEFAULT;
+    }
+
+    /** /x/tv/to_views（官方 personal/b.smali J0() → getWatchLater：
+     *  access_key + pn=1 + ps=50(0x32) + login_guide_type）。 */
+    static String watchLaterUrl(String accessKey, int pn) {
+        return BASE + "/x/tv/to_views?access_key="
+                + enc(accessKey == null ? "" : accessKey)
+                + "&pn=" + Math.max(1, pn)
+                + "&ps=50&login_guide_type=" + LOGIN_GUIDE_TYPE_DEFAULT;
+    }
+
+    /** /x/tv/follow（官方 personal/b.smali L()/a1() → getBangumiFollow：
+     *  access_key + follow_type + pn=1 + ps=50(0x32) + login_guide_type
+     *  + input_scene=0）。 */
+    static String followUrl(String accessKey, int followType, int pn) {
+        return BASE + "/x/tv/follow?access_key="
+                + enc(accessKey == null ? "" : accessKey)
+                + "&follow_type=" + followType + "&pn=" + Math.max(1, pn)
+                + "&ps=50&login_guide_type=" + LOGIN_GUIDE_TYPE_DEFAULT
+                + "&input_scene=0";
+    }
+
+    public static void fetchPersonalCenter(String accessKey,
+                                           Callback<Models.PersonalCenterData> cb) {
+        get(personalCenterUrl(accessKey),
+                new TypeToken<Models.Envelope<Models.PersonalCenterData>>() {
+                }.getType(), null, cb);
+    }
+
+    public static void fetchMyInfo(String accessKey, Callback<Models.AccountInfo> cb) {
+        get(myInfoUrl(accessKey),
+                new TypeToken<Models.Envelope<Models.AccountInfo>>() {
+                }.getType(), null, cb);
+    }
+
+    public static void fetchCombine(String accessKey, Callback<Models.VipCombineData> cb) {
+        get(combineUrl(accessKey),
+                new TypeToken<Models.Envelope<Models.VipCombineData>>() {
+                }.getType(), null, cb);
+    }
+
+    /** 三大容器回原始文本：字段结构未逐一证实，MinePageLogic 只判定非空。 */
+    public static void fetchCheeseFavList(String accessKey, final Callback<String> cb) {
+        getRaw(cheeseFavListUrl(accessKey), cb);
+    }
+
+    public static void fetchWatchLater(String accessKey, final Callback<String> cb) {
+        getRaw(watchLaterUrl(accessKey, 1), cb);
+    }
+
+    public static void fetchFollow(String accessKey, int followType, final Callback<String> cb) {
+        getRaw(followUrl(accessKey, followType, 1), cb);
+    }
+
     static String enc(String s) {
         try {
             return URLEncoder.encode(s, "UTF-8");
@@ -815,13 +902,21 @@ public final class BiliClient {
     /**
      * 原始文本 GET（联想等非 Envelope 结构接口专用）：直接回响应体文本；
      * HTTP 非 2xx / IO 失败 / 回调异常一律 postError（与 {@link #get} 同口径）。
+     * 鉴权同 {@link #get}：携带 AuthSession Cookie 头（登录后 SESSDATA 等），
+     * 不再仅靠 access_key 查询参数；失败记录日志后 postError，不静默返空。
      */
     private static void getRaw(String url, final Callback<String> cb) {
-        Request request = base(url).get().build();
+        Request.Builder builder = base(url);
+        String authCookie = AuthSession.getCookieHeader();
+        if (authCookie != null && !authCookie.isEmpty()) {
+            builder.header("Cookie", authCookie);
+        }
+        Request request = builder.get().build();
         Log.d(TAG, "GET " + redactAccessKey(url));
         HTTP.newCall(request).enqueue(new okhttp3.Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
+                Log.w(TAG, "request failed: " + redactAccessKey(url), e);
                 String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 postError(cb, "网络请求失败：" + detail);
             }
@@ -832,6 +927,7 @@ public final class BiliClient {
                     ResponseBody body = response.body();
                     String text = body == null ? "" : body.string();
                     if (!response.isSuccessful()) {
+                        Log.w(TAG, "HTTP " + response.code() + " " + redactAccessKey(url));
                         postError(cb, "HTTP " + response.code());
                         return;
                     }
@@ -2278,7 +2374,7 @@ public final class BiliClient {
         tvParams.put("brand", brand);                // interceptor:172-176（Build.BRAND）
         tvParams.put("model", Build.MODEL == null ? "" : Build.MODEL); // interceptor:181-185
         tvParams.put("uid", "0");                    // BiliConfig.getBrandUid() 常量（Delegate:155-160）
-        tvParams.put("tv_brand", brand);             // interceptor:213-217（getBrand()=Build.BRAND）
+        tvParams.put("tv_brand", PassportCrypto.resolveTvBrand(brand)); // BiliConfig.getBrand()：skyworth/coocaa→kukai，否则 channel=master
         // 官方 addCommonParam 的其余设备/特性参数（memory、mode_switch、build_sn、
         // statistics、guest_* 等）依赖官方 App 的 Foundation/BiliConfig 运行时，
         // 本应用无法忠实生成，暂不携带；若补参后仍 -101 再按候选清单逐项排查。
@@ -2416,7 +2512,7 @@ public final class BiliClient {
         tvParams.put("brand", brand);
         tvParams.put("model", Build.MODEL == null ? "" : Build.MODEL);
         tvParams.put("uid", "0");
-        tvParams.put("tv_brand", brand);
+        tvParams.put("tv_brand", PassportCrypto.resolveTvBrand(brand)); // BiliConfig.getBrand() 口径
         tvParams.put("sign", TvAuthClient.signParams(tvParams, TvAuthClient.APPSEC));
         okhttp3.HttpUrl parsed = okhttp3.HttpUrl.parse(BASE + "/x/tv/follow");
         if (parsed == null) {
@@ -2601,7 +2697,7 @@ public final class BiliClient {
         tvParams.put("brand", brand);                // interceptor:172-176（Build.BRAND）
         tvParams.put("model", Build.MODEL == null ? "" : Build.MODEL); // interceptor:181-185
         tvParams.put("uid", "0");                    // BiliConfig.getBrandUid() 常量
-        tvParams.put("tv_brand", brand);             // interceptor:213-217（getBrand()=Build.BRAND）
+        tvParams.put("tv_brand", PassportCrypto.resolveTvBrand(brand)); // BiliConfig.getBrand()：skyworth/coocaa→kukai，否则 channel=master
         tvParams.put("sign", TvAuthClient.signParams(tvParams, TvAuthClient.APPSEC));
         FormBody.Builder fb = new FormBody.Builder();
         for (Map.Entry<String, String> e : tvParams.entrySet()) {

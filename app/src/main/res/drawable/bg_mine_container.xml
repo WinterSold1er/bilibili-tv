@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 个人中心功能容器（favorite/watch_later/hot/cl_my_asset）：焦点描边 + 默认底。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <stroke android:width="1.78dp" android:color="@color/white_text" />
+            <corners android:radius="4.27dp" />
+            <solid android:color="#33FFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="4.27dp" />
+            <solid android:color="#1AFFFFFF" />
+        </shape>
+    </item>
+</selector>

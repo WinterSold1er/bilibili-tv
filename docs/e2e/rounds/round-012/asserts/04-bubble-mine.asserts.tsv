@@ -1,0 +1,12 @@
+screen_not_blank	PASS	VERDICT=PASS mean=6.055 stddev=32.138（04-bubble-mine.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity（期望 com.wintersold1er.bilitv/.MineActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）
+mine_anchor:settings_title	FAIL	dump 无 settings_title「常用功能」锚点（dump 已留档）
+mine_anchor:setting_rv	FAIL	dump 无 setting_rv（dump 已留档）
+mine_anchor:scroll_view	PASS	scroll_view（页面根）在场
+mine_anchor:setting_grid	FAIL	dump 无 setting_item_root 网格项（fallback 应恒有 10 项）
+mine_anchor:info_bar	PASS	info_bar 在场
+mine_no_legacy	PASS	旧覆盖页元素均不存在（live_square_entry/vip_header/sub_content/会员影视榜/直播广场）
+mine_scroll:grid_visible	PASS	下滚后 setting_rv/网格项仍可见
+pixel_diff:mine页滚动视觉变化	PASS	MEANDIFF=30.803 >= 2.0（{'meandiff': 30.803, 'maxdiff': 255, 'changedfrac': 0.4457}）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 BACK 回首页）

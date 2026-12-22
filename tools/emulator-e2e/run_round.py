@@ -30,7 +30,7 @@
     （默认 INSTRUMENT|instrLog|instrument4003|FAULT-INJECT），命中 → DIRTY_BUILD 中止。
 
 用法：
-  python3 tools/emulator-e2e/run_round.py                       # 全量 18 步
+  python3 tools/emulator-e2e/run_round.py                       # 全量 19 步
   python3 tools/emulator-e2e/run_round.py --only 00,01,07       # 指定步骤（--only 非 00 时自动补跑 00）
   python3 tools/emulator-e2e/run_round.py --list                # 步骤计划（不碰设备）
   python3 tools/emulator-e2e/run_round.py --dry-run             # 校验计划（不碰设备、不建目录）
@@ -191,6 +191,11 @@ QUALITY_LABEL_RE = re.compile(r"\d{2,4}\s*[Pp]|4[Kk]|高清|标清|蓝光|流畅
 LOADING_TEXT_MARK = "加载中"
 PLAYBACK_RETRY_WAIT_S = float(os.environ.get("E2E_PLAYBACK_RETRY_WAIT", "5"))
 PLAYBACK_RETRY_ATTEMPTS = int(os.environ.get("E2E_PLAYBACK_RETRY_ATTEMPTS", "2"))
+# playing 态单帧瞬态补拍（round-012 step12：首帧 uniform 灰 stddev≈0.25 而
+# 3s 后帧正常、解码 metrics 正常——redroid screencap/TextureView 偶发空帧，
+# 非 app 黑屏）：仅「一帧 PASS + 一帧 FAIL」时补拍验证，绝不无条件放过。
+PLAYBACK_TRANSIENT_RETRY_WAIT_S = float(os.environ.get("E2E_PLAYBACK_TRANSIENT_WAIT", "1"))
+PLAYBACK_TRANSIENT_RETRY_ATTEMPTS = int(os.environ.get("E2E_PLAYBACK_TRANSIENT_ATTEMPTS", "2"))
 
 # H5/H6 前台轮询与等待：卡片/首卡触发后 1s 间隔轮询 fg 确认 PlayerActivity；
 # 直播起播等待与 13/14 菜单步的起播等待（菜单可在加载态唤出，无需等满 PLAYER_WAIT）。
@@ -269,7 +274,7 @@ STEPS = [
     ("01", "home-default", "首页默认页（推荐）", "首页 tab=推荐", PKG + "/.MainActivity", ""),
     ("02", "home-tab-walk", "首页 tab 遍历（推荐→影视→动画）", "首页 tab 行", PKG + "/.MainActivity", ""),
     ("03", "bubble-histfav-entry", "气泡行「历史/收藏」入口", "HistoryActivity", PKG + "/.HistoryActivity", ""),
-    ("04", "bubble-mine-overlay", "气泡「个人中心」→我的覆盖页", "MainActivity(覆盖页)", PKG + "/.MainActivity", "high"),
+    ("04", "bubble-mine", "气泡「个人中心」→MineActivity 个人中心页", "MineActivity", PKG + "/.MineActivity", "high"),
     ("05", "histfav-page", "在追→我的常看→历史收藏页", "HistoryActivity", PKG + "/.HistoryActivity", ""),
     ("06", "fav-page", "收藏页（收藏模式 rail 切换）", "HistoryActivity", PKG + "/.HistoryActivity", ""),
     ("07", "search-page", "搜索页初始态", "SearchActivity", PKG + "/.SearchActivity", ""),
@@ -283,6 +288,7 @@ STEPS = [
     ("15", "about-page", "关于页", "AboutActivity", PKG + "/.AboutActivity", ""),
     ("16", "legal-agreement", "用户协议页", "LegalTextActivity", PKG + "/.LegalTextActivity", ""),
     ("17", "exit-dialog", "首页两段 BACK（go2Top→退出确认弹窗）", "MainActivity(弹窗)", PKG + "/.MainActivity", ""),
+    ("18", "login-page-modes", "登录页三模式（扫码/手机号/账号密码）", "LoginActivity", PKG + "/.LoginActivity", ""),
 ]
 
 # 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
@@ -1841,53 +1847,235 @@ def step_03(rnd):
     rnd.end()
 
 
+def _wait_fg(rnd, expect, timeout_s=5.0, interval=0.5):
+    """短轮询前台（转场宽容窗口）：窗口内某刻 fg 命中期望 → True；超时 → False
+    （调用方据此记断言，绝不把转场瞬态误判为到达/未达）。"""
+    deadline = time.time() + timeout_s
+    while True:
+        if act_matches(rnd.fg_activity(), expect):
+            return True
+        if time.time() >= deadline:
+            return False
+        time.sleep(interval)
+
+
+def _has_rid(root, tail):
+    """dump 中是否存在 resource-id 末段 == tail 的节点。⚠️ uiautomator 仅排除
+    GONE 子树：INVISIBLE 节点仍出现在 dump 中且无 visible-to-user 判别字段
+    → 在场 ≠ VISIBLE（仅能证 GONE 缺席，不得据在场推断可见）。root=None → False。"""
+    if root is None:
+        return False
+    return any((n.get("resource-id") or "").endswith("/" + tail)
+               for n in iter_nodes(root))
+
+
+def _bounds_on_screen(b, w, h):
+    """bounds 完全落在屏幕 [0,w)×[0,h) 内（tap/可见断言口径；屏外已布局节点
+    也在 dump 中，勿以在场代替屏内）。"""
+    return bool(b) and 0 <= b[0] < w and 0 <= b[1] < h and 0 < b[2] <= w and 0 < b[3] <= h
+
+
+def _bounds_intersects_screen(b, w, h):
+    """bounds 与屏幕矩形有重叠（容器在场口径，比完全屏内宽松）。"""
+    return bool(b) and b[0] < w and b[1] < h and b[2] > 0 and b[3] > 0
+
+
+def _rid_bounds(root, tail):
+    """首个 resource-id 末段 == tail 且有合法 bounds 的节点 bounds；无 → None。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/" + tail):
+            b = parse_bounds(n.get("bounds"))
+            if b:
+                return b
+    return None
+
+
+def _any_rid_on_screen(root, tail, w, h):
+    """是否存在末段 == tail 且 bounds 完全屏内的节点。"""
+    if root is None:
+        return False
+    return any((n.get("resource-id") or "").endswith("/" + tail)
+               and _bounds_on_screen(parse_bounds(n.get("bounds")), w, h)
+               for n in iter_nodes(root))
+
+
+# 旧 MainActivity 覆盖页（page_account.xml）非官方元素：MineActivity 重构后
+# 一律不得出现。⚠️ 只认旧非官方 rid/节点，不查整页文案子串——settings 网格
+# 文案由服务端 title/desc 驱动（bindSettingsFromServer/applyContainer），
+# 服务端文案含「直播广场/会员影视榜」属正常数据，文案命中不构成旧页残留证据。
+MINE_LEGACY_RIDS = ("live_square_entry", "vip_header", "sub_content", "page_account")
+
+
+def _mine_legacy_hits(root):
+    """→ 旧覆盖页 rid 命中列表（仅 rid 口径，见 MINE_LEGACY_RIDS 注释）；
+    root=None → []（无证据不报命中）。"""
+    if root is None:
+        return []
+    return [t for t in MINE_LEGACY_RIDS if _has_rid(root, t)]
+
+
 def step_04(rnd):
     rnd.begin(STEPS[4])
     if rnd.ensure_home("04") == "residue":
         rnd.unverified("exit_dialog_residue",
                        "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键，"
                        "避免把弹窗误判为页面异常（弹窗 dump 已留档）")
-        _no_new_crash(rnd, "04-bubble-mine-overlay")
+        _no_new_crash(rnd, "04-bubble-mine")
         rnd.end()
         return
     time.sleep(2)
-    # ⚠️ 红线：覆盖页仅锚点 tap / DOWN 滚动，绝不发 OK/CENTER 盲操作
+    # ⚠️ 红线：MineActivity 仅锚点 tap / DOWN 滚动，绝不发 OK/CENTER 盲操作
     ok, root, _ = rnd.dump("04-home")
     if not ok:
-        rnd.unverified("nav_mine_overlay", "home dump 通道不可用")
-        _no_new_crash(rnd, "04-bubble-mine-overlay")
+        rnd.unverified("nav_mine", "home dump 通道不可用")
+        _no_new_crash(rnd, "04-bubble-mine")
         rnd.end()
         return
     w, h, scale = rnd.geometry
     band = (0, int(BUBBLE_BAND[1] * scale))
     hit = find_anchor(iter_nodes(root), "个人中心", rid_suffix="bubble_server", band=band)
     if hit is None:
-        _anchor_missing(rnd, "nav_mine_overlay",
+        _anchor_missing(rnd, "nav_mine",
                         "home dump 无顶栏「个人中心」气泡锚点（dump 已留档）", root)
-        _no_new_crash(rnd, "04-bubble-mine-overlay")
+        _no_new_crash(rnd, "04-bubble-mine")
         rnd.end()
         return
     cx, cy = center_of(hit[0])
     rnd.tap(cx, cy)
-    time.sleep(4)
-    shot_top = _shot_assert(rnd, "04-bubble-mine-overlay")
-    _assert_activity(rnd, PKG + "/.MainActivity", label="覆盖页在 MainActivity 内")
-    _no_new_crash(rnd, "04-bubble-mine-overlay")
-    # 分步滚动采集（顶部 VIP 卡区 / 下滚后会员影视榜区；单次 dump 无法同时满足两组）
-    ok_top, root_top, _ = rnd.dump("04-overlay-top")
-    _deep_text(rnd, "直播广场", root=root_top if ok_top else None,
-               label="覆盖页顶部VIP卡")
+    # 转场宽容等待（≤5s 短轮询）：观测不到 MineActivity → activity 断言 FAIL，
+    # 不盲滚/不发其它按键（可能仍停首页，DOWN 滚首页会污染后续断言）。
+    if not _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=5.0):
+        _assert_activity(rnd, PKG + "/.MineActivity")
+        _no_new_crash(rnd, "04-bubble-mine")
+        rnd.end()
+        return
+    shot_top = _shot_assert(rnd, "04-bubble-mine")
+    _assert_activity(rnd, PKG + "/.MineActivity")
+    _no_new_crash(rnd, "04-bubble-mine")
+    # ⚠️ 真机 round-012 证据：未滚动顶部 dump（04-mine-top）只有首屏区块
+    # （scroll_view/info_bar/mine_containers_row/history_title），uiautomator
+    # 不输出屏外未布局节点——settings_title/setting_rv/setting_item_root 仅
+    # 在 DOWN×12 滚动后的 04-mine-bottom dump 中出现。故顶部只断言首屏
+    # scroll_view；设置区锚点一律在滚动后 dump 断言（顶部断言恒 FAIL）。
+    # info_bar 初态 INVISIBLE 仍在 dump 中 → 在场恒真，仅记日志不作断言；
+    # vip_bar 仅登录 + combine personalCard 才可见 → 只记日志不作断言。
+    ok_top, root_top, _ = rnd.dump("04-mine-top")
+    if ok_top and root_top is not None:
+        if _has_rid(root_top, "scroll_view"):
+            rnd.record("mine_anchor:scroll_view", "PASS", "scroll_view（页面根）在场")
+        else:
+            rnd.record("mine_anchor:scroll_view", "FAIL",
+                       "顶部 dump 无 scroll_view 页面根（dump 已留档）",
+                       expected="scroll_view", actual="missing")
+        # info_bar：缺席时复 dump 一次看 GONE→在场 的异步 showInfoBar 变化，
+        # 仍仅日志（在场不等于可见）。
+        if _has_rid(root_top, "info_bar"):
+            rnd.slog("04-mine-top: info_bar 在 dump 中（INVISIBLE 也在 dump，"
+                     "在场不等于可见；仅日志）")
+        else:
+            time.sleep(2)
+            ok_r, root_r, _ = rnd.dump("04-mine-info-retry")
+            rnd.slog(f"04-mine-info-retry: info_bar_present="
+                     f"{bool(ok_r and root_r is not None and _has_rid(root_r, 'info_bar'))}"
+                     "（复 dump 仅日志，不作断言）")
+        rnd.slog(f"04-mine-top: vip_bar_present={_has_rid(root_top, 'vip_bar')} "
+                 f"mine_containers_row_present={_has_rid(root_top, 'mine_containers_row')}"
+                 "（均数据 gating，仅记日志）")
+    else:
+        rnd.unverified("mine_anchor:scroll_view",
+                       "04-mine-top dump 通道不可用，首屏锚点未执行")
+    # 下滚验证可滚 + 网格项屏内可见（NestedScrollView）；禁 OK/CENTER。
+    # setting_rv 仅 2 行（6 列×10 项）且 NestedScrollView 只跟随焦点——
+    # 无历史时页面约 565dp 贴满屏，DOWN×12 不产生滚动位移。故 grid_visible
+    # 以「至少一个 setting_item_root bounds 完全屏内」判据（屏外已布局节点
+    # 在 dump 中也算在场，_has_rid 不能代替屏内证据）；pixel_diff 只在
+    # 几何上确有滚动/溢出证据时才要求（否则跳过并日志说明，不恒 UNVERIFIED）。
+    top_rv_bounds = _rid_bounds(root_top, "setting_rv") if ok_top and root_top is not None else None
     for _ in range(12):
         rnd.key("DPAD_DOWN", settle=0.35)
     time.sleep(1)
-    shot_bot = rnd.shot("04-bubble-mine-overlay-bottom")
-    ok_bot, root_bot, _ = rnd.dump("04-overlay-bottom")
-    _deep_text(rnd, "会员影视榜", root=root_bot if ok_bot else None,
-               label="覆盖页底部会员影视榜")
-    # 底部截图失败不再跳过断言：_pixel_diff 内置 None → UNVERIFIED（不得静默缺失）
-    _pixel_diff(rnd, shot_top, shot_bot, DIFF_PAGE, "覆盖页滚动视觉变化", fail_verdict="UNVERIFIED")
-    # ⚠️ 到此绝不发 OK/CENTER；BACK 关闭覆盖页
+    shot_bot = rnd.shot("04-bubble-mine-bottom")
+    ok_bot, root_bot, _ = rnd.dump("04-mine-bottom")
+    if ok_bot and root_bot is not None:
+        # 设置区锚点：滚动后 dump（真机顶部无设置区，见上）
+        hit_st = find_anchor(iter_nodes(root_bot), "常用功能",
+                             rid_suffix="settings_title")
+        if hit_st is not None:
+            rnd.record("mine_anchor:settings_title", "PASS",
+                       "滚动后 settings_title「常用功能」在场")
+        else:
+            rnd.record("mine_anchor:settings_title", "FAIL",
+                       "滚动后 dump 无 settings_title「常用功能」锚点（dump 已留档）",
+                       expected="settings_title=常用功能", actual="missing")
+        bot_rv_bounds = _rid_bounds(root_bot, "setting_rv")
+        if bot_rv_bounds is not None:
+            rnd.record("mine_anchor:setting_rv", "PASS", "滚动后 setting_rv 在场")
+        else:
+            rnd.record("mine_anchor:setting_rv", "FAIL",
+                       "滚动后 dump 无 setting_rv（dump 已留档）",
+                       expected="setting_rv", actual="missing")
+        if _has_rid(root_bot, "setting_item_root"):
+            rnd.record("mine_anchor:setting_grid", "PASS",
+                       "滚动后 setting_rv 网格项（setting_item_root）在场")
+        else:
+            rnd.record("mine_anchor:setting_grid", "FAIL",
+                       "滚动后 dump 无 setting_item_root 网格项（fallback 应恒有 10 项）",
+                       expected="≥1 setting_item_root", actual="missing")
+        grid_on_screen = _any_rid_on_screen(root_bot, "setting_item_root", w, h)
+        if bot_rv_bounds is not None and _bounds_intersects_screen(bot_rv_bounds, w, h) and grid_on_screen:
+            rnd.record("mine_scroll:grid_visible", "PASS",
+                       "下滚后 setting_rv 与屏内 setting_item_root 网格项均在场"
+                       "（bounds 屏内判据）")
+        else:
+            rnd.record("mine_scroll:grid_visible", "FAIL",
+                       f"下滚后无屏内网格项（setting_rv_bounds={bot_rv_bounds} "
+                       f"grid_on_screen={grid_on_screen}；dump 已留档）",
+                       expected="setting_rv+屏内 setting_item_root", actual="missing/off-screen")
+    else:
+        bot_rv_bounds = None
+        for aid in ("mine_anchor:settings_title", "mine_anchor:setting_rv",
+                    "mine_anchor:setting_grid", "mine_scroll:grid_visible"):
+            rnd.unverified(aid, "04-mine-bottom dump 通道不可用，滚动后锚点未执行")
+    # mine_no_legacy：顶部 + 底部两个 dump 合并查旧 rid（命中即 FAIL；
+    # 两个 dump 均不可用 → UNVERIFIED；任一可用且无命中 → PASS）
+    _legacy_roots = [r for r in (root_top, root_bot) if r is not None]
+    if _legacy_roots:
+        _legacy_hits = []
+        for _r in _legacy_roots:
+            for _t in _mine_legacy_hits(_r):
+                if _t not in _legacy_hits:
+                    _legacy_hits.append(_t)
+        if not _legacy_hits:
+            rnd.record("mine_no_legacy", "PASS",
+                       "顶部+滚动后 dump 均无旧覆盖页 rid（live_square_entry/vip_header/"
+                       "sub_content/page_account；仅 rid 口径，不查服务端文案）")
+        else:
+            rnd.record("mine_no_legacy", "FAIL",
+                       f"旧覆盖页 rid 残留：{_legacy_hits}",
+                       expected="无旧覆盖页 rid", actual=str(_legacy_hits))
+    else:
+        rnd.unverified("mine_no_legacy", "顶部与滚动后 dump 均不可用，旧元素断言未执行")
+    if ok_top and ok_bot and bot_rv_bounds is not None and (
+            top_rv_bounds is None or bot_rv_bounds[1] < top_rv_bounds[1] - 1
+            or bot_rv_bounds[3] > h or (top_rv_bounds is not None and top_rv_bounds[3] > h)):
+        # 滚动证据：顶部无 setting_rv（设置区屏外未布局）而底部有，或 bounds
+        # 有位移/溢出 → 要求视觉 diff
+        _pixel_diff(rnd, shot_top, shot_bot, DIFF_PAGE, "mine页滚动视觉变化",
+                    fail_verdict="UNVERIFIED")
+    elif ok_top and ok_bot and top_rv_bounds is not None and bot_rv_bounds is not None:
+        rnd.slog("04-mine: setting_rv bounds 下滚前后无位移且未溢出屏幕"
+                 "（内容贴满屏）——跳过 pixel_diff，不强行要求视觉变化")
+    else:
+        # 几何证据缺失（dump 不可用）→ 仍走 _pixel_diff：截图缺失时 UNVERIFIED，
+        # 截图齐备时以视觉 diff 作滚动证据（不静默缺失）
+        _pixel_diff(rnd, shot_top, shot_bot, DIFF_PAGE, "mine页滚动视觉变化",
+                    fail_verdict="UNVERIFIED")
+    # ⚠️ 到此绝不发 OK/CENTER；BACK finish → 回 MainActivity（断言前台）
     rnd.key("BACK")
+    _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0)   # 转场宽容等待
+    _assert_activity(rnd, PKG + "/.MainActivity", label="BACK 回首页")
     rnd.end()
 
 
@@ -2320,52 +2508,31 @@ def step_09(rnd):
 
 
 def _enter_live_square(rnd, tag_prefix):
-    """官方路径：顶栏气泡「个人中心/账号」→ 我的覆盖页（VIP 中心）→ VIP 卡
-    「直播广场」live_square_entry → LiveSquareActivity。
-    官方气泡由服务端 topbar/combine 动态下发，无本地硬编码顶栏「直播」气泡；
-    直播真实入口 = 我的页 VIP 卡 live_square_entry（page_account.xml）。
-    → (ok, reason)。"""
-    ok, root, _ = rnd.dump(f"{tag_prefix}-home")
-    if not ok or root is None:
-        return False, "home dump 通道不可用"
-    w, h, scale = rnd.geometry
-    band = (0, int(BUBBLE_BAND[1] * scale))
-    hit = find_anchor(iter_nodes(root), "个人中心", rid_suffix="bubble_server", band=band)
-    if hit is None:
-        hit = find_anchor(iter_nodes(root), "账号", rid_suffix="bubble_server", band=band)
-    if hit is None:
-        present, _cb = detect_exit_dialog(root)
-        if present:
-            return False, ("home dump 为退出弹窗（exit_cancel/exit_confirm 在场）"
-                           "——判弹窗污染，非顶栏「个人中心」气泡缺失")
-        return False, "home dump 无顶栏「个人中心」气泡锚点（dump 已留档）"
-    cx, cy = center_of(hit[0])
-    rnd.tap(cx, cy)
-    time.sleep(4)
-    ok2, root2, _ = rnd.dump(f"{tag_prefix}-mine")
-    if not ok2 or root2 is None:
-        return False, "我的覆盖页 dump 通道不可用"
-    hit2 = find_anchor(iter_nodes(root2), "直播广场", rid_suffix="live_square_entry")
-    if hit2 is None:
-        return False, ("我的覆盖页 dump 无 VIP 卡「直播广场」live_square_entry 入口锚点"
-                       "（dump 已留档）")
-    cx2, cy2 = center_of(hit2[0])
-    rnd.tap(cx2, cy2)
-    time.sleep(7)
+    """页面级测试直启：`am start -W -n PKG/.LiveSquareActivity`。
+    旧入口（我的覆盖页 VIP 卡 live_square_entry，page_account.xml）已随
+    MineActivity 重构删除；官方 UI 入口只存在于历史 isLive 数据分支
+    （MainActivity 历史卡数据不可控），故 10/11 不再经气泡/覆盖页导航——
+    直启只证明页面级可达，入口可达性不作断言。tag_prefix 保留签名兼容
+    （调用方不再消费中间 dump；失败原因回传）。→ (ok, reason)。"""
+    rnd.slog("直播广场页面测试直启（am start -W）；官方 UI 入口仅历史 isLive "
+             "数据分支，数据不可控，不经气泡/覆盖页导航")
+    r = rnd.dev.shr(f"am start -W -n {PKG}/.LiveSquareActivity", timeout=30)
+    if not r.ok:
+        return False, (f"am start LiveSquareActivity 失败 rc={r.rc}"
+                       f" timed_out={r.timed_out} stderr={(r.stderr or '')[:120]!r}")
+    time.sleep(2)
     return True, ""
 
 
 def _live_square_confirmed(rnd, root, ok):
     """直播广场到达校验（reviewer-3 缺陷 2 + reviewer-4 缺陷 3）：
-    _enter_live_square 返回 True 只证明沿官方路径（我的页 live_square_entry）
-    完成 tap，不证明到达 LiveSquareActivity。双确认：fg==LiveSquareActivity，或 dump 命中**页面专属
+    _enter_live_square 返回 True 只证明 `am start -W` 命令成功，不证明到达
+    LiveSquareActivity（直启可能被系统拒/页面异常）。双确认：fg==LiveSquareActivity，或 dump 命中**页面专属
     resource-id**（live_square_title 顶栏 / live_square_body 卡片容器——
     activity_live_square.xml 源码级锚点，仅该页存在）。
     reviewer-4 缺陷 3：废弃通用文案子串兜底（「直播广场/全部推荐」）——
-    MainActivity 的我的覆盖页（page_account.xml live_square_entry 按钮）与首页
-    内容卡都可能含这些文案（04-overlay-top.xml 实测同时含 bubble_server 与
-    live_square_entry），fg 已明确为其它 Activity 时子串命中会误判页面。
-    气泡点击无效仍停首页时两者皆不可命中 → 拒绝选卡。→ (confirmed, fg, why)。"""
+    首页内容卡都可能含这些文案，fg 已明确为其它 Activity 时子串命中会误判页面。
+    直启未到达（仍停首页）时两者皆不可命中 → 拒绝选卡。→ (confirmed, fg, why)。"""
     fg = rnd.fg_activity()
     if act_matches(fg, PKG + "/.LiveSquareActivity"):
         return True, fg, "fg=LiveSquareActivity"
@@ -2639,7 +2806,12 @@ def _playback_screen_assert(rnd, base_name):
         - loading：短重试（≤PLAYBACK_RETRY_ATTEMPTS 轮，间隔 PLAYBACK_RETRY_WAIT_S）
           等起播——重试帧非黑 → PASS；重试后仍 loading/黑帧 → UNVERIFIED
           （环境加载态，不判 App 黑屏）；重试帧黑且加载标记消失 → FAIL（真黑屏）；
-        - playing（dump 无加载标记）：黑帧 → FAIL（真黑屏候选，证据保留）；
+        - playing（dump 无加载标记）：一帧 PASS + 一帧 FAIL → 单帧瞬态补拍验证
+          （≤PLAYBACK_TRANSIENT_RETRY_ATTEMPTS 帧、间隔 ~1s、<base>-rN.png 留档、
+          不发键不改播放状态）：任一补拍帧 PASS → PASS（首帧异常经重拍恢复，
+          环境 screencap 瞬态）；补拍帧全非 PASS → FAIL。其余组合（两帧 FAIL /
+          FAIL+UNVERIFIED 等）→ FAIL（真黑屏候选，证据保留）。绝不无条件
+          「任一 PASS 即 PASS」；
         - unknown（dump 通道不可用）：UNVERIFIED（状态不可证，不判黑屏）。
       * 无 FAIL 任一非黑 → PASS；两帧判据均异常/不完整 → UNVERIFIED——
         PNG 损坏/PIL 异常绝不伪装成 App 黑屏 FAIL。
@@ -2681,6 +2853,36 @@ def _playback_screen_assert(rnd, base_name):
         return
     # 黑帧检出——H4：先判加载/缓冲态，加载态画面天然近纯黑，不得直接判 App 黑屏
     state, _root = _loading_state(rnd, f"{rnd.cur.id}-loading")
+    if state == "playing" and len(base) == 2 and sorted(vs) == ["FAIL", "PASS"]:
+        # playing 态单帧瞬态补拍验证（round-012 step12 首帧 uniform 灰假 FAIL）：
+        # dump 已证播放态（无加载标记），一帧 PASS 证明渲染管线曾出图——
+        # 另一帧的 uniform/黑可能只是 screencap 空帧瞬态。只补拍（间隔 ~1s，
+        # 不发键/不 tap、不改变播放状态）验证，任一补拍帧 PASS 才放行；
+        # 补拍帧全非 PASS → 维持原 FAIL 判据（真黑屏/渲染异常）。绝不改为
+        # 「两帧任一 PASS 即 PASS」：必须过补拍验证。补拍截图以
+        # <base>-rN.png 留档供报告引用。两帧同为 FAIL（无 PASS 帧）不进此分支。
+        retries = []
+        for attempt in range(1, PLAYBACK_TRANSIENT_RETRY_ATTEMPTS + 1):
+            rnd.slog(f"播放画面断言：playing 态一帧 PASS 一帧 FAIL（疑 screencap "
+                     f"瞬态空帧）——{PLAYBACK_TRANSIENT_RETRY_WAIT_S}s 后补拍 "
+                     f"{attempt}/{PLAYBACK_TRANSIENT_RETRY_ATTEMPTS}（不改变播放状态）")
+            time.sleep(PLAYBACK_TRANSIENT_RETRY_WAIT_S)
+            cr = check(rnd.shot(f"{base_name}-r{attempt}"))
+            if cr is None:
+                continue
+            retries.append(cr)
+            if cr[1] == "PASS":
+                rnd.record(aid, "PASS",
+                           "首帧异常经重拍恢复，环境 screencap 瞬态（playing 态单帧 "
+                           f"uniform/黑，补拍 {attempt} 轮非黑）: base={brief(base)}; "
+                           f"retry={cr[1]} {cr[2]}")
+                return
+        rnd.record(aid, "FAIL",
+                   "确认播放态（dump 无加载标记）且检出黑帧，补拍验证仍全非 PASS"
+                   "——真黑屏候选（证据：截图+补拍帧+加载态 dump+logcat 切片）: "
+                   + brief(base) + (f"; retries={brief(retries)}" if retries else ""),
+                   expected="任一帧非黑", actual=str(base))
+        return
     if state == "playing":
         rnd.record(aid, "FAIL",
                    "确认播放态（dump 无加载标记）且检出黑帧——真黑屏候选"
@@ -2743,14 +2945,14 @@ def step_11(rnd):
         return
     time.sleep(2)
     ok, root, _ = rnd.dump("11-livesquare")
-    # 到达校验必须先行（reviewer-3 缺陷 2 + reviewer-4 缺陷 3）：气泡点击无效仍停首页时，
+    # 到达校验必须先行（reviewer-3 缺陷 2 + reviewer-4 缺陷 3）：直启未到达仍停首页时，
     # 首页内容卡可满足「右侧可点击」条件被 tap 打开 VOD PlayerActivity——
     # 恰为 step_11 期望页，会记成假 PASS。未确认即中止，绝不发卡片 tap/盲键。
     confirmed, fg_now, why = _live_square_confirmed(rnd, root, ok)
     if not confirmed:
         rnd.unverified("nav_live_square",
                        f"直播广场到达未证实: fg={fg_now or '<未知>'}，dump 无页面专属锚点 "
-                       f"live_square_title/live_square_body（dump 已留档）——气泡点击可能未生效，"
+                       f"live_square_title/live_square_body（dump 已留档）——直启可能未生效，"
                        f"拒绝选卡避免误开 VOD")
         _no_new_crash(rnd, "11-live-room")
         rnd.end()
@@ -4025,8 +4227,9 @@ def step_14(rnd):
     rnd.end()
 
 
-def _enter_mine_overlay(rnd, tag_prefix):
-    """15/16 共用：气泡「个人中心」→ 覆盖页 → 下滚。⚠️ 全程禁 OK/CENTER。"""
+def _enter_mine(rnd, tag_prefix):
+    """15/16 共用：气泡「个人中心」→ MineActivity。⚠️ 仅锚点 tap，禁 OK/CENTER。
+    → (ok, reason)。"""
     ok, root, _ = rnd.dump(f"{tag_prefix}-home")
     if not ok or root is None:
         return False, "home dump 通道不可用"
@@ -4042,32 +4245,458 @@ def _enter_mine_overlay(rnd, tag_prefix):
         return False, "home dump 无顶栏「个人中心」气泡锚点（dump 已留档）"
     cx, cy = center_of(hit[0])
     rnd.tap(cx, cy)
-    time.sleep(3)
-    for _ in range(12):
-        rnd.key("DPAD_DOWN", settle=0.35)
-    time.sleep(1)
+    if not _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=5.0):
+        return False, (f"气泡 tap 后 5s 内未达 MineActivity: "
+                       f"fg={rnd.fg_activity() or '<未知>'}")
     return True, ""
+
+
+def _find_about_setting(root):
+    """setting_rv 网格内关于项（文案口径）：rid 末段 setting_title 且文案精确
+    为「关于」（MinePageLogic.fallbackTitle(4)）或「关于我们」。⚠️ 服务端 title
+    优先（bindSettingsFromServer），服务端其它标题时本函数返回 None ≠ 关于项
+    缺失——调用方须降 UNVERIFIED，绝不据文案缺失判 FAIL。→ (bounds, node) 或 None。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if not (n.get("resource-id") or "").endswith("/setting_title"):
+            continue
+        if node_label(n) not in ("关于", "关于我们"):
+            continue
+        b = parse_bounds(n.get("bounds"))
+        if b:
+            return b, n
+    return None
+
+
+def _has_setting_title(root):
+    """dump 是否含任何 setting_title 节点（网格已布局的判据）。"""
+    return root is not None and any(
+        (n.get("resource-id") or "").endswith("/setting_title")
+        for n in iter_nodes(root))
+
+
+def _about_root_bounds(root, title_bounds):
+    """关于项可点击父容器 setting_item_root 的 bounds（优先 clickable 且
+    含文案中心者）；无父容器 → 回退文案 bounds。⚠️ 文案节点本身
+    clickable=false，tap 应打父容器中心（真机 round-012 文案中心与父容器
+    中心不同坐标，父容器口径更稳）。"""
+    if root is None or not title_bounds:
+        return title_bounds
+    cx, cy = center_of(title_bounds)
+    for n in iter_nodes(root):
+        if not (n.get("resource-id") or "").endswith("/setting_item_root"):
+            continue
+        b = parse_bounds(n.get("bounds"))
+        if b and b[0] <= cx <= b[2] and b[1] <= cy <= b[3]:
+            if n.get("clickable") == "true":
+                return b
+    for n in iter_nodes(root):
+        if not (n.get("resource-id") or "").endswith("/setting_item_root"):
+            continue
+        b = parse_bounds(n.get("bounds"))
+        if b and b[0] <= cx <= b[2] and b[1] <= cy <= b[3]:
+            return b
+    return title_bounds
+
+
+def _about_inset_point(tb):
+    """setting_item_root 内缩点（left+18, top+16）：避开标题子 TextView 中心
+    （子视图可能吞点击，app 侧另修）；容器过窄时钳制到中心以内、永不越出 bounds。"""
+    if not tb:
+        return 0, 0
+    return min(tb[0] + 18, center_of(tb)[0]), min(tb[1] + 16, center_of(tb)[1])
+
+
+def _about_root_focused(root, title_bounds, root_bounds=None):
+    """第三级 DPAD_CENTER 前的焦点门控：复 dump 中 focused="true" 节点必须
+    确为关于项父容器 setting_item_root 且 bounds 与 _about_root_bounds 定位
+    的 about root 完全一致。焦点在 switch_account / container_favorite_v2 /
+    history 项等其它节点、无 focused 节点、或无父容器（root_bounds 回退为
+    文案 bounds）时一律 False——调用方不发 CENTER，降 about_unverified，
+    绝不凭 fg==MineActivity 就激活可能落错的聚焦项。"""
+    if root is None or not title_bounds:
+        return False
+    tb = root_bounds if root_bounds is not None else _about_root_bounds(root, title_bounds)
+    if not tb:
+        return False
+    for n in iter_nodes(root):
+        if n.get("focused") != "true":
+            continue
+        if parse_bounds(n.get("bounds")) != tb:
+            continue
+        if (n.get("resource-id") or "").endswith("/setting_item_root"):
+            return True
+    return False
+
+
+def _enter_about(rnd, tag_prefix):
+    """15/16 共用：首页 → MineActivity → setting_rv「关于/关于我们」项 →
+    AboutActivity。⚠️ 仅当命中节点 bounds 完全屏内才 tap（tap() 无钳制，
+    屏外已布局节点 tap 被忽略）；屏外按 about root bounds 方向滚动——
+    top<0（在屏上方）DPAD_UP×6、在屏下方 DPAD_DOWN×6 后复 dump，未命中
+    （无 bounds 证据）沿用 DPAD_DOWN×6 探查，至多 3 轮（滚动至多 2 次）。
+    → (ok, reason, stage)；stage ∈ mine/about/about_unverified/activity/ok：
+    mine=气泡/MineActivity 未达；about=滚动后 dump 成功且网格无任何
+    setting_title 节点（FAIL 口径）；about_unverified=dump 不可用 / 关于项
+    始终屏外 / 有 setting_title 但无「关于」文案（服务端 title 未知，不假 FAIL）
+    / 第三级复 dump focused 节点非关于 setting_item_root（不发 DPAD_CENTER）；
+    activity=已 tap 屏内项（中心→inset→焦点已验证后 DPAD_CENTER 三级）但
+    未达 AboutActivity。"""
+    ok, why = _enter_mine(rnd, tag_prefix)
+    if not ok:
+        return False, why, "mine"
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    last_ok, last_root = False, None
+    for attempt in range(3):
+        ok2, root2, _ = rnd.dump(f"{tag_prefix}-mine"
+                                 if attempt == 0 else f"{tag_prefix}-mine-scrolled-{attempt}")
+        last_ok, last_root = ok2, root2
+        hit = _find_about_setting(root2) if ok2 and root2 is not None else None
+        if hit is not None and _bounds_on_screen(hit[0], w, h):
+            # tap 父容器 setting_item_root（文案节点本身不可点击），三级策略：
+            # ① 中心 tap；② inset 点 tap（left+18/top+16，避开标题子视图中心
+            #    吞点击）；③ DPAD_CENTER——仅仍在 MineActivity 且复 dump 校验
+            #    focused="true" 节点确为关于 setting_item_root 时才发（前两级
+            #    tap 未达说明焦点未必在关于 root，可能落在 switch_account /
+            #    container_favorite_v2/history 项，盲发 CENTER 会误激活）；
+            #    焦点未验证 → 不发 CENTER，降 about_unverified（step 记
+            #    UNVERIFIED，不判 FAIL）。每级未达 → 复 dump 重定位再试下一级；
+            #    三级均未达 → activity（step 调用方记 UNVERIFIED）。
+            for _try in range(3):
+                tb = _about_root_bounds(root2, hit[0])
+                if _try == 2:
+                    if not act_matches(rnd.fg_activity(), PKG + "/.MineActivity"):
+                        return False, ("关于项两次 tap 未达 AboutActivity，且前台已非 "
+                                        f"MineActivity（fg={rnd.fg_activity() or '<未知>'}）"
+                                        "——不发 DPAD_CENTER"), "activity"
+                    # 焦点门控：另复 dump 一次（mine-focus），不复用 inset tap
+                    # 后的 retry2 dump——焦点须在发 CENTER 前的最新状态核验。
+                    time.sleep(1)
+                    ok_f, root_f, _ = rnd.dump(f"{tag_prefix}-mine-focus")
+                    if not ok_f or root_f is None:
+                        return False, ("关于项两次 tap 未达且仍在 MineActivity，但焦点 "
+                                       f"复 dump（{tag_prefix}-mine-focus）不可用"
+                                       "——不发 DPAD_CENTER"), "about_unverified"
+                    hit_f = (_find_about_setting(root_f)
+                             if root_f is not None else None)
+                    if hit_f is None or not _bounds_on_screen(hit_f[0], w, h):
+                        return False, ("关于项两次 tap 未达且仍在 MineActivity，但焦点 "
+                                       "复 dump 无屏内关于项——不发 DPAD_CENTER"), "about_unverified"
+                    tb_f = _about_root_bounds(root_f, hit_f[0])
+                    if not _about_root_focused(root_f, hit_f[0], tb_f):
+                        return False, ("关于项两次 tap 未达且仍在 MineActivity，但焦点复 "
+                                       f"dump 的 focused 节点非关于 setting_item_root"
+                                       f"（about root bounds={tb_f}）——不发 DPAD_CENTER"), "about_unverified"
+                    rnd.slog(f"{tag_prefix}-mine: 前两次 tap 未达且仍在 MineActivity，"
+                             f"焦点复 dump 已校验 focused=关于 setting_item_root"
+                             f"（bounds={tb_f}），DPAD_CENTER 兜底（尝试 3/3）")
+                    rnd.key("DPAD_CENTER")
+                    if _wait_fg(rnd, PKG + "/.AboutActivity", timeout_s=5.0):
+                        return True, "", "ok"
+                    break
+                px, py = center_of(tb) if _try == 0 else _about_inset_point(tb)
+                rnd.slog(f"{tag_prefix}-mine: tap 关于父容器"
+                         f"{'中心' if _try == 0 else 'inset 点'} ({px},{py}) "
+                         f"bounds={tb}（文案 bounds={hit[0]}，尝试 {_try + 1}/3）")
+                rnd.tap(px, py)
+                if _wait_fg(rnd, PKG + "/.AboutActivity", timeout_s=5.0):
+                    return True, "", "ok"
+                if _try < 2:
+                    time.sleep(1)
+                    ok_r, root_r, _ = rnd.dump(
+                        f"{tag_prefix}-mine-retry" if _try == 0
+                        else f"{tag_prefix}-mine-retry2")
+                    hit_r = (_find_about_setting(root_r)
+                             if ok_r and root_r is not None else None)
+                    if hit_r is None or not _bounds_on_screen(hit_r[0], w, h):
+                        return False, (f"第 {_try + 1} 次激活关于项后 5s 内未达 AboutActivity，且复 dump 无屏内关于项"
+                                       f"（fg={rnd.fg_activity() or '<未知>'}）"), "activity"
+                    root2, hit = root_r, hit_r
+            return False, ("三次关于项激活（中心 tap / inset tap / DPAD_CENTER）均未达 "
+                           f"AboutActivity: fg={rnd.fg_activity() or '<未知>'}"), "activity"
+        # 屏外/未命中滚动（有界：attempt 至多 3 轮 → 滚动至多 2 次×6 发）：
+        # 方向按 about root bounds——top<0（在屏上方）DPAD_UP 把内容下推入
+        # 屏；在屏下方（top>=0 但未完全屏内）DPAD_DOWN；无命中无 bounds
+        # 证据时沿用 DPAD_DOWN 探查网格。只 DOWN 会让上方项越滚越远。
+        if attempt < 2:
+            if hit is not None:
+                rb = _about_root_bounds(root2, hit[0])
+                scroll_key = "DPAD_UP" if rb and rb[1] < 0 else "DPAD_DOWN"
+                rnd.slog(f"{tag_prefix}-mine: 关于项 bounds={hit[0]} "
+                         f"root bounds={rb} 屏外（{w}x{h}），不 tap 屏外坐标，"
+                         f"先 {scroll_key}×6 复 dump")
+            else:
+                scroll_key = "DPAD_DOWN"
+                rnd.slog(f"{tag_prefix}-mine: 本轮未命中关于项，"
+                         "先 DPAD_DOWN×6 复 dump 探查")
+            for _ in range(6):
+                rnd.key(scroll_key, settle=0.35)
+            time.sleep(1)
+    if not last_ok or last_root is None:
+        return False, (f"{tag_prefix}-mine(-scrolled) dump 通道不可用"
+                       "（滚动复 dump 仍不可用）"), "about_unverified"
+    if _find_about_setting(last_root) is not None:
+        return False, ("关于项在 dump 中但滚动后 bounds 仍屏外，"
+                       "无法以屏内坐标 tap（dump 已留档）"), "about_unverified"
+    if not _has_setting_title(last_root):
+        return False, ("MineActivity setting_rv 网格无任何 setting_title 节点"
+                       "（fallback 码表恒含 code=4，网格未布局属实缺失，dump 已留档）"), "about"
+    return False, ("setting_title 节点存在但无「关于」/「关于我们」文案——"
+                   "服务端 title 优先（bindSettingsFromServer），标题未知时"
+                   "不判缺失（dump 已留档）"), "about_unverified"
+
+
+def _about_anchors(rnd, root):
+    """About 页锚点（page_about.xml 源码口径）：about_title「关于我们」+
+    about_body 正文 + btn_about_agreement「用户协议」+ about_version 版本行。
+    → 缺失列表（空=全命中）。root=None → 全部缺失（调用方按 dump 不可用分流）。"""
+    if root is None:
+        return ["about_title", "about_body", "btn_about_agreement", "about_version"]
+    missing = []
+    if find_anchor(iter_nodes(root), "关于我们", rid_suffix="about_title") is None:
+        missing.append("about_title")
+    if not _has_rid(root, "about_body"):
+        missing.append("about_body")
+    if find_anchor(iter_nodes(root), "用户协议",
+                   rid_suffix="btn_about_agreement") is None:
+        missing.append("btn_about_agreement")
+    if not _has_rid(root, "about_version"):
+        missing.append("about_version")
+    return missing
 
 
 def step_15(rnd):
     rnd.begin(STEPS[15])
-    # 官方 VIP 中心页（我的页）无「常用功能」区块与「关于我们」入口——自研入口已移除，
-    # AboutActivity 当前无官方 UI 导航路径；显式 UNVERIFIED，不伪造导航/断言。
-    rnd.unverified("nav_about_entry",
-                   "官方 VIP 中心页无「关于我们」入口（自研常用功能区块已移除）——"
-                   "AboutActivity 当前无官方 UI 导航路径（未执行页面断言）")
+    if rnd.ensure_home("15") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键，"
+                       "避免把弹窗误判为页面异常（弹窗 dump 已留档）")
+        _no_new_crash(rnd, "15-about-page")
+        rnd.end()
+        return
+    time.sleep(2)
+    ok, reason, stage = _enter_about(rnd, "15")
+    if not ok:
+        if stage == "about":
+            # 仅「dump 成功且网格无任何 setting_title 节点」才 FAIL（fallback
+            # 码表恒含 code=4，网格未布局属实缺失）；dump 不可用/服务端标题
+            # 未知/关于项始终屏外 → about_unverified → UNVERIFIED，不假 FAIL。
+            rnd.record("nav_about_entry", "FAIL", reason,
+                       expected="setting_rv 网格含 setting_title 节点（fallback 恒含 code=4）",
+                       actual="missing")
+        else:
+            rnd.unverified("nav_about_entry", reason)
+        _no_new_crash(rnd, "15-about-page")
+        rnd.end()
+        return
+    _shot_assert(rnd, "15-about-page")
+    _assert_activity(rnd, PKG + "/.AboutActivity")
     _no_new_crash(rnd, "15-about-page")
+    ok_d, root_d, _ = rnd.dump("15-about")
+    if not ok_d or root_d is None:
+        rnd.unverified("about_anchors", "15-about dump 通道不可用，About 页锚点未执行")
+    else:
+        missing = _about_anchors(rnd, root_d)
+        if not missing:
+            rnd.record("about_anchors", "PASS",
+                       "About 页锚点全命中：about_title「关于我们」/about_body/"
+                       "btn_about_agreement「用户协议」/about_version")
+        else:
+            rnd.record("about_anchors", "FAIL",
+                       f"About 页锚点缺失：{missing}（dump 已留档）",
+                       expected="about_title+about_body+btn_about_agreement+about_version",
+                       actual="missing=" + "|".join(missing))
+    # BACK（AboutActivity 无 onBackPressed 覆写 → finish）回 MineActivity；
+    # 再 BACK 回 MainActivity：第二段只记日志/软断言，不硬判失败（收尾由
+    # 下一步 ensure_home 兜底归位）。
+    rnd.key("BACK")
+    _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=3.0)
+    _assert_activity(rnd, PKG + "/.MineActivity", label="BACK 回 MineActivity")
+    rnd.key("BACK")
+    if _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0):
+        rnd.slog("15 收尾：第二 BACK 已回 MainActivity")
+    else:
+        rnd.slog(f"15 收尾：第二 BACK 后未达 MainActivity（fg={rnd.fg_activity() or '<未知>'}），"
+                 "交下一步 ensure_home 归位，不硬判失败")
     rnd.end()
+
+
+def _legal_anchors(rnd, root):
+    """LegalTextActivity 锚点（page_legal.xml 源码口径）：legal_title「用户协议」
+    （EXTRA_TITLE 经 LegalTextActivity.open 传入）+ legal_scroll + legal_body。
+    → 缺失列表（空=全命中）；root=None → 全部缺失。"""
+    if root is None:
+        return ["legal_title", "legal_scroll", "legal_body"]
+    missing = []
+    if find_anchor(iter_nodes(root), "用户协议", rid_suffix="legal_title") is None:
+        missing.append("legal_title")
+    if not _has_rid(root, "legal_scroll"):
+        missing.append("legal_scroll")
+    if not _has_rid(root, "legal_body"):
+        missing.append("legal_body")
+    return missing
 
 
 def step_16(rnd):
     rnd.begin(STEPS[16])
-    # 官方 VIP 中心页（我的页）无「常用功能」区块与「用户协议」入口——自研入口已移除，
-    # LegalTextActivity 当前无官方 UI 导航路径；显式 UNVERIFIED，不伪造导航/断言。
-    rnd.unverified("nav_agreement_entry",
-                   "官方 VIP 中心页无「用户协议」入口（自研常用功能区块已移除）——"
-                   "LegalTextActivity 当前无官方 UI 导航路径（未执行页面断言）")
+    if rnd.ensure_home("16") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键，"
+                       "避免把弹窗误判为页面异常（弹窗 dump 已留档）")
+        _no_new_crash(rnd, "16-legal-agreement")
+        rnd.end()
+        return
+    time.sleep(2)
+    ok, reason, stage = _enter_about(rnd, "16")
+    if not ok:
+        if stage == "about":
+            # 同 step15：仅 dump 成功且网格无 setting_title 节点才 FAIL；
+            # about_unverified（dump 不可用/服务端标题未知/始终屏外）→ UNVERIFIED。
+            rnd.record("nav_about_entry", "FAIL", reason,
+                       expected="setting_rv 网格含 setting_title 节点（fallback 恒含 code=4）",
+                       actual="missing")
+        else:
+            rnd.unverified("nav_about_entry", reason)
+        _no_new_crash(rnd, "16-legal-agreement")
+        rnd.end()
+        return
+    _assert_activity(rnd, PKG + "/.AboutActivity", label="经 MineActivity 进入关于页")
+    ok_a, root_a, _ = rnd.dump("16-about")
+    hit = (find_anchor(iter_nodes(root_a), "用户协议",
+                       rid_suffix="btn_about_agreement")
+           if ok_a and root_a is not None else None)
+    if hit is None:
+        # 静态布局钮（page_about.xml 恒在）：缺失属实 FAIL；dump 不可用则
+        # UNVERIFIED（证据不可得，不伪造导航）。
+        if not ok_a or root_a is None:
+            rnd.unverified("nav_agreement_entry", "16-about dump 通道不可用，「用户协议」钮未执行")
+        else:
+            rnd.record("nav_agreement_entry", "FAIL",
+                       "About 页 dump 无 btn_about_agreement「用户协议」钮（dump 已留档）",
+                       expected="btn_about_agreement=用户协议", actual="missing")
+        _no_new_crash(rnd, "16-legal-agreement")
+        rnd.end()
+        return
+    cx, cy = center_of(hit[0])
+    rnd.tap(cx, cy)
+    if not _wait_fg(rnd, PKG + "/.LegalTextActivity", timeout_s=5.0):
+        rnd.unverified("nav_agreement_entry",
+                       f"tap「用户协议」后 5s 内未达 LegalTextActivity: "
+                       f"fg={rnd.fg_activity() or '<未知>'}")
+        _no_new_crash(rnd, "16-legal-agreement")
+        rnd.end()
+        return
+    _shot_assert(rnd, "16-legal-agreement")
+    _assert_activity(rnd, PKG + "/.LegalTextActivity")
     _no_new_crash(rnd, "16-legal-agreement")
+    ok_d, root_d, _ = rnd.dump("16-legal")
+    if not ok_d or root_d is None:
+        rnd.unverified("legal_anchors", "16-legal dump 通道不可用，协议页锚点未执行")
+    else:
+        missing = _legal_anchors(rnd, root_d)
+        if not missing:
+            rnd.record("legal_anchors", "PASS",
+                       "协议页锚点全命中：legal_title「用户协议」/legal_scroll/legal_body")
+        else:
+            rnd.record("legal_anchors", "FAIL",
+                       f"协议页锚点缺失：{missing}（dump 已留档）",
+                       expected="legal_title+legal_scroll+legal_body",
+                       actual="missing=" + "|".join(missing))
+    # BACK → 回 AboutActivity（默认 finish）；再 BACK → MineActivity：记录
+    # 即可（不硬判失败，下一步 ensure_home 兜底归位）。
+    rnd.key("BACK")
+    if _wait_fg(rnd, PKG + "/.AboutActivity", timeout_s=3.0):
+        rnd.slog("16 收尾：BACK 已回 AboutActivity")
+    else:
+        rnd.slog(f"16 收尾：BACK 后未达 AboutActivity（fg={rnd.fg_activity() or '<未知>'}），"
+                 "交下一步 ensure_home 归位，不硬判失败")
+    rnd.key("BACK")
+    rnd.end()
+
+
+def _login_panel_assert(rnd, tag, visible_tails, hidden_tails, aid, label, root=None):
+    """登录三模式面板判据（activity_login.xml 源码口径）：uiautomator 仅排除
+    GONE 子树（INVISIBLE 仍在 dump）——本判据依赖三面板切换为 GONE/VISIBLE
+    语义：visible rid 在场 ⇔ 面板非 GONE、hidden rid 缺席 ⇔ 对应面板 GONE。
+    dump 不可用 → UNVERIFIED；visible 缺失或 hidden 残留 → FAIL。
+    root 给定时复用调用方已采集的 dump（不重复采样）。"""
+    if root is None:
+        ok, root, _ = rnd.dump(tag)
+        if not ok or root is None:
+            rnd.unverified(aid, f"{label}：{tag} dump 通道不可用，面板断言未执行")
+            return
+    missing = [t for t in visible_tails if not _has_rid(root, t)]
+    extra = [t for t in hidden_tails if _has_rid(root, t)]
+    if not missing and not extra:
+        rnd.record(aid, "PASS",
+                   f"{label}：可见 {visible_tails} 全在、隐藏 {hidden_tails} 均缺席")
+    else:
+        detail = []
+        if missing:
+            detail.append(f"应可见缺失：{missing}")
+        if extra:
+            detail.append(f"应隐藏残留：{extra}")
+        rnd.record(aid, "FAIL", f"{label} 面板状态异常：{'；'.join(detail)}（dump 已留档）",
+                   expected=f"visible={visible_tails} hidden={hidden_tails}",
+                   actual=f"missing={missing} extra={extra}")
+
+
+def step_18(rnd):
+    rnd.begin(STEPS[18])
+    if rnd.ensure_home("18") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键，"
+                       "避免把弹窗误判为页面异常（弹窗 dump 已留档）")
+        _no_new_crash(rnd, "18-login-page-modes")
+        rnd.end()
+        return
+    time.sleep(2)
+    # 页面级测试直启（LoginActivity exported=true；不带 -S，绝不清登录数据）；
+    # ⚠️ 全程只切模式看面板，绝不点任何登录/发送验证码/退出操作。
+    rnd.slog("登录页页面测试直启（am start -W，不清数据）；只切模式，不登录")
+    r = rnd.dev.shr(f"am start -W -n {PKG}/.LoginActivity", timeout=30)
+    if not r.ok:
+        rnd.unverified("nav_login_page",
+                       f"am start LoginActivity 失败 rc={r.rc} timed_out={r.timed_out}")
+        _no_new_crash(rnd, "18-login-page-modes")
+        rnd.end()
+        return
+    if not _wait_fg(rnd, PKG + "/.LoginActivity", timeout_s=5.0):
+        _assert_activity(rnd, PKG + "/.LoginActivity")
+        _no_new_crash(rnd, "18-login-page-modes")
+        rnd.end()
+        return
+    _shot_assert(rnd, "18-login-page-modes")
+    _assert_activity(rnd, PKG + "/.LoginActivity")
+    _no_new_crash(rnd, "18-login-page-modes")
+    # 默认 QR 面板：三模式按钮文案恒在（左列表）+ panel_qr 可见、其余 GONE。
+    # 模式切换由 OnFocusChangeListener hasFocus 触发（LoginActivity.bindModeFocus），
+    # 故 DPAD_DOWN 落焦即切面板——只按 DOWN、不发 OK/CENTER。
+    ok_q, root_q, _ = rnd.dump("18-login-qr")
+    _deep_text(rnd, "扫码登录|手机号验证|账号密码登录",
+               root=root_q if ok_q else None, label="login_modes")
+    _login_panel_assert(rnd, "18-login-qr",
+                        ("panel_qr", "iv_tv_qrcode"),
+                        ("panel_sms", "panel_account", "et_sms_phone",
+                         "et_account_username"),
+                        "login_panel:qr", "默认 QR 面板", root=root_q if ok_q else None)
+    rnd.key("DPAD_DOWN")   # btn_mode_qr → btn_mode_sms（焦点触发切 panel_sms）
+    time.sleep(1)
+    _login_panel_assert(rnd, "18-login-sms",
+                        ("panel_sms", "et_sms_phone", "et_sms_code"),
+                        ("panel_qr", "panel_account", "et_account_username"),
+                        "login_panel:sms", "手机号验证面板")
+    rnd.key("DPAD_DOWN")   # btn_mode_sms → btn_mode_account
+    time.sleep(1)
+    _login_panel_assert(rnd, "18-login-account",
+                        ("panel_account", "et_account_username", "et_account_password"),
+                        ("panel_qr", "panel_sms", "et_sms_phone"),
+                        "login_panel:account", "账号密码面板")
+    # BACK（无 onBackPressed 覆写 → finish）回 MainActivity
+    rnd.key("BACK")
+    _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0)
+    _assert_activity(rnd, PKG + "/.MainActivity", label="BACK 回首页")
     rnd.end()
 
 
@@ -4226,7 +4855,7 @@ STEP_FUNCS = {
     "00": step_00, "01": step_01, "02": step_02, "03": step_03, "04": step_04,
     "05": step_05, "06": step_06, "07": step_07, "08": step_08, "09": step_09,
     "10": step_10, "11": step_11, "12": step_12, "13": step_13, "14": step_14,
-    "15": step_15, "16": step_16, "17": step_17,
+    "15": step_15, "16": step_16, "17": step_17, "18": step_18,
 }
 
 
@@ -4393,12 +5022,14 @@ class FakeDev:
         self.sh_map = []            # [(子串, str|callable(cmd)->str)]
         self.uidump_responses = []  # 每次 uidump 调用：bytes|None
         self.screencap_plan = []    # 每次 screencap 调用：True|False（用尽后视为 True）
+        self.screencap_vary = False  # True：第 2 次起截图用反相图（pixel_diff 真实 diff）
         self.app_pid_txt = "3246\n"
         self.proc_status = ""
         self.dropbox_raw = ""
         self.metrics_raw = None     # str 或 [str,...]（按调用序消费，末条重复）
         self.fg = PKG + "/.MainActivity"
         self.on_tap = None
+        self.on_key = None          # keyevent 钩子：第 n 次按键回调（code, count）
         self.pidof_result = None      # CmdResult 或 [CmdResult,...]（按调用序消费，末条重复）：
                                       # 注入 pidof 通道失败/重试语义（缺陷3 + reviewer-4 缺陷2用例）
         self.pull_result = None       # CmdResult 或 None：注入 pull 通道语义（None=默认占位文件）
@@ -4435,6 +5066,10 @@ class FakeDev:
         if cmd.startswith("input tap") and self.on_tap:
             self._taps += 1
             self.on_tap(self._taps)
+        if cmd.startswith("input keyevent") and self.on_key:
+            m = re.search(r"keyevent (\d+)", cmd)
+            self._keys = getattr(self, "_keys", 0) + 1
+            self.on_key(int(m.group(1)) if m else 0, self._keys)
         return self._sh_resp(cmd)
 
     def shr(self, cmd, timeout=60):
@@ -4458,6 +5093,8 @@ class FakeDev:
             import numpy as np
             from PIL import Image
             arr = np.tile(np.arange(64, dtype=np.uint8), (64, 1))
+            if self.screencap_vary and self._sc > 1:
+                arr = (255 - arr.astype(np.int16)).astype(np.uint8)
             Image.fromarray(arr, "L").convert("RGB").save(path)
         except Exception:
             Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 200 + b"IEND......")
@@ -5630,7 +6267,9 @@ def selftest():
                    and aids.get("deep_text:搜索页静态区") == "PASS", str(aids))
             rnd.close()
 
-        # 缺陷1：step04 底部截图失败 → 滚动 diff 断言记 UNVERIFIED（不静默缺失）
+        # step04（MineActivity 重构）：气泡 tap → fg=MineActivity → 官方结构锚点
+        # + 旧覆盖页元素不存在 + 下滚网格可见 + 底部截图失败 → diff UNVERIFIED
+        # （不静默跳过）+ BACK 回 MainActivity；全程无 CENTER(23)。
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
             dev.fg = PKG + "/.MainActivity"
@@ -5638,24 +6277,137 @@ def selftest():
             home_mine = ("<hierarchy><node text=\"个人中心\" "
                          "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
                          "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
-            top_x = ("<hierarchy>"
-                     "<node text=\"直播广场\" "
-                     "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
-                     "bounds=\"[100,200][300,260]\"/></hierarchy>")
-            bot_x = ("<hierarchy><node text=\"会员影视榜奉上~精彩一键直达\" "
-                     "bounds=\"[100,600][420,640]\"/></hierarchy>")
+            mine_top = ("<hierarchy>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/scroll_view\" bounds=\"[0,0][1280,720]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/info_bar\" bounds=\"[40,20][500,200]\"/>"
+                        "<node text=\"常用功能\" resource-id=\"com.wintersold1er.bilitv:id/settings_title\" "
+                        "bounds=\"[40,400][200,440]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,460][1240,640]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,460][240,540]\"/>"
+                        "<node text=\"设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" "
+                        "bounds=\"[60,480][140,510]\"/>"
+                        "</hierarchy>")
+            mine_bot = ("<hierarchy>"
+                        "<node text=\"常用功能\" resource-id=\"com.wintersold1er.bilitv:id/settings_title\" bounds=\"[40,180][200,220]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,200][1240,400]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,200][240,280]\"/>"
+                        "</hierarchy>")
             dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
-                                    top_x.encode(), bot_x.encode()]
+                                    mine_top.encode(), mine_bot.encode()]
             dev.screencap_plan = [True, False]   # 顶部 OK、底部失败
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+
+            def _back_home(code, count):
+                if code == 4:
+                    dev.fg = PKG + "/.MainActivity"
+            dev.on_key = _back_home
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             step_04(rnd)
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step04 MineActivity: 官方结构锚点全 PASS（info_bar 仅日志不作断言）",
+                   all(aids.get(k) == "PASS" for k in (
+                       "mine_anchor:settings_title", "mine_anchor:setting_rv",
+                       "mine_anchor:scroll_view", "mine_anchor:setting_grid",
+                       "mine_no_legacy", "mine_scroll:grid_visible"))
+                   and "mine_anchor:info_bar" not in aids, str(aids))
             expect("step04 底部截图失败: 滚动 diff 断言记 UNVERIFIED（不静默跳过）",
-                   aids.get("pixel_diff:覆盖页滚动视觉变化") == "UNVERIFIED", str(sorted(aids)))
-            expect("step04 底部截图失败: 顶/底文案断言仍执行且 PASS",
-                   aids.get("deep_text:覆盖页顶部VIP卡") == "PASS"
-                   and aids.get("deep_text:覆盖页底部会员影视榜") == "PASS")
+                   aids.get("pixel_diff:mine页滚动视觉变化") == "UNVERIFIED", str(sorted(aids)))
+            expect("step04: 仅气泡 1 次 tap、无 CENTER(23)、BACK 回 MainActivity",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 1
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events)
+                   and aids.get("activity") == "PASS", str(sorted(aids)))
+            rnd.close()
+        # step04 diff PASS 正例：setting_rv bounds 下滚位移（460→200）且截图
+        # 反相 → pixel_diff 真实 diff PASS（FakeDev screencap_vary）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.MainActivity"
+            dev.screencap_vary = True
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
+                                    mine_top.encode(), mine_bot.encode()]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            dev.on_key = lambda code, count: setattr(
+                dev, "fg", PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_04(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step04: 几何滚动证据 + 反相截图 → pixel_diff PASS",
+                   aids.get("pixel_diff:mine页滚动视觉变化") == "PASS"
+                   and aids.get("mine_scroll:grid_visible") == "PASS", str(sorted(aids)))
+            rnd.close()
+        # step04 无溢出：setting_rv bounds 下滚前后无位移且未溢出（贴满屏）→
+        # 跳过 pixel_diff（不恒 UNVERIFIED），grid_visible 以屏内 bounds 判 PASS
+        mine_bot_flat = ("<hierarchy>"
+                         "<node text=\"常用功能\" resource-id=\"com.wintersold1er.bilitv:id/settings_title\" bounds=\"[40,440][200,480]\"/>"
+                         "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,460][1240,640]\"/>"
+                         "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,460][240,540]\"/>"
+                         "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.MainActivity"
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
+                                    mine_top.encode(), mine_bot_flat.encode()]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            dev.on_key = lambda code, count: setattr(
+                dev, "fg", PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_04(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step04: 无滚动/溢出几何证据 → 跳过 pixel_diff 且 grid_visible PASS",
+                   "pixel_diff:mine页滚动视觉变化" not in aids
+                   and aids.get("mine_scroll:grid_visible") == "PASS", str(sorted(aids)))
+            rnd.close()
+        # step04 屏外网格项：底部 dump 仅屏外 setting_item_root → grid_visible FAIL
+        mine_bot_off = ("<hierarchy>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,760][1240,900]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,760][240,840]\"/>"
+                        "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.MainActivity"
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
+                                    mine_top.encode(), mine_bot_off.encode()]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            dev.on_key = lambda code, count: setattr(
+                dev, "fg", PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_04(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step04: 底部网格项仅屏外（dump 在场≠屏内）→ grid_visible FAIL",
+                   aids.get("mine_scroll:grid_visible") == "FAIL", str(sorted(aids)))
+            rnd.close()
+        # step04 负例：dump 含旧覆盖页 live_square_entry/会员影视榜 → mine_no_legacy FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.fg = PKG + "/.MainActivity"
+            nodlg = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
+            home_mine = ("<hierarchy><node text=\"个人中心\" "
+                         "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
+                         "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
+            legacy_top = ("<hierarchy>"
+                          "<node text=\"直播广场\" "
+                          "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
+                          "bounds=\"[100,200][300,260]\"/>"
+                          "<node text=\"会员影视榜奉上~精彩一键直达\" bounds=\"[100,600][420,640]\"/>"
+                          "</hierarchy>")
+            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
+                                    legacy_top.encode(), legacy_top.encode()]
+            dev.screencap_plan = [True, True]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            dev.on_key = lambda code, count: setattr(
+                dev, "fg", PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            step_04(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step04 旧覆盖页元素残留 → mine_no_legacy FAIL",
+                   aids.get("mine_no_legacy") == "FAIL", str(sorted(aids)))
             rnd.close()
 
         # 缺陷3：step11 基线先于播放触发 + 播放会话证据 PASS
@@ -5673,12 +6425,7 @@ def selftest():
             dev.dropbox_raw = ("Drop box contents: 1 entries\n" + "=" * 40 +
                                "\nProcess: system_server\nSubject: x\n")
             nodlg = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
-            home_mine = ("<hierarchy><node text=\"个人中心\" "
-                         "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
-                         "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
-            mine_x = ("<hierarchy><node text=\"直播广场\" "
-                      "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
-                      "bounds=\"[100,400][300,460]\" clickable=\"true\"/></hierarchy>")
+            # 直启入口：无 home/mine dump 消费；dump#1=11-exitdlg、dump#2=11-livesquare
             square = ("<hierarchy>"
                       "<node text=\"直播广场\" bounds=\"[20,20][120,50]\"/>"
                       "<node text=\"全部推荐\" bounds=\"[20,80][110,110]\"/>"
@@ -5688,12 +6435,11 @@ def selftest():
                       "clickable=\"true\" bounds=\"[400,300][700,420]\"/>"
                       "</node>"
                       "</hierarchy>")
-            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
-                                    mine_x.encode(), square.encode()]
+            dev.uidump_responses = [nodlg.encode(), square.encode()]
             dev.screencap_plan = [True, True]
             dev.on_tap = lambda n: setattr(
                 dev, "fg",
-                PKG + "/com.wintersold1er.bilitv.PlayerActivity") if n == 3 else None
+                PKG + "/com.wintersold1er.bilitv.PlayerActivity") if n == 1 else None
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = True
@@ -5704,12 +6450,17 @@ def selftest():
                            if a["id"] == "playback_metrics:直播解码会话"), "")
             expect("step11 播放 metrics: 播放会话证据 → PASS",
                    aids.get("playback_metrics:直播解码会话") == "PASS", detail[:120])
+            expect("step11 直启入口：am start LiveSquareActivity 已发且无气泡/入口 tap",
+                   any(e[0] == "sh" and "am start -W -n" in str(e[1])
+                       and "LiveSquareActivity" in str(e[1]) for e in dev.events)
+                   and len([e for e in dev.events if e[0] == "sh"
+                            and str(e[1]).startswith("input tap")]) == 1, str(dev.events[:6]))
             m_idx = next(i for i, e in enumerate(dev.events)
                          if e == ("sh", "dumpsys media.metrics"))
             tap_idx = [i for i, e in enumerate(dev.events)
                        if e[0] == "sh" and str(e[1]).startswith("input tap")]
             expect("step11 基线快照先于播放触发（卡片 tap）",
-                   len(tap_idx) >= 3 and m_idx < tap_idx[2],
+                   len(tap_idx) >= 1 and m_idx < tap_idx[0],
                    f"metrics@{m_idx} taps@{tap_idx}")
             pre_txt = (rnd.out / "evidence" / "11-metrics-pre.txt").read_text(encoding="utf-8")
             expect("step11 pre 基线文件带 baseline_ok=1 标记",
@@ -5790,25 +6541,17 @@ def selftest():
                metrics_new_ids(snap_b_pre, snap_b_shift) == 0,
                f"pre={[r['id'] for r in snapshot_records(snap_b_pre)]}")
 
-        # 缺陷2：气泡点击无效仍停 MainActivity（fg 未证实 + dump 无标记）→ 中止不选卡
+        # 缺陷2：直启未到达仍停 MainActivity（fg 未证实 + dump 无页面专属标记）
+        # → 中止不选卡（首页 VOD 卡不得被误 tap）
         nodlg = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
-        home_mine = ("<hierarchy><node text=\"个人中心\" "
-                     "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
-                     "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
-        mine_x = ("<hierarchy>"
-                  "<node text=\"直播广场\" "
-                  "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
-                  "bounds=\"[100,400][300,460]\" clickable=\"true\"/>"
-                  "<node text=\"某 VOD 内容卡\" clickable=\"true\" bounds=\"[500,300][800,420]\"/>"
-                  "</hierarchy>")
+        home_vod = ("<hierarchy>"
+                    "<node text=\"某 VOD 内容卡\" clickable=\"true\" bounds=\"[500,300][800,420]\"/>"
+                    "</hierarchy>")
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
-            # dump#1=11-exitdlg（无弹窗）、dump#2=11-home（个人中心气泡）、
-            # dump#3=11-mine（我的覆盖页 live_square_entry）、
-            # dump#4=11-livesquare（live_square_entry 点击无效：仍停覆盖页）
-            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
-                                    mine_x.encode(), mine_x.encode()]
-            dev.on_tap = lambda n: None   # 入口点击无效：fg 始终 MainActivity
+            # dump#1=11-exitdlg（无弹窗）、dump#2=11-livesquare（直启未达：仍首页）
+            dev.uidump_responses = [nodlg.encode(), home_vod.encode()]
+            dev.on_tap = lambda n: None   # fg 始终 MainActivity
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -5817,10 +6560,10 @@ def selftest():
             taps = [e for e in dev.events if e[0] == "sh" and str(e[1]).startswith("input tap")]
             center_keys = [e for e in dev.events
                            if e[0] == "sh" and "keyevent 23" in str(e[1])]
-            expect("step11(缺陷2): 气泡点击无效仍 MainActivity → nav_live_square UNVERIFIED",
+            expect("step11(缺陷2): 直启未达仍 MainActivity → nav_live_square UNVERIFIED",
                    aids.get("nav_live_square") == "UNVERIFIED", str(sorted(aids)))
-            expect("step11(缺陷2): 中止后未发卡片 tap/盲键（仅入口 2 次 tap）",
-                   len(taps) == 2 and not center_keys, str(taps))
+            expect("step11(缺陷2): 中止后未发卡片 tap/盲键（直启无 tap）",
+                   len(taps) == 0 and not center_keys, str(taps))
             expect("step11(缺陷2): activity 断言未记 PASS（VOD 假导航被拦截）",
                    aids.get("activity") != "PASS")
             expect("step11(缺陷2): 步骤 verdict 非 PASS",
@@ -5833,13 +6576,11 @@ def selftest():
                      "clickable=\"true\" bounds=\"[420,300][760,420]\"/></node></hierarchy>")
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
-            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
-                                    mine_x.encode(), square_fg.encode()]
+            # dump#1=11-exitdlg、dump#2=11-livesquare（live_square_body 专属锚点确认）
+            dev.uidump_responses = [nodlg.encode(), square_fg.encode()]
 
             def _tap_fg(n):
-                if n == 2:
-                    dev.fg = PKG + "/.LiveSquareActivity"
-                elif n == 3:
+                if n == 1:
                     dev.fg = PKG + "/.PlayerActivity"
             dev.on_tap = _tap_fg
             rnd = Round(td, dev)
@@ -5848,10 +6589,10 @@ def selftest():
             step_11(rnd)
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             taps = [e for e in dev.events if e[0] == "sh" and str(e[1]).startswith("input tap")]
-            expect("step11(缺陷2): fg=LiveSquare → 校验通过（不记 nav_live_square）",
+            expect("step11(缺陷2): 专属锚点确认 → 校验通过（不记 nav_live_square）",
                    "nav_live_square" not in aids, str(sorted(aids)))
-            expect("step11(缺陷2): 卡片 tap 发且 activity=PlayerActivity PASS",
-                   len(taps) == 3 and aids.get("activity") == "PASS", str(aids))
+            expect("step11(缺陷2): 仅卡片 1 次 tap 且 activity=PlayerActivity PASS",
+                   len(taps) == 1 and aids.get("activity") == "PASS", str(aids))
             rnd.close()
 
         # 缺陷3：pidof 通道错误分流——超时/异常 rc → UNVERIFIED；rc=1 空输出 → FAIL
@@ -5914,6 +6655,29 @@ def selftest():
             finally:
                 pngstat.check_not_blank = orig
 
+        def _run_screens_detail(seq, dumps=()):
+            """同 _run_screens，另返回 (verdict, screencap 次数, 截图文件名集合)
+            ——验证补拍是否触发/留档（两帧全 PASS 不得补拍）。"""
+            orig = pngstat.check_not_blank
+            it = iter(seq)
+            pngstat.check_not_blank = lambda p: next(it)
+            try:
+                with tempfile.TemporaryDirectory() as td:
+                    dev = FakeDev()
+                    dev.screencap_plan = [True] * 4
+                    dev.uidump_responses = [d.encode() if d else None for d in dumps]
+                    rnd = Round(td, dev)
+                    rnd.begin(STEPS[11])
+                    _playback_screen_assert(rnd, "t")
+                    a = rnd.cur.asserts[-1]
+                    names = sorted(p.name for p in (Path(td) / "screenshots").glob("*.png"))
+                    rnd.end()
+                    rnd.close()
+                    return a["verdict"], len([e for e in dev.events
+                                              if e[0] == "screencap"]), names
+            finally:
+                pngstat.check_not_blank = orig
+
         U = ("UNVERIFIED", "pngstat 判据异常")
         F = ("FAIL", "全黑")
         P = ("PASS", "非黑")
@@ -5926,8 +6690,30 @@ def selftest():
                _run_screens([U, U]) == "UNVERIFIED")
         expect("playback_screens(缺陷4): 一 FAIL（播放态无加载标记）→ FAIL",
                _run_screens([F, U], dumps=[screens_playing_x]) == "FAIL")
-        expect("playback_screens(缺陷4): 一 PASS 一 FAIL → FAIL（FAIL 优先，黑帧不被掩盖）",
-               _run_screens([P, F], dumps=[screens_playing_x]) == "FAIL")
+        expect("playback_screens(playing 单帧瞬态): 一 PASS 一 FAIL + 补拍两帧全 FAIL → FAIL"
+               "（补拍验证未恢复，黑帧不被掩盖）",
+               _run_screens([P, F, F, F], dumps=[screens_playing_x]) == "FAIL")
+        expect("playback_screens(playing 单帧瞬态): 首帧 uniform + 另一帧非黑，补拍好帧 → PASS"
+               "（round-012 step12 screencap 瞬态）",
+               _run_screens([F, P, P], dumps=[screens_playing_x]) == "PASS")
+        expect("playback_screens(playing 单帧瞬态): 补拍首帧仍 FAIL、第二帧非黑 → PASS",
+               _run_screens([P, F, F, P], dumps=[screens_playing_x]) == "PASS")
+        expect("playback_screens(playing 单帧瞬态): 补拍帧全 FAIL → FAIL（不无条件放过）",
+               _run_screens([F, P, F, F], dumps=[screens_playing_x]) == "FAIL")
+        _v_pp, _n_pp, _names_pp = _run_screens_detail([P, P])
+        expect("playback_screens(playing 单帧瞬态): 两帧全 PASS → 直接 PASS 且不补拍（2 次截图、无 -r 帧）",
+               _v_pp == "PASS" and _n_pp == 2 and not any("-r" in n for n in _names_pp),
+               f"v={_v_pp} n={_n_pp} names={_names_pp}")
+        _v_fu, _n_fu, _ = _run_screens_detail([F, U], dumps=[screens_playing_x])
+        expect("playback_screens(playing 单帧瞬态): FAIL+UNVERIFIED（无 PASS 帧）→ FAIL 且不补拍",
+               _v_fu == "FAIL" and _n_fu == 2, f"v={_v_fu} n={_n_fu}")
+        _v_ff, _n_ff, _ = _run_screens_detail([F, F], dumps=[screens_playing_x])
+        expect("playback_screens(playing 单帧瞬态): 两帧 FAIL → FAIL 且不补拍",
+               _v_ff == "FAIL" and _n_ff == 2, f"v={_v_ff} n={_n_ff}")
+        _v_rec, _n_rec, _names_rec = _run_screens_detail([F, P, P], dumps=[screens_playing_x])
+        expect("playback_screens(playing 单帧瞬态): 补拍截图留档 t-r1.png",
+               _v_rec == "PASS" and _n_rec == 3 and "t-r1.png" in _names_rec,
+               f"v={_v_rec} n={_n_rec} names={_names_rec}")
         expect("playback_screens(缺陷4): 任一非黑且无 FAIL → PASS",
                _run_screens([P, U]) == "PASS")
         # H4 新用例（round-001-draft step12 教训：BUFFERING 截帧假 FAIL）
@@ -6019,18 +6805,12 @@ def selftest():
             c2, _, _w2 = _live_square_confirmed(rnd, ET.fromstring(lstitle_x), True)
             rnd.end()
             rnd.close()
-            expect("R4-3: fg=MainActivity + 通用文案（覆盖页 live_square_entry）→ 拒绝确认",
+            expect("R4-3: fg=MainActivity + 通用文案（旧 live_square_entry 残留）→ 拒绝确认",
                    not c1)
             expect("R4-3: 页面专属 resource-id（live_square_title）→ 确认", c2)
 
         # ---- H5：step_11 卡片 tap 未达播放器（含重试）→ 留证 UNVERIFIED ----
         nodlg = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
-        home_mine = ("<hierarchy><node text=\"个人中心\" "
-                     "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
-                     "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
-        mine_x = ("<hierarchy><node text=\"直播广场\" "
-                  "resource-id=\"com.wintersold1er.bilitv:id/live_square_entry\" "
-                  "bounds=\"[100,400][300,460]\" clickable=\"true\"/></hierarchy>")
         square_x = ("<hierarchy><node text=\"直播广场\" bounds=\"[20,20][120,50]\"/>"
                     "<node resource-id=\"com.wintersold1er.bilitv:id/live_square_body\">"
                     "<node text=\"直播间：直播中精彩现场\" "
@@ -6039,14 +6819,11 @@ def selftest():
                     "</node></hierarchy>")
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
-            # dump 消费序：11-exitdlg / 11-home / 11-mine / 11-livesquare / 11-retry / 11-not-reached
-            dev.uidump_responses = [nodlg.encode(), home_mine.encode(), mine_x.encode(),
-                                    square_x.encode(), square_x.encode(), nodlg.encode()]
-            def _tap_live1(n):
-                if n == 2:
-                    dev.fg = PKG + "/.LiveSquareActivity"
-                # 卡片 tap（n=3/4）无效：fg 停 LiveSquare
-            dev.on_tap = _tap_live1
+            # dump 消费序：11-exitdlg / 11-livesquare / 11-retry / 11-not-reached /
+            # 11-exitdlg（收尾 ensure_home：fg 仍 MainActivity → 弹窗查杀）
+            dev.uidump_responses = [nodlg.encode(), square_x.encode(), square_x.encode(),
+                                    nodlg.encode(), nodlg.encode()]
+            dev.on_tap = lambda n: None   # 卡片 tap（n=1/2）无效：fg 停 MainActivity
             dev.sh_map = [("logcat",
                            "12-17 11:00:00.000 I/BiliTV.Player( 3246): live flow: room=123")]
             rnd = Round(td, dev)
@@ -6061,7 +6838,7 @@ def selftest():
                    aids.get("nav_live_room") == "UNVERIFIED", str(sorted(aids)))
             expect("H5: 未达时播放断言不执行（playback_screens UNVERIFIED，绝不在非播放器页误判）",
                    aids.get("playback_screens") == "UNVERIFIED")
-            expect("H5: 卡片共 tap 两次（首次+重试）+ 入口 2 次", len(taps) == 4, str(taps))
+            expect("H5: 卡片共 tap 两次（首次+重试，直启无入口 tap）", len(taps) == 2, str(taps))
             slice_p = rnd.out / "evidence" / "11-live-slice.log"
             expect("H5: 未达现场 logcat 切片留存（tag 精确，含 live flow 行）",
                    slice_p.exists() and "live flow" in slice_p.read_text(encoding="utf-8"))
@@ -6070,12 +6847,9 @@ def selftest():
             rnd.close()
         with tempfile.TemporaryDirectory() as td:
             dev = FakeDev()
-            dev.uidump_responses = [nodlg.encode(), home_mine.encode(), mine_x.encode(),
-                                    square_x.encode(), square_x.encode()]
+            dev.uidump_responses = [nodlg.encode(), square_x.encode(), square_x.encode()]
             def _tap_live2(n):
                 if n == 2:
-                    dev.fg = PKG + "/.LiveSquareActivity"
-                elif n == 4:
                     dev.fg = PKG + "/.PlayerActivity"   # 重试 tap 生效
             dev.on_tap = _tap_live2
             rnd = Round(td, dev)
@@ -6098,9 +6872,8 @@ def selftest():
                               PKG + "/.LiveSquareActivity",   # _live_square_confirmed
                               PKG + "/.PlayerActivity",       # _wait_player_fg 到达
                               PKG + "/.LiveSquareActivity"])  # 门控查询：播放器秒退
-            dev.uidump_responses = [nodlg.encode(), home_mine.encode(),
-                                    mine_x.encode(), square_x.encode()]
-            # dump 消费序：11-exitdlg / 11-home / 11-mine / 11-livesquare
+            dev.uidump_responses = [nodlg.encode(), square_x.encode()]
+            # dump 消费序：11-exitdlg / 11-livesquare
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = False
@@ -6136,29 +6909,523 @@ def selftest():
                    rnd.steps[0]["verdict"])
             rnd.close()
 
-        # step15/16：官方 VIP 中心页无「常用功能」区块 → 关于/协议页无官方 UI 入径，
-        # 显式 UNVERIFIED，绝不伪造导航/盲操（tap/键事件均为 0）。
-        for sid, fn, aid in (("15", step_15, "nav_about_entry"),
-                             ("16", step_16, "nav_agreement_entry")):
-            with tempfile.TemporaryDirectory() as td:
-                dev = FakeDev()
-                dev.dropbox_raw = "Drop box contents: 0 entries\n"
-                rnd = Round(td, dev)
-                rnd.geometry = (1280, 720, 1.25)
-                rnd.crash_channel_ok = True
-                rnd.crash_baseline_n = 0
-                fn(rnd)
-                aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
-                taps = [e for e in dev.events
-                        if e[0] == "sh" and str(e[1]).startswith("input tap")]
-                keys = [e for e in dev.events
-                        if e[0] == "sh" and "keyevent" in str(e[1])]
-                expect(f"step{sid}: 官方我的页无入口 → {aid} 显式 UNVERIFIED 且无盲操",
-                       aids.get(aid) == "UNVERIFIED" and not taps and not keys,
-                       str(sorted(aids)))
-                expect(f"step{sid}: 步骤 verdict 非 PASS",
-                       rnd.steps[0]["verdict"] != "PASS", rnd.steps[0]["verdict"])
-                rnd.close()
+        # step15：气泡→MineActivity→setting_rv「关于」→AboutActivity→锚点→BACK×2
+        # dump 消费序：15-exitdlg / 15-home / 15-mine / 15-about
+        nodlg15 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
+        home_mine15 = ("<hierarchy><node text=\"个人中心\" "
+                       "resource-id=\"com.wintersold1er.bilitv:id/bubble_server\" "
+                       "bounds=\"[270,24][399,64]\" clickable=\"true\"/></hierarchy>")
+        mine_grid15 = ("<hierarchy>"
+                       "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,460][1240,640]\"/>"
+                       "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,460][240,540]\"/>"
+                       "<node text=\"关于\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" "
+                       "bounds=\"[60,480][140,510]\"/>"
+                       "</hierarchy>")
+        about_x15 = ("<hierarchy>"
+                     "<node text=\"关于我们\" resource-id=\"com.wintersold1er.bilitv:id/about_title\" "
+                     "bounds=\"[500,80][700,120]\"/>"
+                     "<node resource-id=\"com.wintersold1er.bilitv:id/about_body\" bounds=\"[140,200][1100,320]\"/>"
+                     "<node text=\"用户协议\" resource-id=\"com.wintersold1er.bilitv:id/btn_about_agreement\" "
+                     "bounds=\"[400,500][560,540]\"/>"
+                     "<node resource-id=\"com.wintersold1er.bilitv:id/about_version\" bounds=\"[500,560][700,590]\"/>"
+                     "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_grid15.encode(), about_x15.encode()]
+            dev.screencap_plan = [True]
+
+            def _tap15(n):
+                if n == 1:
+                    dev.fg = PKG + "/.MineActivity"
+                elif n == 2:
+                    dev.fg = PKG + "/.AboutActivity"
+            dev.on_tap = _tap15
+
+            def _back15(code, count):
+                if code == 4 and count == 1:
+                    dev.fg = PKG + "/.MineActivity"
+                elif code == 4 and count == 2:
+                    dev.fg = PKG + "/.MainActivity"
+            dev.on_key = _back15
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step15: Mine→关于→AboutActivity 全程 PASS（锚点+activity+BACK 回首页）",
+                   aids.get("about_anchors") == "PASS" and aids.get("activity") == "PASS"
+                   and "nav_about_entry" not in aids, str(aids))
+            expect("step15: 仅 2 次 tap（气泡+关于项），无 CENTER(23)",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 2
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events))
+            rnd.close()
+        # step15 负例（服务端标题未知）：有 setting_title 但无「关于」文案
+        # → UNVERIFIED（服务端 title 优先，不假 FAIL）；不盲 tap
+        mine_noabout15 = ("<hierarchy>"
+                          "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,460][1240,640]\"/>"
+                          "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,460][240,540]\"/>"
+                          "<node text=\"设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" "
+                          "bounds=\"[60,480][140,510]\"/>"
+                          "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_noabout15.encode(), mine_noabout15.encode(),
+                                    mine_noabout15.encode()]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step15: setting_title 存在但无关于文案（服务端标题未知）→ UNVERIFIED",
+                   aids.get("nav_about_entry") == "UNVERIFIED", str(sorted(aids)))
+            expect("step15: 标题未知不盲 tap（仅气泡 1 次）",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 1)
+            rnd.close()
+        # step15 负例（网格空）：dump 成功且无任何 setting_title 节点 → FAIL
+        mine_empty15 = ("<hierarchy>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,460][1240,640]\"/>"
+                        "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_empty15.encode(), mine_empty15.encode(),
+                                    mine_empty15.encode()]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step15: dump 成功且网格无 setting_title 节点 → nav_about_entry FAIL",
+                   aids.get("nav_about_entry") == "FAIL", str(sorted(aids)))
+            rnd.close()
+        # step15 屏外关于项：首 dump 关于 bounds 屏外（y>720）→ 不 tap，先
+        # DPAD_DOWN×6 复 dump 屏内再 tap → 全程 PASS
+        mine_off15 = ("<hierarchy>"
+                      "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,760][1240,900]\"/>"
+                      "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,760][240,840]\"/>"
+                      "<node text=\"关于\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" "
+                      "bounds=\"[60,780][140,810]\"/>"
+                      "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_off15.encode(), mine_grid15.encode(),
+                                    about_x15.encode()]
+            dev.screencap_plan = [True]
+            dev.on_tap = _tap15
+            dev.on_key = _back15
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            down_keys = [e for e in dev.events if e[0] == "sh" and "keyevent 20" in str(e[1])]
+            expect("step15: 关于项首 dump 屏外 → 下滚复 dump 屏内 tap → PASS",
+                   aids.get("about_anchors") == "PASS" and "nav_about_entry" not in aids
+                   and len(down_keys) >= 6, str(sorted(aids)) + f" downs={len(down_keys)}")
+            rnd.close()
+        # step15 屏外（上方）：首 dump 关于 root bounds top<0 → 不 tap，先
+        # DPAD_UP×6（非 DOWN）复 dump 屏内再 tap → 全程 PASS；只 DOWN 会越滚越远
+        mine_above15 = ("<hierarchy>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,-80][1240,60]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,-80][240,0]\"/>"
+                        "<node text=\"关于\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" "
+                        "bounds=\"[60,-60][140,-30]\"/>"
+                        "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_above15.encode(), mine_grid15.encode(),
+                                    about_x15.encode()]
+            dev.screencap_plan = [True]
+            dev.on_tap = _tap15
+            dev.on_key = _back15
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            up_keys = [e for e in dev.events if e[0] == "sh" and "keyevent 19" in str(e[1])]
+            down_keys = [e for e in dev.events if e[0] == "sh" and "keyevent 20" in str(e[1])]
+            expect("step15: 关于项首 dump 在屏上方(top<0) → DPAD_UP×6 复 dump 屏内 tap → PASS（无 DOWN）",
+                   aids.get("about_anchors") == "PASS" and "nav_about_entry" not in aids
+                   and len(up_keys) >= 6 and not down_keys,
+                   str(sorted(aids)) + f" ups={len(up_keys)} downs={len(down_keys)}")
+            rnd.close()
+        # step15 首 tap（中心）未达 → 复 dump 重试 inset tap → 达 AboutActivity
+        # dump 序：exitdlg/home/mine(首)/mine-retry(重试)/about；tap#2 无效、tap#3 有效
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_grid15.encode(), mine_grid15.encode(),
+                                    about_x15.encode()]
+            dev.screencap_plan = [True]
+
+            def _tap15_retry(n):
+                if n == 1:
+                    dev.fg = PKG + "/.MineActivity"
+                elif n == 3:
+                    dev.fg = PKG + "/.AboutActivity"
+            dev.on_tap = _tap15_retry
+            dev.on_key = _back15
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            tap_events = [str(e[1]) for e in dev.events if e[0] == "sh"
+                          and str(e[1]).startswith("input tap")]
+            expect("step15: 中心 tap 未达 → 复 dump inset tap → AboutActivity PASS（3 次 tap）",
+                   aids.get("about_anchors") == "PASS" and "nav_about_entry" not in aids
+                   and len(tap_events) == 3, str(sorted(aids)) + f" taps={tap_events}")
+            expect("step15: inset tap 坐标=root 左上角内缩 (58,476)，中心 tap (140,500)",
+                   len(tap_events) == 3 and "input tap 140 500" in tap_events[1]
+                   and "input tap 58 476" in tap_events[2], str(tap_events))
+            rnd.close()
+        expect("step15: _about_inset_point 钳制（宽容器内缩 18/16、窄容器不越界）",
+               _about_inset_point((40, 460, 240, 540)) == (58, 476)
+               and _about_inset_point((0, 0, 20, 20)) == (10, 10))
+        # step15 两次 tap 均未达 → DPAD_CENTER 兜底（仍在 MineActivity）→ AboutActivity
+        # 焦点复 dump（mine-focus）focused=关于 setting_item_root 才发 CENTER；
+        # dump 序：exitdlg/home/mine/mine-retry/mine-retry2/mine-focus/about；
+        # tap#2/#3 无效，CENTER 有效
+        mine_focus15 = ("<hierarchy>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,460][1240,640]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,460][240,540]\" focused=\"true\"/>"
+                        "<node text=\"关于\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" "
+                        "bounds=\"[60,480][140,510]\"/>"
+                        "</hierarchy>")
+        # 焦点复 dump 负例：focused 落 switch_account（非关于 root）——
+        # 绝不发 CENTER，降 UNVERIFIED（误激活收藏/播放等防护）
+        mine_focus_other15 = ("<hierarchy>"
+                              "<node resource-id=\"com.wintersold1er.bilitv:id/setting_rv\" bounds=\"[40,460][1240,640]\"/>"
+                              "<node resource-id=\"com.wintersold1er.bilitv:id/switch_account\" bounds=\"[40,360][240,440]\" focused=\"true\" clickable=\"true\"/>"
+                              "<node resource-id=\"com.wintersold1er.bilitv:id/setting_item_root\" bounds=\"[40,460][240,540]\"/>"
+                              "<node text=\"关于\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" "
+                              "bounds=\"[60,480][140,510]\"/>"
+                              "</hierarchy>")
+        expect("step15: _about_root_focused 判别（focused=关于 root→True；focused=switch_account→False）",
+               _about_root_focused(ET.fromstring(mine_focus15),
+                                   _find_about_setting(ET.fromstring(mine_focus15))[0]) is True
+               and _about_root_focused(ET.fromstring(mine_focus_other15),
+                                       _find_about_setting(ET.fromstring(mine_focus_other15))[0]) is False)
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_grid15.encode(), mine_grid15.encode(),
+                                    mine_grid15.encode(), mine_focus15.encode(),
+                                    about_x15.encode()]
+            dev.screencap_plan = [True]
+
+            def _tap15_center(n):
+                if n == 1:
+                    dev.fg = PKG + "/.MineActivity"
+            dev.on_tap = _tap15_center
+
+            def _key15_center(code, count):
+                if code == 23:
+                    dev.fg = PKG + "/.AboutActivity"
+                elif code == 4 and dev.fg == PKG + "/.AboutActivity":
+                    dev.fg = PKG + "/.MineActivity"
+                elif code == 4 and dev.fg == PKG + "/.MineActivity":
+                    dev.fg = PKG + "/.MainActivity"
+            dev.on_key = _key15_center
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            tap_events = [str(e[1]) for e in dev.events if e[0] == "sh"
+                          and str(e[1]).startswith("input tap")]
+            centers = [e for e in dev.events if e[0] == "sh" and "keyevent 23" in str(e[1])]
+            expect("step15: 中心+inset tap 均未达 → DPAD_CENTER 兜底 → AboutActivity PASS",
+                   aids.get("about_anchors") == "PASS" and "nav_about_entry" not in aids
+                   and len(tap_events) == 3 and len(centers) == 1,
+                   str(sorted(aids)) + f" taps={tap_events} centers={len(centers)}")
+            rnd.close()
+        # step15 焦点已验证但 CENTER 亦未达 → UNVERIFIED（activity 口径，不假 FAIL）
+        # dump 序含 mine-focus（focused=关于 root，故 CENTER 被发出但无效）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_grid15.encode(), mine_grid15.encode(),
+                                    mine_grid15.encode(), mine_focus15.encode()]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            dev.on_key = lambda code, count: None   # CENTER 亦无效
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            tap_events = [str(e[1]) for e in dev.events if e[0] == "sh"
+                          and str(e[1]).startswith("input tap")]
+            keys = [str(e[1]) for e in dev.events if e[0] == "sh" and "keyevent" in str(e[1])]
+            expect("step15: 焦点已验证但中心/inset/CENTER 三级均未达 → nav_about_entry UNVERIFIED（非 FAIL）",
+                   aids.get("nav_about_entry") == "UNVERIFIED"
+                   and len(tap_events) == 3 and keys == ["input keyevent 23"],
+                   str(sorted(aids)) + f" taps={tap_events} keys={keys}")
+            rnd.close()
+        # step15 负例：焦点复 dump focused 在 switch_account（非关于 root）
+        # → 不发任何 CENTER（keyevent 23），nav_about_entry UNVERIFIED（非 FAIL）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_grid15.encode(), mine_grid15.encode(),
+                                    mine_grid15.encode(), mine_focus_other15.encode()]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            dev.on_key = lambda code, count: setattr(dev, "fg", PKG + "/.AboutActivity") if code == 23 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            tap_events = [str(e[1]) for e in dev.events if e[0] == "sh"
+                          and str(e[1]).startswith("input tap")]
+            keys = [str(e[1]) for e in dev.events if e[0] == "sh" and "keyevent" in str(e[1])]
+            expect("step15: 焦点复 dump 非关于 root → 未发 CENTER(23) 且 nav_about_entry UNVERIFIED",
+                   aids.get("nav_about_entry") == "UNVERIFIED"
+                   and len(tap_events) == 3 and keys == [],
+                   str(sorted(aids)) + f" taps={tap_events} keys={keys}")
+            rnd.close()
+        # step15 dump 不可用：mine dump 恒 None → UNVERIFIED（不 FAIL）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    None, None, None, None]
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_15(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step15: mine dump 不可用 → nav_about_entry UNVERIFIED（非 FAIL）",
+                   aids.get("nav_about_entry") == "UNVERIFIED", str(sorted(aids)))
+            rnd.close()
+        # step16：About 页「用户协议」钮→LegalTextActivity→锚点
+        # dump 消费序：16-exitdlg / 16-home / 16-mine / 16-about / 16-legal
+        legal_x16 = ("<hierarchy>"
+                     "<node text=\"用户协议\" resource-id=\"com.wintersold1er.bilitv:id/legal_title\" "
+                     "bounds=\"[500,80][700,120]\"/>"
+                     "<node resource-id=\"com.wintersold1er.bilitv:id/legal_scroll\" bounds=\"[140,160][1100,600]\"/>"
+                     "<node resource-id=\"com.wintersold1er.bilitv:id/legal_body\" bounds=\"[140,160][1100,600]\"/>"
+                     "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_grid15.encode(), about_x15.encode(),
+                                    legal_x16.encode()]
+            dev.screencap_plan = [True]
+
+            def _tap16(n):
+                if n == 1:
+                    dev.fg = PKG + "/.MineActivity"
+                elif n == 2:
+                    dev.fg = PKG + "/.AboutActivity"
+                elif n == 3:
+                    dev.fg = PKG + "/.LegalTextActivity"
+            dev.on_tap = _tap16
+
+            def _back16(code, count):
+                if code == 4 and count == 1:
+                    dev.fg = PKG + "/.AboutActivity"
+                elif code == 4 and count == 2:
+                    dev.fg = PKG + "/.MineActivity"
+            dev.on_key = _back16
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_16(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step16: About→用户协议→LegalTextActivity 全程 PASS",
+                   aids.get("legal_anchors") == "PASS" and aids.get("activity") == "PASS"
+                   and "nav_agreement_entry" not in aids, str(aids))
+            expect("step16: 3 次 tap（气泡+关于项+用户协议），无 CENTER(23)",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 3
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events))
+            rnd.close()
+        # step16 负例：About 页无 btn_about_agreement 钮 → nav_agreement_entry FAIL
+        about_no_btn16 = ("<hierarchy>"
+                          "<node text=\"关于我们\" resource-id=\"com.wintersold1er.bilitv:id/about_title\" "
+                          "bounds=\"[500,80][700,120]\"/>"
+                          "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), home_mine15.encode(),
+                                    mine_grid15.encode(), about_no_btn16.encode()]
+            dev.on_tap = lambda n: setattr(
+                dev, "fg", PKG + "/.MineActivity" if n == 1
+                else PKG + "/.AboutActivity" if n == 2 else dev.fg)
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_16(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step16: About 页无用户协议钮 → nav_agreement_entry FAIL",
+                   aids.get("nav_agreement_entry") == "FAIL", str(sorted(aids)))
+            rnd.close()
+
+        # step10：直启 LiveSquareActivity → 前台 + 「全部推荐」文案
+        square_x10 = ("<hierarchy>"
+                      "<node text=\"全部推荐\" resource-id=\"com.wintersold1er.bilitv:id/live_square_title\" "
+                      "bounds=\"[20,20][220,60]\"/>"
+                      "<node resource-id=\"com.wintersold1er.bilitv:id/live_square_body\" "
+                      "bounds=\"[20,80][1200,600]\"/>"
+                      "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = _FlipFgDev([PKG + "/.MainActivity", PKG + "/.LiveSquareActivity"])
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), square_x10.encode()]
+            dev.screencap_plan = [True]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_10(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step10: 直启 LiveSquareActivity → activity + 全部推荐 PASS",
+                   aids.get("activity") == "PASS" and aids.get("deep_text") == "PASS",
+                   str(sorted(aids)))
+            expect("step10: 直启 am start -W（无 -S）、仅 BACK 清理",
+                   any(e[0] == "sh" and "am start -W -n" in str(e[1])
+                       and "LiveSquareActivity" in str(e[1]) and " -S " not in str(e[1])
+                       for e in dev.events)
+                   and not any(e[0] == "sh" and str(e[1]).startswith("input tap")
+                               for e in dev.events), str([e for e in dev.events if e[0] == "sh"][:6]))
+            rnd.close()
+        # step10 负例：直启后前台仍 MainActivity → activity FAIL（不装到达）
+        with tempfile.TemporaryDirectory() as td:
+            dev = FakeDev()   # fg 恒 MainActivity
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg15.encode(), square_x10.encode()]
+            dev.screencap_plan = [True]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_10(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step10: 前台未达 LiveSquareActivity → activity FAIL",
+                   aids.get("activity") == "FAIL", str(sorted(aids)))
+            rnd.close()
+        # step18：直启 LoginActivity → 三模式文案 + DPAD_DOWN 焦点切面板（rid 口径）
+        # fg 序列：ensure_home / _wait_fg(Login) / _assert_activity(Login) /
+        #          BACK _wait_fg(Main) / _assert_activity(Main)
+        nodlg18 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"
+        qr_x18 = ("<hierarchy>"
+                  "<node text=\"扫码登录\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_qr\" bounds=\"[40,120][300,180]\"/>"
+                  "<node text=\"手机号验证\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_sms\" bounds=\"[40,200][300,260]\"/>"
+                  "<node text=\"账号密码登录\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_account\" bounds=\"[40,280][300,340]\"/>"
+                  "<node resource-id=\"com.wintersold1er.bilitv:id/panel_qr\" bounds=\"[400,100][900,500]\"/>"
+                  "<node resource-id=\"com.wintersold1er.bilitv:id/iv_tv_qrcode\" bounds=\"[500,120][800,420]\"/>"
+                  "</hierarchy>")
+        sms_x18 = ("<hierarchy>"
+                   "<node text=\"扫码登录\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_qr\" bounds=\"[40,120][300,180]\"/>"
+                   "<node text=\"手机号验证\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_sms\" bounds=\"[40,200][300,260]\"/>"
+                   "<node text=\"账号密码登录\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_account\" bounds=\"[40,280][300,340]\"/>"
+                   "<node resource-id=\"com.wintersold1er.bilitv:id/panel_sms\" bounds=\"[400,100][900,500]\"/>"
+                   "<node resource-id=\"com.wintersold1er.bilitv:id/et_sms_phone\" bounds=\"[420,120][880,180]\"/>"
+                   "<node resource-id=\"com.wintersold1er.bilitv:id/et_sms_code\" bounds=\"[420,200][880,260]\"/>"
+                   "</hierarchy>")
+        acct_x18 = ("<hierarchy>"
+                    "<node text=\"扫码登录\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_qr\" bounds=\"[40,120][300,180]\"/>"
+                    "<node text=\"手机号验证\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_sms\" bounds=\"[40,200][300,260]\"/>"
+                    "<node text=\"账号密码登录\" resource-id=\"com.wintersold1er.bilitv:id/btn_mode_account\" bounds=\"[40,280][300,340]\"/>"
+                    "<node resource-id=\"com.wintersold1er.bilitv:id/panel_account\" bounds=\"[400,100][900,500]\"/>"
+                    "<node resource-id=\"com.wintersold1er.bilitv:id/et_account_username\" bounds=\"[420,120][880,180]\"/>"
+                    "<node resource-id=\"com.wintersold1er.bilitv:id/et_account_password\" bounds=\"[420,200][880,260]\"/>"
+                    "</hierarchy>")
+        with tempfile.TemporaryDirectory() as td:
+            dev = _FlipFgDev([PKG + "/.MainActivity", PKG + "/.LoginActivity",
+                              PKG + "/.LoginActivity", PKG + "/.MainActivity",
+                              PKG + "/.MainActivity"])
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            # on_key 驱动：初始全部预编为 QR 面板——仅当 DPAD_DOWN(20) 实际
+            # 到达时才把「下一 dump」切换为 sms/acct，证明测的是焦点切换而
+            # 非预编 dump 序（无 on_key 时 sms/acct 恒为 QR → FAIL）。
+            dev.uidump_responses = [nodlg18.encode(), qr_x18.encode(),
+                                    qr_x18.encode(), qr_x18.encode()]
+
+            def _key18(code, count):
+                if code == 20 and count == 1:
+                    dev.uidump_responses[dev._uid] = sms_x18.encode()
+                elif code == 20 and count == 2:
+                    dev.uidump_responses[dev._uid] = acct_x18.encode()
+            dev.on_key = _key18
+            dev.screencap_plan = [True]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_18(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step18: on_key(DPAD_DOWN) 驱动 QR→SMS→账号面板逐切全 PASS",
+                   aids.get("deep_text:login_modes") == "PASS"
+                   and aids.get("login_panel:qr") == "PASS"
+                   and aids.get("login_panel:sms") == "PASS"
+                   and aids.get("login_panel:account") == "PASS"
+                   and aids.get("activity") == "PASS"
+                   and len([e for e in dev.events if e[0] == "sh"
+                            and "keyevent 20" in str(e[1])]) >= 2, str(aids))
+            expect("step18: 直启 LoginActivity（am start -W，无 -S 清数据）、无 tap/OK",
+                   any(e[0] == "sh" and "am start -W -n" in str(e[1])
+                       and "LoginActivity" in str(e[1]) and " -S " not in str(e[1])
+                       for e in dev.events)
+                   and not any(e[0] == "sh" and str(e[1]).startswith("input tap")
+                               for e in dev.events)
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events))
+            rnd.close()
+        # step18 负例：DOWN 后仍停 QR 面板 → login_panel:sms FAIL（不装切换成功）
+        with tempfile.TemporaryDirectory() as td:
+            dev = _FlipFgDev([PKG + "/.MainActivity", PKG + "/.LoginActivity",
+                              PKG + "/.LoginActivity", PKG + "/.MainActivity",
+                              PKG + "/.MainActivity"])
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = [nodlg18.encode(), qr_x18.encode(),
+                                    qr_x18.encode(), acct_x18.encode()]
+            dev.screencap_plan = [True]
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_18(rnd)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step18: DOWN 后仍 QR 面板 → login_panel:sms FAIL",
+                   aids.get("login_panel:sms") == "FAIL", str(sorted(aids)))
+            rnd.close()
 
         # ---- H6：step_12 确定性 VOD 导航（未达/弹窗守卫/形态探针）----
         nodlg12 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"

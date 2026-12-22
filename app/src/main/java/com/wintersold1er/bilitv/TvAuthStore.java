@@ -2,6 +2,9 @@ package com.wintersold1er.bilitv;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+import android.provider.Settings;
 
 import java.util.Locale;
 
@@ -25,14 +28,15 @@ public final class TvAuthStore {
     private static final String FILE = "bilitv_tv_auth";
 
     private static SharedPreferences sPrefs;
+    private static Context sAppContext;
 
     private TvAuthStore() {
     }
 
     public static void init(Context context) {
         if (sPrefs == null && context != null) {
-            sPrefs = context.getApplicationContext()
-                    .getSharedPreferences(FILE, Context.MODE_PRIVATE);
+            sAppContext = context.getApplicationContext();
+            sPrefs = sAppContext.getSharedPreferences(FILE, Context.MODE_PRIVATE);
         }
     }
 
@@ -142,6 +146,100 @@ public final class TvAuthStore {
         }
         sp.edit().putString("tv_local_id", id).apply();
         return id;
+    }
+
+    /**
+     * 短信/账号登录 device_tourist_id：官方 BiliPassportApi.j() 仅返回
+     * {@code BiliConfig.touristId}，为空则 {@code ""}（decoded 无 md5 派生）。
+     * 本应用无 touristId 来源，故返回 {@code ""}（不编造派生值）。
+     */
+    public static String deviceTouristId() {
+        return "";
+    }
+
+    /**
+     * 设备 DID 近似（HwIdHelper.getDid 的本地近似，未证实点）：
+     * 官方优先级 EnvironmentManager.getDid（原生）→ a()：getHwID2
+     * （Wi-Fi MAC 小写 hex + "|" + bdaddr）长度 ≥4 取之，否则
+     * {@code ANDROID_ID + "@" + Build.MODEL（去空白）}，再经 encode() 混淆。
+     * 本应用无原生 getDid/bdaddr/encode()，近似为：有效 Wi-Fi MAC（非
+     * 02:00:00:00:00:00 占位）优先，否则 ANDROID_ID@MODEL；结果持久化复用。
+     * 纯 md5 后 16 位截取见 {@link PassportCrypto#deriveDid16}（官方口径）。
+     */
+    public static String deviceDid() {
+        if (sPrefs != null) {
+            String stored = sPrefs.getString("tv_device_did", null);
+            if (!isBlank(stored)) {
+                return stored;
+            }
+        }
+        String did = null;
+        if (sAppContext != null) {
+            try {
+                WifiManager wm = (WifiManager) sAppContext
+                        .getSystemService(Context.WIFI_SERVICE);
+                if (wm != null && wm.getWifiState() == WifiManager.WIFI_STATE_ENABLED) {
+                    String mac = wm.getConnectionInfo().getMacAddress();
+                    if (!isBlank(mac) && !"02:00:00:00:00:00".equalsIgnoreCase(mac)
+                            && mac.replaceAll("[^0-9A-Fa-f]", "").length() >= 4) {
+                        did = mac.replaceAll("[^0-9A-Fa-f]", "")
+                                .toLowerCase(Locale.US);
+                    }
+                }
+            } catch (RuntimeException re) {
+                // Wi-Fi MAC 不可用（如权限/状态）：落 ANDROID_ID 兜底
+            }
+            if (isBlank(did)) {
+                try {
+                    String androidId = Settings.Secure.getString(
+                            sAppContext.getContentResolver(), Settings.Secure.ANDROID_ID);
+                    String model = Build.MODEL == null ? "" : Build.MODEL.replaceAll("\\s+", "");
+                    if (!isBlank(androidId) || !model.isEmpty()) {
+                        did = androidId + "@" + model;
+                    }
+                } catch (RuntimeException re) {
+                    // 无 Context 权限等：返回空串，did16() 随之为空
+                }
+            }
+        }
+        if (!isBlank(did) && sPrefs != null) {
+            sPrefs.edit().putString("tv_device_did", did).apply();
+        }
+        return did == null ? "" : did;
+    }
+
+    /** did16（token 字段）：官方口径 md5(设备 DID) 后 16 位。 */
+    public static String did16() {
+        return PassportCrypto.deriveDid16(deviceDid());
+    }
+
+    /**
+     * 设备总内存 MiB 串（公共参数 memory）：官方 MemUtil.getMemoryInfo
+     * 为 {@code totalMem / 0x100000}（MiB 整数），异常时返回 0；无
+     * Context / 服务不可用 / totalMem ≤ 0 时同样返回 "0"。
+     */
+    public static String deviceMemory() {
+        if (sAppContext == null) {
+            return "0";
+        }
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) sAppContext
+                    .getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) {
+                return "0";
+            }
+            android.app.ActivityManager.MemoryInfo info =
+                    new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(info);
+            return memoryMiB(info.totalMem);
+        } catch (RuntimeException re) {
+            return "0";
+        }
+    }
+
+    /** totalMem 字节 → MiB 整数串（除以 1048576）；≤0 返回 "0"。纯逻辑可测。 */
+    static String memoryMiB(long totalMem) {
+        return totalMem > 0L ? String.valueOf(totalMem / 1048576L) : "0";
     }
 
     private static boolean isBlank(String s) {

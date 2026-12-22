@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 个人中心钮行/ vip_bar 按钮：默认半透明底，焦点描边（官方 0x7f080346/0x7f080348 selector 口径）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="4.27dp" />
+            <solid android:color="#B3EEEEEE" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="4.27dp" />
+            <solid android:color="#26EEEEEE" />
+        </shape>
+    </item>
+</selector>

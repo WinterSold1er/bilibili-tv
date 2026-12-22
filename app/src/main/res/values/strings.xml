@@ -117,18 +117,21 @@
     <string name="row_view_fmt">%1$s播放</string>
     <string name="row_wan_suffix">万</string>
 
-    <!-- fix-acct P0：账号页（GM-033 官方 VIP 中心，off_08_home2.xml 实测文案） -->
-    <string name="acct_login_open_vip">开通超级大会员</string>
-    <string name="acct_coupon_bt">我的资产</string>
-    <string name="acct_privilege_bt">权益中心</string>
-    <!-- fix-acct-notice（A）：「我的资产/权益中心」说明对话框——官方两钮为服务端 H5 跳转
-         （privilege_button→personalCard.vipJumpUrl / cl_my_asset→AssetInfo.jumpurl，
-         RouteHelper.handStrUrl；reviewer-8 核实）。本客户端无 TV access_key/权益接口，
-         无法取真实数据 → 仅说明不造数据，也不仿造官方 H5。 -->
-    <string name="acct_notice_asset_msg">电视端资产页由 B 站服务端下发（官方为 H5 页面），本客户端未接入该接口。</string>
-    <string name="acct_notice_privilege_msg">电视端权益页由 B 站服务端下发（官方为 H5 页面），本客户端未接入该接口。</string>
-    <string name="acct_notice_account_fmt">当前账号：%1$s\n会员状态：%2$s</string>
-    <string name="acct_notice_confirm">确定</string>
+
+    <!-- 个人中心 MainMyFragment（fragment_main_my_ex 官方文案） -->
+    <string name="my_favorite">我的收藏</string>
+    <string name="watch_later">稍后再看</string>
+    <string name="my_saw">我在看</string>
+    <string name="usual_settings">常用功能</string>
+    <string name="my_capital">我的资产</string>
+    <string name="personal_switch_account">账号管理</string>
+    <string name="ystui_notification_center">通知中心</string>
+    <string name="vip_privilege">权益中心</string>
+    <string name="history_login">登录</string>
+    <string name="mine_not_logged_in">未登录</string>
+    <string name="mine_login_action">登录</string>
+    <string name="mine_recently_watched">最近常看</string>
+    <string name="mine_uid">UID %1$s</string>
     <!-- AboutActivity（官方 activity_about=0x7f0c001c 结构复刻；正文自撰——官方主体含
          「广东南方新媒体/哔哩哔哩」主体性表述，禁止原样搬运（冒用主体+版权风险）；
          首屏必须含「非官方第三方客户端」声明；logo 用文字占位，不用官方素材） -->

@@ -1,0 +1,13 @@
+[22:06:05] ensure_home: 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MineActivity → 冷启动回首页
+[22:06:07] cold start: Status: ok | TotalTime: 643
+[22:06:17] dump 16-home OK (41810B -> docs/e2e/rounds/round-012/dumps/16-home.xml)
+[22:06:17] tap 229,44
+[22:06:20] dump 16-mine OK (9437B -> docs/e2e/rounds/round-012/dumps/16-mine.xml)
+[22:06:20] key DPAD_DOWN(20)
+[22:06:20] key DPAD_DOWN(20)
+[22:06:21] key DPAD_DOWN(20)
+[22:06:21] key DPAD_DOWN(20)
+[22:06:21] key DPAD_DOWN(20)
+[22:06:22] key DPAD_DOWN(20)
+[22:06:25] dump 16-mine-scrolled OK (16802B -> docs/e2e/rounds/round-012/dumps/16-mine-scrolled.xml)
+[22:06:25] tap 895,364

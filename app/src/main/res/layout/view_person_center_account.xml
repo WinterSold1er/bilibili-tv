@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PersonalInfoView 子布局（官方 APKTOOL_RENAMED_0x7f0c0368 include 口径，尺寸 ÷1.5，
+     LinearLayout 实现——本项目无 ConstraintLayout 依赖）：
+     头像 + 昵称/logout_tip + level/UID + 钮行 switch_account / privacy_settings / tvNotificationCenter。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/info_bar"
+    android:layout_width="380.89dp"
+    android:layout_height="174.22dp"
+    android:orientation="vertical"
+    android:paddingStart="14.22dp"
+    android:paddingTop="11.33dp"
+    android:visibility="invisible">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <FrameLayout
+            android:id="@+id/avatar_layout_new"
+            android:layout_width="48dp"
+            android:layout_height="48dp">
+            <ImageView
+                android:id="@+id/img_avatar"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
+                android:background="@drawable/ph_cover_bg"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="21.33dp"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="18.67sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/logout_tip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:textColor="@color/white"
+                android:textSize="18.67sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/tv_level"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/white_70"
+                android:textSize="15.33sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/tv_uid_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="15.47dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="UID"
+                android:textColor="@color/white_70"
+                android:textSize="15.33sp" />
+            <TextView
+                android:id="@+id/tv_uid"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="@color/white_70"
+                android:textSize="15.33sp" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/guest_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:textColor="@color/white_40"
+            android:textSize="17.33sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 钮行：账号管理 / 隐私设置 / 通知中心。nextFocusDown→setting_rv：
+     容器行初态 GONE，setting_rv 恒有 fallback 项可落，不指向可能 GONE 的容器。 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="22dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/switch_account"
+            android:layout_width="123.73dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_mine_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:nextFocusDown="@id/setting_rv"
+            android:nextFocusRight="@id/privacy_settings"
+            android:text="@string/personal_switch_account"
+            android:textColor="@color/white_text"
+            android:textSize="18.67sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/privacy_settings"
+            android:layout_width="123.73dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="17.33dp"
+            android:background="@drawable/bg_mine_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:nextFocusDown="@id/setting_rv"
+            android:nextFocusLeft="@id/switch_account"
+            android:nextFocusRight="@id/tvNotificationCenter"
+            android:text="隐私设置"
+            android:textColor="@color/white_text"
+            android:textSize="18.67sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvNotificationCenter"
+            android:layout_width="123.73dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="17.33dp"
+            android:background="@drawable/bg_mine_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:nextFocusDown="@id/setting_rv"
+            android:nextFocusLeft="@id/privacy_settings"
+            android:nextFocusRight="@null"
+            android:text="@string/ystui_notification_center"
+            android:textColor="@color/white_text"
+            android:textSize="18.67sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
