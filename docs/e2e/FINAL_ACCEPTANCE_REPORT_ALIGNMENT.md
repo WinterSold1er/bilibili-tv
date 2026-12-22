@@ -173,3 +173,74 @@ step03 气泡行无历史 / 收藏气泡；step07「猜你想搜」缺失（`hot
    APK**（`bdc2f7ea…`）。待物理唤醒后重跑部署流程。
 4. 其余阻塞不变：TRI-05、06、09、10、11、12、14、15、16、18（端点 / 数据
    未证实）；TV 播放保位修复用户复测待定。
+
+## 12. 增补（2026-12-23）：Phase 2 首批与 round-015
+
+> 本节为增补，不改写 §1~§11 的收口记录。代码基线：`a8b5fb7`
+> （父 `ae77171`）。数字以 `docs/e2e/rounds/round-015/summary.json` /
+> `REPORT.md` / `evidence/phase2-supplement.md` 为准。
+
+### 12.1 Phase 2 首批实现
+
+- **WebView / H5 宿主与 `H5Url`**：`H5Url`（https-only 校验 / `appendQuery` /
+  官方常量 / `privilegeUrl` / `capitalUrl`）；`WebViewActivity` /
+  `ScrollableWebViewActivity`（extras `url` / `autoFocus` / `from`，BACK
+  `canGoBack→goBack` 否则 `finish`，JS / DOM storage 最小集，
+  `activity_web.xml`）；Mine 接线：code 7 权限信息 →
+  `ScrollableWebViewActivity` + 官方兜底 URL、code 15 项目指引 →
+  `WebViewActivity` + 官方兜底 URL + `from`、privilege / capital /
+  `cl_my_asset` 经 URL 判定非空才开 WebView，否则 no-op。
+- **NetDiagnosis（code 5）**：`NetDiagnosisActivity` / `NetDiagnosisLogic` /
+  `PingRunner` / `NetworkChecker`；TV 段恒 SUCCESS、仅 ROUTE ERROR + 短路；
+  IPv4 / IPv6 网关；`diagnosis_internet` 键；runner 超时 / 读流防御；
+  `NetDiagnosisTest` 34。
+- **HelpFeedback（code 11，部分）**：`HelpFeedbackActivity` / `HelpPageLogic`；
+  `BiliClient.fetchHelpTabAndContent`（GET `/x/tv/personal_center/help_self`）；
+  QA 展开、`show_entry` 客服条点击安全 Toast 降级、jump https 跳 WebView、
+  image 占位、WebView tab type2、FEEDBACK / KEFU 安全占位、解析防御 /
+  默认值；`HelpFeedbackTest` 22。提交端点与 FEEDBACK / KEFU 完整流程延后。
+- **Mine 集成**：`isImplementedCode={4,5,7,11,12,15}`；`shouldShowTvAssistant()=false`
+  + `resolveSettingCodes` 过滤 code 16；`routeClassName` /
+  `shouldJumpPlayerCheck` / `resolvePlayerCheckUrl`；Manifest 注册
+  `NetDiagnosisActivity` / `HelpFeedbackActivity`；`MineActivity` case 5/11/12
+  接线，code 12 仅 uri 合法 https → WebView，否则 no-op
+  （`enableLab=false` 常量注释无 AB 来源）；`MinePageTest` 36。
+
+### 12.2 审查与验证
+
+- 审查：reviewer-33（WebView）**APPROVE**；reviewer-34（NetDiag）REJECT →
+  worker-netdiag-fix 整改 → reviewer-36 **APPROVE**；reviewer-35
+  （HelpFeedback）REJECT → worker-help-feedback-fix → reviewer-37 REJECT →
+  worker-helpfeedback-fix2 → reviewer-38 **APPROVE**。
+- 全量单测 **818/0/0/0**（较 round-014 的 741 增长 +77）；工具 selftest
+  `run_round.py` **412/412**、`pngstat.py` 12/12。
+
+### 12.3 round-015 结果与 Phase 2 补充实测
+
+| 项 | 值 |
+|---|---|
+| 步骤 | 19 步 **PASS 17 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态）；断言 **P104 / F0 / U2**（106 条）；`defects.json` 0 个缺陷 |
+| APK | 7,785,557 B，sha256 `dde75393cf0280d7ac2c13ccb316edcc7b69ffc0e616780a78e3d16775a93168` |
+| 与 round-014 | 判定完全一致（无回归）；单测 741 → 818 |
+
+Phase 2 补充实测（`rounds/round-015/evidence/phase2-supplement.md` +
+`phase2-dumps/` + `phase2-shots/`，2026-12-23 00:23:57→00:25:21 CST）：
+code 5 网络诊断四段均「正常」，`check_result` 变「网络一切正常哦~」；
+code 11 帮助与反馈进入，7 tabs、首 tab 安全占位；code 7 权限信息 →
+`ScrollableWebViewActivity` 加载权限说明页；code 15 项目指引 →
+`WebViewActivity` 加载投屏指引；四项均无目标包崩溃。实际官方文案
+code7=「权限信息」、code15=「项目指引」（非任务描述的「协议&隐私保护」
+/「扫码投屏」）。
+
+### 12.4 TV 部署现状
+
+round-014 部署两次尝试均 **BLOCKED**：2026-12-22 23:08–23:10 首次尝试及
+23:20–23:22 重试（`docs/e2e/evidence/tv-deploy-round014.md` §7），电视
+`192.168.15.127:5555` adb offline、隧道正常，未安装、未发 POWER / 未唤醒。
+round-015 部署亦 **BLOCKED**（2026-12-23 00:33–00:34，`docs/e2e/evidence/tv-deploy-round015.md`：
+两轮 `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建
+隧道，未安装）。**电视当前仍为 round-011 APK**（`bdc2f7ea…`）。剩余阻塞见
+`docs/alignment/PHASE2_BACKLOG.md` §7：
+设置 / 隐私 / 通知 / 模式 / 升级、player_lab / 检测完整页、FEEDBACK/KEFU、
+资产 coupon/H5 需 `access_key`、watch_later/hot/his_favo_guide、
+switch_account。

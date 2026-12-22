@@ -23,7 +23,7 @@ docs/e2e/
     screenshots/ dumps/ asserts/ logs/ evidence/   # 分步证据
     REPORT.md                #   该轮中文报告（轮次元信息/结果表/缺陷与根因）
   FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015）
   EVIDENCE_INDEX.md          # 【最终】证据总索引（跨轮次证据定位）
 ```
 
@@ -99,6 +99,7 @@ python3 tools/emulator-e2e/run_round.py \
 | round-012 | 2026-12-22 | FAIL（P13/F2/U4，断言 P93/F4/U4，exit 1） | 4（19 步首跑：step04 MineActivity 顶部 dump 锚点 3 条 + step12 首帧 uniform 1 条；step15/16 未达目标页；均为后续整改对象） | [REPORT.md](rounds/round-012/REPORT.md) |
 | round-013 | 2026-12-22 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（round-012 全部 FAIL/NEW_DEFECT 消除；741 tests；APK `2e44112d`） | [REPORT.md](rounds/round-013/REPORT.md) |
 | round-014 | 2026-12-22 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（**最终验收轮**：与 round-013 完全一致，selftest 412/412；APK `2e44112d`，commit `647040c`） | [REPORT.md](rounds/round-014/REPORT.md) |
+| round-015 | 2026-12-23 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（Phase 2 首批验证轮：与 round-014 判定完全一致，无回归；818 tests；APK `dde75393`，commit `a8b5fb7`；另有 Phase 2 补充实测 code 5/11/7/15 四项无崩溃） | [REPORT.md](rounds/round-015/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -129,3 +130,22 @@ round-012（P13/F2/U4，738 tests，APK `86bdc108`）暴露的 step04 锚点 / s
 **TV 部署 round-014 BLOCKED**（2026-12-22 23:08–23:10 电视不可达/offline，
 未安装）；电视当前仍为 round-011 APK，记录见
 [evidence/tv-deploy-round014.md](evidence/tv-deploy-round014.md)。
+
+**2026-12-23 Phase 2 首批 + round-015（commit `a8b5fb7`）**：WebView/H5
+宿主 + `H5Url`、NetDiagnosis（code 5）、HelpFeedback（code 11，部分）、
+code 12 uri 门控、tv_assistant（code 16）过滤，`isImplementedCode={4,5,7,11,12,15}`；
+审查 reviewer-33 / 36 / 38 APPROVE；全量单测 **818/0/0/0**，工具 selftest
+**412/412**（`run_round.py`）+ 12/12（`pngstat.py`）。round-015 19 步
+**PASS 17 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言
+P104/F0/U2，`defects.json` 0 个缺陷，APK 7,785,557 B，sha256
+`dde75393cf0280d7ac2c13ccb316edcc7b69ffc0e616780a78e3d16775a93168`；
+Phase 2 补充实测（`rounds/round-015/evidence/phase2-supplement.md` +
+`phase2-dumps/` + `phase2-shots/`）：code 5 网络诊断四段正常
+「网络一切正常哦~」、code 11 帮助与反馈 7 tabs 首 tab 安全占位、
+code 7 权限信息 → `ScrollableWebViewActivity` 加载、code 15 项目指引 →
+`WebViewActivity` 加载，均无崩溃（实际文案 code7=「权限信息」、
+code15=「项目指引」）。**TV 部署现状**：round-014 两次尝试均 BLOCKED
+（2026-12-22 23:08–23:10 及 §7 重试 23:20–23:22，电视 offline，未安装）；
+round-015 部署亦 BLOCKED（2026-12-23 00:33–00:34，`evidence/tv-deploy-round015.md`：
+两轮均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建隧道，未安装）；
+电视当前仍为 round-011 APK。

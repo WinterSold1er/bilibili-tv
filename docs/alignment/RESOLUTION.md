@@ -10,12 +10,19 @@
 > `docs/e2e/rounds/round-011/`（summary.json / REPORT.md / evidence/）；
 > 2026-12-22 晚增补依据：`docs/e2e/rounds/round-012/`、`round-013/`、
 > `round-014/`（summary.json / REPORT.md）、`docs/e2e/evidence/tv-deploy-round014.md`。
+> 2026-12-23 增补依据：Phase 2 首批 commit `a8b5fb7`（父 `ae77171`）、
+> `docs/e2e/rounds/round-015/REPORT.md` 与 `evidence/phase2-supplement.md`、
+> `docs/e2e/evidence/tv-deploy-round014.md` §7 重试记录（2026-12-22 23:20–23:22，
+> 仍 BLOCKED）；`docs/e2e/evidence/tv-deploy-round015.md`（2026-12-23
+> 00:33–00:34，两轮均因跳板机 `weather` 离线 BLOCKED、未安装），电视当前
+> 仍为 round-011 APK。
 > 代码基线：HEAD `647040c`（已推送 `origin main`，父 `7bb7d29`；另 `7b0355d`
 > 为 round-014 TV 部署 BLOCKED 记录）；此前 `29c8bc8`
 > （TRI 对齐 + round-004~010 证据）、`d395c2a`（round-010 电视部署记录）、
 > `16721d0`（线路(14) 多线路 + 重 prepare 保位修复 + round-011 证据）。
 > §1 表中 TRI-25 行与 §2/§3/§4 的 2026-12-22 晚增补以 `647040c` 为准；
 > 其余行仍以 `96b2793` 基线为准。
+> §1.2 与 §2/§3/§4 的 2026-12-23 增补以 `a8b5fb7` 为准。
 
 状态口径：**已实现** = 代码已落地并有单测/E2E 覆盖；**阻塞** = 数据源/端点/支付/
 承载能力未证实或栈内无等价能力，不做假入口；**不适用** = 官方形态在 app 架构下
@@ -106,14 +113,17 @@ reviewer-17 发现旧「我的覆盖页」错误复刻首页 `VipHeader`：自�
 
 ### Phase 2/3 未实现（点击安全 no-op，不做假入口）
 
-setting grid 其余 12 项目标页（`setting_activity` / `privacy_settings` /
-`notification_center` / `net_diagnosis` / `player_lab` / `help_feedback` /
-`change_mode` / `upgrade` / `player_check` / `permission_info` webview /
-`proj_guide` webview / `tv_assistant`）、`switch_account`、vip_bar 四钮点击
-（vip_buy / privilege / capital / coupon → H5 或缺数据）、`cl_my_asset` →
-`/coupon`、container_watch_later / hot 点击、`his_favo_guide_model`；WebView /
-H5 宿主无，资产 / 权益 H5 需 TV `access_key` + WebView，myinfo / combine
-需 `access_key` 实测。详见 §4 与 `docs/alignment/PHASE2_BACKLOG.md`。
+Phase 2 首批已落地（见 §1.2）：`net_diagnosis`（code 5）、`help_feedback`
+（code 11，部分）、`permission_info` webview（code 7）、`proj_guide` webview
+（code 15）、`player_check` 的 uri 门控（code 12，完整检测页待补）及
+`tv_assistant`（code 16）过滤；`isImplementedCode={4,5,7,11,12,15}`。
+仍未实现（点击安全 no-op，不做假入口）：setting grid 其余目标页
+（`setting_activity` / `privacy_settings` / `notification_center` /
+`player_lab` / `change_mode` / `upgrade`）、`switch_account`、vip_bar 中
+vip_buy / coupon 点击（privilege / capital 已有 URL 门控 WebView 跳转，
+但需 `access_key` 数据支撑）、`cl_my_asset` → `/coupon`、container_watch_later
+/ hot 点击、`his_favo_guide_model`；myinfo / combine 需 `access_key` 实测。
+详见 §4 与 `docs/alignment/PHASE2_BACKLOG.md`。
 
 ### 审查 / 测试结果
 
@@ -121,13 +131,77 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
 修复点击转发 → reviewer-27 APPROVE；全量单测 **741/0/0/0**（56 个 XML，
 含 `MinePageTest` 等）；E2E step04 MineActivity 锚点 PASS（round-013/014）。
 
+## 1.2 Phase 2 首批（2026-12-23，`a8b5fb7`）
+
+> 本节为 §1.1 Phase 1 之后的首批 Phase 2 落地，与 `PHASE2_BACKLOG.md`
+> 对应条目同步关闭 / 部分关闭。旧 Phase 2「阻塞」已部分落地：关于入口与
+> WebView 宿主已具备，剩余项见 §4 与 `PHASE2_BACKLOG.md`。
+
+### WebView / H5 宿主与 H5Url
+
+- `H5Url`：https-only 校验、`appendQuery`、官方常量、`privilegeUrl` /
+  `capitalUrl`。
+- `WebViewActivity` / `ScrollableWebViewActivity`：extras `url` / `autoFocus` /
+  `from`；BACK `canGoBack→goBack` 否则 `finish`；`autoFocus`；JS / DOM storage
+  最小集；`activity_web.xml`。
+- Mine 接线：code 7 权限信息 → `ScrollableWebViewActivity` + 官方兜底 URL；
+  code 15 项目指引 → `WebViewActivity` + 官方兜底 URL + `from`；
+  privilege / capital / `cl_my_asset` 经 URL 判定非空才开 WebView，否则
+  no-op（无 URL 不做假入口）。
+
+### NetDiagnosis（code 5 网络诊断）
+
+- `NetDiagnosisActivity` / `NetDiagnosisLogic` / `PingRunner` /
+  `NetworkChecker`、布局 / strings；Manifest 已注册。
+- TV 段恒 SUCCESS、仅 ROUTE ERROR + 短路；IPv4 / IPv6 网关；
+  `diagnosis_internet` 键；runner 超时 / 读流防御；单测
+  `NetDiagnosisTest` 34。
+
+### HelpFeedback（code 11 帮助与反馈，部分）
+
+- `HelpFeedbackActivity` / `HelpPageLogic`；Models 追加
+  `HelpFeedbackData` / `HelpTabPage` / `QuestionAnswer` / `FeedbackExt` 等；
+  `BiliClient.fetchHelpTabAndContent`（GET `/x/tv/personal_center/help_self`）。
+- QA 展开（question 绑定）；`show_entry` 客服条点击安全 Toast 降级；
+  jump https 跳 WebView；image 占位；WebView tab type2；FEEDBACK / KEFU
+  安全占位；解析防御 / 默认值。提交端点与 FEEDBACK / KEFU 完整流程延后。
+  单测 `HelpFeedbackTest` 22。
+
+### Mine 集成
+
+- `MinePageLogic`：`shouldShowTvAssistant()=false` + `resolveSettingCodes`
+  过滤 code 16；`isImplementedCode={4,5,7,11,12,15}`；`routeClassName`；
+  `shouldJumpPlayerCheck` / `resolvePlayerCheckUrl`；Manifest 注册
+  `NetDiagnosisActivity` / `HelpFeedbackActivity`。
+- `MineActivity` case 5 / 11 / 12 接线：code 12 仅 uri 合法 https →
+  WebView，否则 no-op；`enableLab=false` 常量注释无 AB 来源。单测
+  `MinePageTest` 36。
+
+### 审查 / 测试 / E2E
+
+- 审查：reviewer-33（WebView）**APPROVE**；reviewer-34（NetDiag）REJECT →
+  worker-netdiag-fix 整改 → reviewer-36 **APPROVE**；reviewer-35
+  （HelpFeedback）REJECT → worker-help-feedback-fix → reviewer-37 REJECT →
+  worker-helpfeedback-fix2 → reviewer-38 **APPROVE**。
+- 全量单测 **818/0/0/0**（较 round-014 的 741 增长 +77）。
+- round-015（模拟器，Phase 2 新页面实测）：19 步 **PASS 17 / FAIL 0 /
+  UNVERIFIED 2**（step03 / step07 数据态），断言 P104 / F0 / U2，
+  `defects.json` 0 个缺陷；APK 7,785,557 B，sha256
+  `dde75393cf0280d7ac2c13ccb316edcc7b69ffc0e616780a78e3d16775a93168`；
+  工具 selftest `run_round.py` **412/412**、`pngstat.py` 12/12。
+  补充实测（`evidence/phase2-supplement.md`，code 5/11/7/15）：code 5 四段
+  「正常」→「网络一切正常哦~」、code 11 进入 7 tabs 且首 tab 安全占位、
+  code 7 → `ScrollableWebViewActivity` 加载权限说明页、code 15 →
+  `WebViewActivity` 加载投屏指引，均无崩溃；实际官方文案 code7=「权限信息」、
+  code15=「项目指引」。
+
 ## 2. reviewer-4 额外缺口（`docs/alignment` 仅 vectr note #1380 留档）
 
 | 缺口 | 状态 | 证据 / 原因 | 解锁条件 |
 |---|---|---|---|
 | 直播线路(14) | **已实现** | 官方证据与实现规格见 vectr #1380（`live_stream_v2` / `LiveLine` / `LineMenuData`）；实现见 TRI-29 行证据；reviewer-11 REJECT → 整改 → reviewer-12 APPROVE（vectr #1390/#1392） | —（已随 `16721d0` + round-011 部署电视） |
-| 「关于我们 / 用户协议 / 隐私政策 / 设置列表」入口 | **已实现（Phase 1）** | 2026-12-22 按官方 `MainMyFragment` 重建独立 `MineActivity`：`setting_rv` 6 列网格（fallback 10 项，服务端 `personal_center` 有 `access_key` 时优先），`about`（code 4）→ `AboutActivity` → 用户协议 → `LegalTextActivity` 已通（E2E step15/16 PASS，round-013/014）；`MinePageLogic.isImplementedCode` 仅放行 about，其余 code 安全 no-op。隐私政策等其余 setting 项目标页仍未实现（见 §1.1 / `PHASE2_BACKLOG.md`），且无 `access_key` 时服务端 `settings` 字段仍为空、回落 fallback——模拟器登录态仍为 Web Cookie（`bilitv_auth`，`uname=lsCoco`），`TvAuthStore` 无 `access_key` | 其余 setting 目标页需逐页实现 / 实测；服务端 `settings` 结构需 TV `access_key` 登录态实测 |
-| 「我的资产 / 权益中心」 | 阻塞 | 官方 `x/tv/user/combine?access_key=` 的 `personal_card.vip_jump_url` / `AssetInfo.jump_url` 走 H5 通用路由；app 无 WebView / H5 宿主，无 `access_key` 时字段为空。旧自研说明弹窗 `showAcctNoticeDialog` 已随个人中心重建删除；Phase 1 仅做 `vip_bar` / `cl_my_asset` 展示 gating（无数据 GONE），点击安全 no-op | 需 TV `access_key` + H5 / WebView 承载；combine 响应需 `access_key` 实测 |
+| 「关于我们 / 用户协议 / 隐私政策 / 设置列表」入口 | **已实现（Phase 1 + Phase 2 首批）** | 2026-12-22 按官方 `MainMyFragment` 重建独立 `MineActivity`：`setting_rv` 6 列网格（fallback 10 项，服务端 `personal_center` 有 `access_key` 时优先），`about`（code 4）→ `AboutActivity` → 用户协议 → `LegalTextActivity` 已通（E2E step15/16 PASS，round-013/014）；2026-12-23 Phase 2 首批 `isImplementedCode={4,5,7,11,12,15}`（code 5/11/7/15 进入目标页，code 12 uri 门控），code 16 已过滤。隐私 / 设置 / 通知等其余 setting 项目标页仍未实现（见 §1.2 / `PHASE2_BACKLOG.md`），且无 `access_key` 时服务端 `settings` 字段仍为空、回落 fallback——模拟器登录态仍为 Web Cookie（`bilitv_auth`，`uname=lsCoco`），`TvAuthStore` 无 `access_key` | 其余 setting 目标页需逐页实现 / 实测；服务端 `settings` 结构需 TV `access_key` 登录态实测 |
+| 「我的资产 / 权益中心」 | 部分实现（宿主已具备，数据仍阻塞） | 官方 `x/tv/user/combine?access_key=` 的 `personal_card.vip_jump_url` / `AssetInfo.jump_url` 走 H5 通用路由；Phase 2 首批已落地 WebView / H5 宿主（`WebViewActivity` / `ScrollableWebViewActivity` + `H5Url`），privilege / capital / `cl_my_asset` 经 URL 判定非空才开 WebView、否则 no-op（round-015 补充实测覆盖 code 7/15 WebView 加载）。旧自研说明弹窗 `showAcctNoticeDialog` 已随个人中心重建删除；Phase 1 仅做 `vip_bar` / `cl_my_asset` 展示 gating（无数据 GONE）；无 `access_key` 时字段为空 | 需 TV `access_key` 实测 combine 响应 / URL 数据；vip_buy / coupon → `/coupon` 仍待补 |
 | 播放方式 mode 4 列表循环 | 不适用 | 仅 legacy 定义；menu JSON 只有 2501 / 2503 可达 | — |
 
 ## 3. 审查与验证闭环
@@ -148,6 +222,10 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   debugger-mine-nav 修复「子 TextView 吞点击」→ reviewer-27 **APPROVE**；
   E2E 工具 reviewer-26 / 28 REJECT → 整改 → reviewer-29 **APPROVE**
   （selftest 412/412）。
+- **个人中心 Phase 2 首批**：reviewer-33（WebView）**APPROVE**；
+  reviewer-34（NetDiag）REJECT → 整改 → reviewer-36 **APPROVE**；
+  reviewer-35（HelpFeedback）REJECT → 整改 → reviewer-37 REJECT → 整改 →
+  reviewer-38 **APPROVE**；全量单测 **818/0/0/0**。
 - **E2E**：round-011（`docs/e2e/rounds/round-011/`）18 步 exit 0，步骤
   **PASS 14 / FAIL 0 / UNVERIFIED 4**；断言 **P83 / F0 / U4**（87 条）；
   `defects.json` 为 `[]`（NEW_DEFECTS 0）。UNVERIFIED：step03（服务端气泡无
@@ -166,6 +244,15 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   气泡、step07「猜你想搜」缺失（`hot_guess` 空，「大家都在搜」PASS）。
   round-012（PASS 13 / FAIL 2 / UNVERIFIED 4，738 tests，APK `86bdc108`）的
   step04 锚点 / step12 首帧 FAIL 与 step15/16 未达均已在 round-013 修复验证。
+- **E2E round-015（Phase 2 首批验证轮）**（`docs/e2e/rounds/round-015/`）：
+  19 步 exit 0，步骤 **PASS 17 / FAIL 0 / UNVERIFIED 2**（step03 / step07
+  数据态）；断言 **P104 / F0 / U2**（106 条）；`defects.json` 0 个缺陷；
+  单测 **818/0/0/0**（+77）；APK 7,785,557 B，sha256
+  `dde75393cf0280d7ac2c13ccb316edcc7b69ffc0e616780a78e3d16775a93168`；
+  selftest `run_round.py` **412/412**、`pngstat.py` 12/12；commit `a8b5fb7`。
+  与 round-014 判定完全一致（无回归），另有 Phase 2 补充实测 code 5/11/7/15
+  四项进入预期 Activity 且无崩溃（见 §1.2 与
+  `docs/e2e/rounds/round-015/evidence/phase2-supplement.md`）。
 - **TV 部署**：round-010 APK（`945872d6…`，7,709,582 B）2026-12-22 19:19:00 部署
   TCL 电视，记录 `docs/e2e/evidence/tv-deploy-round010.md`（commit `d395c2a`）；
   round-011 APK（`bdc2f7ea…`）20:16:34 部署，记录
@@ -175,6 +262,11 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   未安装、未发 POWER / 未唤醒），记录
   `docs/e2e/evidence/tv-deploy-round014.md`（commit `7b0355d`）；**电视当前
   仍为 round-011 APK**（`bdc2f7ea…`），round-014 APK 尚未入电视。
+  round-014 另有一次重试（2026-12-22 23:20–23:22，`tv-deploy-round014.md`
+  §7）：两轮各等待 45s 仍 `offline`，结论仍 **BLOCKED**、未安装。
+  round-015 部署亦 **BLOCKED**（2026-12-23 00:33–00:34，`tv-deploy-round015.md`：
+  两轮 `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建
+  隧道，未安装），电视仍为 round-011 APK。
 - 历史轮次（round-004~010）逐轮数字见 `docs/e2e/FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md`
   §4 与各轮 `REPORT.md`；round-008 step17 的 2 个 NEW_DEFECT 已诊断为工具断言过时
   （`docs/e2e/rounds/round-008/DIAGNOSIS-step17.md`），round-009 step17 恢复 PASS。
@@ -182,15 +274,24 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
 ## 4. 剩余阻塞项（按解锁条件归类）
 
 1. **需 TV `access_key`（扫码登录）**：服务端 `personal_center` 的 `settings`
-   结构实测、myinfo / combine 响应实测；我的资产 / 权益中心（另需 H5 /
-   WebView 承载）。关于 / 用户协议入口已随个人中心 Phase 1 实现，不再阻塞。
+   结构实测、myinfo / combine 响应实测；我的资产 / 权益中心的数据与 URL
+   （H5 / WebView 宿主已随 Phase 2 首批具备，见 §1.2）。关于 / 用户协议 /
+   权限信息 / 项目指引入口已实现，不再阻塞。
 2. **端点 / 数据未证实**：TRI-05（DSP 能力）、06、09、10、11、12、14、15、16、18。
 3. **数据态（非缺陷）**：step03 气泡、step07「猜你想搜」随服务端数据变化而 UNVERIFIED。
-4. **个人中心 Phase 2/3**：setting grid 其余 12 项目标页、`switch_account`、
-   vip_bar 四钮、`cl_my_asset` → `/coupon`、watch_later / hot 点击、
+4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的设置 / 隐私 / 通知 /
+   模式 / 升级、`player_lab` 与播放器检测完整页（code 12 目前仅 uri 门控）、
+   帮助反馈 FEEDBACK / KEFU 提交端点、`switch_account`、vip_bar 中 vip_buy /
+   coupon 与 `cl_my_asset` → `/coupon`、watch_later / hot 点击、
    `his_favo_guide_model`——任务清单见 `docs/alignment/PHASE2_BACKLOG.md`。
-5. **TV 部署**：round-014 APK 未入电视（BLOCKED，电视不可达）；待物理唤醒后
-   重跑部署流程。电视当前为 round-011 APK。
+   首批已完成：WebView / H5 宿主 + code 7/15/privilege/capital 门控、
+   code 5 net_diagnosis、code 11 help_feedback（部分）、code 12 uri 门控、
+   code 16 tv_assistant 过滤（`isImplementedCode={4,5,7,11,12,15}`）。
+5. **TV 部署**：round-014 APK 未入电视（两次尝试均 BLOCKED，电视不可达，
+   见 `tv-deploy-round014.md` §1–§6 与 §7 重试）；round-015 部署亦 BLOCKED
+   （2026-12-23 00:33–00:34，跳板机 `weather` 离线，两轮未安装，见
+   `tv-deploy-round015.md`）。待唤醒跳板机 / 电视后重跑部署流程。
+   电视当前为 round-011 APK。
 
 > 本表为对齐阶段收口文档；后续若解锁条件满足，应逐项补实现并以新一轮 E2E 复验，
 > 而非直接改写 `BACKLOG.md` / `triage.jsonl` 生成物。

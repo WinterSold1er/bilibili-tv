@@ -12,14 +12,15 @@
 docs/e2e/
   README.md                     # 流程、目录约定、判据与红线、轮次记录表
   FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015）
   EVIDENCE_INDEX.md             # 本文件
   evidence/
     build-and-tests.md          # 构建/单测/洁净扫描/APK 探针/部署去向汇总
     tv-deploy-round2.md         # TCL 电视静默部署记录（脱敏，零测试声明）
     tv-deploy-round010.md       # TCL 电视部署 round-010 APK（945872d6…，19:19:00）
     tv-deploy-round011.md       # TCL 电视部署 round-011 APK（bdc2f7ea…，20:16:34）
-    tv-deploy-round014.md       # TCL 电视部署 round-014 APK（2e44112d…，BLOCKED：电视不可达，未安装）
+    tv-deploy-round014.md       # TCL 电视部署 round-014 APK（2e44112d…，BLOCKED：电视不可达，未安装；§7 2026-12-22 23:20–23:22 重试仍 BLOCKED）
+    tv-deploy-round015.md       # TCL 电视部署 round-015 APK（dde75393…，BLOCKED：跳板机 weather 离线，未安装）
     tv-playback-bug-diagnosis.md  # TV 播放中途黑屏→转圈→回 0:00 诊断与保位修复记录
   rounds/
     round-001/                  # 第 1 轮（FAIL：EMU-08-pixel-diff-）
@@ -27,6 +28,7 @@ docs/e2e/
     round-003/                  # 第 3 轮（0 新增缺陷；最终工具链复核）
     round-004/ ~ round-011/     # 对齐阶段轮次（见 §6；验收轮 round-011）
     round-012/ ~ round-014/     # 登录三模式 + 个人中心 Phase 1 轮次（见 §7；最终验收轮 round-014）
+    round-015/                  # Phase 2 首批验证轮（见 §8）
 ```
 
 ## 2. 每轮通用文件布局
@@ -181,6 +183,31 @@ LiveSquare、step15/16 经 MineActivity→关于→用户协议、step12 playing
 | E2E 工具整改 | reviewer-26/28 REJECT → reviewer-29 APPROVE | step04 滚动后锚点、step12 playing 单帧补拍、step15/16 焦点校验、step18 判据；selftest 409→412 |
 | 电视部署 round-014 | `evidence/tv-deploy-round014.md`（commit `7b0355d`） | **BLOCKED**：2026-12-22 23:08–23:10 隧道正常但电视 `192.168.15.127:5555` adb offline，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…` |
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md`、`docs/alignment/PHASE2_BACKLOG.md` | TRI-25 已实现 + §1.1 个人中心 Phase 1 + §2/§3/§4 更新；Phase 2/3 任务清单 |
+
+## 8. Phase 2 首批 + round-015 证据索引（2026-12-23）
+
+2026-12-23，commit `a8b5fb7`（父 `ae77171`）：Phase 2 首批——WebView/H5
+宿主与 `H5Url`（code 7 权限信息、code 15 项目指引、privilege/capital 门控）、
+NetDiagnosis（code 5）、HelpFeedback（code 11，部分）、code 12 uri 门控、
+tv_assistant（code 16）过滤，`isImplementedCode={4,5,7,11,12,15}`；审查
+reviewer-33 / 36 / 38 APPROVE。round-015 为模拟器验证轮（19 步，与
+round-014 同口径）；数字以 `rounds/round-015/summary.json` 为最终依据。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-015 | 2026-12-23 | **17/0/2** | **104/0/2** | **0** | **`dde75393…`**（7,785,557 B） | **818/0/0/0** | `REPORT.md`（与 round-014 判定完全一致，无回归；selftest **412/412** + pngstat 12/12）；`evidence/phase2-supplement.md` + `phase2-dumps/` + `phase2-shots/`（Phase 2 补充实测 code 5/11/7/15，四项无崩溃） |
+
+### 8.1 补充实测与部署指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| Phase 2 补充实测 | `rounds/round-015/evidence/phase2-supplement.md` | code 5 网络诊断四段「正常」→「网络一切正常哦~」；code 11 帮助与反馈 7 tabs、首 tab 安全占位「意见反馈入口尚未接入，敬请期待」；code 7 → `ScrollableWebViewActivity` 加载权限说明页（截图视觉核对）；code 15 → `WebViewActivity` 加载投屏指引；实际文案 code7=「权限信息」、code15=「项目指引」；四项前后 crash 核查无目标包命中 |
+| 补充实测 dump | `rounds/round-015/evidence/phase2-dumps/` | `p2-{5,11,7,15}-*.xml`（含 `p2-5-网络诊断-late.xml` 四段全正常）、`p2-find-*.xml`、`p2-final-main.xml` |
+| 补充实测截图 | `rounds/round-015/evidence/phase2-shots/` | `p2-{5,11,7,15}-*.png` + `p2-final-main.png`（code 7/15 WebView 加载视觉核对） |
+| Phase 2 首批审查 | vectr（reviewer-33 / 36 / 38 APPROVE） | WebView APPROVE；NetDiag reviewer-34 REJECT → 整改 → reviewer-36 APPROVE；HelpFeedback reviewer-35 REJECT → 整改 → reviewer-37 REJECT → 整改 → reviewer-38 APPROVE；单测 `NetDiagnosisTest` 34 / `HelpFeedbackTest` 22 / `MinePageTest` 36 |
+| 电视部署 round-014 重试 | `evidence/tv-deploy-round014.md` §7 | 2026-12-22 23:20–23:22：隧道正常，两轮各等待 45s 仍 `offline`，结论仍 **BLOCKED**、未安装；原 §1–§6 保留不变 |
+| 电视部署 round-015 | `evidence/tv-deploy-round015.md` | **BLOCKED**：2026-12-23 00:33–00:34 两轮 `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline（last seen 1h ago）未建隧道，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…` |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.2、`docs/alignment/PHASE2_BACKLOG.md` §7 | Phase 2 首批清单与审查 / 单测 / round-015 验证状态；剩余：设置 / 隐私 / 通知 / 模式 / 升级、player_lab / 检测完整页、FEEDBACK/KEFU、资产 coupon/H5 需 `access_key`、watch_later/hot/his_favo_guide、switch_account |
 
 ## 5. 检索建议
 
