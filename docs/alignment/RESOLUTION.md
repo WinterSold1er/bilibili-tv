@@ -16,6 +16,12 @@
 > 仍 BLOCKED）；`docs/e2e/evidence/tv-deploy-round015.md`（2026-12-23
 > 00:33–00:34，两轮均因跳板机 `weather` 离线 BLOCKED、未安装），电视当前
 > 仍为 round-011 APK。
+> 2026-12-23 Phase 2b 增补依据：commit `16f0abf`（父 `31ed8e6`）、
+> `docs/e2e/rounds/round-016/`（summary.json / defects.json / REPORT 缺失的留档
+> summary/defects/asserts/dumps 与 `evidence/phase2b-supplement*.md`）、
+> `docs/e2e/rounds/round-017/`（REPORT.md / summary.json / `evidence/phase2b-supplement.md`
+> / `evidence/build-and-tests.txt`）。`docs/e2e/evidence/tv-deploy-round017.md`
+> 已由另一成员生成：`docs/e2e/evidence/tv-deploy-round017.md`（2026-12-23 01:45–01:46，BLOCKED：跳板机 `weather` 离线，未安装）；本文只读引用、未修改。电视当前仍为 round-011 APK。
 > 代码基线：HEAD `647040c`（已推送 `origin main`，父 `7bb7d29`；另 `7b0355d`
 > 为 round-014 TV 部署 BLOCKED 记录）；此前 `29c8bc8`
 > （TRI 对齐 + round-004~010 证据）、`d395c2a`（round-010 电视部署记录）、
@@ -23,6 +29,7 @@
 > §1 表中 TRI-25 行与 §2/§3/§4 的 2026-12-22 晚增补以 `647040c` 为准；
 > 其余行仍以 `96b2793` 基线为准。
 > §1.2 与 §2/§3/§4 的 2026-12-23 增补以 `a8b5fb7` 为准。
+> §1.3 与 TRI-04/18/33 行、§3/§4 的 Phase 2b 增补以 `16f0abf` 为准。
 
 状态口径：**已实现** = 代码已落地并有单测/E2E 覆盖；**阻塞** = 数据源/端点/支付/
 承载能力未证实或栈内无等价能力，不做假入口；**不适用** = 官方形态在 app 架构下
@@ -35,7 +42,7 @@
 | TRI-01 | 首页连按 UP 3 次（500ms 内）无「按【返回键】回到顶部」提示 | 已实现 | `MainActivity.java`：UP 计数（3 次 / 500ms 窗口）→ `Toast`（`R.string.main_scroll_to_top`）；纯逻辑判定供单测 | `docs/e2e/rounds/round-011/REPORT.md`（单测 655）；`BACKLOG.md` 初始条目 |
 | TRI-02 | 弹幕子菜单缺 5205「记忆弹幕开关状态」 | 已实现 | `PlayerActivity.java`：弹幕设置 overlay 首组 `player_dm_remember_switch`；`Prefs.java` 弹幕开关持久化键 | round-011 单测 / E2E step14 设置面板 |
 | TRI-03 | 弹幕子菜单缺 5206「底部字幕区域防挡」 | 已实现 | `PlayerActivity.java`：弹幕设置 overlay「底部字幕区域防挡」开关；`Prefs.java` `dm_bottom_avoid` 键；`DanmakuView` 轨道避让 | round-011 单测 |
-| TRI-04 | 「更多」(9) 子面板整体缺失：906 进度显示 / 902 视频信息 / 911 在线人数显示无入口 | 已实现（部分） | `PlayerSettingsPanel.java`：「更多」二级面板（`toggleMoreState` / `moreRowValueRes`）；906 进度显示、911 在线人数显示已落地；902 视频信息复用 `PlayerActivity` 已有视频信息数据；**903/907/910 显式阻塞，不展示入口** | `docs/alignment/INVESTIGATION-TRI-05-07.md`；round-011 E2E step14 |
+| TRI-04 | 「更多」(9) 子面板整体缺失：906 进度显示 / 902 视频信息 / 911 在线人数显示无入口 | 已实现（部分） | `PlayerSettingsPanel.java`：「更多」二级面板（`toggleMoreState` / `moreRowValueRes`）；906 进度显示、911 在线人数显示已落地；902 视频信息复用 `PlayerActivity` 已有视频信息数据；Phase 2b 补齐 903 问题反馈（VOD/PGC 行序 906→902→903→908→911，直播 46 更多面板 901→903，见 TRI-18/33）；**907/910 仍显式阻塞，不展示入口** | `docs/alignment/INVESTIGATION-TRI-05-07.md`；round-011 E2E step14；round-017 补充实测 |
 | TRI-05 | 音量均衡(49) 子面板缺失：影音模式(492) / 标准模式(491) / 关闭(490) | 阻塞 | ExoPlayer 栈无 loudnorm 等价 DSP（`PlayerActivity` / `PlayerSettingsPanel` 无音量均衡行）；不做假按钮 | `INVESTIGATION-TRI-05-07.md`（阻塞判定） |
 | TRI-06 | 举报(47) 入口缺失 | 阻塞 | 举报提交端点与字段未证实；`PlayerActivity` 仅登记缺口注释，无假入口 | `INVESTIGATION-TRI-05-07.md` |
 | TRI-07 | 「不感兴趣」(34) 底栏入口缺失 | 已实现 | `PlayerActivity.java`：`btn_menu_disliked`（行1 点赞与收藏之间）；`BiliClient.java` dislike 写端点 | round-011 单测 / E2E step13 |
@@ -49,7 +56,7 @@
 | TRI-15 | 「为TA充电」(59) 入口缺失 | 阻塞 | 充电面板 / 支付链路未证实；TV 端支付未核前不做假入口 | `INVESTIGATION-TRI-05-07.md` |
 | TRI-16 | 「跳过片头片尾」(907) 缺失 | 阻塞 | playurl 响应无片头片尾分段数据（`BiliClient` 无 intro/ed 字段）；无入口 | `INVESTIGATION-TRI-20-33.md` 范围外，数据未证实 |
 | TRI-17 | 「镜像播放」(908) 缺失 | 已实现 | `PlayerSettingsPanel.java`：「更多」二级面板 908 开关（`toggleMoreState`）；`Prefs.getMirrorPlayback` / `setMirrorPlayback`；`PlayerActivity.mirrorScaleX`（`setScaleX` 翻转画面） | round-011 单测 |
-| TRI-18 | 「问题反馈」(903) 缺失 | 阻塞 | 903 独立提交端点 / 表单字段未证实；「更多」子面板显式不展示 | `INVESTIGATION-TRI-20-33.md` 范围外，端点未证实 |
+| TRI-18 | 「问题反馈」(903) 缺失 | **已实现** | Phase 2b：`PlayerActivity` 点击 903 暂停播放（`userPaused`）并 `startActivityForResult(HelpFeedbackActivity, 0x3040)`，打开官方 `/faq` 页（code 11 `help_self`）；返回焦点恢复（直播 `showMenu` 回焦 / 设置 `restoreAtMoreRow`），`feedbackLaunchPending` OK-UP 吞键守卫（唯一发键点在 `openHelpFeedback` try/catch 内，启动异常 catch 清 pending + Toast + restore）；触摸 903 行直达不分流 `selectedRow` | round-017 补充实测：VOD 设置面板 → 更多 → 问题反馈（第 3 次尝试）到达 `HelpFeedbackActivity`，无崩溃；reviewer-39/41 → fix2 → reviewer-43 APPROVE |
 | TRI-19 | 弹幕子菜单行序与官方 button 组不一致（速度在官方第 2 位、app 在末组） | 已实现 | `PlayerActivity.java`：弹幕设置 overlay 组序按官方 button 组重排（5205 → 5201 速度 → 5202 字号 → 5203 不透明度 → 5204 显示区域 → 5206 防挡）；类型屏蔽保留末组并注明非官方组 | round-011 单测 |
 | TRI-20 | 加载更多无可见加载态（run-001/run-002 `loading_seen=False`） | 记录差异 | `FeedPage` / `ChannelPage` / `PgcPartitionPage`：官方无 footer spinner UI；保留现有加载门控与 footer 错误态，不新增 spinner | `INVESTIGATION-TRI-20-33.md`（TRI-20） |
 | TRI-21 | Main BACK 退出路径无 500ms 去抖（官方 onBackPressed 有 500ms 去抖 + 回选中 tab） | 不适用 | `MainActivity.handleBackKeyExit`：`exitDialog.isShowing()` 守卫等价防双弹；app 无 ViewPager，「回选中 tab」分支无对应场景 | `INVESTIGATION-TRI-20-33.md`（TRI-21） |
@@ -64,12 +71,13 @@
 | TRI-30 | 弹幕开关(35) 状态文案与官方 checked/unchecked 语义未核 | 已实现 | `PlayerActivity.java`：弹幕切换标签按 `danmakuEnabled` 显示当前状态；切换 toast `player_hint_danmaku_on` / `player_hint_danmaku_off` | round-011 单测 |
 | TRI-31 | 播放方式 2501「自动连播」勾选态 / 持久化语义未核 | 已实现 | `PlayerSettingsPanel.java`：三态互斥单选 + `setPlayMode` 持久化键 `play_mode`；与 TRI-08 同一改造 | round-011 单测 |
 | TRI-32 | PlayerActivity DPAD_UP 唤起控制条 / 收起语义未核（与官方 MENU 长按唤条对照） | 记录差异 | 可见态 UP 行为与官方一致；隐藏态唤条无官方反证，保留现有 DPAD_UP 路由 + MENU 长按（500ms）唤条 | `INVESTIGATION-TRI-20-33.md`（TRI-32） |
-| TRI-33 | 直播「弹幕开关」(901) 与「更多」(46) 子面板未核：app 直播单行仅并入弹幕按钮 | 已实现 | `PlayerActivity.java`：直播形态 901 弹幕开关并入直播单行菜单（`btn_menu_danmaku`）；903 问题反馈仍阻塞（见 TRI-18），故「更多」子面板仅含已证实项 | round-011 E2E step11/13 |
+| TRI-33 | 直播「弹幕开关」(901) 与「更多」(46) 子面板未核：app 直播单行仅并入弹幕按钮 | 已实现 | `PlayerActivity.java`：直播形态 901 弹幕开关并入直播单行菜单（`btn_menu_danmaku`）；Phase 2b 扩展直播 46 更多面板为 901→903（903 同 TRI-18：暂停 + `startActivityForResult(HelpFeedbackActivity, 0x3040)`，返回 `showMenu` 回焦） | round-011 E2E step11/13；round-017 补充实测（VOD 903 路径验证入口可达） |
 | TRI-34 | 设置面板「更多」行 OK 键死行：确认无附加动作（应打开二级面板） | 已实现 | `PlayerSettingsPanel.java`：`onConfirm` 在「更多」行打开二级面板（906/908/911），BACK 返回主面板并回焦「更多」行；与 TRI-04 同一改造 | round-011 单测 / E2E step14 |
 
-**汇总**：已实现 19 项（含 TRI-04 部分落地、TRI-33 的 901 部分、TRI-25 三模式
-对齐——未证实/降级项见 TRI-25 行，不夸大为全部细节已证实）；阻塞 9 项
-（TRI-05、09、10、11、12、14、15、16、18；另 TRI-04/33 中的 903/907/910 子项显式阻塞，不另计数）；
+**汇总**：已实现 19 项（含 TRI-04 部分落地、TRI-25 三模式
+对齐——未证实/降级项见 TRI-25 行，不夸大为全部细节已证实；Phase 2b 后 TRI-18
+由阻塞转为已实现）；阻塞 9 项
+（TRI-05、06、09、10、11、12、14、15、16；另 TRI-04 中的 907/910 子项显式阻塞，不另计数）；
 不适用 3 项（TRI-21、23、28）；记录差异 3 项（TRI-20、24、32）。19+9+3+3=34，无悬空项。
 34 项均已给出结论，无悬空项；阻塞项的解锁条件见 §2 与 §3。
 
@@ -117,8 +125,10 @@ Phase 2 首批已落地（见 §1.2）：`net_diagnosis`（code 5）、`help_fee
 （code 11，部分）、`permission_info` webview（code 7）、`proj_guide` webview
 （code 15）、`player_check` 的 uri 门控（code 12，完整检测页待补）及
 `tv_assistant`（code 16）过滤；`isImplementedCode={4,5,7,11,12,15}`。
+Phase 2b 补齐 `notification_center`（code 14），`isImplementedCode` 更新为
+`{4,5,7,11,12,14,15}`（见 §1.3）。
 仍未实现（点击安全 no-op，不做假入口）：setting grid 其余目标页
-（`setting_activity` / `privacy_settings` / `notification_center` /
+（`setting_activity` / `privacy_settings` /
 `player_lab` / `change_mode` / `upgrade`）、`switch_account`、vip_bar 中
 vip_buy / coupon 点击（privilege / capital 已有 URL 门控 WebView 跳转，
 但需 `access_key` 数据支撑）、`cl_my_asset` → `/coupon`、container_watch_later
@@ -195,12 +205,62 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   `WebViewActivity` 加载投屏指引，均无崩溃；实际官方文案 code7=「权限信息」、
   code15=「项目指引」。
 
+## 1.3 Phase 2b（2026-12-23，`16f0abf`）
+
+> 本节为 §1.2 之后 Phase 2b 落地：播放器 903 问题反馈（TRI-18 解锁）与通知中心
+> code 14。数字以 `docs/e2e/rounds/round-016/`、`round-017/` 产物为准。
+
+### 播放器 903 问题反馈（TRI-18 已实现）
+
+- `PlayerActivity` 直播 46 更多面板行序 901→903；VOD/PGC 设置面板「更多」行序
+  906→902→903→908→911（907/910 仍不展示）。
+- 点击 903 暂停播放（`userPaused`）并 `startActivityForResult(HelpFeedbackActivity, 0x3040)`，
+  打开官方 `/faq` 页（与 code 11 `help_self` 同源）；返回焦点恢复（直播
+  `showMenu` 回焦 / 设置 `restoreAtMoreRow`）；`feedbackLaunchPending` OK-UP 吞键
+  守卫（唯一发键点在 `openHelpFeedback` try/catch 内；启动异常 catch 清 pending
+  + Toast + restore）；触摸 903 行直达，不分流 `selectedRow`。
+- 审查：reviewer-39 / 41（play 903）REJECT → 整改 → reviewer-41 REJECT
+  （启动异常）→ fix2 → reviewer-43 **APPROVE**。
+
+### 通知中心 NotificationCenterActivity（code 14）
+
+- 两 Tab：系统通知（type=1）/ 预约提醒（type=2）；`GET /x/tv/message/list`
+  （`list` / `has_read_all` / `cursor` int 官方字段）；`POST /x/tv/message/read/one`、
+  `/read/all`；分页 / 空 / 错误 / 重试；点击 jump_url 空 → return，否则先
+  `readIt` + https → `WebViewActivity`，非 https no-op；每 Tab 独立
+  `TabState` / 代次守卫 / `readAllInFlight`；`has_read_all==1` 显示全部已读。
+- 官方 fallback `[0,8,11,1,4,5,6,7,12,15]` 不含 14：旧样式 fallback 不显示通知中心，
+  服务端 settings 含 14 才显示（官方口径）；round-016 补充实测已从 Mine 网格
+  滚动确认无「通知中心」项。Mine 集成：`isImplementedCode={4,5,7,11,12,14,15}`；
+  `routeClassName(14)=NotificationCenterActivity`；`MineActivity` case 14；
+  Manifest 注册。
+- 审查：reviewer-40 / 42 / 44（通知）REJECT → fix → reviewer-42 REJECT
+  （code 小数）→ fix2 → reviewer-44 **APPROVE**。
+
+### 测试 / E2E
+
+- 全量单测 **843/0/0/0**（60 个 XML；round-015 为 818，+25）。
+- round-016（`docs/e2e/rounds/round-016/`）：19 步 **PASS 16 / FAIL 1 /
+  UNVERIFIED 2**，断言 P103 / F1 / U2，exit 1；唯一 FAIL 为 step00
+  `network_reachability`（`api.bilibili.com` 不可达，1 个 environment
+  NEW_DEFECT `EMU-00-network-reachability`）；成员中断，**无完整 REPORT.md**，
+  留档 summary/defects/asserts/dumps 与部分 `evidence/phase2b-supplement*.md`。
+- round-017（`docs/e2e/rounds/round-017/`）：19 步 **PASS 17 / FAIL 0 /
+  UNVERIFIED 2**（step03 / step07 数据态），断言 P104 / F0 / U2，
+  `defects.json=[]`，exit 0；843 单测；APK 7,801,235 B，sha256
+  `bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a`。
+  补充实测（`evidence/phase2b-supplement.md`）：通知中心直启成功——Tab
+  系统通知 3 条真实数据 / 切换预约提醒空态「暂无通知」（未从 Mine 网格进入，
+  因官方 fallback 不含 14）；903 经 VOD 设置面板 → 更多 → 问题反馈成功到达
+  `HelpFeedbackActivity`（导航第 3 次尝试成功，按键导航不稳如实记录）。
+  round-016 的 step00 环境瞬断在 round-017 预检已恢复（ping 0 丢包）。
+
 ## 2. reviewer-4 额外缺口（`docs/alignment` 仅 vectr note #1380 留档）
 
 | 缺口 | 状态 | 证据 / 原因 | 解锁条件 |
 |---|---|---|---|
 | 直播线路(14) | **已实现** | 官方证据与实现规格见 vectr #1380（`live_stream_v2` / `LiveLine` / `LineMenuData`）；实现见 TRI-29 行证据；reviewer-11 REJECT → 整改 → reviewer-12 APPROVE（vectr #1390/#1392） | —（已随 `16721d0` + round-011 部署电视） |
-| 「关于我们 / 用户协议 / 隐私政策 / 设置列表」入口 | **已实现（Phase 1 + Phase 2 首批）** | 2026-12-22 按官方 `MainMyFragment` 重建独立 `MineActivity`：`setting_rv` 6 列网格（fallback 10 项，服务端 `personal_center` 有 `access_key` 时优先），`about`（code 4）→ `AboutActivity` → 用户协议 → `LegalTextActivity` 已通（E2E step15/16 PASS，round-013/014）；2026-12-23 Phase 2 首批 `isImplementedCode={4,5,7,11,12,15}`（code 5/11/7/15 进入目标页，code 12 uri 门控），code 16 已过滤。隐私 / 设置 / 通知等其余 setting 项目标页仍未实现（见 §1.2 / `PHASE2_BACKLOG.md`），且无 `access_key` 时服务端 `settings` 字段仍为空、回落 fallback——模拟器登录态仍为 Web Cookie（`bilitv_auth`，`uname=lsCoco`），`TvAuthStore` 无 `access_key` | 其余 setting 目标页需逐页实现 / 实测；服务端 `settings` 结构需 TV `access_key` 登录态实测 |
+| 「关于我们 / 用户协议 / 隐私政策 / 设置列表」入口 | **已实现（Phase 1 + Phase 2 首批）** | 2026-12-22 按官方 `MainMyFragment` 重建独立 `MineActivity`：`setting_rv` 6 列网格（fallback 10 项，服务端 `personal_center` 有 `access_key` 时优先），`about`（code 4）→ `AboutActivity` → 用户协议 → `LegalTextActivity` 已通（E2E step15/16 PASS，round-013/014）；2026-12-23 Phase 2 首批 `isImplementedCode={4,5,7,11,12,15}`（code 5/11/7/15 进入目标页，code 12 uri 门控），code 16 已过滤；Phase 2b 补齐通知中心 code 14，`isImplementedCode={4,5,7,11,12,14,15}`（见 §1.3）。隐私 / 设置等其余 setting 项目标页仍未实现（见 §1.2 / `PHASE2_BACKLOG.md`），且无 `access_key` 时服务端 `settings` 字段仍为空、回落 fallback——模拟器登录态仍为 Web Cookie（`bilitv_auth`，`uname=lsCoco`），`TvAuthStore` 无 `access_key` | 其余 setting 目标页需逐页实现 / 实测；服务端 `settings` 结构需 TV `access_key` 登录态实测 |
 | 「我的资产 / 权益中心」 | 部分实现（宿主已具备，数据仍阻塞） | 官方 `x/tv/user/combine?access_key=` 的 `personal_card.vip_jump_url` / `AssetInfo.jump_url` 走 H5 通用路由；Phase 2 首批已落地 WebView / H5 宿主（`WebViewActivity` / `ScrollableWebViewActivity` + `H5Url`），privilege / capital / `cl_my_asset` 经 URL 判定非空才开 WebView、否则 no-op（round-015 补充实测覆盖 code 7/15 WebView 加载）。旧自研说明弹窗 `showAcctNoticeDialog` 已随个人中心重建删除；Phase 1 仅做 `vip_bar` / `cl_my_asset` 展示 gating（无数据 GONE）；无 `access_key` 时字段为空 | 需 TV `access_key` 实测 combine 响应 / URL 数据；vip_buy / coupon → `/coupon` 仍待补 |
 | 播放方式 mode 4 列表循环 | 不适用 | 仅 legacy 定义；menu JSON 只有 2501 / 2503 可达 | — |
 
@@ -244,6 +304,13 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   气泡、step07「猜你想搜」缺失（`hot_guess` 空，「大家都在搜」PASS）。
   round-012（PASS 13 / FAIL 2 / UNVERIFIED 4，738 tests，APK `86bdc108`）的
   step04 锚点 / step12 首帧 FAIL 与 step15/16 未达均已在 round-013 修复验证。
+- **Phase 2b（903 + 通知中心 code 14）**：reviewer-39 / 41（play 903）REJECT →
+  整改 → reviewer-41 REJECT（启动异常）→ fix2 → reviewer-43 **APPROVE**；
+  reviewer-40 / 42 / 44（通知）REJECT → fix → reviewer-42 REJECT（code 小数）
+  → fix2 → reviewer-44 **APPROVE**；全量单测 **843/0/0/0**（60 个 XML）。
+  round-016 留档（P16/F1/U2，exit 1，step00 环境瞬断）；round-017
+  **PASS 17 / FAIL 0 / UNVERIFIED 2**、断言 P104/F0/U2、exit 0、APK
+  `bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a`（见 §1.3）。
 - **E2E round-015（Phase 2 首批验证轮）**（`docs/e2e/rounds/round-015/`）：
   19 步 exit 0，步骤 **PASS 17 / FAIL 0 / UNVERIFIED 2**（step03 / step07
   数据态）；断言 **P104 / F0 / U2**（106 条）；`defects.json` 0 个缺陷；
@@ -277,20 +344,26 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    结构实测、myinfo / combine 响应实测；我的资产 / 权益中心的数据与 URL
    （H5 / WebView 宿主已随 Phase 2 首批具备，见 §1.2）。关于 / 用户协议 /
    权限信息 / 项目指引入口已实现，不再阻塞。
-2. **端点 / 数据未证实**：TRI-05（DSP 能力）、06、09、10、11、12、14、15、16、18。
+2. **端点 / 数据未证实**：TRI-05（DSP 能力）、06、09、10、11、12、14、15、16。
+   TRI-18（903）已随 Phase 2b 实现（打开官方 `/faq` 页，见 §1.3）。
 3. **数据态（非缺陷）**：step03 气泡、step07「猜你想搜」随服务端数据变化而 UNVERIFIED。
-4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的设置 / 隐私 / 通知 /
+4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的设置 / 隐私 /
    模式 / 升级、`player_lab` 与播放器检测完整页（code 12 目前仅 uri 门控）、
    帮助反馈 FEEDBACK / KEFU 提交端点、`switch_account`、vip_bar 中 vip_buy /
    coupon 与 `cl_my_asset` → `/coupon`、watch_later / hot 点击、
    `his_favo_guide_model`——任务清单见 `docs/alignment/PHASE2_BACKLOG.md`。
    首批已完成：WebView / H5 宿主 + code 7/15/privilege/capital 门控、
    code 5 net_diagnosis、code 11 help_feedback（部分）、code 12 uri 门控、
-   code 16 tv_assistant 过滤（`isImplementedCode={4,5,7,11,12,15}`）。
+   code 16 tv_assistant 过滤（`isImplementedCode={4,5,7,11,12,15}`）；
+   Phase 2b 已完成：code 14 notification_center（`NotificationCenterActivity`）
+   与播放器 903（`isImplementedCode={4,5,7,11,12,14,15}`）。
 5. **TV 部署**：round-014 APK 未入电视（两次尝试均 BLOCKED，电视不可达，
    见 `tv-deploy-round014.md` §1–§6 与 §7 重试）；round-015 部署亦 BLOCKED
    （2026-12-23 00:33–00:34，跳板机 `weather` 离线，两轮未安装，见
-   `tv-deploy-round015.md`）。待唤醒跳板机 / 电视后重跑部署流程。
+   `tv-deploy-round015.md`）。round-017 的 TV 部署记录
+   `docs/e2e/evidence/tv-deploy-round017.md`（2026-12-23 01:45–01:46，
+   两轮 `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建
+   隧道，**BLOCKED**、未安装）。待唤醒跳板机 / 电视后重跑部署流程。
    电视当前为 round-011 APK。
 
 > 本表为对齐阶段收口文档；后续若解锁条件满足，应逐项补实现并以新一轮 E2E 复验，

@@ -244,3 +244,61 @@ round-015 部署亦 **BLOCKED**（2026-12-23 00:33–00:34，`docs/e2e/evidence/
 设置 / 隐私 / 通知 / 模式 / 升级、player_lab / 检测完整页、FEEDBACK/KEFU、
 资产 coupon/H5 需 `access_key`、watch_later/hot/his_favo_guide、
 switch_account。
+
+## 13. 增补（2026-12-23）：Phase 2b 与 round-017
+
+> 本节为增补，不改写 §1~§12 的收口记录。代码基线：`16f0abf`
+> （父 `31ed8e6`）。数字以 `docs/e2e/rounds/round-016/`、
+> `docs/e2e/rounds/round-017/`（`REPORT.md` / `summary.json` /
+> `evidence/phase2b-supplement.md` / `evidence/build-and-tests.txt`）为准。
+> `docs/e2e/evidence/tv-deploy-round017.md` 已由另一成员生成（2026-12-23
+> 01:45–01:46，**BLOCKED**：跳板机 `weather` 离线，未安装），本文只读引用、
+> 未修改；电视当前仍为 round-011 APK。
+
+### 13.1 Phase 2b 实现
+
+- **播放器 903 问题反馈（TRI-18 已实现）**：直播 46 更多面板行序 901→903；
+  VOD/PGC 设置面板「更多」行序 906→902→903→908→911（907/910 仍不展示）；
+  点击 903 暂停播放（`userPaused`）并
+  `startActivityForResult(HelpFeedbackActivity, 0x3040)`，打开官方 `/faq` 页；
+  返回焦点恢复（直播 `showMenu` 回焦 / 设置 `restoreAtMoreRow`）；
+  `feedbackLaunchPending` OK-UP 吞键守卫（唯一发键点在 `openHelpFeedback`
+  try/catch 内；启动异常 catch 清 pending + Toast + restore）；触摸 903 行
+  直达，不分流 `selectedRow`。审查 reviewer-39 / 41 REJECT → 整改 →
+  reviewer-41 REJECT（启动异常）→ fix2 → reviewer-43 **APPROVE**。
+- **通知中心 `NotificationCenterActivity`（code 14）**：两 Tab——系统通知
+  （type=1）/ 预约提醒（type=2）；`GET /x/tv/message/list`
+  （`list` / `has_read_all` / `cursor` int 官方字段）；`POST /x/tv/message/read/one`、
+  `/read/all`；分页 / 空 / 错误 / 重试；点击 jump_url 空 → return，否则先
+  `readIt` + https → `WebViewActivity`，非 https no-op；每 Tab 独立
+  `TabState` / 代次守卫 / `readAllInFlight`；`has_read_all==1` 显示全部已读。
+  官方 fallback `[0,8,11,1,4,5,6,7,12,15]` 不含 14：旧样式 fallback 不显示
+  通知中心，服务端 settings 含 14 才显示（官方口径）。Mine 集成：
+  `isImplementedCode={4,5,7,11,12,14,15}`；`routeClassName(14)=NotificationCenterActivity`；
+  `MineActivity` case 14；Manifest 注册。审查 reviewer-40 / 42 REJECT →
+  fix → reviewer-42 REJECT（code 小数）→ fix2 → reviewer-44 **APPROVE**。
+
+### 13.2 round-016 / round-017 结果
+
+| 轮次 | 步骤 P/F/U | 断言 P/F/U | exit | 单测 | APK | 要点 |
+|---|---|---|---|---|---|---|
+| round-016 | 16/1/2 | 103/1/2 | 1 | 843/0/0/0 | `bf3ba760…`（7,801,235 B） | **环境瞬断留档**：唯一 FAIL 为 step00 `network_reachability`（`api.bilibili.com` 不可达，1 个 environment NEW_DEFECT `EMU-00-network-reachability`）；成员中断，**无完整 REPORT.md**，留档 summary/defects/asserts/dumps 与部分 `evidence/phase2b-supplement*.md` |
+| round-017 | **17/0/2** | **104/0/2** | **0** | **843/0/0/0**（60 个 XML） | **`bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a`**（7,801,235 B） | **Phase 2b 最终验收**：与 round-015 判定一致（PASS 17 / FAIL 0 / UNVERIFIED 2，step03 / step07 数据态）；`defects.json=[]`；step00 环境瞬断已恢复；selftest 412/412 + 12/12 |
+
+Phase 2b 补充实测（`rounds/round-017/evidence/phase2b-supplement.md` +
+`phase2b-dumps/` + `phase2b-shots/`）：通知中心直启成功——Tab 系统通知
+3 条真实数据 / 切换预约提醒空态「暂无通知」（未从 Mine 网格进入，因官方
+fallback 不含 14）；903 经 VOD 设置面板 → 更多 → 问题反馈成功到达
+`HelpFeedbackActivity`（导航第 3 次尝试成功，按键导航不稳如实记录）。
+全量单测 **843/0/0/0**（较 round-015 的 818 增长 +25）。
+
+### 13.3 剩余阻塞与 TV 部署现状
+
+剩余：setting grid 设置 / 隐私 / 模式 / 升级、`player_lab` 与播放器检测
+完整页（code 12 目前仅 uri 门控）、帮助反馈 FEEDBACK / KEFU 提交端点、
+`switch_account`、vip_bar 中 vip_buy / coupon 与 `cl_my_asset` → `/coupon`、
+watch_later / hot 点击、`his_favo_guide_model`；TRI-05、06、09、10、11、
+12、14、15、16 仍阻塞（端点 / 数据未证实）。任务清单见
+`docs/alignment/PHASE2_BACKLOG.md` §7.1。TV 部署：round-017 **BLOCKED**
+（2026-12-23 01:45–01:46，`docs/e2e/evidence/tv-deploy-round017.md`），
+电视当前仍为 round-011 APK（`bdc2f7ea…`）。

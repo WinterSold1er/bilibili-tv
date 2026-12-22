@@ -12,7 +12,7 @@
 docs/e2e/
   README.md                     # 流程、目录约定、判据与红线、轮次记录表
   FINAL_ACCEPTANCE_REPORT.md    # 最终验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md  # 对齐阶段最终验收报告（round-004~011，验收轮 round-011；2026-12-22 晚增补 round-012~014；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13）
   EVIDENCE_INDEX.md             # 本文件
   evidence/
     build-and-tests.md          # 构建/单测/洁净扫描/APK 探针/部署去向汇总
@@ -21,6 +21,7 @@ docs/e2e/
     tv-deploy-round011.md       # TCL 电视部署 round-011 APK（bdc2f7ea…，20:16:34）
     tv-deploy-round014.md       # TCL 电视部署 round-014 APK（2e44112d…，BLOCKED：电视不可达，未安装；§7 2026-12-22 23:20–23:22 重试仍 BLOCKED）
     tv-deploy-round015.md       # TCL 电视部署 round-015 APK（dde75393…，BLOCKED：跳板机 weather 离线，未安装）
+    tv-deploy-round017.md       # TCL 电视部署 round-017 APK（bf3ba760…，BLOCKED：跳板机 weather 离线，未安装）
     tv-playback-bug-diagnosis.md  # TV 播放中途黑屏→转圈→回 0:00 诊断与保位修复记录
   rounds/
     round-001/                  # 第 1 轮（FAIL：EMU-08-pixel-diff-）
@@ -29,6 +30,8 @@ docs/e2e/
     round-004/ ~ round-011/     # 对齐阶段轮次（见 §6；验收轮 round-011）
     round-012/ ~ round-014/     # 登录三模式 + 个人中心 Phase 1 轮次（见 §7；最终验收轮 round-014）
     round-015/                  # Phase 2 首批验证轮（见 §8）
+    round-016/                  # Phase 2b 首跑：环境瞬断留档 FAIL（见 §9，无 REPORT.md）
+    round-017/                  # Phase 2b 最终验收轮（见 §9）
 ```
 
 ## 2. 每轮通用文件布局
@@ -208,6 +211,32 @@ round-014 同口径）；数字以 `rounds/round-015/summary.json` 为最终依�
 | 电视部署 round-014 重试 | `evidence/tv-deploy-round014.md` §7 | 2026-12-22 23:20–23:22：隧道正常，两轮各等待 45s 仍 `offline`，结论仍 **BLOCKED**、未安装；原 §1–§6 保留不变 |
 | 电视部署 round-015 | `evidence/tv-deploy-round015.md` | **BLOCKED**：2026-12-23 00:33–00:34 两轮 `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline（last seen 1h ago）未建隧道，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…` |
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.2、`docs/alignment/PHASE2_BACKLOG.md` §7 | Phase 2 首批清单与审查 / 单测 / round-015 验证状态；剩余：设置 / 隐私 / 通知 / 模式 / 升级、player_lab / 检测完整页、FEEDBACK/KEFU、资产 coupon/H5 需 `access_key`、watch_later/hot/his_favo_guide、switch_account |
+
+## 9. Phase 2b + round-016/017 证据索引（2026-12-23）
+
+2026-12-23，commit `16f0abf`（父 `31ed8e6`）：播放器 903 问题反馈
+（TRI-18 解锁，直播 46 更多 901→903、VOD/PGC 更多行序 906→902→903→908→911，
+暂停 + `startActivityForResult(HelpFeedbackActivity, 0x3040)` 打开官方 `/faq` 页）
+与通知中心 `NotificationCenterActivity`（code 14，双 Tab，`isImplementedCode`
+更新为 `{4,5,7,11,12,14,15}`）；审查 reviewer-39/41 → fix2 → reviewer-43、
+reviewer-40/42 → fix2 → reviewer-44 APPROVE。数字以各轮 `summary.json` 为
+最终依据。`docs/e2e/evidence/tv-deploy-round017.md` 已生成（2026-12-23 01:45–01:46，**BLOCKED**：跳板机 `weather` 离线，未安装），本文只读引用、未修改。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-016 | 2026-12-23 | 16/1/2 | 103/1/2 | 1 | `bf3ba760…`（7,801,235 B） | 843/0/0/0 | **无完整 REPORT.md**（成员中断留档）；`summary.json` / `defects.json`（1 个 environment NEW_DEFECT `EMU-00-network-reachability`）/ `summary.tsv` / `asserts/` / `dumps/` / `logs/` / `results.jsonl` / `run.log`；`evidence/phase2b-supplement.md` + `-retry.md` + `-retry2.md` + `phase2b-dumps/` + `phase2b-shots/`（通知中心网格滚动确认 fallback 无 code 14、903 预览未确认中止） |
+| round-017 | 2026-12-23 | **17/0/2** | **104/0/2** | **0** | **`bf3ba760…`**（7,801,235 B，`bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a`） | **843/0/0/0**（60 个 XML） | `REPORT.md`；`defects.json=[]`；step00 `network_reachability` 恢复 PASS；`evidence/phase2b-supplement.md` + `phase2b-dumps/` + `phase2b-shots/`（通知中心直启两 Tab、903 第 3 次尝试到达 `HelpFeedbackActivity`）；`evidence/build-and-tests.txt`（selftest 412/412 + 12/12、单测、APK sha256） |
+
+### 9.1 补充实测与审查指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| round-017 补充实测 | `rounds/round-017/evidence/phase2b-supplement.md` | a) 通知中心直启：系统通知 3 条真实数据 / 预约提醒空态「暂无通知」（Mine 网格未进入因官方 fallback `[0,8,11,1,4,5,6,7,12,15]` 不含 14）；b) 903 经 VOD 设置面板 → 更多 → 问题反馈第 3 次尝试成功到达 `HelpFeedbackActivity`（按键导航不稳如实记录）；c) BACK 回 PlayerActivity 后冷启动回 MainActivity；崩溃核查目标包 0 |
+| round-017 补充 dump/截图 | `rounds/round-017/evidence/phase2b-dumps/`、`phase2b-shots/` | `a-notification-*.xml` / `a-notification-*.png`；`b-*.xml`（第 1 次）、`b2-menu-*.xml`（失稳中止）、`b3-*.xml` / `b3-*.png`（成功到达 903） |
+| round-016 留档补充 | `rounds/round-016/evidence/phase2b-supplement*.md`、`phase2b-dumps/`、`phase2b-shots/` | Mine 网格滚动 6 次确认无「通知中心」；903 预览起播未确认后中止（无盲按）；部分补充，未完成 |
+| Phase 2b 审查 | reviewer-39/41 → fix2 → reviewer-43（play 903）；reviewer-40/42 → fix2 → reviewer-44（通知） | 903 启动异常与通知 code 小数整改后 APPROVE；单测 818 → 843（+25） |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.3、`docs/alignment/PHASE2_BACKLOG.md` §7.1 | TRI-18 已实现、code 14 完成（含 fallback 不显示说明）；剩余：设置 / 隐私 / 模式 / 升级、player_lab / 检测完整页、FEEDBACK/KEFU、资产 coupon/H5 需 `access_key`、watch_later/hot/his_favo_guide、switch_account |
+| 电视部署 round-017 | `evidence/tv-deploy-round017.md` | **BLOCKED**：2026-12-23 01:45–01:46 两轮 `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline（last seen 2h ago）未建隧道，未安装、未发 POWER；电视当前仍为 round-011 APK `bdc2f7ea…` |
 
 ## 5. 检索建议
 

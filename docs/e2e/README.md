@@ -23,7 +23,7 @@ docs/e2e/
     screenshots/ dumps/ asserts/ logs/ evidence/   # 分步证据
     REPORT.md                #   该轮中文报告（轮次元信息/结果表/缺陷与根因）
   FINAL_ACCEPTANCE_REPORT.md # 【最终】全项目验收报告（round-002/003 早期收敛口径）
-  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015）
+  FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md # 对齐阶段最终验收报告（round-004~011 收口，验收轮 round-011；2026-12-22 晚增补 round-012~014 / 登录三模式 / 个人中心 Phase 1；2026-12-23 增补 Phase 2 首批 + round-015；Phase 2b + round-016/017 见 §13）
   EVIDENCE_INDEX.md          # 【最终】证据总索引（跨轮次证据定位）
 ```
 
@@ -100,6 +100,8 @@ python3 tools/emulator-e2e/run_round.py \
 | round-013 | 2026-12-22 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（round-012 全部 FAIL/NEW_DEFECT 消除；741 tests；APK `2e44112d`） | [REPORT.md](rounds/round-013/REPORT.md) |
 | round-014 | 2026-12-22 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（**最终验收轮**：与 round-013 完全一致，selftest 412/412；APK `2e44112d`，commit `647040c`） | [REPORT.md](rounds/round-014/REPORT.md) |
 | round-015 | 2026-12-23 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（Phase 2 首批验证轮：与 round-014 判定完全一致，无回归；818 tests；APK `dde75393`，commit `a8b5fb7`；另有 Phase 2 补充实测 code 5/11/7/15 四项无崩溃） | [REPORT.md](rounds/round-015/REPORT.md) |
+| round-016 | 2026-12-23 | FAIL（P16/F1/U2，断言 P103/F1/U2，exit 1） | 1（环境瞬断留档：step00 `network_reachability` FAIL `EMU-00-network-reachability`，`api.bilibili.com` 不可达；其余 18 步 P16/U2；无完整 REPORT.md，留档 summary/defects/asserts/dumps 与部分 `phase2b-supplement*.md`） | [summary.json](rounds/round-016/summary.json) |
+| round-017 | 2026-12-23 | UNVERIFIED（P17/F0/U2，断言 P104/F0/U2，exit 0） | 0（Phase 2b 最终验收：843 tests；APK `bf3ba760` 7,801,235 B，commit `16f0abf`；step00 环境瞬断已恢复；补充实测通知中心直启 + 903 到达 `HelpFeedbackActivity`） | [REPORT.md](rounds/round-017/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -149,3 +151,26 @@ code15=「项目指引」）。**TV 部署现状**：round-014 两次尝试均 B
 round-015 部署亦 BLOCKED（2026-12-23 00:33–00:34，`evidence/tv-deploy-round015.md`：
 两轮均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建隧道，未安装）；
 电视当前仍为 round-011 APK。
+
+**2026-12-23 Phase 2b + round-016/017（commit `16f0abf`）**：播放器 903
+问题反馈（TRI-18 解锁：直播 46 更多 901→903、VOD/PGC 更多行序
+906→902→903→908→911，暂停 + `startActivityForResult(HelpFeedbackActivity, 0x3040)`
+打开官方 `/faq` 页）与通知中心 code 14（`NotificationCenterActivity` 双 Tab，
+`isImplementedCode={4,5,7,11,12,14,15}`；官方 fallback 不含 14，服务端
+settings 含 14 才显示）。审查 reviewer-39/41 → fix2 → reviewer-43、
+reviewer-40/42 → fix2 → reviewer-44 APPROVE；全量单测 **843/0/0/0**。
+round-016 19 步 **PASS 16 / FAIL 1 / UNVERIFIED 2**（断言 P103/F1/U2，
+exit 1），唯一 FAIL 为 step00 `network_reachability` 环境瞬断（1 个
+environment NEW_DEFECT），无完整 REPORT.md，留档 summary/defects/asserts/dumps
+与部分 `evidence/phase2b-supplement*.md`。round-017 19 步 **PASS 17 / FAIL 0 /
+UNVERIFIED 2**（step03 / step07 数据态），断言 P104/F0/U2，`defects.json=[]`，
+exit 0，APK 7,801,235 B，sha256
+`bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a`；
+补充实测（`rounds/round-017/evidence/phase2b-supplement.md`）：通知中心直启
+两 Tab 均可达（系统通知 3 条真实数据 / 预约提醒空态「暂无通知」；未从 Mine
+网格进入因官方 fallback 不含 14）；903 经 VOD 设置面板 → 更多 → 问题反馈
+第 3 次尝试成功到达 `HelpFeedbackActivity`（按键导航不稳如实记录）。
+round-016 的 step00 环境瞬断在 round-017 预检已恢复。TV 部署：round-017
+记录 `evidence/tv-deploy-round017.md`（2026-12-23 01:45–01:46，两轮
+`tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建隧道，
+**BLOCKED**、未安装）；电视当前仍为 round-011 APK。

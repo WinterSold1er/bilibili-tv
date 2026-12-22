@@ -5,8 +5,10 @@
 > `docs/alignment/RESOLUTION.md` §1.1 / §2 / §4、TRI 34 项阻塞表。
 > 2026-12-23 更新：Phase 2 首批已落地（commit `a8b5fb7`，父 `ae77171`），
 > `MinePageLogic.isImplementedCode={4,5,7,11,12,15}`；已完成 / 部分完成项
-> 见 §1–§3 标注与 §7 验证状态。剩余 Phase 2/3 项仍为**点击安全 no-op**，
-> 不做假入口、不展示无证据 UI。
+> 见 §1–§3 标注与 §7 验证状态。Phase 2b 已落地（commit `16f0abf`，父
+> `31ed8e6`）：通知中心 code 14 与播放器 903，`isImplementedCode` 更新为
+> `{4,5,7,11,12,14,15}`；验证状态见 §7.1。剩余 Phase 2/3 项仍为**点击安全
+> no-op**，不做假入口、不展示无证据 UI。
 > 优先级：P0 = 阻塞后续验收 / 需数据前置；P1 = 目标页可独立实现；
 > P2 = 依赖 H5 / access_key / 端点实测，解锁条件满足后排期。
 > 每项实现后须：单测覆盖 → reviewer APPROVE → E2E 轮次复验（19 步），
@@ -16,15 +18,16 @@
 
 fallback 10 项与服务端 `personal_center` 同口径（label→code，`MinePageLogic`）。
 `about`=4 已实现（Phase 1）；2026-12-23 首批已实现 5、7、11（部分）、12
-（uri 门控）、15，code 16 已过滤（不展示）。其余仍 no-op。
+（uri 门控）、15，code 16 已过滤（不展示）；Phase 2b 已实现 14（通知中心）。
+其余仍 no-op。
 
 | code | 目标 | 优先级 | 所需页面 / 数据 | 前置条件 |
 |---|---|---|---|---|
 | 0 | `setting_activity` 设置 | P1 | 设置页 Activity（官方 SettingsAdapter 结构待取证） | decoded 取证设置页布局与项序；无 access_key 时本地项先行 |
 | 13 | `privacy_settings` 隐私设置 | P1 | 隐私设置页 | decoded 取证；接口 / 持久化键未证实 |
-| 14 | `notification_center` 通知中心 | P1 | 通知中心页 | decoded 取证；通知数据端点未证实 |
+| 14 | `notification_center` 通知中心 | P1 | 通知中心页 | **已完成（Phase 2b，`16f0abf`）**：`NotificationCenterActivity` 双 Tab（系统通知 type=1 / 预约提醒 type=2），`GET /x/tv/message/list`（list / has_read_all / cursor int）、`POST /x/tv/message/read/one`、`/read/all`；分页 / 空 / 错误 / 重试；点击先 `readIt` + https → WebView，非 https / 空 jump_url no-op；`isImplementedCode={4,5,7,11,12,14,15}`。**不支持 fallback 显示**：官方 fallback `[0,8,11,1,4,5,6,7,12,15]` 不含 14，旧样式 fallback 不显示通知中心，服务端 settings 含 14 才显示（官方口径；round-016 补充实测从 Mine 网格确认无此项，round-017 直启页面本体实测） |
 | 8 | `change_mode` 切换模式 | P2 | 模式切换页 / 逻辑 | 官方语义未取证（与登录 `mode_switch` 未实现相关） |
-| 11 | `help_feedback` 帮助与反馈 | P1 | FAQ / 反馈页（与 TRI-18 的 903 同源） | **部分完成（2026-12-23）**：`HelpFeedbackActivity` / `HelpPageLogic` + `BiliClient.fetchHelpTabAndContent`（GET `/x/tv/personal_center/help_self`），QA 展开 / `show_entry` 客服条 Toast 降级 / jump https 跳 WebView / WebView tab type2；FEEDBACK / KEFU 与提交端点延后，仍未证实 |
+| 11 | `help_feedback` 帮助与反馈 | P1 | FAQ / 反馈页（与 TRI-18 的 903 同源） | **部分完成（2026-12-23）**：`HelpFeedbackActivity` / `HelpPageLogic` + `BiliClient.fetchHelpTabAndContent`（GET `/x/tv/personal_center/help_self`），QA 展开 / `show_entry` 客服条 Toast 降级 / jump https 跳 WebView / WebView tab type2；FEEDBACK / KEFU 与提交端点延后，仍未证实。Phase 2b 补齐播放器 903 入口：点击暂停（`userPaused`）+ `startActivityForResult(HelpFeedbackActivity, 0x3040)` 打开官方 `/faq` 页（TRI-18 已实现），返回焦点恢复 + `feedbackLaunchPending` 吞键守卫；提交端点仍未证实 |
 | 1 | `upgrade` 版本升级 | P1 | 升级检查 / 提示页 | `personal_center` 的 `version` 字段已建模；升级下载 / 校验口径未证实 |
 | 5 | `net_diagnosis` 网络诊断 | P1 | 诊断页（本地网络 / 播放指标） | **已完成（2026-12-23）**：`NetDiagnosisActivity` / `NetDiagnosisLogic` / `PingRunner` / `NetworkChecker`；TV 段恒 SUCCESS、仅 ROUTE ERROR + 短路；IPv4 / IPv6 网关；`diagnosis_internet` 键；`NetDiagnosisTest` 34 |
 | 6 | `player_lab` 播放器实验室 | P2 | 实验开关页 | 官方实验项未取证；勿自造开关 |
@@ -67,7 +70,7 @@ fallback 10 项与服务端 `personal_center` 同口径（label→code，`MinePa
 | TRI-14 | 「多视角切换」(15) | 多视角数据（aid/cid 多路）端点取证 |
 | TRI-15 | 「为TA充电」(59) | 充电面板 / TV 支付链路核实 |
 | TRI-16 | 「跳过片头片尾」(907) | playurl 片头片尾分段数据 |
-| TRI-18 | 「问题反馈」(903) | 独立提交端点 / 表单字段（与 §1 help_feedback 同源） |
+| TRI-18 | 「问题反馈」(903) | **已完成（Phase 2b）**：播放器 903 打开官方 `/faq` 页（`HelpFeedbackActivity`，与 §1 help_feedback 同源）；直播 46 更多面板 901→903、VOD/PGC「更多」行序 906→902→903→908→911；仅反馈提交端点 / 表单字段仍未证实（FEEDBACK / KEFU 延后） |
 
 ## 5. 部署待办
 
@@ -81,15 +84,20 @@ fallback 10 项与服务端 `personal_center` 同口径（label→code，`MinePa
   00:33–00:34，`docs/e2e/evidence/tv-deploy-round015.md`：两轮 `tvconnect.sh`
   均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建隧道，未安装）；
   电视当前仍为 round-011 APK。
+- round-017 APK（`bf3ba760…`，7,801,235 B）TV 部署记录
+  `docs/e2e/evidence/tv-deploy-round017.md`（2026-12-23 01:45–01:46，两轮
+  `tvconnect.sh` 均因跳板机 `weather` ssh 超时 / `tailscale` offline 未建隧道，
+  **BLOCKED**、未安装）；电视当前仍为 round-011 APK。
 - TV 播放保位修复用户复测待定（round-011 已装电视）。
 
 ## 6. 派工建议
 
 1. P0 先行：`access_key` 取证通道（解锁 §2 大部分与 §1 剩余项的数据实测；
    WebView 宿主已完成）。
-2. P1 可并行：§1 中剩余本地可实现的设置 / 隐私 / 通知 / 升级 + 播放器检测
+2. P1 可并行：§1 中剩余本地可实现的设置 / 隐私 / 升级 + 播放器检测
    完整页（code 12 目前仅 uri 门控）+ help_feedback FEEDBACK / KEFU 提交
-   端点（逐页 decoded 取证 + 单测 + reviewer）。
+   端点（逐页 decoded 取证 + 单测 + reviewer）。通知中心 code 14 与播放器
+   903 已随 Phase 2b 完成。
 3. P2 待数据：vip_buy / coupon 与 `cl_my_asset` → `/coupon` 数据、
    `switch_account` / `change_mode` / `player_lab` / `his_favo_guide_model` /
    登录 `signQuery` 与短信真机验证。
@@ -117,3 +125,27 @@ fallback 10 项与服务端 `personal_center` 同口径（label→code，`MinePa
 - 部署：round-014 两次尝试 BLOCKED；round-015 部署亦 BLOCKED（2026-12-23
   00:33–00:34，跳板机 `weather` 离线，两轮未安装，见 §5）；电视当前仍为
   round-011 APK。
+
+## 7.1 验证状态（2026-12-23，Phase 2b）
+
+- 代码：commit `16f0abf`（父 `31ed8e6`）；`isImplementedCode={4,5,7,11,12,14,15}`，
+  code 16 仍过滤；播放器 903（直播 46 更多 901→903、VOD/PGC 更多行序
+  906→902→903→908→911，暂停 + `startActivityForResult(HelpFeedbackActivity, 0x3040)`）
+  与 `NotificationCenterActivity`（code 14）清单见
+  `docs/alignment/RESOLUTION.md` §1.3。
+- 审查：reviewer-39 / 41（play 903）REJECT → 整改 → reviewer-41 REJECT
+  （启动异常）→ fix2 → reviewer-43 APPROVE；reviewer-40 / 42 / 44（通知）
+  REJECT → fix → reviewer-42 REJECT（code 小数）→ fix2 → reviewer-44 APPROVE。
+- 单测：**843/0/0/0**（60 个 XML；较 round-015 的 818 增长 +25）。
+- E2E round-016：19 步 **PASS 16 / FAIL 1 / UNVERIFIED 2**（断言 P103/F1/U2，
+  exit 1），唯一 FAIL 为 step00 `network_reachability` 环境瞬断
+  （`EMU-00-network-reachability`）；无完整 REPORT.md，留档 summary/defects/
+  asserts/dumps 与部分 `evidence/phase2b-supplement*.md`。
+- E2E round-017：19 步 **PASS 17 / FAIL 0 / UNVERIFIED 2**（step03 / step07
+  数据态），断言 P104 / F0 / U2，`defects.json=[]`，exit 0；APK 7,801,235 B，
+  sha256 `bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a`。
+  Phase 2b 补充实测（`docs/e2e/rounds/round-017/evidence/phase2b-supplement.md`）：
+  通知中心直启两 Tab 均可达（系统通知 3 条真实数据 / 预约提醒空态「暂无通知」，
+  未从 Mine 网格进入因官方 fallback 不含 14）；903 经 VOD 设置面板 → 更多 →
+  问题反馈第 3 次尝试成功到达 `HelpFeedbackActivity`，按键导航不稳如实记录。
+- 部署：round-017 TV 部署 **BLOCKED**（2026-12-23 01:45–01:46，见 §5）；电视当前仍为 round-011 APK。
