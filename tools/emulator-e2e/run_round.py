@@ -293,6 +293,8 @@ STEPS = [
     ("20", "notification-center-direct", "通知中心直启页面（code14 仅页面级）", "NotificationCenterActivity", PKG + "/.NotificationCenterActivity", ""),
     ("21", "setting-pages", "设置页四 tab（播放/隐私/高级/分区管理）", "SettingActivity 四 tab", PKG + "/.SettingActivity", ""),
     ("22", "player-lab-page", "播放实验室页（code6：倍速/4K chip + 脏检查对话框 + 恢复默认）", "PlayerLabActivity", PKG + "/.PlayerLabActivity", ""),
+    ("23", "watch-later-page", "稍后再看页直启（WatchLaterActivity：标题 + 列表/空/错误终态）", "WatchLaterActivity", PKG + "/.WatchLaterActivity", ""),
+    ("24", "help-feedback-panels", "帮助与反馈 type1 快捷反馈 6 分类 + type3 联系客服面板", "HelpFeedbackActivity", PKG + "/.HelpFeedbackActivity", ""),
 ]
 
 # 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
@@ -1220,6 +1222,10 @@ class Round:
     def tap(self, x, y):
         self.dev.sh(f"input tap {int(x)} {int(y)}")
         self.slog(f"tap {int(x)},{int(y)}")
+
+    def swipe(self, x1, y1, x2, y2, duration_ms=300):
+        self.dev.sh(f"input swipe {int(x1)} {int(y1)} {int(x2)} {int(y2)} {int(duration_ms)}")
+        self.slog(f"swipe ({int(x1)},{int(y1)})->({int(x2)},{int(y2)}) {duration_ms}ms")
 
     def input_text(self, s):
         if not re.fullmatch(r"[A-Za-z0-9 ._+-]*", s or ""):
@@ -4871,6 +4877,15 @@ NETDIAG_POLL_S = float(os.environ.get("E2E_NETDIAG_POLL", "1.0"))
 # help_title 不随加载/空态移除，Tab 仅 fetch 成功后渲染，单次 dump 会误判。
 HELP_WAIT_S = float(os.environ.get("E2E_HELP_WAIT", "10"))
 HELP_POLL_S = float(os.environ.get("E2E_HELP_POLL", "1.0"))
+# type1 doc 异步填充（env E2E_HELP_DOC_WAIT/E2E_HELP_DOC_POLL 覆盖）：
+# HelpFeedbackActivity.renderFeedback 先 selectFeedbackCategory(0) 后才
+# fetchFeedbackDocs()，showFeedbackDoc 在 feedbackDocs==null 时显示占位
+# help_feedback_doc_empty（strings_help.xml），真实文案靠异步回调填充。
+# 占位文案在此逐字同步 app strings；轮询至 doc 非占位/非空才可判 PASS，
+# 超时仍占位/空 → UNVERIFIED（绝不把占位当 PASS）；切换同口径轮询至变化。
+HELP_DOC_WAIT_S = float(os.environ.get("E2E_HELP_DOC_WAIT", "10"))
+HELP_DOC_POLL_S = float(os.environ.get("E2E_HELP_DOC_POLL", "1.0"))
+HELP_DOC_EMPTY_TEXT = "暂无该分类的引导说明"
 # Phase 2 setting_rv 入口（MinePageLogic.fallbackTitle 官方本地文案，code
 # 5/11/7/15）：每项 (文案别名组, 目标 Activity, kind, code)。reviewer-45 官方
 # 文案审计后 code7「权限信息」→「协议&隐私保护」、code15「项目指引」→
@@ -6197,12 +6212,622 @@ def step_22(rnd):
     rnd.end()
 
 
+# ------------------------------------------------------------------ step 23（WatchLaterActivity 直启）
+# 源码口径（WatchLaterActivity/activity_watch_later.xml/view_page_state.xml +
+# strings_watch_later.xml + WatchLaterLogic）：标题 watch_later_title「稍后再看」
+# + watch_later_grid 4 列卡片（item_watch_later_card: card_root/tv_title）+
+# 页级状态覆盖层 state_view/state_progress/state_text/retry_button。
+# 首屏 loading（showState progress，无文案）→ 成功有卡 hideState 出列表 /
+# 空 showEmpty（已登录 no_watch_later_data「什么都没有哦~可在手机上添加」 /
+# 未登录 not_login_watch_later「登录后查看你的稍后再看内容」）/ 首屏失败
+# showState(..., load_failed「加载失败：%1$s」, retry)。uiautomator 排除 GONE
+# 子树：state_view/retry_button 在场 ⇔ 可见。Mine 容器 container_watch_later
+# 仅 TvAuthStore.isValid()（access_key）时请求且 count>0 才渲染（round-023
+# §1.1 实测：仅 web cookie 时容器 GONE），故本步页面级直启、不证入口可达性。
+WATCHLATER_WAIT_S = float(os.environ.get("E2E_WATCHLATER_WAIT", "10"))
+WATCHLATER_POLL_S = float(os.environ.get("E2E_WATCHLATER_POLL", "1.0"))
+# 标题有界轮询（env E2E_WATCHLATER_TITLE_WAIT/E2E_WATCHLATER_TITLE_POLL）：
+# 直启后首 dump 可能落在标题渲染前，单次缺失不得直接 FAIL。
+STEP23_TITLE_WAIT_S = float(os.environ.get("E2E_WATCHLATER_TITLE_WAIT", "3"))
+STEP23_TITLE_POLL_S = float(os.environ.get("E2E_WATCHLATER_TITLE_POLL", "0.5"))
+WATCHLATER_EMPTY_TEXTS = ("什么都没有哦~可在手机上添加", "登录后查看你的稍后再看内容")
+
+
+def _watchlater_state(root):
+    """WatchLaterActivity 页级状态 → (kind, detail)：
+    list=card_root 在场且 ≥1 个 tv_title 非空文案；empty=state_text 命中
+    no_watch_later_data / not_login_watch_later；error=retry_button 在场且
+    state_text 含「加载失败」；loading=state_view/state_progress 在场；
+    其余（root=None / 无任何状态证据）→ unknown（证据不足，不假判终态）。"""
+    if root is None:
+        return "unknown", "root=None"
+    has_card = _has_rid(root, "card_root")
+    has_title = any(node_label(n) and (n.get("resource-id") or "").endswith("/tv_title")
+                    for n in iter_nodes(root))
+    if has_card and has_title:
+        return "list", "card_root + tv_title 在场"
+    state_text = ""
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/state_text"):
+            state_text = node_label(n)
+            break
+    if state_text in WATCHLATER_EMPTY_TEXTS or any(t in state_text for t in WATCHLATER_EMPTY_TEXTS):
+        return "empty", f"state_text={state_text!r}"
+    if _has_rid(root, "retry_button") and "加载失败" in state_text:
+        return "error", f"retry_button + state_text={state_text!r}"
+    if _has_rid(root, "state_progress") or _has_rid(root, "state_view"):
+        return "loading", f"state_text={state_text!r}"
+    return "unknown", f"state_text={state_text!r} has_card={has_card} has_title={has_title}"
+
+
+# ------------------------------------------------------------------ step 24（HelpFeedback type1/type3）
+# 源码口径（HelpFeedbackActivity/HelpPageLogic + help_feedback_pane.xml +
+# help_kefu_pane.xml + strings_help.xml + round-025 type1-recheck 实测）：
+# type1（快捷反馈）：help_feedback_grid 2 行×3 列 LinearLayout 动态建 6 分类
+# （HelpPageLogic.feedbackCategories 逐字：播放卡顿/音画不同步/黑屏 花屏/
+# 频繁加载失败/闪退、设备响应慢/无法播放；子项 width=0+weight=1 均分，
+# round-024 修复前 GridLayout 列权重 spec 全零宽已弃用——本步逐分类验宽>0）+
+# help_feedback_doc（HtmlCompat 渲染 short_feedback_docs）+ 双 QR
+# help_feedback_qr_left/right（标题 反馈QQ群/微信公众号）；点另一分类 doc
+# 应切换（round-025：播放卡顿→音画不同步文案不同）。
+# type3（联系客服）：help_kefu_title + help_kefu_qr + help_kefu_qr_text
+# 「扫码反馈问题」+ help_kefu_device_info 4 行（HelpPageLogic.deviceInfoLines：
+# 设备型号：/设备ID：/MID：/当前版本：，全角冒号）。tabs 来自服务端
+# help_self，文案缺失/不同 ≠ 页面坏 → tab 缺失记 UNVERIFIED。
+HELP_FEEDBACK_CATEGORIES = ("播放卡顿", "音画不同步", "黑屏 花屏",
+                            "频繁加载失败", "闪退、设备响应慢", "无法播放")
+HELP_KEFU_DEVICE_LABELS = ("设备型号：", "设备ID：", "MID：", "当前版本：")
+
+
+def _find_text_on_screen(root, text, w, h, rid_tail=None):
+    """文案精确等于 text 且 bounds 完全屏内的节点 → (bounds, node) 或 None。
+    rid_tail 给定时只认该 rid 末段节点（tab 认 help_tab_title，防正文同名
+    文案串位）。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if rid_tail and not (n.get("resource-id") or "").endswith("/" + rid_tail):
+            continue
+        if node_label(n) != text:
+            continue
+        b = parse_bounds(n.get("bounds"))
+        if b and _bounds_on_screen(b, w, h):
+            return b, n
+    return None
+
+
+def _feedback_category_hits(root, w, h):
+    """6 分类文案精确命中 → {label: bounds|None}（文案在场但 bounds 解析
+    失败/零宽 → None；完全缺席 → 不入 dict）。供 type1 逐项宽>0 判据。"""
+    hits = {}
+    if root is None:
+        return hits
+    for label in HELP_FEEDBACK_CATEGORIES:
+        for n in iter_nodes(root):
+            if node_label(n) == label:
+                hits[label] = parse_bounds(n.get("bounds"))
+                break
+    return hits
+
+
+def _feedback_doc_text(root):
+    """help_feedback_doc 节点文案；节点缺席 → None（区域缺失）；在场但
+    无文案 → ""（区域在场内容未载）。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/help_feedback_doc"):
+            return node_label(n)
+    return None
+
+
+def _is_placeholder_doc(text):
+    """doc 文本是否为占位/空：None（区域缺失由调用方另判）、"" 或
+    help_feedback_doc_empty 逐字占位——占位不是真实引导文案，绝不算 PASS。"""
+    return text is None or text == "" or text == HELP_DOC_EMPTY_TEXT
+
+
+def _poll_feedback_doc(rnd, tag, timeout_s, poll_s, initial_root=None, accept=None):
+    """有界轮询 dump 直到 accept(root, doc_text) 为 True 或超时。
+    accept=None 时默认：doc 非占位/非空。initial_root 给定时先验它，
+    命中即返回不额外 dump；否则立即 dump、未命中按 poll_s 重 dump。
+    返回 (dump_ok_any, last_root, last_doc)：last_root 为最后一次成功
+    dump 的 root（无成功 dump → None）；dump_ok_any=任一成功 dump。"""
+    if accept is None:
+        accept = lambda _root, doc: not _is_placeholder_doc(doc)
+    deadline = time.time() + timeout_s
+    root = initial_root
+    dump_ok_any = root is not None
+    if root is not None and accept(root, _feedback_doc_text(root)):
+        return True, root, _feedback_doc_text(root)
+    while True:
+        ok_d, root_d, _ = rnd.dump(tag)
+        if ok_d and root_d is not None:
+            dump_ok_any = True
+            root = root_d
+            if accept(root, _feedback_doc_text(root)):
+                break
+        if time.time() >= deadline:
+            break
+        time.sleep(poll_s)
+    return dump_ok_any, root, (_feedback_doc_text(root) if root is not None else None)
+
+
+# type3 ScrollView 滚动（env E2E_KEFU_SCROLL_MAX 覆盖）：首屏 QR 占满
+# 319..619、qr_text 仅露 4px、device_info 在折叠线下（round-024
+# 15-help-kefu.xml 实证），须 swipe 上滚复 dump 直到锚点屏内。
+KEFU_SCROLL_MAX = int(os.environ.get("E2E_KEFU_SCROLL_MAX", "6"))
+# 可见性阈值：bounds 完全屏内且宽高均 ≥16px（4px 残片/零宽不算可见）。
+KEFU_MIN_VISIBLE_PX = 16
+
+
+def _kefu_visible(root, tail, w=None, h=None):
+    """rid 末段节点存在且 bounds 完全屏内（w/h 给定时）且宽高 ≥
+    KEFU_MIN_VISIBLE_PX → 节点或 None。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if not (n.get("resource-id") or "").endswith("/" + tail):
+            continue
+        b = parse_bounds(n.get("bounds"))
+        if b and b[2] - b[0] >= KEFU_MIN_VISIBLE_PX and b[3] - b[1] >= KEFU_MIN_VISIBLE_PX \
+                and (w is None or _bounds_on_screen(b, w, h)):
+            return n
+    return None
+
+
+def _kefu_missing(root, w=None, h=None):
+    """type3 锚点缺失清单（可见性口径）：help_kefu_qr_text「扫码反馈问题」
+    + help_kefu_qr 须 bounds 完全屏内且宽高 ≥KEFU_MIN_VISIBLE_PX；
+    help_kefu_device_info 同样须屏内可见且文案含 4 设备标签。仅在场
+    （如首屏 4px 残片 / 折叠线下节点）一律算缺失。root=None → 全部缺失。"""
+    if root is None:
+        return ["help_kefu_qr_text", "help_kefu_device_info", "help_kefu_qr"] + list(HELP_KEFU_DEVICE_LABELS)
+    missing = []
+    qr_text_node = _kefu_visible(root, "help_kefu_qr_text", w, h)
+    if qr_text_node is None or node_label(qr_text_node) != "扫码反馈问题":
+        missing.append("help_kefu_qr_text:扫码反馈问题")
+    device_node = _kefu_visible(root, "help_kefu_device_info", w, h)
+    if device_node is None:
+        missing.append("help_kefu_device_info")
+    else:
+        device_text = node_label(device_node)
+        for lab in HELP_KEFU_DEVICE_LABELS:
+            if lab not in device_text:
+                missing.append(f"device_info:{lab}")
+    if _kefu_visible(root, "help_kefu_qr", w, h) is None:
+        missing.append("help_kefu_qr")
+    return missing
+
+
+def _kefu_scroll_needed(root, w, h):
+    """缺失是否为可见性问题（节点屏外/残片/缺席）：是才值得 swipe 复
+    dump；设备节点已屏内可见但 4 标签文案不全时滚动无用，直接 FAIL。"""
+    return (_kefu_visible(root, "help_kefu_qr_text", w, h) is None
+            or _kefu_visible(root, "help_kefu_device_info", w, h) is None
+            or _kefu_visible(root, "help_kefu_qr", w, h) is None)
+
+
+def step_23(rnd):
+    """稍后再看页面级直启：`am start -W -n PKG/.WatchLaterActivity`（不带
+    `-S`；Mine 容器需 access_key 数据才渲染，见上方口径注释——直启仅证
+    页面本体，入口可达性不在本步判据内）。≤5s 轮询前台 → dump 断言标题
+    「稍后再看」→ 有界轮询（默认 ≤10s）页级状态终态（列表/空/错误+重试，
+    超时仍 loading/未知 → UNVERIFIED）→ 截图 → BACK 回 MainActivity
+    （未达则 ensure_home 冷启动归位）。标题有界轮询 ≤3s（env 可覆盖），
+    全程不点卡片、不点重试（不触发播放/重载写操作）。"""
+    rnd.begin(STEPS[23])
+    if rnd.ensure_home("23") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键")
+        _no_new_crash(rnd, "23-watch-later-page")
+        rnd.end()
+        return
+    time.sleep(1)
+    rnd.slog("稍后再看页面级直启（am start -W，不清数据）；Mine 容器需 access_key"
+             " 数据才渲染，直启仅证页面本体")
+    r = rnd.dev.shr(f"am start -W -n {PKG}/.WatchLaterActivity", timeout=30)
+    if not r.ok:
+        rnd.unverified("watchlater_open",
+                       f"am start WatchLaterActivity 失败 rc={r.rc} timed_out={r.timed_out}")
+        rnd.unverified("watchlater_state", "直启失败，状态终态未执行")
+        rnd.unverified("watchlater_back", "直启失败，BACK 回首页未执行")
+        _no_new_crash(rnd, "23-watch-later-page")
+        rnd.end()
+        return
+    if not _wait_fg(rnd, PKG + "/.WatchLaterActivity", timeout_s=5.0):
+        rnd.record("watchlater_open", "FAIL",
+                   f"am start 后 5s 内未达 WatchLaterActivity: fg={rnd.fg_activity() or '<未知>'}",
+                   expected=PKG + "/.WatchLaterActivity", actual=rnd.fg_activity() or "<未知>")
+        rnd.unverified("watchlater_state", "前台未达 WatchLaterActivity，状态终态未执行")
+        rnd.unverified("watchlater_back", "前台未达 WatchLaterActivity，BACK 回首页未执行")
+        _no_new_crash(rnd, "23-watch-later-page")
+        rnd.end()
+        return
+    # 标题有界轮询（≤STEP23_TITLE_WAIT_S）：首 dump 落在标题渲染前时
+    # 重 dump 复核，耗尽仍缺失才 FAIL（单次缺失不得直接判失败）。
+    root = None
+    saw_dump = False
+    title_hit = False
+    title_deadline = time.time() + STEP23_TITLE_WAIT_S
+    while True:
+        ok_d, root_d, _ = rnd.dump("23-watch-later-open")
+        if ok_d and root_d is not None:
+            saw_dump = True
+            root = root_d
+            if any(node_label(n) == "稍后再看"
+                   and (n.get("resource-id") or "").endswith("/watch_later_title")
+                   for n in iter_nodes(root_d)):
+                title_hit = True
+                break
+        if time.time() >= title_deadline:
+            break
+        time.sleep(STEP23_TITLE_POLL_S)
+    if title_hit:
+        rnd.record("watchlater_open", "PASS",
+                   "前台 WatchLaterActivity + watch_later_title「稍后再看」在场")
+    elif not saw_dump:
+        rnd.unverified("watchlater_open", "23-watch-later-open dump 通道不可用，标题未核对")
+    else:
+        rnd.record("watchlater_open", "FAIL",
+                   f"前台 WatchLaterActivity 但 {STEP23_TITLE_WAIT_S:.0f}s 轮询内 dump 无"
+                   " watch_later_title「稍后再看」（dump 已留档）",
+                   expected="watch_later_title=稍后再看", actual="title_missing")
+    # 状态终态有界轮询：标题轮询的最后成功 dump 先复用，避免重复 dump。
+    kind, detail = None, ""
+    first = saw_dump
+    deadline = time.time() + WATCHLATER_WAIT_S
+    while time.time() < deadline:
+        if first:
+            first = False
+        else:
+            ok_d, root, _ = rnd.dump("23-watch-later-state")
+            if not ok_d or root is None:
+                time.sleep(WATCHLATER_POLL_S)
+                continue
+            saw_dump = True
+        kind, detail = _watchlater_state(root)
+        if kind in ("list", "empty", "error"):
+            break
+        time.sleep(WATCHLATER_POLL_S)
+    if kind in ("list", "empty", "error"):
+        rnd.record("watchlater_state", "PASS", f"终态 kind={kind}：{detail}")
+    elif not saw_dump:
+        rnd.unverified("watchlater_state",
+                       f"{WATCHLATER_WAIT_S:.0f}s 轮询内 dump 通道不可用，状态终态未执行")
+    else:
+        rnd.unverified("watchlater_state",
+                       f"{WATCHLATER_WAIT_S:.0f}s 轮询耗尽仍 {kind}（{detail}）"
+                       "——超时不假 PASS（dump 已留档）")
+    rnd.shot("23-watch-later")
+    rnd.key("BACK")
+    if _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0):
+        rnd.record("watchlater_back", "PASS", "BACK 后 ≤3s 回 MainActivity")
+    else:
+        rnd.ensure_home("23-back")
+        if act_matches(rnd.fg_activity(), PKG + "/.MainActivity"):
+            rnd.record("watchlater_back", "PASS", "BACK 未达，ensure_home 冷启动归位 MainActivity")
+        else:
+            rnd.record("watchlater_back", "FAIL",
+                       f"BACK + ensure_home 后仍未回 MainActivity: fg={rnd.fg_activity() or '<未知>'}",
+                       expected=PKG + "/.MainActivity", actual=rnd.fg_activity() or "<未知>")
+    _no_new_crash(rnd, "23-watch-later-page")
+    rnd.end()
+
+
+def _help24_back_to_main(rnd):
+    """Help → Mine → Main 两段 BACK（≤3s/段）；未达则 ensure_home 归位。
+    仅导航清理，不记断言（type 断言已在各段记录）。"""
+    rnd.key("BACK")
+    _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=3.0)
+    rnd.key("BACK")
+    if not _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0):
+        rnd.ensure_home("24-back")
+
+
+def step_24(rnd):
+    """帮助与反馈面板：home→气泡个人中心→Mine→setting_rv「帮助与反馈」
+    （code11，`_open_phase2_entry` 两级 tap/滚动判据）→ HelpFeedbackActivity
+    有界轮询 tabs → type1「快捷反馈」6 分类宽/doc 异步轮询至非占位 +
+    切分类轮询至 doc 变化（未变重试 tap 一次）→ type3「联系客服」
+    swipe 上滚复 dump 至扫码文案 + 设备信息 4 行屏内可见 → BACK 回 Main。
+    ⚠️ 全程屏内 bounds 门控 tap，禁盲 OK/CENTER；tab 文案由服务端驱动，
+    缺失/不同 → UNVERIFIED 跳过该子段（不假 FAIL）；分类缺失/零宽/doc
+    未变/客服锚点缺失 → FAIL。不触登录/退出/提交（type1/type3 均为纯
+    展示页，点分类只切引导文案）。"""
+    rnd.begin(STEPS[24])
+    if rnd.ensure_home("24") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键")
+        _no_new_crash(rnd, "24-help-feedback-panels")
+        rnd.end()
+        return
+    time.sleep(1)
+    ok, why = _enter_mine(rnd, "24")
+    if not ok:
+        rnd.unverified("helpfeedback_open", why)
+        rnd.unverified("helpfeedback_type1", "Mine 未达，type1 未执行")
+        rnd.unverified("helpfeedback_type1_switch", "Mine 未达，分类切换未执行")
+        rnd.unverified("helpfeedback_type3", "Mine 未达，type3 未执行")
+        _no_new_crash(rnd, "24-help-feedback-panels")
+        rnd.end()
+        return
+    entered, why, stage = _open_phase2_entry(rnd, "24-code11", ("帮助与反馈",),
+                                             PKG + "/.HelpFeedbackActivity")
+    if not entered:
+        if stage in ("grid_empty", "tap_missed"):
+            rnd.record("helpfeedback_open", "FAIL", why,
+                       expected=PKG + "/.HelpFeedbackActivity",
+                       actual=rnd.fg_activity() or "<未知>")
+        else:
+            rnd.unverified("helpfeedback_open", why)
+        rnd.unverified("helpfeedback_type1", "HelpFeedbackActivity 未达，type1 未执行")
+        rnd.unverified("helpfeedback_type1_switch", "HelpFeedbackActivity 未达，分类切换未执行")
+        rnd.unverified("helpfeedback_type3", "HelpFeedbackActivity 未达，type3 未执行")
+        if act_matches(rnd.fg_activity(), PKG + "/.MineActivity"):
+            rnd.key("BACK")
+            _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0)
+        _no_new_crash(rnd, "24-help-feedback-panels")
+        rnd.end()
+        return
+    rnd.record("helpfeedback_open", "PASS",
+               "「帮助与反馈」入口达 HelpFeedbackActivity（fg="
+               f"{rnd.fg_activity() or '<未知>'}）")
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    # tabs 有界轮询（同 step19 help 口径）：至少一个 help_tab_title 屏内在场。
+    tabs_ok, tabs_dump_ok, tabs_left = False, False, False
+    tabs_root = None
+    deadline = time.time() + HELP_WAIT_S
+    while time.time() < deadline:
+        ok_d, root_d, _ = rnd.dump("24-help-tabs-poll")
+        tabs_dump_ok = bool(ok_d and root_d is not None)
+        if not tabs_dump_ok:
+            break
+        tabs_root = root_d
+        if any((n.get("resource-id") or "").endswith("/help_tab_title")
+               and _bounds_on_screen(parse_bounds(n.get("bounds")), w, h)
+               for n in iter_nodes(root_d)):
+            if act_matches(rnd.fg_activity(), PKG + "/.HelpFeedbackActivity"):
+                tabs_ok = True
+                break
+            tabs_left = True
+            break
+        if not act_matches(rnd.fg_activity(), PKG + "/.HelpFeedbackActivity"):
+            tabs_left = True
+            break
+        time.sleep(HELP_POLL_S)
+    if tabs_ok:
+        rnd.record("helpfeedback_tabs", "PASS",
+                   "HelpFeedback 轮询命中至少一个屏内 help_tab_title")
+    elif not tabs_dump_ok or tabs_left:
+        rnd.unverified("helpfeedback_tabs",
+                       "24-help-tabs-poll dump 通道不可用" if not tabs_dump_ok
+                       else "轮询期间前台已离开 HelpFeedbackActivity，tabs 证据不足")
+        rnd.unverified("helpfeedback_type1", "tabs 未渲染，type1 未执行")
+        rnd.unverified("helpfeedback_type1_switch", "tabs 未渲染，分类切换未执行")
+        rnd.unverified("helpfeedback_type3", "tabs 未渲染，type3 未执行")
+        _help24_back_to_main(rnd)
+        _no_new_crash(rnd, "24-help-feedback-panels")
+        rnd.end()
+        return
+    else:
+        rnd.record("helpfeedback_tabs", "FAIL",
+                   f"{HELP_WAIT_S:.0f}s 轮询内无屏内 help_tab_title（dump 已留档）",
+                   expected="至少一个屏内 help_tab_title", actual="tab_missing")
+        rnd.unverified("helpfeedback_type1", "tabs 未渲染，type1 未执行")
+        rnd.unverified("helpfeedback_type1_switch", "tabs 未渲染，分类切换未执行")
+        rnd.unverified("helpfeedback_type3", "tabs 未渲染，type3 未执行")
+        _help24_back_to_main(rnd)
+        _no_new_crash(rnd, "24-help-feedback-panels")
+        rnd.end()
+        return
+    # ---------------- type1「快捷反馈」
+    type1_root = tabs_root
+    tab_hit = _find_text_on_screen(type1_root, "快捷反馈", w, h, rid_tail="help_tab_title")
+    if tab_hit is None:
+        rnd.unverified("helpfeedback_type1",
+                       "屏内无 help_tab_title「快捷反馈」（服务端 tab 文案缺失/不同"
+                       "，不假 FAIL，跳过 type1 子段）")
+        rnd.unverified("helpfeedback_type1_switch", "「快捷反馈」tab 缺失，分类切换未执行")
+    else:
+        cx, cy = center_of(tab_hit[0])
+        rnd.slog(f"24: tap「快捷反馈」tab ({cx},{cy}) bounds={tab_hit[0]}")
+        rnd.tap(cx, cy)
+        # doc 异步：renderFeedback 先 selectFeedbackCategory(0) 后才
+        # fetchFeedbackDocs()，首 dump 常为占位 help_feedback_doc_empty。
+        # 有界轮询至 doc 非占位/非空才判；超时仍占位/空 → UNVERIFIED，
+        # 绝不把占位当 PASS（网络全挂也不 PASS）。
+        dump_ok_any, type1_root, doc_text = _poll_feedback_doc(
+            rnd, "24-help-type1", HELP_DOC_WAIT_S, HELP_DOC_POLL_S)
+        if not dump_ok_any or type1_root is None:
+            rnd.unverified("helpfeedback_type1", "24-help-type1 dump 通道不可用，6 分类未核对")
+            rnd.unverified("helpfeedback_type1_switch", "type1 dump 不可用，分类切换未执行")
+        else:
+            hits = _feedback_category_hits(type1_root, w, h)
+            missing = [lab for lab in HELP_FEEDBACK_CATEGORIES if lab not in hits]
+            zero_width = [lab for lab, b in hits.items()
+                          if b is None or b[2] - b[0] <= 0
+                          or not _bounds_on_screen(b, w, h)]
+            if missing or zero_width:
+                rnd.record("helpfeedback_type1", "FAIL",
+                           f"6 分类缺失={missing} 零宽/屏外={zero_width} "
+                           f"doc 区域={'缺席' if doc_text is None else '在场'}（dump 已留档）",
+                           expected="6 分类全在场且宽>0 + help_feedback_doc 在场",
+                           actual=f"missing={missing} zero_width={zero_width}")
+                rnd.unverified("helpfeedback_type1_switch",
+                               "6 分类缺失/零宽，切换基线不可信，切换未执行")
+            elif doc_text is None:
+                rnd.record("helpfeedback_type1", "FAIL",
+                           "6 分类全在场且宽>0 但 help_feedback_doc 区域缺席（dump 已留档）",
+                           expected="6 分类全在场且宽>0 + help_feedback_doc 在场",
+                           actual="doc_missing")
+                rnd.unverified("helpfeedback_type1_switch",
+                               "type1 doc 区域缺失，无切换基线，切换未执行")
+            elif _is_placeholder_doc(doc_text):
+                rnd.unverified("helpfeedback_type1",
+                               f"{HELP_DOC_WAIT_S:.0f}s 轮询内 doc 仍占位/空"
+                               f"（{doc_text!r}，异步 fetch 未到），不假 PASS")
+                rnd.unverified("helpfeedback_type1_switch",
+                               "type1 doc 未就绪（占位超时），切换未执行")
+            else:
+                rnd.record("helpfeedback_type1", "PASS",
+                           f"6 分类全在场且宽>0；doc={doc_text[:80]!r}"
+                           + ("…" if len(doc_text) > 80 else ""))
+                # 切换另一分类「音画不同步」→ doc 应变化（round-025 实测据）。
+                # 轮询至 doc 变化；未变可能是 tap 漏点（docs 已载时切换应
+                # 同步），故复 dump 重定位后重试 tap 一次再轮询。
+                def _accept_change(_root, doc):
+                    return doc is not None and not _is_placeholder_doc(doc) \
+                        and doc != doc_text
+
+                def _switch_poll():
+                    return _poll_feedback_doc(
+                        rnd, "24-help-type1-switch", HELP_DOC_WAIT_S,
+                        HELP_DOC_POLL_S, accept=_accept_change)
+
+                sw_hit = _find_text_on_screen(type1_root, "音画不同步", w, h)
+                if sw_hit is None:
+                    rnd.unverified("helpfeedback_type1_switch",
+                                   "type1 dump 无屏内「音画不同步」分类节点，切换未执行")
+                else:
+                    sx, sy = center_of(sw_hit[0])
+                    rnd.slog(f"24: tap「音画不同步」({sx},{sy}) bounds={sw_hit[0]}")
+                    rnd.tap(sx, sy)
+                    ok_s, switch_root, new_doc = _switch_poll()
+                    if not ok_s or switch_root is None:
+                        rnd.unverified("helpfeedback_type1_switch",
+                                       "24-help-type1-switch dump 通道不可用，doc 变化未复核")
+                    elif _accept_change(switch_root, new_doc):
+                        rnd.record("helpfeedback_type1_switch", "PASS",
+                                   f"切「音画不同步」后 doc 已变化：{new_doc[:60]!r}")
+                        rnd.shot("24-help-type1-switch")
+                    elif new_doc is None:
+                        rnd.record("helpfeedback_type1_switch", "FAIL",
+                                   "切「音画不同步」后 help_feedback_doc 区域缺席（dump 已留档）",
+                                   expected="doc 文本与「播放卡顿」不同且非空",
+                                   actual="new_doc=None")
+                        rnd.shot("24-help-type1-switch")
+                    elif _is_placeholder_doc(new_doc):
+                        rnd.unverified("helpfeedback_type1_switch",
+                                       f"{HELP_DOC_WAIT_S:.0f}s 轮询内 doc 仍占位/空"
+                                       f"（{new_doc!r}），切换未证实")
+                        rnd.shot("24-help-type1-switch")
+                    else:
+                        # doc 未变但非占位：疑 tap 漏点 → 复 dump 重定位重试一次。
+                        retry_hit = _find_text_on_screen(switch_root, "音画不同步", w, h)
+                        if retry_hit is None:
+                            rnd.record("helpfeedback_type1_switch", "FAIL",
+                                       f"切「音画不同步」后 doc 未变化且复 dump 无屏内"
+                                       f"分类节点，无法重试：old={doc_text!r} new={new_doc!r}",
+                                       expected="doc 文本与「播放卡顿」不同且非空",
+                                       actual=f"new_doc={new_doc!r}")
+                        else:
+                            rx, ry = center_of(retry_hit[0])
+                            rnd.slog(f"24: 重试 tap「音画不同步」({rx},{ry}) bounds={retry_hit[0]}")
+                            rnd.tap(rx, ry)
+                            ok_s, switch_root, new_doc = _switch_poll()
+                            if not ok_s or switch_root is None:
+                                rnd.unverified("helpfeedback_type1_switch",
+                                               "重试 tap 后 dump 通道不可用，doc 变化未复核")
+                            elif _accept_change(switch_root, new_doc):
+                                rnd.record("helpfeedback_type1_switch", "PASS",
+                                           f"重试 tap 后切「音画不同步」doc 已变化：{new_doc[:60]!r}")
+                            elif new_doc is None:
+                                rnd.record("helpfeedback_type1_switch", "FAIL",
+                                           "重试 tap 后 help_feedback_doc 区域缺席（dump 已留档）",
+                                           expected="doc 文本与「播放卡顿」不同且非空",
+                                           actual="new_doc=None")
+                            elif _is_placeholder_doc(new_doc):
+                                rnd.unverified("helpfeedback_type1_switch",
+                                               f"重试 tap 后 {HELP_DOC_WAIT_S:.0f}s 轮询内 doc 仍占位/空"
+                                               f"（{new_doc!r}），切换未证实")
+                            else:
+                                rnd.record("helpfeedback_type1_switch", "FAIL",
+                                           f"重试 tap 后 doc 仍未变化："
+                                           f"old={doc_text!r} new={new_doc!r}（dump 已留档）",
+                                           expected="doc 文本与「播放卡顿」不同且非空",
+                                           actual=f"new_doc={new_doc!r}")
+                        rnd.shot("24-help-type1-switch")
+            rnd.shot("24-help-type1")
+    # ---------------- type3「联系客服」
+    ok_k, tabs_root2, _ = rnd.dump("24-help-tabs-kefu")
+    if not ok_k or tabs_root2 is None:
+        rnd.unverified("helpfeedback_type3", "24-help-tabs-kefu dump 通道不可用，客服 tab 未核对")
+    else:
+        kefu_hit = _find_text_on_screen(tabs_root2, "联系客服", w, h,
+                                        rid_tail="help_tab_title")
+        if kefu_hit is None:
+            rnd.unverified("helpfeedback_type3",
+                           "屏内无 help_tab_title「联系客服」（服务端 tab 文案缺失/不同"
+                           "，不假 FAIL）")
+        else:
+            kx, ky = center_of(kefu_hit[0])
+            rnd.slog(f"24: tap「联系客服」tab ({kx},{ky}) bounds={kefu_hit[0]}")
+            rnd.tap(kx, ky)
+            time.sleep(1)
+            ok_3, root_3, _ = rnd.dump("24-help-type3")
+            if not ok_3 or root_3 is None:
+                rnd.unverified("helpfeedback_type3", "24-help-type3 dump 通道不可用，客服锚点未核对")
+            elif not act_matches(rnd.fg_activity(), PKG + "/.HelpFeedbackActivity"):
+                rnd.record("helpfeedback_type3", "FAIL",
+                           f"tap「联系客服」后前台离开 HelpFeedbackActivity: "
+                           f"fg={rnd.fg_activity() or '<未知>'}",
+                           expected=PKG + "/.HelpFeedbackActivity",
+                           actual=rnd.fg_activity() or "<未知>")
+            else:
+                # 首屏设备信息在 ScrollView 折叠线下（round-024 实证）：
+                # 有界 swipe 上滚 + 复 dump，直到 _kefu_missing（屏内+
+                # 宽高≥阈值口径）为空或达最大次数。
+                missing = _kefu_missing(root_3, w, h)
+                scrolls = 0
+                dump_unavailable = False
+                fg_left = False
+                while missing and scrolls < KEFU_SCROLL_MAX and _kefu_scroll_needed(root_3, w, h):
+                    scrolls += 1
+                    rnd.swipe(w // 2, int(h * 0.65), w // 2, int(h * 0.35))
+                    time.sleep(0.6)
+                    ok_s, root_s, _ = rnd.dump("24-help-type3-scrolled")
+                    if not ok_s or root_s is None:
+                        dump_unavailable = True
+                        break
+                    root_3 = root_s
+                    if not act_matches(rnd.fg_activity(), PKG + "/.HelpFeedbackActivity"):
+                        fg_left = True
+                        break
+                    missing = _kefu_missing(root_3, w, h)
+                if dump_unavailable:
+                    rnd.unverified("helpfeedback_type3",
+                                   "滚动复 dump 通道不可用，客服锚点未核对")
+                elif fg_left:
+                    rnd.record("helpfeedback_type3", "FAIL",
+                               f"滚动后前台离开 HelpFeedbackActivity: "
+                               f"fg={rnd.fg_activity() or '<未知>'}",
+                               expected=PKG + "/.HelpFeedbackActivity",
+                               actual=rnd.fg_activity() or "<未知>")
+                elif missing:
+                    rnd.record("helpfeedback_type3", "FAIL",
+                               f"滚动 {scrolls} 次后客服锚点仍缺失/未屏内可见: {missing}"
+                               "（dump 已留档）",
+                               expected="扫码反馈问题 + 设备型号/设备ID/MID/当前版本 + help_kefu_qr（均屏内可见）",
+                               actual="missing=" + "|".join(missing))
+                else:
+                    rnd.record("helpfeedback_type3", "PASS",
+                               "「扫码反馈问题」+ help_kefu_qr + 设备信息 4 行齐备"
+                               + (f"（首屏折叠，swipe 上滚 {scrolls} 次后屏内可见）"
+                                  if scrolls else ""))
+                rnd.shot("24-help-type3")
+    _help24_back_to_main(rnd)
+    _no_new_crash(rnd, "24-help-feedback-panels")
+    rnd.end()
+
+
 STEP_FUNCS = {
     "00": step_00, "01": step_01, "02": step_02, "03": step_03, "04": step_04,
     "05": step_05, "06": step_06, "07": step_07, "08": step_08, "09": step_09,
     "10": step_10, "11": step_11, "12": step_12, "13": step_13, "14": step_14,
     "15": step_15, "16": step_16, "17": step_17, "18": step_18,
     "19": step_19, "20": step_20, "21": step_21, "22": step_22,
+    "23": step_23, "24": step_24,
 }
 
 
@@ -9579,6 +10204,345 @@ def selftest():
                _playerlab_rows_ok(_root_entry22)[0] is True
                and _playerlab_rows_ok(ET.fromstring(playerlab_nospeed22))[1] == ["player_lab_item_label:倍速"]
                and _playerlab_rows_ok(None)[0] is False)
+
+        # ---- step 23：WatchLaterActivity 直启 ----
+        wl_list23 = ("<hierarchy>"
+                     "<node text=\"稍后再看\" resource-id=\"com.wintersold1er.bilitv:id/watch_later_title\" bounds=\"[91,27][208,71]\"/>"
+                     "<node resource-id=\"com.wintersold1er.bilitv:id/watch_later_grid\" bounds=\"[64,71][1216,648]\">"
+                     "<node resource-id=\"com.wintersold1er.bilitv:id/card_root\" bounds=\"[64,71][300,300]\" clickable=\"true\">"
+                     "<node text=\"某视频标题\" resource-id=\"com.wintersold1er.bilitv:id/tv_title\" bounds=\"[80,220][280,250]\"/></node></node>"
+                     "</hierarchy>")
+        wl_loading23 = ("<hierarchy>"
+                        "<node text=\"稍后再看\" resource-id=\"com.wintersold1er.bilitv:id/watch_later_title\" bounds=\"[91,27][208,71]\"/>"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/state_view\" bounds=\"[0,0][1280,720]\">"
+                        "<node resource-id=\"com.wintersold1er.bilitv:id/state_progress\" bounds=\"[600,340][680,420]\"/></node>"
+                        "</hierarchy>")
+        wl_empty23 = ("<hierarchy>"
+                      "<node text=\"稍后再看\" resource-id=\"com.wintersold1er.bilitv:id/watch_later_title\" bounds=\"[91,27][208,71]\"/>"
+                      "<node resource-id=\"com.wintersold1er.bilitv:id/state_view\" bounds=\"[0,0][1280,720]\">"
+                      "<node text=\"登录后查看你的稍后再看内容\" resource-id=\"com.wintersold1er.bilitv:id/state_text\" bounds=\"[530,317][749,343]\"/></node>"
+                      "</hierarchy>")
+        wl_error23 = ("<hierarchy>"
+                      "<node text=\"稍后再看\" resource-id=\"com.wintersold1er.bilitv:id/watch_later_title\" bounds=\"[91,27][208,71]\"/>"
+                      "<node resource-id=\"com.wintersold1er.bilitv:id/state_view\" bounds=\"[0,0][1280,720]\">"
+                      "<node text=\"加载失败：boom\" resource-id=\"com.wintersold1er.bilitv:id/state_text\" bounds=\"[530,317][749,343]\"/>"
+                      "<node text=\"重试\" resource-id=\"com.wintersold1er.bilitv:id/retry_button\" bounds=\"[600,360][680,400]\" clickable=\"true\"/></node>"
+                      "</hierarchy>")
+
+        def _run23(dumps, set_fg=True):
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = dumps
+            dev.screencap_plan = [True]
+            if set_fg:
+                dev.sh_map.append(("WatchLaterActivity",
+                                   lambda cmd: (setattr(dev, "fg", PKG + "/.WatchLaterActivity"), "")[1]))
+            dev.on_key = lambda code, count: setattr(dev, "fg", PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_23(rnd)
+            return dev, rnd
+
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run23([nodlg19.encode(), wl_list23.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step23: 直启列表态 → watchlater_open/state(kind=list)/back 全 PASS",
+                   aids.get("watchlater_open") == "PASS"
+                   and aids.get("watchlater_state") == "PASS"
+                   and "kind=list" in next((a["detail"] for a in rnd.steps[0]["assertions"]
+                                            if a["id"] == "watchlater_state"), "")
+                   and aids.get("watchlater_back") == "PASS"
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            expect("step23: 直启 am start -W 无 -S（页面级，不清数据）",
+                   any(e[0] == "sh" and "am start -W -n" in str(e[1])
+                       and "WatchLaterActivity" in str(e[1]) and " -S " not in str(e[1])
+                       for e in dev.events))
+            rnd.close()
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run23([nodlg19.encode(), wl_empty23.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step23: 空态（not_login_watch_later）→ watchlater_state PASS kind=empty",
+                   aids.get("watchlater_state") == "PASS"
+                   and "kind=empty" in next((a["detail"] for a in rnd.steps[0]["assertions"]
+                                             if a["id"] == "watchlater_state"), "")
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            rnd.close()
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run23([nodlg19.encode(), wl_error23.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step23: 错误+重试态 → watchlater_state PASS kind=error",
+                   aids.get("watchlater_state") == "PASS"
+                   and "kind=error" in next((a["detail"] for a in rnd.steps[0]["assertions"]
+                                             if a["id"] == "watchlater_state"), "")
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            rnd.close()
+        # step23 负例：状态轮询耗尽仍 loading → watchlater_state UNVERIFIED（不假 PASS）
+        with tempfile.TemporaryDirectory() as td:
+            _saved_wl = globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"]
+            globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"] = 1.0, 0.2
+            try:
+                dev, rnd = _run23([nodlg19.encode(), wl_loading23.encode()]
+                                  + [wl_loading23.encode()] * 10)
+            finally:
+                globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"] = _saved_wl
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step23: 轮询耗尽仍 loading → watchlater_state UNVERIFIED 且 open/back PASS",
+                   aids.get("watchlater_open") == "PASS"
+                   and aids.get("watchlater_state") == "UNVERIFIED"
+                   and aids.get("watchlater_back") == "PASS"
+                   and rnd.steps[0]["verdict"] == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step23：标题首 dump 缺失（渲染前）→ 有界轮询第二 dump 命中 PASS
+        with tempfile.TemporaryDirectory() as td:
+            _saved_tt = globals()["STEP23_TITLE_WAIT_S"], globals()["STEP23_TITLE_POLL_S"]
+            globals()["STEP23_TITLE_WAIT_S"], globals()["STEP23_TITLE_POLL_S"] = 1.0, 0.2
+            try:
+                wl_notitle23 = ("<hierarchy>"
+                                "<node resource-id=\"com.wintersold1er.bilitv:id/state_view\" bounds=\"[0,0][1280,720]\">"
+                                "<node resource-id=\"com.wintersold1er.bilitv:id/state_progress\" bounds=\"[600,340][680,420]\"/></node>"
+                                "</hierarchy>")
+                dev, rnd = _run23([nodlg19.encode(), wl_notitle23.encode(), wl_list23.encode()])
+            finally:
+                globals()["STEP23_TITLE_WAIT_S"], globals()["STEP23_TITLE_POLL_S"] = _saved_tt
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step23: 标题首 dump 缺失 → 轮询命中 PASS（不单次假 FAIL）",
+                   aids.get("watchlater_open") == "PASS"
+                   and aids.get("watchlater_state") == "PASS"
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            rnd.close()
+        # step23 负例：直启未达 WatchLaterActivity → watchlater_open FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run23([nodlg19.encode()], set_fg=False)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step23: 直启未达 → watchlater_open FAIL、state/back UNVERIFIED",
+                   aids.get("watchlater_open") == "FAIL"
+                   and aids.get("watchlater_state") == "UNVERIFIED"
+                   and aids.get("watchlater_back") == "UNVERIFIED"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        expect("step23 helper: _watchlater_state list/empty/error/loading/unknown 判别",
+               _watchlater_state(ET.fromstring(wl_list23))[0] == "list"
+               and _watchlater_state(ET.fromstring(wl_empty23))[0] == "empty"
+               and _watchlater_state(ET.fromstring(wl_error23))[0] == "error"
+               and _watchlater_state(ET.fromstring(wl_loading23))[0] == "loading"
+               and _watchlater_state(None)[0] == "unknown")
+
+        # ---- step 24：HelpFeedback type1/type3 ----
+        def _help_tabs24(tabs):
+            parts = ["<hierarchy><node text=\"帮助与反馈\" resource-id=\"com.wintersold1er.bilitv:id/help_title\" bounds=\"[100,55][350,104]\"/>"]
+            for i, lab in enumerate(tabs):
+                x1 = 100 + i * 200
+                parts.append(f"<node text=\"{lab}\" resource-id=\"com.wintersold1er.bilitv:id/help_tab_title\" bounds=\"[{x1},145][{x1 + 145},188]\"/>")
+            return "".join(parts) + "</hierarchy>"
+        _tabs_all24 = _help_tabs24(("快捷反馈", "会员问题", "联系客服"))
+        _tabs_missing24 = _help_tabs24(("会员问题", "播放问题"))
+
+        def _type1_xml24(doc_text, zero_width=False):
+            cats = (("播放卡顿", 100, 311, 478, 385), ("音画不同步", 500, 311, 879, 385),
+                    ("黑屏 花屏", 901, 311, 1280, 385), ("频繁加载失败", 100, 408, 478, 481),
+                    ("闪退、设备响应慢", 500, 408, 879, 481), ("无法播放", 901, 408, 1280, 481))
+            parts = [_tabs_all24[:-len("</hierarchy>")],
+                     "<node text=\"快捷反馈\" resource-id=\"com.wintersold1er.bilitv:id/help_feedback_title\" bounds=\"[100,225][230,274]\"/>",
+                     "<node resource-id=\"com.wintersold1er.bilitv:id/help_feedback_grid\" bounds=\"[100,311][1280,481]\">"]
+            for lab, x1, y1, x2, y2 in cats:
+                if zero_width and lab == "音画不同步":
+                    x2 = x1  # 零宽回退（parse_bounds → None）
+                parts.append(f"<node text=\"{lab}\" bounds=\"[{x1},{y1}][{x2},{y2}]\" clickable=\"true\" focused=\"false\"/>")
+            parts.append("</node>")
+            parts.append(f"<node text=\"{doc_text}\" resource-id=\"com.wintersold1er.bilitv:id/help_feedback_doc\" bounds=\"[100,500][1280,600]\"/>")
+            parts.append("</hierarchy>")
+            return "".join(parts)
+        _type1_a24 = _type1_xml24("DOC-播放卡顿：请切换播放器试试")
+        _type1_b24 = _type1_xml24("DOC-音画不同步：快进快退再回到当前位置")
+        _type1_zero24 = _type1_xml24("DOC-播放卡顿：请切换播放器试试", zero_width=True)
+        _type1_placeholder24 = _type1_xml24(HELP_DOC_EMPTY_TEXT)
+        _type1_empty24 = _type1_xml24("")
+        # type3 真实布局（round-024 15/16 dumps）：首屏 QR [100,319][400,619]、
+        # qr_text 仅露 4px [100,641][235,645]、device_info 在折叠线下无节点；
+        # swipe 上滚后 QR/qr_text/device_info 全部屏内可见。
+        _kefu_first24 = ("<hierarchy><node text=\"联系客服\" resource-id=\"com.wintersold1er.bilitv:id/help_kefu_title\" bounds=\"[100,225][230,274]\"/>"
+                         "<node resource-id=\"com.wintersold1er.bilitv:id/help_kefu_qr\" bounds=\"[100,319][400,619]\"/>"
+                         "<node text=\"扫码反馈问题\" resource-id=\"com.wintersold1er.bilitv:id/help_kefu_qr_text\" bounds=\"[100,641][235,645]\"/>"
+                         "</hierarchy>")
+        _kefu_ok24 = ("<hierarchy><node text=\"联系客服\" resource-id=\"com.wintersold1er.bilitv:id/help_kefu_title\" bounds=\"[100,80][230,129]\"/>"
+                      "<node resource-id=\"com.wintersold1er.bilitv:id/help_kefu_qr\" bounds=\"[100,225][400,360]\"/>"
+                      "<node text=\"扫码反馈问题\" resource-id=\"com.wintersold1er.bilitv:id/help_kefu_qr_text\" bounds=\"[100,383][235,416]\"/>"
+                      "<node text=\"设备型号：redroid14_x86_64&#10;设备ID：XX14EA3F688B144514BFC785C820285922&#10;MID：-&#10;当前版本：0.10.0-beta\" resource-id=\"com.wintersold1er.bilitv:id/help_kefu_device_info\" bounds=\"[100,454][626,584]\"/>"
+                      "</hierarchy>")
+        _kefu_bad24 = _kefu_ok24.replace("设备型号：redroid14_x86_64&#10;设备ID：XX14EA3F688B144514BFC785C820285922&#10;MID：-&#10;当前版本：0.10.0-beta",
+                                          "设备型号：redroid14_x86_64")
+        mine_grid24 = _mine_grid19("帮助与反馈")
+
+        def _run24(dumps):
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = dumps
+            dev.screencap_plan = [True] * 6
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else (
+                setattr(dev, "fg", PKG + "/.HelpFeedbackActivity") if n >= 2 else None)
+            dev.on_key = lambda code, count: setattr(
+                dev, "fg", PKG + "/.MineActivity" if count == 1 else PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_24(rnd)
+            return dev, rnd
+
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run24([nodlg19.encode(), home_mine19.encode(), mine_grid24.encode(),
+                               _tabs_all24.encode(), _type1_a24.encode(), _type1_b24.encode(),
+                               _tabs_all24.encode(), _kefu_first24.encode(), _kefu_ok24.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step24: type1 6 分类宽>0 + doc 切换 + type3 首屏滚动后锚点 全 PASS",
+                   all(aids.get(k) == "PASS" for k in ("helpfeedback_open", "helpfeedback_tabs",
+                                                       "helpfeedback_type1", "helpfeedback_type1_switch",
+                                                       "helpfeedback_type3", "no_new_crash"))
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            expect("step24: 5 次 tap（气泡+帮助+快捷反馈+音画不同步+联系客服）+ ≥1 次 type3 swipe，无 OK/CENTER",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 5
+                   and len([e for e in dev.events if e[0] == "sh"
+                            and str(e[1]).startswith("input swipe")]) >= 1
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events))
+            rnd.close()
+        # step24 负例：tab 文案缺失 → type1/type3 UNVERIFIED（服务端驱动，不假 FAIL）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run24([nodlg19.encode(), home_mine19.encode(), mine_grid24.encode(),
+                               _tabs_missing24.encode(), _tabs_missing24.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step24: 快捷反馈/联系客服 tab 缺失 → type1/type3 UNVERIFIED 且仅气泡+帮助 2 tap",
+                   aids.get("helpfeedback_tabs") == "PASS"
+                   and aids.get("helpfeedback_type1") == "UNVERIFIED"
+                   and aids.get("helpfeedback_type3") == "UNVERIFIED"
+                   and rnd.steps[0]["verdict"] == "UNVERIFIED"
+                   and len([e for e in dev.events if e[0] == "sh"
+                            and str(e[1]).startswith("input tap")]) == 2, str(aids))
+            rnd.close()
+        # step24 负例：分类零宽 → helpfeedback_type1 FAIL、switch UNVERIFIED
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run24([nodlg19.encode(), home_mine19.encode(), mine_grid24.encode(),
+                               _tabs_all24.encode(), _type1_zero24.encode(),
+                               _tabs_all24.encode(), _kefu_ok24.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step24: 音画不同步分类零宽 → helpfeedback_type1 FAIL、switch UNVERIFIED",
+                   aids.get("helpfeedback_type1") == "FAIL"
+                   and aids.get("helpfeedback_type1_switch") == "UNVERIFIED"
+                   and aids.get("helpfeedback_type3") == "PASS"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step24 负例：切分类后 doc 未变化 → helpfeedback_type1_switch FAIL
+        # （轮询超时后重试 tap 一次仍未变；提供足够 _type1_a 供两次轮询消费）
+        with tempfile.TemporaryDirectory() as td:
+            _saved_hd = globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"]
+            globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"] = 0.6, 0.2
+            try:
+                dev, rnd = _run24([nodlg19.encode(), home_mine19.encode(), mine_grid24.encode(),
+                                   _tabs_all24.encode()]
+                                  + [_type1_a24.encode()] * 10
+                                  + [_tabs_all24.encode(), _kefu_ok24.encode()])
+            finally:
+                globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"] = _saved_hd
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step24: 切「音画不同步」后 doc 相同（重试 tap 后仍同）→ helpfeedback_type1_switch FAIL",
+                   aids.get("helpfeedback_type1") == "PASS"
+                   and aids.get("helpfeedback_type1_switch") == "FAIL"
+                   and aids.get("helpfeedback_type3") == "PASS"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step24：type1 首 dump 占位（异步未到）→ 轮询至真实 doc PASS
+        with tempfile.TemporaryDirectory() as td:
+            _saved_hd = globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"]
+            globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"] = 2.0, 0.2
+            try:
+                dev, rnd = _run24([nodlg19.encode(), home_mine19.encode(), mine_grid24.encode(),
+                                   _tabs_all24.encode(), _type1_placeholder24.encode(),
+                                   _type1_a24.encode(), _type1_b24.encode(),
+                                   _tabs_all24.encode(), _kefu_first24.encode(), _kefu_ok24.encode()])
+            finally:
+                globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"] = _saved_hd
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step24: type1 doc 首 dump 占位 → 轮询至真实 doc PASS、switch/type3 PASS",
+                   aids.get("helpfeedback_type1") == "PASS"
+                   and aids.get("helpfeedback_type1_switch") == "PASS"
+                   and aids.get("helpfeedback_type3") == "PASS"
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            rnd.close()
+        # step24 负例：doc 轮询超时仍占位 → type1/switch UNVERIFIED（不假 PASS）
+        with tempfile.TemporaryDirectory() as td:
+            _saved_hd = globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"]
+            globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"] = 0.6, 0.2
+            try:
+                dev, rnd = _run24([nodlg19.encode(), home_mine19.encode(), mine_grid24.encode(),
+                                   _tabs_all24.encode()]
+                                  + [_type1_placeholder24.encode()] * 6
+                                  + [_tabs_all24.encode(), _kefu_ok24.encode()])
+            finally:
+                globals()["HELP_DOC_WAIT_S"], globals()["HELP_DOC_POLL_S"] = _saved_hd
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step24: doc 轮询超时仍占位 → type1/switch UNVERIFIED、type3 PASS",
+                   aids.get("helpfeedback_type1") == "UNVERIFIED"
+                   and aids.get("helpfeedback_type1_switch") == "UNVERIFIED"
+                   and aids.get("helpfeedback_type3") == "PASS"
+                   and rnd.steps[0]["verdict"] == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step24 负例：type3 首屏无设备信息且滚动耗尽仍首屏 → FAIL（swipe 次数受限）
+        with tempfile.TemporaryDirectory() as td:
+            _saved_ks = globals()["KEFU_SCROLL_MAX"]
+            globals()["KEFU_SCROLL_MAX"] = 2
+            try:
+                dev, rnd = _run24([nodlg19.encode(), home_mine19.encode(), mine_grid24.encode(),
+                                   _tabs_all24.encode(), _type1_a24.encode(), _type1_b24.encode(),
+                                   _tabs_all24.encode()]
+                                  + [_kefu_first24.encode()] * 3)
+            finally:
+                globals()["KEFU_SCROLL_MAX"] = _saved_ks
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step24: type3 滚动耗尽仍首屏（无设备信息/4px 残片）→ FAIL 且 swipe×2",
+                   aids.get("helpfeedback_type3") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL"
+                   and len([e for e in dev.events if e[0] == "sh"
+                            and str(e[1]).startswith("input swipe")]) == 2, str(aids))
+            rnd.close()
+        # step24 负例：type3 设备信息缺 MID/当前版本等 → helpfeedback_type3 FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run24([nodlg19.encode(), home_mine19.encode(), mine_grid24.encode(),
+                               _tabs_all24.encode(), _type1_a24.encode(), _type1_b24.encode(),
+                               _tabs_all24.encode(), _kefu_bad24.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step24: type3 设备信息缺锚点 → helpfeedback_type3 FAIL",
+                   aids.get("helpfeedback_type3") == "FAIL"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        expect("step24 helper: _feedback_category_hits 6 分类齐备/零宽→None、doc 读取",
+               len(_feedback_category_hits(ET.fromstring(_type1_a24), 1280, 720)) == 6
+               and all(b is not None for b in _feedback_category_hits(ET.fromstring(_type1_a24), 1280, 720).values())
+               and _feedback_category_hits(ET.fromstring(_type1_zero24), 1280, 720)["音画不同步"] is None
+               and _feedback_doc_text(ET.fromstring(_type1_a24)) == "DOC-播放卡顿：请切换播放器试试"
+               and _feedback_doc_text(ET.fromstring(_tabs_all24)) is None)
+        expect("step24 helper: _kefu_missing 滚动后屏内齐备/首屏 4px+无设备信息/缺锚点/None",
+               _kefu_missing(ET.fromstring(_kefu_ok24), 1280, 720) == []
+               and "help_kefu_device_info" in _kefu_missing(ET.fromstring(_kefu_first24), 1280, 720)
+               and "help_kefu_qr_text:扫码反馈问题" in _kefu_missing(ET.fromstring(_kefu_first24), 1280, 720)
+               and len(_kefu_missing(ET.fromstring(_kefu_bad24), 1280, 720)) >= 3
+               and len(_kefu_missing(None)) == 7)
+        expect("step24 helper: _is_placeholder_doc 占位/空/None 判别、真实 doc 不占位",
+               _is_placeholder_doc(HELP_DOC_EMPTY_TEXT)
+               and _is_placeholder_doc("")
+               and _is_placeholder_doc(None)
+               and not _is_placeholder_doc("DOC-播放卡顿：请切换播放器试试")
+               and _feedback_doc_text(ET.fromstring(_type1_placeholder24)) == HELP_DOC_EMPTY_TEXT
+               and _feedback_doc_text(ET.fromstring(_type1_empty24)) == "")
+        expect("step24 helper: _find_text_on_screen rid 门控（tab 认 help_tab_title）",
+               _find_text_on_screen(ET.fromstring(_tabs_all24), "快捷反馈", 1280, 720,
+                                    rid_tail="help_tab_title") is not None
+               and _find_text_on_screen(ET.fromstring(_type1_a24), "快捷反馈", 1280, 720,
+                                        rid_tail="help_tab_title") is not None
+               and _find_text_on_screen(ET.fromstring(_tabs_all24), "播放卡顿", 1280, 720,
+                                        rid_tail="help_tab_title") is None)
 
         # ---- H6：step_12 确定性 VOD 导航（未达/弹窗守卫/形态探针）----
         nodlg12 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"

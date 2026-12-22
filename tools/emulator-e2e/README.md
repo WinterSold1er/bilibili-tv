@@ -8,7 +8,7 @@
 ## 用法
 
 ```bash
-# 全量 23 步（00 准备 + 01–22 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
+# 全量 25 步（00 准备 + 01–24 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
 python3 tools/emulator-e2e/run_round.py
 
 # 指定步骤（逗号分隔；NN / NN-slug / slug 均可；--only 不含 00 时自动补跑 00 基线）
@@ -28,7 +28,7 @@ python3 tools/emulator-e2e/run_round.py --known-defects /tmp/.../round-1/defects
 # 不碰设备的模式
 python3 tools/emulator-e2e/run_round.py --list        # 步骤计划表
 python3 tools/emulator-e2e/run_round.py --dry-run     # 校验参数与计划（不建目录）
-python3 tools/emulator-e2e/run_round.py --selftest    # 合成夹具自测（解析/几何/聚合/守卫）
+python3 tools/emulator-e2e/run_round.py --selftest    # 合成夹具自测（解析/几何/聚合/守卫；当前 475/475）
 python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
 ```
 
@@ -57,7 +57,7 @@ python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
 写入与返回同一变量）；有 FAIL / round_failed 的轮次必为 1，不再出现「overall=FAIL 但
 exit_code=0」的自相矛盾产物。
 
-## 步骤计划（23 步）
+## 步骤计划（25 步）
 
 | ID | 功能面 | 期望前台 | 导航/断言要点 | 风险 |
 |---|---|---|---|---|
@@ -84,6 +84,8 @@ exit_code=0」的自相矛盾产物。
 | 20 | 通知中心直启页面（code14 仅页面级） | NotificationCenterActivity | **页面级直启**：`am start -W -n PKG/.NotificationCenterActivity`（**不带 `-S`**）——官方旧样式 fallback 列表不含 code14，MineActivity 网格无法触达，直启仅证页面本体、不证入口可达性；断言前台 + `notification_title`「通知中心」+ Tab「系统通知」「预约提醒」+ 列表/空态/错误态（`notification_status`/`notification_list`）留档；Tab 切换门控：焦点须先在 Tab 行（不在则有界 DPAD_UP×3 复 dump 找回，仍不在不发 RIGHT/CENTER），DPAD_RIGHT 后复 dump 确认焦点为「预约提醒」才门控发 DPAD_CENTER 选中留档（焦点口径，选中态为下划线颜色 dump 不可判）；BACK 回 MainActivity。不点条目/全部已读等写操作 | - |
 | 21 | 设置页四 tab（播放/隐私/高级/分区管理） | SettingActivity | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv`「设置」(code0，`_open_phase2_entry` 两级 tap/滚动判据）→ `SettingActivity` 默认播放设置；左栏 `setting_tab_text` 四 tab 齐备 + 默认播放行（`setting_play_title` + 清晰度/在线人数显示）→ 切「隐私设置」有界轮询（≤`E2E_SETTING_PRIVACY_WAIT`=10s）隐私终态（列表项/错误重试态/「暂无数据」空态）→ 切「高级设置」断言 `setting_advanced_label`「个性化推荐」，开启态时 tap「关闭」chip 触发关闭确认对话框（`alertTitle`+`button1`「保持现状」/`button2`「关闭」rid 口径），命中则 tap「保持现状」（button1 屏内门控 + `_wait_fg` 未达记 `setting_advanced_keep` UNVERIFIED）取消并复 dump——**先断言对话框消失（`_dialog_state==None`）**再校验开启态未变（对话框仍在场 → keep FAIL，不拿遮挡旧态假 PASS）→ 切「分区管理」tap → 前台 `RegionManageActivity`，BACK 返回 `SettingActivity`；幂等 BACK 回 `MainActivity`。只读：不改任何开关，不点对话框「关闭」 | -（禁 OK/CENTER 盲激活；tab/chip/button1 均屏内 bounds 门控） |
 | 22 | 播放实验室页（code6） | PlayerLabActivity | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv`「播放实验室」(code6，`_open_phase2_entry` 两级 tap/滚动判据）→ `PlayerLabActivity`；入口 dump 断言 `player_lab_title`「播放实验室」+ `player_lab_item_label`「倍速」「4K」行 + `reset_setting`「恢复默认配置」→ 先 tap「恢复默认配置」复位默认起点（消除上次残留 prefs；复 dump 验前台 + 倍速「自动」`selected=true`，不可判 → UNVERIFIED）→ **倍速行子树限定** tap「开启」chip（`player_lab_item_chips` 子树内定位，禁整页首命中串到 4K 行同名 chip；复 dump 验「开启」`selected=true`，`selected=false` → FAIL）→ BACK 有界轮询（≤`E2E_PLAYERLAB_DIALOG_WAIT`=5s，单次 dump 失败不 break 继续轮询）脏检查对话框（`alertTitle`「提示」+ `button1`「确定」/`button2`「重新设置」rid 口径）→ tap「重新设置」（button2 屏内门控）短轮询复 dump（≤3 次/约 ≤2s）**先断言对话框消失**再断前台仍 PlayerLabActivity（对话框仍在场 → FAIL）→ 再 tap「恢复默认配置」（同口径验前台 + 「自动」`selected=true`）→ BACK ≤5s 直接回 `MineActivity` 且复 dump 成功无对话框（仍弹框/未回 → FAIL，复 dump 不可用 → UNVERIFIED；reset 应回到进入快照）；幂等清理回 `MainActivity`（脏对话框在场时先 tap「重新设置」关框）。仅写本地 `lab_speed`/`lab_4k`/`lab_interaction` prefs，终态回默认 -1/-1/0 | -（禁 OK/CENTER 盲激活；chip/button2/reset 均屏内 bounds 门控；**绝不点对话框「确定」**；不触登录/退出/其它写操作） |
+| 23 | 稍后再看页直启（WatchLaterActivity） | WatchLaterActivity | **页面级直启**：`am start -W -n PKG/.WatchLaterActivity`（**不带 `-S`**）——Mine 容器 `container_watch_later` 仅 `TvAuthStore.isValid()`（有 TV access_key）且 count>0 才渲染（round-023 §1.1 实测：仅 web cookie 时容器 GONE），无直接入口，故直启仅证页面本体、不证入口可达性；≤5s 轮询前台 → **标题有界轮询（默认 ≤`E2E_WATCHLATER_TITLE_WAIT`=3s，每 `E2E_WATCHLATER_TITLE_POLL`=0.5s）** dump 断言 `watch_later_title`「稍后再看」（首 dump 缺失重 dump 复核，耗尽仍缺失才 FAIL）→ 有界轮询（默认 ≤`E2E_WATCHLATER_WAIT`=10s，每 `E2E_WATCHLATER_POLL`=1s）页级状态终态：列表（`card_root` + 非空 `tv_title`）/ 空（`state_text` 命中 `no_watch_later_data`「什么都没有哦~可在手机上添加」或 `not_login_watch_later`「登录后查看你的稍后再看内容」）/ 错误+重试（`retry_button` 在场且 `state_text` 含「加载失败」）三者任一 → PASS 记 `kind`；超时仍 loading/未知 → **UNVERIFIED 不假 PASS**，dump 不可用 → UNVERIFIED；截图 → BACK ≤3s 回 `MainActivity`（未达则 `ensure_home` 冷启动归位，仍未回 → FAIL）。不点卡片、不点重试 | -（禁 OK/CENTER 盲激活；直启仅页面级） |
+| 24 | 帮助与反馈 type1 快捷反馈 + type3 联系客服 | HelpFeedbackActivity | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv`「帮助与反馈」(code11，`_open_phase2_entry` 两级 tap/滚动判据）→ 有界轮询（`E2E_HELP_WAIT`=10s）至少一个屏内 `help_tab_title`；**type1**：屏内 `help_tab_title`「快捷反馈」tap → **doc 异步有界轮询（默认 ≤`E2E_HELP_DOC_WAIT`=10s，每 `E2E_HELP_DOC_POLL`=1s）**：`renderFeedback` 先选分类后才 `fetchFeedbackDocs()`，首 dump 常为占位 `help_feedback_doc_empty`「暂无该分类的引导说明」，轮询至 doc 非占位/非空才断言 `HelpPageLogic` 6 分类全在场（播放卡顿/音画不同步/黑屏 花屏/频繁加载失败/闪退、设备响应慢/无法播放，逐项 bounds 宽 >0 且屏内，防 round-024 零宽回退）+ doc 文本（超时仍占位/空 → **UNVERIFIED，绝不把占位当 PASS**；doc 区域缺失/分类缺失/零宽 → FAIL）→ tap「音画不同步」→ 同口径轮询至 doc 变化或超时（未变时复 dump 重定位重试 tap 一次再轮询；仍未变 → FAIL；轮询超时仍占位/空 → UNVERIFIED；doc 区域缺失 → FAIL）；**type3**：屏内「联系客服」tab tap → dump 后 **有界 swipe 上滚复 dump（至多 `E2E_KEFU_SCROLL_MAX`=6 次）** 直到 `help_kefu_qr_text`「扫码反馈问题」+ `help_kefu_qr` + `help_kefu_device_info` 4 行（设备型号：/设备ID：/MID：/当前版本：）**均 bounds 完全屏内且宽高 ≥16px**（首屏 QR 占满、qr_text 仅露 4px、设备信息在 ScrollView 折叠线下，round-024 实证——不滚动必假 FAIL；设备节点已屏内但标签文案不全时滚动无用直接 FAIL）；tabs/分类/doc/客服段均截图；两段 BACK 回 `MainActivity`（未达 `ensure_home`）。tab 文案服务端驱动：缺失/不同 → 该子段 **UNVERIFIED 跳过**（不假 FAIL） | -（禁 OK/CENTER 盲激活；全程屏内 bounds 门控 tap；不触登录/退出/提交——type1/type3 均为纯展示页） |
 
 `--only` 不含 00 时自动补跑 00（基线/冷启动是后续步骤前提）。
 
@@ -120,6 +122,12 @@ exit_code=0」的自相矛盾产物。
 | playerlab_reset_initial / playerlab_toggle（step 22） | 入口先 tap 屏内 `reset_setting` 复位默认起点，复 dump 验前台仍 PlayerLabActivity **且**倍速「自动」`selected=true` → PASS；前台离开或 `selected=false` → **FAIL**；`selected` 不可判（chip 缺失/无 `selected` 属性）→ UNVERIFIED（默认态不可证，不假 PASS）；reset 缺失/屏外/复 dump 不可用 → UNVERIFIED，不 tap。倍速行「开启」chip 按 `player_lab_item_label`「倍速」后首个 `player_lab_item_chips` **子树限定**定位、屏内门控 tap 后复 dump：前台仍 PlayerLabActivity **且**「开启」`selected=true` → PASS；`selected=false`（tap 未命中/未选中）或前台离开 → **FAIL**；`selected` 不可判 → UNVERIFIED（detail 写清；仍进 BACK 轮询以脏对话框作间接证据）；chip 缺失/屏外 → UNVERIFIED 且脏对话框/重置/BACK 段成对 UNVERIFIED（未切换不装已切换） |
 | playerlab_dirty_dialog / playerlab_dismissed（step 22） | tap「开启」后 BACK 有界轮询（≤`E2E_PLAYERLAB_DIALOG_WAIT`=5s）`alertTitle`「提示」+ `button1`「确定」/`button2`「重新设置」rid 节点齐备 → PASS；**单次 dump 失败不 break，继续轮询至 deadline**（首轮成功后失败不得误 FAIL），仅全程无成功 dump → UNVERIFIED；有成功 dump 但超时未弹 → **FAIL**（切换已实证应脏）；button2 屏内门控 tap「重新设置」后 `_wait_fg` 达 PlayerLabActivity 且**短轮询复 dump（≤3 次/约 ≤2s，首次无对话框即停，用最后一次成功 dump 裁决）先断言对话框消失** → PASS（对话框仍在场 → **FAIL**，不拿遮挡旧态假 PASS；button2 屏外/全程复 dump 不可用/前台不符 → UNVERIFIED） |
 | playerlab_reset / playerlab_reset_back（step 22） | 「重新设置」留页后 tap 屏内 `reset_setting`，复 dump 验前台仍 PlayerLabActivity **且**倍速「自动」`selected=true` → PASS；前台离开或 `selected=false` → **FAIL**；`selected` 不可判 → UNVERIFIED（与 `playerlab_reset_initial` 同口径）；reset 后 BACK ≤5s 直接回 `MineActivity` 且复 dump 成功且无脏检查对话框 → PASS；复 dump 不可用 → UNVERIFIED（不假 PASS）；未回 Mine → **FAIL**，复 dump 仍见脏检查对话框 → **FAIL**（reset 应回到进入快照）；reset 未执行/复 dump 不可用（`_playerlab_tap_reset` 已记 `playerlab_reset` UNVERIFIED）→ `playerlab_reset_back` 亦记 UNVERIFIED（断言集不缺项） |
+| watchlater_open（step 23） | `am start -W` 后 ≤5s 前台 `WatchLaterActivity` **且** 标题有界轮询（默认 ≤3s/`E2E_WATCHLATER_TITLE_WAIT`）内 dump 命中 `watch_later_title`「稍后再看」→ PASS；前台未达 → **FAIL**；轮询耗尽 dump 可用但标题缺失 → **FAIL**；`am start` 失败或 dump 不可用 → UNVERIFIED（直启仅页面级，Mine 容器需 access_key 数据才渲染，入口可达性不在判据内） |
+| watchlater_state（step 23） | 有界轮询（默认 ≤10s）终态：列表（`card_root` 在场且 ≥1 个 `tv_title` 非空文案）/ 空（`state_text` 命中 `no_watch_later_data` 或 `not_login_watch_later` 逐字文案）/ 错误+重试（`retry_button` 在场且 `state_text` 含「加载失败」，uiautomator 排除 GONE 子树 → 在场 ⇔ 可见）任一 → PASS 并记 `kind=list\|empty\|error`；超时仍 loading（`state_progress`/`state_view` 在场）/ 未知 → **UNVERIFIED**（不假 PASS）；全程 dump 不可用 → UNVERIFIED |
+| watchlater_back（step 23） | BACK ≤3s 回 `MainActivity` → PASS；未达则 `ensure_home` 冷启动归位后复查 → 仍未回 → **FAIL** |
+| helpfeedback_open / helpfeedback_tabs（step 24） | Mine `setting_title`「帮助与反馈」(code11) 屏内两级 tap（中心→inset）达 `HelpFeedbackActivity` → PASS；dump 成功且网格无 `setting_title` / 两次 tap 后未达（`tap_missed`）→ **FAIL**；dump 不可用 / 服务端 title 未知 / 始终屏外 / 气泡·Mine 未达 → UNVERIFIED。tabs：有界轮询（`E2E_HELP_WAIT`=10s）至少一个屏内 `help_tab_title` 且前台仍为 HelpFeedbackActivity → PASS；轮询耗尽仍无 tab → **FAIL**；dump 不可用 / 前台离开 → UNVERIFIED |
+| helpfeedback_type1 / helpfeedback_type1_switch（step 24） | 屏内 `help_tab_title`「快捷反馈」tap → **doc 异步有界轮询（默认 ≤10s/`E2E_HELP_DOC_WAIT`，每 `E2E_HELP_DOC_POLL`=1s）至 doc 非占位/非空**：`HelpPageLogic.feedbackCategories()` 6 分类文案精确全命中且逐项 bounds 宽 >0 且完全屏内（防 GridLayout 零宽回退）**且** doc 非占位（占位=`help_feedback_doc_empty`「暂无该分类的引导说明」，fetch 异步填充，**占位绝不算 PASS**）→ PASS（记录 doc 文本）；分类缺失/零宽/屏外或 doc 区域缺失 → **FAIL**；轮询超时 doc 仍占位/空 → **UNVERIFIED**；「快捷反馈」tab 缺失/不同（服务端驱动）→ UNVERIFIED 并跳过 type1 子段。切换：tap 屏内「音画不同步」→ 同口径轮询至 doc 变化或超时，doc 非占位/非空且与初选「播放卡顿」不同 → PASS；未变时复 dump 重定位重试 tap 一次再轮询，仍未变 → **FAIL**；轮询超时仍占位/空 → **UNVERIFIED**；doc 区域缺失 → **FAIL**；dump 不可用 / 分类节点缺失 → UNVERIFIED |
+| helpfeedback_type3（step 24） | 屏内 `help_tab_title`「联系客服」tap → dump 后 **有界 swipe 上滚复 dump（至多 `E2E_KEFU_SCROLL_MAX`=6 次）**：前台仍 HelpFeedbackActivity **且** `help_kefu_qr_text`「扫码反馈问题」+ `help_kefu_qr` + `help_kefu_device_info` 文案含「设备型号：」「设备ID：」「MID：」「当前版本：」4 行，且三节点 bounds **完全屏内且宽高 ≥16px**（首屏 qr_text 仅露 4px、设备信息在折叠线下时滚动复 dump，`_kefu_missing` 屏内可见口径）→ PASS；滚动耗尽仍缺失/未屏内可见或前台离开 → **FAIL**；设备节点已屏内但标签文案不全 → **FAIL**（滚动无用）；「联系客服」tab 缺失/不同 → UNVERIFIED（不假 FAIL）；dump/滚动复 dump 不可用 → UNVERIFIED |
 | region:软键盘 | 键区 stddev ≥ 1.5（dump 键位包围盒优先，回退设计区×scale） |
 | logcat_probe | 注入唯一 tag → 读回成功（阳性对照；失败 → 日志类断言降级，不构成「无 FATAL」证据） |
 | search_input_onscreen | ENTER 前 dump 验证 keyword 上屏：**只认 search_text（R.id.search_text）/EditText 输入节点**含关键词——任意节点兜底已废（历史/热搜/联想等页面文案含 'mv' 会对空输入框假 PASS）；输入节点存在但无关键词 → FAIL（输入链路未生效）；dump 无输入节点锚点 → UNVERIFIED（不可证，不拿页面其它文本作证据）；dump 不可用 → UNVERIFIED |
@@ -176,6 +184,7 @@ stdout 协议：每步 `RESULT\tround=...\tstep=...\tverdict=...`；正常轮末
 `E2E_LOCK_WAIT_S=0`（设备锁争用短等待，0=非阻塞） · `E2E_PLAYBACK_RETRY_WAIT=5` /
 `E2E_PLAYBACK_RETRY_ATTEMPTS=2`（播放黑帧加载态短重试） · `E2E_LIVE_PLAY_WAIT=12` /
 `E2E_PLAYER_MENU_WAIT=8`（直播起播/菜单步起播等待）
+`E2E_WATCHLATER_WAIT=10` / `E2E_WATCHLATER_POLL=1.0`（23 稍后再看状态终态轮询）·
 `E2E_SETTING_PRIVACY_WAIT=10` / `E2E_SETTING_PRIVACY_POLL=1.0`（21 隐私 pane 终态轮询）·
 `E2E_SETTING_DIALOG_WAIT=5` / `E2E_SETTING_DIALOG_POLL=0.5`（21 关闭确认对话框轮询）·
 `E2E_MENU_KEEPALIVE_INTERVAL=1.0`（13/14 菜单捕获保活键间隔，秒；硬约束 0 < 值 < 3.0：
@@ -190,7 +199,8 @@ ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 - **绝不卸载 App / pm clear / 清数据**——模拟器登录态（uname=lsCoco）不可恢复。
 - **绝不点「退出登录」**（首页用户卡 `btn_logout`；MineActivity 无登出钮）与退出弹窗**「确定」**（exit_confirm）；
   04 个人中心全程禁 OK/CENTER；09 分区管理只读；18 登录页只切模式看面板，绝不点登录/发码/退出；
-  21 设置页只读核对：不改播放/隐私/个性化开关，不点关闭确认对话框「关闭」按钮（仅「保持现状」取消），不触注销。
+  21 设置页只读核对：不改播放/隐私/个性化开关，不点关闭确认对话框「关闭」按钮（仅「保持现状」取消），不触注销；
+  23 稍后再看直启只读：不点卡片、不点重试；24 帮助与反馈只切展示面板：点分类/tab 只换引导文案/客服展示，绝不提交反馈、不触登录/退出。
 - 报告中不泄露 token/SESSDATA/cookie 明文（登录态只查键名与 uname）。
 
 ## 已知局限（如实记录）
