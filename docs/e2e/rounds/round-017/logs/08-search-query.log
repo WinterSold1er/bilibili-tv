@@ -1,0 +1,10 @@
+[01:31:55] dump 08-exitdlg OK (41852B -> docs/e2e/rounds/round-017/dumps/08-exitdlg.xml)
+[01:31:59] dump 08-home OK (41852B -> docs/e2e/rounds/round-017/dumps/08-home.xml)
+[01:31:59] tap 105,44
+[01:32:04] screenshot 08-search-before -> OK (docs/e2e/rounds/round-017/screenshots/08-search-before.png)
+[01:32:04] input text 'mv'
+[01:32:08] dump 08-input OK (33331B -> docs/e2e/rounds/round-017/dumps/08-input.xml)
+[01:32:08] key ENTER(66)
+[01:32:19] screenshot 08-search-query -> OK (docs/e2e/rounds/round-017/screenshots/08-search-query.png)
+[01:32:19] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity
+[01:32:19] key BACK(4)

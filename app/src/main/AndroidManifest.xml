@@ -167,6 +167,15 @@
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
         </activity>
+        <!-- 个人中心 Phase 2：通知中心（code 14），横屏、全屏主题、仅内部拉起，
+             与 MineActivity/AboutActivity 同惯例。 -->
+        <activity
+            android:name=".NotificationCenterActivity"
+            android:theme="@style/Theme.BiliTV.Fullscreen"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density">
+        </activity>
 
         <!-- DLNA MediaRenderer 投屏接收服务（「云视听小电视」）：仅本机内部拉起
              （exported=false）；mediaPlayback 类型前台服务（targetSdk 34 要求）。 -->

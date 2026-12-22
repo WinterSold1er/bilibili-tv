@@ -32,9 +32,10 @@ import org.w3c.dom.NodeList;
  * 46 → button {@code [{901 弹幕开关}, {903 问题反馈}]}；common_live_v2
  * 首组 46 位于 51 之后、无 JSON button 子组。smali：
  * {@code MoreMenuData$b.Y()} 901 仅翻转弹幕可见性（无网络）；
- * {@code MoreMenuData$b.V()} 903 仅 BLRouter 跳官方内嵌 {@code /faq}
- * （requestCode 0x3040）——本 app 无 FAQ 页，故 903 阻塞不展示假入口。
- * 本面板与 VOD/PGC type=9「更多」（PlayerSettingsPanel 906/902/908/911）
+ * {@code MoreMenuData$b.V()} 903 经 BLRouter 跳官方内嵌 {@code /faq}
+ * （requestCode 0x3040）后暂停播放——本 app 已有 HelpFeedbackActivity，
+ * 903 落地为暂停后 startActivityForResult。
+ * 本面板与 VOD/PGC type=9「更多」（PlayerSettingsPanel 906/902/903/908/911）
  * 互斥独立，901 复用 {@code toggleDanmaku()} 与 35 同一状态/文案。
  */
 public class PlayerLiveMorePanelTest {
@@ -48,22 +49,30 @@ public class PlayerLiveMorePanelTest {
     }
 
     @Test
-    public void liveMorePanelContainsOnly901DanmakuSwitch() {
-        assertEquals(1, PlayerActivity.liveMoreRowCount());
-        assertArrayEquals(new int[]{901}, PlayerActivity.liveMoreRowIds());
-        // 903 阻塞（官方仅 /faq 路由，无 FAQ 页）/ VOD 专属 906/902/908/911
-        // 均不得混入直播子面板
+    public void liveMorePanelContains901Then903InOfficialOrder() {
+        assertEquals(2, PlayerActivity.liveMoreRowCount());
+        assertArrayEquals(new int[]{901, 903}, PlayerActivity.liveMoreRowIds());
+        // VOD 专属 906/902/908/911 均不得混入直播子面板
         List<Integer> ids = new ArrayList<>();
         for (int id : PlayerActivity.liveMoreRowIds()) {
             ids.add(id);
         }
-        assertFalse(ids.contains(903));
+        assertTrue(ids.contains(903));
         assertFalse(ids.contains(906));
         assertFalse(ids.contains(902));
         assertFalse(ids.contains(908));
         assertFalse(ids.contains(911));
-        assertArrayEquals(new int[]{R.string.player_live_more_danmaku_switch},
+        assertArrayEquals(new int[]{R.string.player_live_more_danmaku_switch,
+                        R.string.player_live_more_feedback},
                 PlayerActivity.liveMoreRowLabelRes());
+        // 按下标取行 id + 903 分流谓词（越界钳制）
+        assertEquals(901, PlayerActivity.liveMoreRowIdAt(0));
+        assertEquals(903, PlayerActivity.liveMoreRowIdAt(1));
+        assertEquals(903, PlayerActivity.liveMoreRowIdAt(99));
+        assertEquals(901, PlayerActivity.liveMoreRowIdAt(-1));
+        assertTrue(PlayerActivity.liveMoreRowIsFeedback(903));
+        assertFalse(PlayerActivity.liveMoreRowIsFeedback(901));
+        assertFalse(PlayerActivity.liveMoreRowIsFeedback(902));
         // 每次返回新数组：调用方改动不污染后续构成
         assertNotSame(PlayerActivity.liveMoreRowIds(), PlayerActivity.liveMoreRowIds());
     }
@@ -87,10 +96,14 @@ public class PlayerLiveMorePanelTest {
 
     @Test
     public void liveMoreSelectionWraps() {
-        // 单行（当前仅 901）：UP/DOWN 恒停首行
+        // 两行（901/903）：DOWN 0->1->0，UP 0->1->0 环形
+        assertEquals(1, PlayerActivity.liveMoreNextSelection(0, KeyEvent.KEYCODE_DPAD_DOWN, 2));
+        assertEquals(0, PlayerActivity.liveMoreNextSelection(1, KeyEvent.KEYCODE_DPAD_DOWN, 2));
+        assertEquals(1, PlayerActivity.liveMoreNextSelection(0, KeyEvent.KEYCODE_DPAD_UP, 2));
+        assertEquals(0, PlayerActivity.liveMoreNextSelection(1, KeyEvent.KEYCODE_DPAD_UP, 2));
         assertEquals(0, PlayerActivity.liveMoreNextSelection(0, KeyEvent.KEYCODE_DPAD_DOWN, 1));
         assertEquals(0, PlayerActivity.liveMoreNextSelection(0, KeyEvent.KEYCODE_DPAD_UP, 1));
-        // 扩容预留（903 解阻塞后）：count=3 环形
+        // count=3 环形（通用纯逻辑）
         assertEquals(1, PlayerActivity.liveMoreNextSelection(0, KeyEvent.KEYCODE_DPAD_DOWN, 3));
         assertEquals(0, PlayerActivity.liveMoreNextSelection(2, KeyEvent.KEYCODE_DPAD_DOWN, 3));
         assertEquals(2, PlayerActivity.liveMoreNextSelection(0, KeyEvent.KEYCODE_DPAD_UP, 3));
@@ -101,10 +114,18 @@ public class PlayerLiveMorePanelTest {
     }
 
     @Test
-    public void vodMorePanelUnchangedByLivePanel() {
-        // VOD/PGC type=9 面板构成与官方相对序零变化（互斥独立）
-        assertArrayEquals(new int[]{906, 902, 908, 911},
+    public void vodMorePanelContains903InOfficialOrder() {
+        // VOD/PGC type=9 面板含 903（906/902/903/908/911，官方 v159 相对序）
+        assertArrayEquals(new int[]{906, 902, 903, 908, 911},
                 PlayerSettingsPanel.moreRowIds());
+    }
+
+    @Test
+    public void shouldPauseForExternalOnlyWhenPlayingOrPlayWhenReady() {
+        assertTrue(PlayerActivity.shouldPauseForExternal(true, false));
+        assertTrue(PlayerActivity.shouldPauseForExternal(false, true));
+        assertTrue(PlayerActivity.shouldPauseForExternal(true, true));
+        assertFalse(PlayerActivity.shouldPauseForExternal(false, false));
     }
 
     // ---------------------------------------------------------- 源码 / XML 解析
@@ -258,6 +279,12 @@ public class PlayerLiveMorePanelTest {
         assertTrue("open must hide menu before marking open",
                 open.indexOf("hideMenu()") >= 0
                         && open.indexOf("hideMenu()") < open.indexOf("liveMorePanelOpen = true"));
+        assertTrue("open must build 901 row then 903 row in official order",
+                open.indexOf("buildLiveMoreDanmakuRow()") >= 0
+                        && open.indexOf("buildLiveMoreDanmakuRow()")
+                                < open.indexOf("buildLiveMoreFeedbackRow()")
+                        && open.indexOf("buildLiveMoreFeedbackRow()")
+                                < open.indexOf("liveMorePanelOverlay.setVisibility(View.VISIBLE)"));
         // 901 与 35 同一 toggleDanmaku() 状态/toast
         int toggleStart = java.indexOf("private void toggleLiveMoreDanmaku()");
         String toggle = java.substring(toggleStart,
@@ -275,15 +302,17 @@ public class PlayerLiveMorePanelTest {
     }
 
     @Test
-    public void liveMoreKeyBranchClosesToMoreButtonAndSwitchesOnOk() throws Exception {
+    public void liveMoreKeyBranchClosesToMoreButtonAndDispatchesOnOk() throws Exception {
         String java = playerActivitySource();
         int onKeyDown = java.indexOf("public boolean onKeyDown");
         int branch = java.indexOf("if (liveMorePanelOpen)", onKeyDown);
         assertTrue("onKeyDown liveMore branch missing", branch >= 0);
-        String block = java.substring(branch, branch + 2200);
-        assertTrue("OK/left/right must toggle 901", block.contains("toggleLiveMoreDanmaku();"));
-        assertTrue("UP/DOWN must use liveMoreNextSelection",
-                block.contains("liveMoreNextSelection("));
+        String block = java.substring(branch, java.indexOf("// TRI-04/34", branch));
+        // ←→/OK 按选中行分流（901 切换 / 903 跳转），不再无条件切弹幕
+        assertTrue("OK/left/right must dispatch via handleLiveMoreConfirm",
+                block.contains("handleLiveMoreConfirm();"));
+        assertTrue("UP/DOWN must use liveMoreNextSelection and move focus",
+                block.contains("liveMoreNextSelection(") && block.contains("focusLiveMoreRow();"));
         assertTrue("BACK must close panel", block.contains("closeLiveMorePanel();"));
         // 关闭先 showMenu() 再回焦来源「更多」按钮
         int closeStart = java.indexOf("private void closeLiveMorePanel()");
@@ -318,6 +347,85 @@ public class PlayerLiveMorePanelTest {
         String xml = readRepoFile("app/src/main/res/values/player_strings.xml");
         assertTrue(xml.contains("player_menu_more"));
         assertTrue(xml.contains("player_live_more_danmaku_switch"));
+        assertTrue(xml.contains("player_live_more_feedback"));
+        assertTrue(xml.contains("问题反馈"));
+    }
+
+    @Test
+    public void feedbackRowPausesThenOpensHelpFeedback() throws Exception {
+        String java = playerActivitySource();
+        // 选中行分流：903 收口面板后开反馈页，901 切弹幕
+        int confirm = java.indexOf("private void handleLiveMoreConfirm()");
+        assertTrue("handleLiveMoreConfirm missing", confirm >= 0);
+        String dispatch = java.substring(confirm,
+                java.indexOf("private void focusLiveMoreRow", confirm));
+        assertTrue(dispatch.contains("liveMoreRowIsFeedback(liveMoreRowIdAt(liveMoreSelectedRow))"));
+        assertTrue(dispatch.indexOf("closeLiveMorePanelSilently();")
+                < dispatch.indexOf("openHelpFeedback();"));
+        assertTrue(dispatch.contains("toggleLiveMoreDanmaku();"));
+        // 暂停先于跳转；暂停置 userPaused + player.pause()（返回不误继续）
+        int open = java.indexOf("private void openHelpFeedback()");
+        String openBody = java.substring(open,
+                java.indexOf("private void restoreFeedbackReturnFocus", open));
+        assertTrue("openHelpFeedback must arm feedbackLaunchPending before jumping",
+                openBody.indexOf("feedbackLaunchPending = true;")
+                        < openBody.indexOf("startActivityForResult"));
+        assertTrue(openBody.indexOf("pauseForFeedback();")
+                < openBody.indexOf("startActivityForResult"));
+        assertTrue(openBody.contains("new Intent(this, HelpFeedbackActivity.class), REQ_FEEDBACK)"));
+        int pause = java.indexOf("private void pauseForFeedback()");
+        String pauseBody = java.substring(pause, open);
+        assertTrue(pauseBody.contains("shouldPauseForExternal(player.isPlaying(), player.getPlayWhenReady())"));
+        assertTrue(pauseBody.contains("userPaused = true;"));
+        assertTrue(pauseBody.contains("player.pause();"));
+        assertTrue(java.contains("private static final int REQ_FEEDBACK = 0x3040;"));
+        // 903 行用官方文案资源
+        int row = java.indexOf("private View buildLiveMoreFeedbackRow()");
+        assertTrue(java.substring(row, row + 1200).contains("R.string.player_live_more_feedback"));
+        // VOD/PGC 入口：设置面板回调先收面板再走同一 openHelpFeedback
+        int listener = java.indexOf("public void onOpenFeedback()");
+        String listenerBody = java.substring(listener, listener + 900);
+        assertTrue("settings 903 must mark settings source before jumping",
+                listenerBody.indexOf("feedbackLaunchFromSettings = true;")
+                        < listenerBody.indexOf("openHelpFeedback();"));
+        assertTrue(listenerBody.contains("settingsPanel.close();"));
+        assertTrue(listenerBody.indexOf("settingsPanel.close();")
+                < listenerBody.indexOf("openHelpFeedback();"));
+    }
+
+    @Test
+    public void feedbackLaunchFailureResetsPendingAndRestoresFocus() throws Exception {
+        // reviewer-41 阻断：startActivityForResult 裸调抛 ActivityNotFoundException/
+        // SecurityException 时 feedbackLaunchPending 永不清除 → dispatchKeyEvent/
+        // onKeyUp 永久吞 OK。启动必须包 try/catch，catch 内复位 pending 并恢复焦点。
+        String java = playerActivitySource();
+        int open = java.indexOf("private void openHelpFeedback()");
+        assertTrue("openHelpFeedback missing", open >= 0);
+        String openBody = java.substring(open,
+                java.indexOf("private void restoreFeedbackReturnFocus", open));
+        int tryIdx = openBody.indexOf("try");
+        int startIdx = openBody.indexOf("startActivityForResult");
+        int catchIdx = openBody.indexOf("catch", startIdx);
+        assertTrue("startActivityForResult must be wrapped in try",
+                tryIdx >= 0 && tryIdx < startIdx);
+        assertTrue("startActivityForResult must have a catch",
+                catchIdx > startIdx);
+        String catchHeader = openBody.substring(catchIdx,
+                openBody.indexOf(')', catchIdx) + 1);
+        assertTrue("catch must cover ActivityNotFoundException",
+                catchHeader.contains("ActivityNotFoundException"));
+        assertTrue("catch must cover SecurityException",
+                catchHeader.contains("SecurityException"));
+        String catchBody = openBody.substring(catchIdx);
+        assertTrue("catch must clear feedbackLaunchPending",
+                catchBody.contains("feedbackLaunchPending = false;"));
+        assertTrue("catch must restore return focus",
+                catchBody.contains("restoreFeedbackReturnFocus();"));
+        assertTrue("focus restore (pending-gated) must precede explicit clear",
+                catchBody.indexOf("restoreFeedbackReturnFocus();")
+                        < catchBody.indexOf("feedbackLaunchPending = false;"));
+        assertTrue("catch must log, not swallow silently",
+                catchBody.contains("Log.e") && catchBody.contains(", e)"));
     }
 
     @Test
@@ -348,6 +456,118 @@ public class PlayerLiveMorePanelTest {
     }
 
     @Test
+    public void dispatchKeyEventSwallowsOkWhileFeedbackLaunchPending() throws Exception {
+        // reviewer-39 #1：真实 UP 走 dispatchKeyEvent 预路由，不经 onKeyUp。
+        // 守卫必须在 dispatchKeyEvent 内、先于 isOkRoutedToActivity()->handleOkKey，
+        // 仅吞 DPAD_CENTER/ENTER；其它键仍派发 super。
+        String java = playerActivitySource();
+        int start = java.indexOf("public boolean dispatchKeyEvent");
+        assertTrue("dispatchKeyEvent missing", start >= 0);
+        String dispatch = java.substring(start,
+                java.indexOf("private boolean isOkRoutedToActivity", start));
+        int guard = dispatch.indexOf("feedbackLaunchPending");
+        assertTrue("dispatchKeyEvent must guard on feedbackLaunchPending", guard >= 0);
+        assertTrue("pending guard must precede handleOkKey route",
+                guard < dispatch.indexOf("handleOkKey(event)"));
+        String guardBody = dispatch.substring(guard,
+                dispatch.indexOf("return true;", guard) + "return true;".length());
+        assertTrue("guard must only swallow OK keys",
+                guardBody.contains("KEYCODE_DPAD_CENTER") && guardBody.contains("KEYCODE_ENTER"));
+        assertFalse("guard must not swallow BACK (normal return)",
+                guardBody.contains("KEYCODE_BACK"));
+        // isOkRoutedToActivity 同口径兜底（DOWN 侧）
+        String routed = java.substring(java.indexOf("private boolean isOkRoutedToActivity()"),
+                java.indexOf("public boolean onKeyDown", start));
+        assertTrue("isOkRoutedToActivity must reject pending feedback launch",
+                routed.indexOf("if (feedbackLaunchPending)") >= 0
+                        && routed.indexOf("if (feedbackLaunchPending)")
+                                < routed.indexOf("if (shareOpen)"));
+        // onKeyUp 亦含 pending 守卫（双层，DOWN 已吞时 UP 再兜底）
+        String onKeyUp = java.substring(java.indexOf("public boolean onKeyUp"),
+                java.indexOf("private long okLongPressThresholdMs",
+                        java.indexOf("public boolean onKeyUp")));
+        assertTrue("onKeyUp OK guard must include feedbackLaunchPending",
+                onKeyUp.indexOf("feedbackLaunchPending")
+                        < onKeyUp.indexOf("handleOkKey(event)"));
+    }
+
+    @Test
+    public void feedbackReturnRestoresFocusByLaunchSource() throws Exception {
+        // reviewer-39 #2：REQ_FEEDBACK 返回必须恢复焦点（非直接 return），
+        // 直播 showMenu+回焦捕获的「更多」按钮，设置重开面板回焦「更多」行；
+        // onResume 兜底消费同一 pending 标志。
+        String java = playerActivitySource();
+        int result = java.indexOf("protected void onActivityResult");
+        String resultBody = java.substring(result,
+                java.indexOf("protected void onResume", result));
+        int feedbackBranch = resultBody.indexOf("requestCode == REQ_FEEDBACK");
+        assertTrue("onActivityResult must branch on REQ_FEEDBACK", feedbackBranch >= 0);
+        assertTrue("REQ_FEEDBACK branch must precede REQ_LOGIN handling",
+                feedbackBranch < resultBody.indexOf("requestCode != REQ_LOGIN"));
+        String feedbackSegment = resultBody.substring(feedbackBranch,
+                resultBody.indexOf("requestCode != REQ_LOGIN", feedbackBranch));
+        assertTrue("REQ_FEEDBACK branch must restore focus",
+                feedbackSegment.contains("restoreFeedbackReturnFocus();"));
+        int restore = java.indexOf("private void restoreFeedbackReturnFocus()");
+        String restoreBody = java.substring(restore,
+                java.indexOf("private void closeLiveMorePanel()", restore));
+        assertTrue("restore must be pending-gated (idempotent)",
+                restoreBody.contains("if (!feedbackLaunchPending)")
+                        && restoreBody.contains("feedbackLaunchPending = false;"));
+        assertTrue("settings source must reopen settings panel at more row",
+                restoreBody.contains("settingsPanel.restoreAtMoreRow()"));
+        assertTrue("live source must showMenu then focus captured source",
+                restoreBody.indexOf("showMenu();")
+                        < restoreBody.indexOf("placeMenuDefaultFocus(target)"));
+        assertTrue("live focus placement must check isShown",
+                restoreBody.contains("target != null && target.isShown()"));
+        int resume = java.indexOf("protected void onResume()");
+        String resumeBody = java.substring(resume, java.indexOf("protected void onPause", resume));
+        assertTrue("onResume must consume pending feedback launch as fallback",
+                resumeBody.indexOf("feedbackLaunchPending")
+                        < resumeBody.indexOf("restoreFeedbackReturnFocus()"));
+        // 直播捕获必须在静默收口（置空 liveMoreReturnFocus）之前
+        int launch = java.indexOf("private void launchFeedbackFromLiveMore()");
+        String launchBody = java.substring(launch,
+                java.indexOf("private void focusLiveMoreRow", launch));
+        assertTrue("launch must capture return focus before silent close",
+                launchBody.indexOf("feedbackLaunchReturnFocus = liveMoreReturnFocus")
+                        < launchBody.indexOf("closeLiveMorePanelSilently();")
+                        && launchBody.indexOf("closeLiveMorePanelSilently();")
+                                < launchBody.indexOf("openHelpFeedback();"));
+    }
+
+    @Test
+    public void feedbackTouchRowLaunchesDirectlyWithoutSelectedRow() throws Exception {
+        // reviewer-39 #3：903 行触摸必须直达反馈启动口，不经按
+        // liveMoreSelectedRow 分流的 handleLiveMoreConfirm（默认 0 时误切弹幕）。
+        String java = playerActivitySource();
+        int row = java.indexOf("private View buildLiveMoreFeedbackRow()");
+        String rowBody = java.substring(row, java.indexOf("private void handleLiveMoreConfirm", row));
+        int click = rowBody.indexOf("setOnClickListener");
+        assertTrue("903 row must have a click listener", click >= 0);
+        // 仅取 onClick 方法体（注释提及分流名不算调用）
+        int onClick = rowBody.indexOf("public void onClick", click);
+        String clickBody = rowBody.substring(onClick,
+                rowBody.indexOf("});", onClick) + 2);
+        assertTrue("touch click must launch feedback directly",
+                clickBody.contains("launchFeedbackFromLiveMore();"));
+        assertFalse("touch click must not dispatch via selected row",
+                clickBody.contains("handleLiveMoreConfirm()"));
+        // 键盘分流仍走同一启动口；启动口本身不得依赖选中行（防双路径漂移）
+        String launchBody = java.substring(java.indexOf("private void launchFeedbackFromLiveMore()"),
+                java.indexOf("private void focusLiveMoreRow",
+                        java.indexOf("private void launchFeedbackFromLiveMore()")));
+        assertFalse("launch helper must not depend on selected row",
+                launchBody.contains("liveMoreSelectedRow")
+                        || launchBody.contains("liveMoreRowIsFeedback"));
+        String confirmBody = java.substring(java.indexOf("private void handleLiveMoreConfirm()"),
+                java.indexOf("private void launchFeedbackFromLiveMore()"));
+        assertTrue("keyboard 903 dispatch must use the same launch helper",
+                confirmBody.contains("launchFeedbackFromLiveMore();"));
+    }
+
+    @Test
     public void liveMoreToggleOnlyOnFirstDownRepeatGuarded() throws Exception {
         String java = playerActivitySource();
         int onKeyDown = java.indexOf("public boolean onKeyDown");
@@ -355,14 +575,14 @@ public class PlayerLiveMorePanelTest {
         assertTrue("onKeyDown liveMore branch missing", branch >= 0);
         String block = java.substring(branch,
                 java.indexOf("// TRI-04/34", branch));
-        // LEFT/RIGHT/OK 切换 901 仅首次 DOWN（repeatCount==0）；自动重复不得再翻转
+        // LEFT/RIGHT/OK 激活仅首次 DOWN（repeatCount==0）；自动重复不得再翻转/跳转
         int leftCase = block.indexOf("case KeyEvent.KEYCODE_DPAD_LEFT:");
         int backCase = block.indexOf("case KeyEvent.KEYCODE_BACK:", leftCase);
         String toggleCase = block.substring(leftCase, backCase);
-        assertTrue("901 toggle must be guarded by repeatCount==0",
+        assertTrue("confirm must be guarded by repeatCount==0",
                 toggleCase.contains("event.getRepeatCount() == 0")
                         && toggleCase.indexOf("event.getRepeatCount() == 0")
-                                < toggleCase.indexOf("toggleLiveMoreDanmaku();"));
+                                < toggleCase.indexOf("handleLiveMoreConfirm();"));
         // UP/DOWN 行内移动保留自动重复：该段不得出现 repeat 守卫
         String upDownCase = block.substring(0, leftCase);
         assertFalse("UP/DOWN navigation must keep auto-repeat",
@@ -391,20 +611,23 @@ public class PlayerLiveMorePanelTest {
     }
 
     @Test
-    public void liveMoreRowIdsDeclarationContainsNo903() throws Exception {
+    public void liveMoreRowIdsDeclarationContains901Then903() throws Exception {
         String java = playerActivitySource();
+        assertTrue(java.contains("static final int LIVE_MORE_DANMAKU = 901;"));
+        assertTrue(java.contains("static final int LIVE_MORE_FEEDBACK = 903;"));
         int start = java.indexOf("static int[] liveMoreRowIds()");
         assertTrue("liveMoreRowIds missing", start >= 0);
-        // 回退到方法前 javadoc，阻塞理由在注释里
-        int docStart = java.lastIndexOf("/**", start);
-        String decl = java.substring(docStart, java.indexOf("static int liveMoreRowCount", start));
-        // 仅看 return 语句（javadoc 注释里提 903 是阻塞登记，不算入面板）
+        String decl = java.substring(start, java.indexOf("static int liveMoreRowIdAt", start));
         String ret = decl.substring(decl.indexOf("return new int"));
-        assertTrue(ret.contains("new int[]{901}"));
-        assertFalse("903 must stay blocked (no /faq page), not in row ids",
-                ret.contains("903"));
-        // 阻塞理由必须留在代码注释里（/faq 路由证据）
-        assertTrue("903 block reason must cite /faq route",
-                decl.contains("/faq"));
+        assertTrue("liveMoreRowIds must be 901 then 903",
+                ret.indexOf("LIVE_MORE_DANMAKU") >= 0
+                        && ret.indexOf("LIVE_MORE_DANMAKU") < ret.indexOf("LIVE_MORE_FEEDBACK"));
+        assertTrue("label resources must include 903 feedback in same order",
+                java.substring(java.indexOf("static int[] liveMoreRowLabelRes()"),
+                        java.indexOf("static boolean shouldPauseForExternal"))
+                        .indexOf("player_live_more_danmaku_switch")
+                        < java.substring(java.indexOf("static int[] liveMoreRowLabelRes()"),
+                        java.indexOf("static boolean shouldPauseForExternal"))
+                        .indexOf("player_live_more_feedback"));
     }
 }

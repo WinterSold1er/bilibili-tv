@@ -1,0 +1,23 @@
+{
+ "generated_at": "2026-12-23T01:19:01",
+ "serial": "emulator-5556",
+ "app_version": "0.10.0-beta",
+ "defects": [
+  {
+   "id": "EMU-00-network-reachability",
+   "step": "00",
+   "slug": "setup",
+   "page": "设备/App 状态",
+   "assert_id": "network_reachability",
+   "expected": "",
+   "actual": "api.bilibili.com 不可达: <空>",
+   "severity": "medium",
+   "category": "environment",
+   "evidence": [
+    "dumps/00-probe.xml",
+    "asserts/00-setup.asserts.tsv"
+   ],
+   "is_new": true
+  }
+ ]
+}

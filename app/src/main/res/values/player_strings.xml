@@ -200,4 +200,5 @@
          .Y() 本地弹幕可见性翻转，与 35 弹幕按钮同一开关状态）。 -->
     <string name="player_menu_more">更多</string>
     <string name="player_live_more_danmaku_switch">弹幕开关</string>
+    <string name="player_live_more_feedback">问题反馈</string>
 </resources>

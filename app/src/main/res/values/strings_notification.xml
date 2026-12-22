@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知中心（个人中心 code 14，官方 NotificationCenterActivity）。
+     Tab 文案「系统通知」「预约提醒」逐字取自 decoded
+     NotificationCenterActivity.smali（\u7cfb\u7edf\u901a\u77e5 / \u9884\u7ea6\u63d0\u9192）。
+     其余文案（标题/空态/错误/重试/全部已读）官方 decoded 中未取证，
+     自撰占位并在此注释，不冒充官方文案。 -->
+<resources>
+    <string name="notification_title">通知中心</string>
+    <string name="notification_tab_system">系统通知</string>
+    <string name="notification_tab_appointment">预约提醒</string>
+    <!-- 自撰：官方空态文案未取证。 -->
+    <string name="notification_empty">暂无通知</string>
+    <!-- 自撰：官方错误态文案未取证；请求失败时优先展示接口原因。 -->
+    <string name="notification_load_failed">加载失败，请重试</string>
+    <string name="notification_retry">重试</string>
+    <!-- 自撰：官方「全部已读」入口仅 has_read_all==1 时启用（G1/N1），
+         文案未取证故自撰。 -->
+    <string name="notification_read_all">全部已读</string>
+    <!-- 自撰：未读条目标题提示（has_read==0），非官方文案。 -->
+    <string name="notification_unread_hint">未读</string>
+</resources>

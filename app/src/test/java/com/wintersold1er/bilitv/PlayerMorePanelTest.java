@@ -18,25 +18,27 @@ import java.util.List;
 /**
  * TRI-04/TRI-34「更多」二级面板单测（JVM，零 Android 依赖）：
  * 官方 menu_v2_default.json type=9 button 组 v159 序
- * 906/902/903/907/908/910/911；本仓库仅落地 906/902/908/911（官方相对序），
- * 903/907/910 无端点/数据不展示。断言行序、开关值映射、环形选行、902 行构建
+ * 906/902/903/907/908/910/911；本仓库落地 906/902/903/908/911（官方相对序），
+ * 907/910 无数据/能力不展示。断言行序、开关值映射、环形选行、902/903 分流
  * 与按键层序（videoInfoOpen 压制设置面板）。
  */
 public class PlayerMorePanelTest {
 
     @Test
     public void moreRowsKeepOfficialV159RelativeOrder() {
-        assertEquals(4, PlayerSettingsPanel.moreRowCount());
+        assertEquals(5, PlayerSettingsPanel.moreRowCount());
         assertArrayEquals(new int[]{
                         PlayerSettingsPanel.MORE_PROGRESS,
                         PlayerSettingsPanel.MORE_VIDEO_INFO,
+                        PlayerSettingsPanel.MORE_FEEDBACK,
                         PlayerSettingsPanel.MORE_MIRROR,
                         PlayerSettingsPanel.MORE_ONLINE},
                 PlayerSettingsPanel.moreRowIds());
-        assertArrayEquals(new int[]{906, 902, 908, 911}, PlayerSettingsPanel.moreRowIds());
+        assertArrayEquals(new int[]{906, 902, 903, 908, 911}, PlayerSettingsPanel.moreRowIds());
         assertArrayEquals(new int[]{
                         R.string.player_more_progress_display,
                         R.string.player_more_video_info,
+                        R.string.player_more_feedback,
                         R.string.player_more_mirror,
                         R.string.player_more_online_display},
                 PlayerSettingsPanel.moreRowLabelRes());
@@ -45,43 +47,46 @@ public class PlayerMorePanelTest {
     }
 
     @Test
-    public void unsupportedOfficialIdsAreNotShown() {
-        // 903 问题反馈 / 907 跳过片头片尾 / 910 音量均衡：无端点/数据，不展示假入口
+    public void feedbackShownBut907And910NotShown() {
+        // 903 问题反馈已落地（HelpFeedbackActivity）；907 跳过片头片尾 /
+        // 910 音量均衡无数据/能力，不展示假入口
         List<Integer> ids = new java.util.ArrayList<>();
         for (int id : PlayerSettingsPanel.moreRowIds()) {
             ids.add(id);
         }
-        assertFalse(ids.contains(903));
+        assertTrue(ids.contains(903));
         assertFalse(ids.contains(907));
         assertFalse(ids.contains(910));
-        // 官方 v159 序中 902 在 906 之后、908 在 902 之后：相对序保持
+        // 官方 v159 相对序：906 < 902 < 903 < 908 < 911
         assertTrue(ids.indexOf(906) < ids.indexOf(902));
-        assertTrue(ids.indexOf(902) < ids.indexOf(908));
+        assertTrue(ids.indexOf(902) < ids.indexOf(903));
+        assertTrue(ids.indexOf(903) < ids.indexOf(908));
         assertTrue(ids.indexOf(908) < ids.indexOf(911));
     }
 
     @Test
-    public void moreRowValueResMapsSwitchesAndVideoInfoEmpty() {
+    public void moreRowValueResMapsSwitchesAndNonSwitchRowsEmpty() {
         int on = R.string.player_menu_dm_state_on;
         int off = R.string.player_menu_dm_state_off;
-        assertArrayEquals(new int[]{on, 0, off, on},
+        // 902/903 无值 0（index 1/2）；906/908/911 开关
+        assertArrayEquals(new int[]{on, 0, 0, off, on},
                 PlayerSettingsPanel.moreRowValueRes(true, true, false));
-        assertArrayEquals(new int[]{off, 0, on, off},
+        assertArrayEquals(new int[]{off, 0, 0, on, off},
                 PlayerSettingsPanel.moreRowValueRes(false, false, true));
-        assertArrayEquals(new int[]{off, 0, off, off},
+        assertArrayEquals(new int[]{off, 0, 0, off, off},
                 PlayerSettingsPanel.moreRowValueRes(false, false, false));
-        assertArrayEquals(new int[]{on, 0, on, on},
+        assertArrayEquals(new int[]{on, 0, 0, on, on},
                 PlayerSettingsPanel.moreRowValueRes(true, true, true));
     }
 
     @Test
-    public void moreSelectionWrapsWithinFourRows() {
-        assertEquals(1, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_DOWN, 4));
-        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(3, KeyEvent.KEYCODE_DPAD_DOWN, 4));
-        assertEquals(3, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_UP, 4));
-        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(1, KeyEvent.KEYCODE_DPAD_UP, 4));
-        assertEquals(2, PlayerSettingsPanel.nextMoreSelection(2, KeyEvent.KEYCODE_DPAD_LEFT, 4));
-        assertEquals(2, PlayerSettingsPanel.nextMoreSelection(2, KeyEvent.KEYCODE_DPAD_CENTER, 4));
+    public void moreSelectionWrapsWithinFiveRows() {
+        assertEquals(1, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_DOWN, 5));
+        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(4, KeyEvent.KEYCODE_DPAD_DOWN, 5));
+        assertEquals(4, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_UP, 5));
+        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(1, KeyEvent.KEYCODE_DPAD_UP, 5));
+        assertEquals(2, PlayerSettingsPanel.nextMoreSelection(2, KeyEvent.KEYCODE_DPAD_LEFT, 5));
+        assertEquals(2, PlayerSettingsPanel.nextMoreSelection(2, KeyEvent.KEYCODE_DPAD_CENTER, 5));
     }
 
     @Test
@@ -315,9 +320,11 @@ public class PlayerMorePanelTest {
                 PlayerSettingsPanel.toggleMoreState(908, true, true, false));
         assertArrayEquals(new boolean[]{true, true, true},
                 PlayerSettingsPanel.toggleMoreState(911, true, true, false));
-        // 902 视频信息无开关：原样
+        // 902 视频信息 / 903 问题反馈无开关：原样（LEFT/RIGHT 亦不写盘）
         assertArrayEquals(new boolean[]{true, true, false},
                 PlayerSettingsPanel.toggleMoreState(902, true, true, false));
+        assertArrayEquals(new boolean[]{true, true, false},
+                PlayerSettingsPanel.toggleMoreState(903, true, true, false));
         // 二次切换复原（持久化往返一致）
         boolean[] once = PlayerSettingsPanel.toggleMoreState(906, true, false, true);
         assertArrayEquals(new boolean[]{true, false, true},
@@ -368,10 +375,57 @@ public class PlayerMorePanelTest {
         String xml = readRepoFile("app/src/main/res/values/strings_player.xml");
         assertFalse("unused player_more_hint_* must be deleted",
                 xml.contains("player_more_hint"));
-        // 落地四项 label 仍在
+        // 落地五项 label 仍在
         assertTrue(xml.contains("player_more_progress_display"));
         assertTrue(xml.contains("player_more_video_info"));
+        assertTrue(xml.contains("player_more_feedback"));
         assertTrue(xml.contains("player_more_mirror"));
         assertTrue(xml.contains("player_more_online_display"));
+    }
+
+    @Test
+    public void confirmMoreRowDispatches903ToFeedbackBeforeToggle() throws Exception {
+        String java = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java");
+        int start = java.indexOf("private void confirmMoreRow()");
+        assertTrue("confirmMoreRow missing", start >= 0);
+        String body = java.substring(start, java.indexOf("private void toggleMoreRow", start));
+        assertTrue(body.contains("MORE_FEEDBACK"));
+        assertTrue(body.contains("listener.onOpenFeedback();"));
+        assertTrue(body.indexOf("MORE_FEEDBACK") < body.indexOf("toggleMoreRow(1)"));
+        assertTrue(body.indexOf("MORE_VIDEO_INFO") < body.indexOf("MORE_FEEDBACK"));
+        // Listener 默认回调存在（未覆盖的调用方不崩）
+        assertTrue(java.contains("default void onOpenFeedback()"));
+        // 903 分支必须 return 收口（reviewer-39 #4：不得落入 toggleMoreRow(1)），
+        // 且回调/return 都在 toggleMoreRow 之前。
+        int feedbackIf = body.indexOf("if (id == MORE_FEEDBACK)");
+        String feedbackSegment = body.substring(feedbackIf,
+                body.indexOf("toggleMoreRow(1)", feedbackIf));
+        assertTrue("903 branch must call feedback listener",
+                feedbackSegment.contains("listener.onOpenFeedback();"));
+        assertTrue("903 branch must return before toggleMoreRow(1)",
+                feedbackSegment.contains("return;"));
+        assertFalse("903 branch must not toggle any switch state",
+                feedbackSegment.contains("toggleMoreRow"));
+        // PlayerActivity 回调收面板后走暂停+跳转的同一入口
+        String activity = playerActivitySource();
+        int listener = activity.indexOf("public void onOpenFeedback()");
+        String listenerBody = activity.substring(listener, listener + 900);
+        assertTrue(listenerBody.contains("settingsPanel.close();"));
+        assertTrue(listenerBody.contains("openHelpFeedback();"));
+        assertTrue("settings 903 must mark settings source for return focus",
+                listenerBody.indexOf("feedbackLaunchFromSettings = true;")
+                        < listenerBody.indexOf("openHelpFeedback();"));
+        // 返回恢复：设置面板重开并回焦「更多」行（selectedRow=4）
+        int restore = java.indexOf("public void restoreAtMoreRow()");
+        assertTrue("restoreAtMoreRow missing", restore >= 0);
+        String restoreBody = java.substring(restore,
+                java.indexOf("public void focusDanmakuSettingsRow", restore));
+        assertTrue("restore must reopen then select more row then rebuild",
+                restoreBody.indexOf("open();") >= 0
+                        && restoreBody.indexOf("open();")
+                                < restoreBody.indexOf("selectedRow = 4;")
+                        && restoreBody.indexOf("selectedRow = 4;")
+                                < restoreBody.indexOf("rebuildRows();"));
     }
 }

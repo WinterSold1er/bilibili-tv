@@ -1,0 +1,29 @@
+[01:35:35] cold start: Status: ok | TotalTime: 743
+[01:35:44] key DPAD_CENTER(23)
+[01:35:47] dump 14-preview-check OK (8747B -> docs/e2e/rounds/round-017/dumps/14-preview-check.xml)
+[01:35:47] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-017/dumps/14-preview-check.xml）
+[01:35:47] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[01:35:47] tap 134,625
+[01:35:50] dump 14-preview-wait1 OK (7257B -> docs/e2e/rounds/round-017/dumps/14-preview-wait1.xml)
+[01:35:50] 封面预览起播: 预览锚点已消失但尚未确认起播（loading=True，未见 bottom_bar/进度或非加载播放面锚点）——继续等待播放界面
+[01:35:57] dump 14-preview-wait2 OK (5398B -> docs/e2e/rounds/round-017/dumps/14-preview-wait2.xml)
+[01:35:57] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 2 次；docs/e2e/rounds/round-017/dumps/14-preview-wait2.xml）
+[01:35:57] 封面预览适配: status=started（dump=docs/e2e/rounds/round-017/dumps/14-preview-wait2.xml; triggers=1; polls=2; anchors=root_player/player_view）
+[01:36:05] 菜单捕获前播放器状态（logcat 当前进程）：state=READY playWhenReady=True isPlaying=True menu=None（14）
+[01:36:05] key DPAD_CENTER(23)
+[01:36:05] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：14
+[01:36:05] key DPAD_DOWN(20)
+[01:36:06] screenshot 14-menu-shot -> OK (docs/e2e/rounds/round-017/screenshots/14-menu-shot.png)
+[01:36:06] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[01:36:08] dump 14-menu OK (30020B -> docs/e2e/rounds/round-017/dumps/14-menu.xml)
+[01:36:08] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[01:36:08] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.7s)
+[01:36:08] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[01:36:08] 引导 tap 设置项（btn_menu_settings rid 锚点） (569,636)
+[01:36:08] tap 569,636
+[01:36:11] screenshot 14-player-settings-panel -> OK (docs/e2e/rounds/round-017/screenshots/14-player-settings-panel.png)
+[01:36:13] dump 14-panel OK (39406B -> docs/e2e/rounds/round-017/dumps/14-panel.xml)
+[01:36:13] key BACK(4)
+[01:36:14] key BACK(4)
+[01:36:14] key BACK(4)
+[01:36:17] dump 14-exitdlg OK (42054B -> docs/e2e/rounds/round-017/dumps/14-exitdlg.xml)

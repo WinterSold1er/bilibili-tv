@@ -1,0 +1,23 @@
+=== pre-install round-017 ===
+2026-12-23 01:29:24 +0800
+adb: ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556
+--- shell id ---
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- dumpsys package (version/firstInstall/lastUpdate only) ---
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    lastUpdateTime=2026-12-22 17:10:39
+      firstInstallTime=2026-12-18 04:02:31
+--- uname key only ---
+<string name="uname">lsCoco</string>
+uname_count=1
+uname_value=lsCoco
+--- local APK ---
+bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a  app/build/outputs/apk/release/app-release.apk
+app/build/outputs/apk/release/app-release.apk size=7801235
+--- device base.apk sha256 ---
+-rw-r--r-- 1 system system 7801235 2026-12-22 17:10 /data/app/~~t5SrrrhrAnBQyPK9Oo1MuQ==/com.wintersold1er.bilitv-MZKjqITvQjRutITYMB9b6Q==/base.apk
+bf3ba76082249000c64432e1d6ea992e9f995fd3d9487a6585d329558228032a  /data/app/~~t5SrrrhrAnBQyPK9Oo1MuQ==/com.wintersold1er.bilitv-MZKjqITvQjRutITYMB9b6Q==/base.apk
+path=/data/app/~~t5SrrrhrAnBQyPK9Oo1MuQ==/com.wintersold1er.bilitv-MZKjqITvQjRutITYMB9b6Q==/base.apk
+--- foreground ---
+  topResumedActivity=ActivityRecord{37a07d8 u0 com.wintersold1er.bilitv/.MainActivity t597} (dumpsys window mCurrentFocus 无输出，改用 dumpsys activity topResumedActivity)

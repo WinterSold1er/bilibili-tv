@@ -261,13 +261,15 @@
     <string name="player_play_mode_loop">单集循环</string>
 
     <!-- TRI-04/TRI-34：设置面板「更多」二级面板（官方 menu_v2_default.json type=9
-         button 组 v159 序 906/902/903/907/908/910/911）。本仓库仅落地有真实
-         数据/渲染能力的 906 进度显示、902 视频信息、908 镜像播放、911 在线人数
-         显示（保持官方相对序）；903 问题反馈（无反馈端点）、907 跳过片头片尾
-         （无片头/片尾分段数据）、910 音量均衡（ExoPlayer 栈无均衡器能力）无
-         端点/数据支撑，不展示假入口，缺口登记见 PlayerSettingsPanel 注释。 -->
+         button 组 v159 序 906/902/903/907/908/910/911）。本仓库落地有真实
+         数据/渲染能力的 906 进度显示、902 视频信息、903 问题反馈（→
+         HelpFeedbackActivity，官方 /faq）、908 镜像播放、911 在线人数显示
+         （保持官方相对序）；907 跳过片头片尾（无片头/片尾分段数据）、910
+         音量均衡（ExoPlayer 栈无均衡器能力）无端点/数据支撑，不展示假入口，
+         缺口登记见 PlayerSettingsPanel 注释。 -->
     <string name="player_more_progress_display">进度显示</string>
     <string name="player_more_video_info">视频信息</string>
+    <string name="player_more_feedback">问题反馈</string>
     <string name="player_more_mirror">镜像播放</string>
     <string name="player_more_online_display">在线人数显示</string>
     <!-- 902 视频信息浮层字段（PlayerActivity.buildVideoInfoRows 按此序展示非空项） -->

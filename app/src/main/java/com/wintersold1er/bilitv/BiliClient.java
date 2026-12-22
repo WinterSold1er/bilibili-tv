@@ -585,6 +585,78 @@ public final class BiliClient {
         getRaw(followUrl(accessKey, followType, 1), cb);
     }
 
+    // ------------------------------------------------------------ 通知中心（Phase 2，code 14）
+
+    /** GET /x/tv/message/list（官方 YstSecondaryApiService.fetchNotifications：
+     *  @Query access_key / cursor_id（int）/ type（int），参数顺序同官方）。
+     *  无 access_key 时官方仍传 ""（SystemNotificationFragment.smali:6-8：
+     *  accessKey 为 null → ""），本方法同口径。 */
+    static String notificationListUrl(String accessKey, int cursorId, int type) {
+        return BASE + "/x/tv/message/list?access_key="
+                + enc(accessKey == null ? "" : accessKey)
+                + "&cursor_id=" + cursorId
+                + "&type=" + type;
+    }
+
+    public static void fetchNotifications(String accessKey, int cursorId, int type,
+                                          Callback<Models.NotificationsResponse> cb) {
+        if (cb == null) {
+            return;
+        }
+        // 生产解析走 NotificationCenterLogic.parseNotificationsResponse（与 JVM
+        // 单测同一路径，不再经 Envelope<T> 分流）：非数字 / 非 0 code、data
+        // 缺失或非对象统一返回 null → onError，不抛异常、不以假数据填充。
+        getRaw(notificationListUrl(accessKey, cursorId, type),
+                new Callback<String>() {
+                    @Override
+                    public void onSuccess(String text) {
+                        Models.NotificationsResponse parsed =
+                                NotificationCenterLogic.parseNotificationsResponse(text);
+                        if (parsed == null) {
+                            cb.onError("接口数据为空");
+                        } else {
+                            cb.onSuccess(parsed);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        cb.onError(reason);
+                    }
+                });
+    }
+
+    /** POST /x/tv/message/read/one（官方 submitReadIt：@Field access_key /
+     *  id（int），@FormUrlEncoded）。成功响应无 data（GeneralResponse<Void>），
+     *  allowNullData=true，code==0 即成功。 */
+    public static void submitReadIt(String accessKey, int id,
+                                    Callback<com.google.gson.JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        Map<String, String> fields = new HashMap<String, String>();
+        fields.put("access_key", accessKey == null ? "" : accessKey);
+        fields.put("id", String.valueOf(id));
+        postForm(BASE + "/x/tv/message/read/one", fields,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), true, cb);
+    }
+
+    /** POST /x/tv/message/read/all（官方 submitReadAll：@Field access_key /
+     *  type（int），@FormUrlEncoded）。成功响应无 data，allowNullData=true。 */
+    public static void submitReadAll(String accessKey, int type,
+                                     Callback<com.google.gson.JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        Map<String, String> fields = new HashMap<String, String>();
+        fields.put("access_key", accessKey == null ? "" : accessKey);
+        fields.put("type", String.valueOf(type));
+        postForm(BASE + "/x/tv/message/read/all", fields,
+                new TypeToken<Models.Envelope<com.google.gson.JsonElement>>() {
+                }.getType(), true, cb);
+    }
+
     /** /x/tv/personal_center/help_self（官方 YstUIApiServices.getHelpSelf，
      *  GET 无 @Query 参数；返回 Envelope&lt;HelpFeedbackData&gt; 原始文本，
      *  解析由 {@link HelpPageLogic#resolveTabs} 负责）。 */

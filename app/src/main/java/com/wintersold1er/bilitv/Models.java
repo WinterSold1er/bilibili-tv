@@ -801,6 +801,69 @@ public final class Models {
         public String jumpScheme;
     }
 
+    // ------------------------------------------------------------ 通知中心（Phase 2，code 14）
+    // 官方 YstSecondaryApiService.fetchNotifications → GET /x/tv/message/list
+    // 返回 GeneralResponse<NotificationsResponse>（smali_classes5/.../
+    // YstSecondaryApiService.smali:fetchNotifications）。字段映射逐一取证于
+    // smali/com/xiaodianshi/tv/yst/api/notification/*.smali（fastjson
+    // @JSONField name）——⚠️ 列表键是 "list"（非 notifications）、已读全量键是
+    // "has_read_all" int（非 all_read 布尔）、cursor_id 为 int（非 String）。
+
+    /** 通知分页游标（官方 Cursor.smali）：{@code cursor_id}（@JSONField）、
+     *  {@code ps} / {@code type} 无注解按字段名映射。首屏 cursor_id=0。 */
+    public static class NotificationCursor {
+        @SerializedName("cursor_id")
+        public int cursorId;
+        public int ps;
+        public int type;
+    }
+
+    /** 通知直播扩展（官方 LifeExt.smali）：{@code live_status}（Integer）、
+     *  {@code end_toast}（String），均 @JSONField。 */
+    public static class NotificationLifeExt {
+        @SerializedName("live_status")
+        public Integer liveStatus;
+        @SerializedName("end_toast")
+        public String endToast;
+    }
+
+    /** 单条通知（官方 Notification.smali）。{@code has_read}（@JSONField，
+     *  官方字段名 read）/ {@code send_ts} / {@code send_ts_text} /
+     *  {@code jump_url} / {@code card_type} / {@code live_ext} 均经
+     *  @JSONField 映射；{@code id}/{@code title}/{@code content}/
+     *  {@code cover}/{@code type} 按字段名映射。 */
+    public static class Notification {
+        public int id;
+        public String title;
+        public String content;
+        public String cover;
+        @SerializedName("jump_url")
+        public String jumpUrl;
+        @SerializedName("card_type")
+        public Integer cardType;
+        public int type;
+        @SerializedName("has_read")
+        public int hasRead;
+        @SerializedName("send_ts")
+        public int sendTs;
+        @SerializedName("send_ts_text")
+        public String sendTsText;
+        @SerializedName("live_ext")
+        public NotificationLifeExt liveExt;
+    }
+
+    /** 通知列表响应（官方 NotificationsResponse.smali）：{@code list}
+     *  （@JSONField）→ {@link #notifications}、{@code cursor}（无注解）、
+     *  {@code has_read_all}（@JSONField，int：1=可全部已读，官方 G1 据此
+     *  启用「全部已读」入口，否则不启用）。 */
+    public static class NotificationsResponse {
+        @SerializedName("list")
+        public List<Notification> notifications;
+        public NotificationCursor cursor;
+        @SerializedName("has_read_all")
+        public int hasReadAll;
+    }
+
     /**
      * Tab 扩展（官方 FeedbackExt，smali/.../feedback/data/FeedbackExt.smali）：
      * {@code ext_type} / {@code feed_link} / {@code jump_url} 三字段均经

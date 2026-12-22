@@ -1773,14 +1773,16 @@
 
     <!-- ===== TRI-33 直播「更多」(46) 子面板（官方 common_live 46 button 组：
          901 弹幕开关 / 903 问题反馈；common_live_v2 首组 46 无 JSON 子组，
-         以 common_live 显式声明为准）。仅落地 901：MoreMenuData$b.Y() 本地
-         翻转弹幕可见性 → 复用 PlayerActivity.toggleDanmaku() 与 35 同状态/
-         同 toast；903 的 V() 仅 BLRouter 跳官方内嵌 /faq（requestCode 0x3040），
-         本 app 无 FAQ 页 → 阻塞不展示假入口。与 VOD/PGC type=9「更多」
-         （PlayerSettingsPanel 二级面板 906/902/908/911）独立：本 overlay 仅
-         直播形态可达（canOpenLiveMore 守卫），行由 PlayerActivity 程序化
-         构建（标签 + 开启/关闭值）；↑↓ 环形选行、←→/OK 切换 901、
-         BACK/MENU 关闭并回焦「更多」按钮（onKeyDown liveMorePanelOpen 分支）。 ===== -->
+         以 common_live 显式声明为准）。901：MoreMenuData$b.Y() 本地翻转弹幕
+         可见性 → 复用 PlayerActivity.toggleDanmaku() 与 35 同状态/同 toast；
+         903：MoreMenuData$b.V() 经 BLRouter 跳官方内嵌 /faq（requestCode
+         0x3040）后暂停 → 本 app 暂停后 startActivityForResult 开
+         HelpFeedbackActivity（REQ_FEEDBACK）。与 VOD/PGC type=9「更多」
+         （PlayerSettingsPanel 二级面板 906/902/903/908/911）独立：本
+         overlay 仅直播形态可达（canOpenLiveMore 守卫），行由 PlayerActivity
+         程序化构建；↑↓ 环形选行、←→/OK 按选中行分流（901 切换开关、
+         903 暂停后开反馈页）、BACK/MENU 关闭并回焦「更多」按钮
+         （onKeyDown liveMorePanelOpen 分支）。 ===== -->
     <FrameLayout
         android:id="@+id/live_more_panel_overlay"
         android:layout_width="match_parent"

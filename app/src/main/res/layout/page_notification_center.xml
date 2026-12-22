@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知中心页（官方 NotificationCenterActivity 结构复刻，横屏全屏）：
+     标题行 + Tab 行（notification_tabs：系统通知 / 预约提醒，DPAD 左右切换，
+     选中态代码控制白字+下划线）+ 「全部已读」入口（仅 has_read_all==1 时显示，
+     官方 G1/N1 门控）+ 内容区 FrameLayout：加载指示 / RecyclerView 列表 /
+     状态文案（空态/错误）/ 重试按钮。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingBottom="40dp">
+
+    <TextView
+        android:id="@+id/notification_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="53.33dp"
+        android:layout_marginTop="29.15dp"
+        android:maxLines="1"
+        android:text="@string/notification_title"
+        android:textColor="@color/white"
+        android:textSize="17.07sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="53.33dp"
+        android:layout_marginTop="20dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/notification_tabs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/notification_read_all"
+            android:layout_width="85.33dp"
+            android:layout_height="28.44dp"
+            android:layout_marginEnd="53.33dp"
+            android:background="@drawable/bg_acct_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/notification_read_all"
+            android:textColor="@color/acct_grey_70"
+            android:textSize="9.95sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/notification_content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginStart="53.33dp"
+        android:layout_marginTop="20dp"
+        android:layout_weight="1">
+
+        <ProgressBar
+            android:id="@+id/notification_loading"
+            style="?android:attr/progressBarStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/notification_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/notification_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:maxLines="3"
+            android:textColor="@color/white_text_70"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/notification_retry"
+            android:layout_width="85.33dp"
+            android:layout_height="28.44dp"
+            android:layout_gravity="center|bottom"
+            android:layout_marginBottom="53.33dp"
+            android:background="@drawable/bg_acct_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/notification_retry"
+            android:textColor="@color/acct_grey_70"
+            android:textSize="9.95sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

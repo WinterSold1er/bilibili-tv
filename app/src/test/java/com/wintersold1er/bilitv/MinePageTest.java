@@ -410,11 +410,12 @@ public class MinePageTest {
 
     @Test
     public void implementedCodesRouteToActivities() {
-        // Phase 1/2a：about(4) / net_diagnosis(5) / permission_info(7) /
-        // help_feedback(11) / player_check(12) / proj_guide(15) 已实现，
-        // 其余仍为 Phase 2/3 未实现 no-op。code 12 经 uri 优先路径打开
+        // Phase 1/2a + Phase 2：about(4) / net_diagnosis(5) /
+        // permission_info(7) / help_feedback(11) / player_check(12) /
+        // notification_center(14) / proj_guide(15) 已实现，其余仍为
+        // Phase 2/3 未实现 no-op。code 12 经 uri 优先路径打开
         // WebViewActivity（仅合法 https），无有效 uri 时 MineActivity no-op。
-        for (int code : new int[]{4, 5, 7, 11, 12, 15}) {
+        for (int code : new int[]{4, 5, 7, 11, 12, 14, 15}) {
             assertTrue("code " + code + " must be implemented",
                     MinePageLogic.isImplementedCode(code));
         }
@@ -428,9 +429,11 @@ public class MinePageTest {
                 MinePageLogic.routeClassName(11));
         assertEquals("com.wintersold1er.bilitv.WebViewActivity",
                 MinePageLogic.routeClassName(12));
+        assertEquals("com.wintersold1er.bilitv.NotificationCenterActivity",
+                MinePageLogic.routeClassName(14));
         assertEquals("com.wintersold1er.bilitv.WebViewActivity",
                 MinePageLogic.routeClassName(15));
-        for (int code : new int[]{0, 1, 6, 8, 13, 14, 16, -1, 999}) {
+        for (int code : new int[]{0, 1, 6, 8, 13, 16, -1, 999}) {
             assertFalse("code " + code + " must stay Phase 2/3 no-op",
                     MinePageLogic.isImplementedCode(code));
             assertNull(MinePageLogic.routeClassName(code));
@@ -538,6 +541,23 @@ public class MinePageTest {
                     block.contains("android:configChanges=\"keyboard|keyboardHidden|navigation"
                             + "|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density\""));
         }
+    }
+
+    @Test
+    public void notificationCenterWiredInMineActivityAndManifest() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        assertTrue("code 14 must start NotificationCenterActivity",
+                src.contains("case 14:")
+                        && src.contains("new Intent(this, NotificationCenterActivity.class)"));
+        String manifest = readRepo("app/src/main/AndroidManifest.xml");
+        assertTrue(manifest.contains("android:name=\".NotificationCenterActivity\""));
+        String block = segment(manifest, "android:name=\".NotificationCenterActivity\"",
+                "</activity>");
+        assertTrue(block.contains("android:exported=\"false\""));
+        assertTrue(block.contains("android:screenOrientation=\"landscape\""));
+        assertTrue(block.contains("android:theme=\"@style/Theme.BiliTV.Fullscreen\""));
+        assertTrue(block.contains("android:configChanges=\"keyboard|keyboardHidden|navigation"
+                + "|orientation|screenSize|uiMode|smallestScreenSize|screenLayout|density\""));
     }
 
     @Test

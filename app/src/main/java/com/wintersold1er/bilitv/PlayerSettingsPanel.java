@@ -31,14 +31,16 @@ import java.util.Locale;
  *  「更多」二级面板（官方 menu_v2_default.json type=9 button 组，v159 序
  *  906 进度显示 / 902 视频信息 / 903 问题反馈 / 907 跳过片头片尾 / 908 镜像播放 /
  *  910 音量均衡 / 911 在线人数显示；非 v159 页序略有差异，取 v159 序为唯一口径）：
- *  本仓库仅展示有真实数据/渲染能力落地的 4 项，保持官方相对序：
+ *  本仓库展示有真实数据/渲染能力落地的 5 项，保持官方相对序：
  *     906 进度显示（开关 → PlayerActivity.applyProgressDisplay，Prefs 持久化）
  *     902 视频信息（OK → Listener.onOpenVideoInfo，复用顶栏真实字段浮层）
+ *     903 问题反馈（OK → Listener.onOpenFeedback：暂停播放后开
+ *         HelpFeedbackActivity，官方 MoreMenuData$b.V() 跳 /faq 后暂停）
  *     908 镜像播放（开关 → PlayerView scaleX 翻转，Prefs 持久化）
  *     911 在线人数显示（开关 → 顶栏/直播人气行显隐，Prefs 持久化）
- *  缺口登记（不展示、不造假入口）：903 问题反馈——BiliClient 无反馈端点；
- *  907 跳过片头片尾——playurl/view 数据无片头/片尾分段；910 音量均衡——
- *  ExoPlayer 栈无均衡器能力（官方 49 组 490/491/492 同缺）。BACK 返回主面板
+ *  缺口登记（不展示、不造假入口）：907 跳过片头片尾——playurl/view 数据无
+ *  片头/片尾分段；910 音量均衡——ExoPlayer 栈无均衡器能力（官方 49 组
+ *  490/491/492 同缺）。BACK 返回主面板
  *  并回焦「更多」行（selectedRow=4）；MENU/ESCAPE 直接关闭整面板。
  *
  *  「弹幕设置」行 OK → {@link Listener#onOpenDanmakuSettings()}：由 PlayerActivity 打开
@@ -98,6 +100,10 @@ public class PlayerSettingsPanel extends FrameLayout {
         /** 「更多」二级面板 902：打开视频信息浮层（PlayerActivity 复用真实字段）。 */
         default void onOpenVideoInfo() {
         }
+        /** 「更多」二级面板 903：暂停播放后打开问题反馈页（PlayerActivity
+         *  startActivity HelpFeedbackActivity，官方 /faq + 随后暂停语义）。 */
+        default void onOpenFeedback() {
+        }
     }
 
     private static final String SP_NAME = "player_settings";
@@ -114,23 +120,26 @@ public class PlayerSettingsPanel extends FrameLayout {
             R.string.player_settings_more};
 
     // 「更多」二级面板（官方 type=9 button 组 v159 序，见类注释缺口登记）：
-    // 仅落地 906/902/908/911，官方相对序；903/907/910 无端点/数据不展示。
+    // 落地 906/902/903/908/911，官方相对序；907/910 无数据/能力不展示。
     /** 官方 906 进度显示。 */
     static final int MORE_PROGRESS = 906;
     /** 官方 902 视频信息。 */
     static final int MORE_VIDEO_INFO = 902;
+    /** 官方 903 问题反馈。 */
+    static final int MORE_FEEDBACK = 903;
     /** 官方 908 镜像播放。 */
     static final int MORE_MIRROR = 908;
     /** 官方 911 在线人数显示。 */
     static final int MORE_ONLINE = 911;
 
     private static final int[] MORE_ROW_IDS = new int[]{
-            MORE_PROGRESS, MORE_VIDEO_INFO, MORE_MIRROR, MORE_ONLINE};
+            MORE_PROGRESS, MORE_VIDEO_INFO, MORE_FEEDBACK, MORE_MIRROR, MORE_ONLINE};
 
     /** 「更多」二级面板行 label 资源 ID（与 MORE_ROW_IDS 同序）。 */
     private static final int[] MORE_ROW_LABEL_RES = new int[]{
             R.string.player_more_progress_display,
             R.string.player_more_video_info,
+            R.string.player_more_feedback,
             R.string.player_more_mirror,
             R.string.player_more_online_display};
 
@@ -245,6 +254,19 @@ public class PlayerSettingsPanel extends FrameLayout {
     /** 「更多」二级面板是否打开（单测/PlayerActivity 诊断用）。 */
     public boolean isMoreOpen() {
         return open && moreOpen;
+    }
+
+    /**
+     * 903 问题反馈返回后重开设置面板并回焦「更多」行（主面板 selectedRow=4，
+     * 与二级面板 BACK 逐层返回回焦「更多」行的口径一致）：open() 重置到
+     * 首行后仅把选中态抬到「更多」行并重建行高亮。控制条保持可见（设置
+     * 面板为控制条子层，BACK 逐层关闭语义不变）。
+     */
+    public void restoreAtMoreRow() {
+        open();
+        selectedRow = 4;
+        rebuildRows();
+        android.util.Log.i("PlayerSettings", "settings panel restored at more row (903 return)");
     }
 
     /**
@@ -369,11 +391,20 @@ public class PlayerSettingsPanel extends FrameLayout {
         }
     }
 
-    /** 二级面板 OK：902 视频信息→浮层；开关行→切换（与 LEFT/RIGHT 同源）。 */
+    /** 二级面板 OK：902 视频信息→浮层；903 问题反馈→外部反馈页（暂停后跳转）；
+     *  开关行→切换（与 LEFT/RIGHT 同源）。903/902 无开关：LEFT/RIGHT 经
+     *  toggleMoreState 默认原样返回，不写盘不回调。 */
     private void confirmMoreRow() {
-        if (MORE_ROW_IDS[moreSelectedRow] == MORE_VIDEO_INFO) {
+        int id = MORE_ROW_IDS[moreSelectedRow];
+        if (id == MORE_VIDEO_INFO) {
             if (listener != null) {
                 listener.onOpenVideoInfo();
+            }
+            return;
+        }
+        if (id == MORE_FEEDBACK) {
+            if (listener != null) {
+                listener.onOpenFeedback();
             }
             return;
         }
@@ -382,7 +413,7 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     /** 切换当前二级面板行（方向不影响布尔开关：LEFT/RIGHT 均翻转，与主面板 LEFT 反向语义区分——官方 button 为开关型）。
      *  持久化与回调只针对实际翻转的槽位（906→Prefs.setProgressDisplay、
-     *  908→setMirrorPlayback、911→setOnlineDisplay），902 无开关不写不回调。 */
+     *  908→setMirrorPlayback、911→setOnlineDisplay），902/903 无开关不写不回调。 */
     private void toggleMoreRow(int direction) {
         boolean[] next = toggleMoreState(MORE_ROW_IDS[moreSelectedRow],
                 progressShow, mirrorOn, onlineShow);
@@ -411,8 +442,8 @@ public class PlayerSettingsPanel extends FrameLayout {
     }
 
     /** 纯逻辑（JVM 单测）：「更多」切换状态转移，返回 {progressShow, mirrorOn,
-     *  onlineShow} 新三元组——仅命中行翻转、其余原样；902 视频信息无开关
-     *  原样返回。toggleMoreRow 据变化槽位写 Prefs 并回调，loadValues 打开时
+     *  onlineShow} 新三元组——仅命中行翻转、其余原样；902 视频信息与 903
+     *  问题反馈无开关原样返回。toggleMoreRow 据变化槽位写 Prefs 并回调，loadValues 打开时
      *  从 Prefs 读回同一三槽位。 */
     static boolean[] toggleMoreState(int rowId, boolean progressShow, boolean mirrorOn,
                                      boolean onlineShow) {
@@ -423,7 +454,7 @@ public class PlayerSettingsPanel extends FrameLayout {
                 return new boolean[]{progressShow, !mirrorOn, onlineShow};
             case MORE_ONLINE:
                 return new boolean[]{progressShow, mirrorOn, !onlineShow};
-            default: // 902 视频信息（及未知行）：无开关状态
+            default: // 902 视频信息 / 903 问题反馈（及未知行）：无开关状态
                 return new boolean[]{progressShow, mirrorOn, onlineShow};
         }
     }
@@ -597,12 +628,12 @@ public class PlayerSettingsPanel extends FrameLayout {
         return ROW_LABEL_RES.clone();
     }
 
-    /** 「更多」二级面板行数（供单测校验官方落地 4 项）。 */
+    /** 「更多」二级面板行数（供单测校验官方落地 5 项）。 */
     static int moreRowCount() {
         return MORE_ROWS;
     }
 
-    /** 「更多」二级面板行 id（官方 type=9 v159 相对序，仅落地项；903/907/910 缺口不含）。 */
+    /** 「更多」二级面板行 id（官方 type=9 v159 相对序，仅落地项；907/910 缺口不含）。 */
     static int[] moreRowIds() {
         return MORE_ROW_IDS.clone();
     }
@@ -612,12 +643,14 @@ public class PlayerSettingsPanel extends FrameLayout {
         return MORE_ROW_LABEL_RES.clone();
     }
 
-    /** 二级面板行值（906/908/911 开关 → 开启/关闭；902 视频信息无值 0）；与 refreshRows 同源。 */
+    /** 二级面板行值（906/908/911 开关 → 开启/关闭；902 视频信息、903 问题反馈
+     *  无值 0）；与 refreshRows 同源。 */
     static int[] moreRowValueRes(boolean progressShow, boolean onlineShow, boolean mirrorOn) {
         int on = R.string.player_menu_dm_state_on;
         int off = R.string.player_menu_dm_state_off;
         return new int[]{
                 progressShow ? on : off,
+                0,
                 0,
                 mirrorOn ? on : off,
                 onlineShow ? on : off};

@@ -614,8 +614,7 @@ public class MineActivity extends ScaledActivityBase {
         }
         if (!MinePageLogic.isImplementedCode(code)) {
             // Phase 2/3 未实现目标（setting/change_mode/upgrade/
-            // player_lab/tv_assistant/
-            // privacy_settings/notification_center）→ 安全 no-op
+            // player_lab/tv_assistant/privacy_settings）→ 安全 no-op
             Log.i(TAG, "setting code=" + code + ": Phase 2/3 not implemented");
             return;
         }
@@ -643,6 +642,9 @@ public class MineActivity extends ScaledActivityBase {
                 }
                 break;
             }
+            case 14: // notification_center → NotificationCenterActivity
+                startActivity(new Intent(this, NotificationCenterActivity.class));
+                break;
             case 15: // proj_guide → WebViewActivity（带 from）
                 WebViewActivity.open(this, H5Url.resolveProjGuideUrl(uri),
                         false, H5Url.PROJ_GUIDE_FROM);

@@ -222,9 +222,12 @@ public final class MinePageLogic {
      *  permission_info(7) → ScrollableWebViewActivity；help_feedback(11) → HelpFeedbackActivity；
      *  player_check(12) → WebViewActivity（仅设置行带合法 https uri 时打开，
      *  见 {@link #resolvePlayerCheckUrl}，否则 MineActivity 安全 no-op）；
-     *  proj_guide(15) → WebViewActivity；其余为 Phase 2/3 未实现，no-op。 */
+     *  proj_guide(15) → WebViewActivity；
+     *  notification_center(14) → NotificationCenterActivity；其余为 Phase 2/3
+     *  未实现，no-op。 */
     public static boolean isImplementedCode(int code) {
-        return code == 4 || code == 5 || code == 7 || code == 11 || code == 12 || code == 15;
+        return code == 4 || code == 5 || code == 7 || code == 11
+                || code == 12 || code == 14 || code == 15;
     }
 
     /** code → 目标 Activity 类名（与 {@link #isImplementedCode} 同集）；
@@ -241,6 +244,8 @@ public final class MinePageLogic {
                 return "com.wintersold1er.bilitv.HelpFeedbackActivity";
             case 12:
                 return "com.wintersold1er.bilitv.WebViewActivity";
+            case 14:
+                return "com.wintersold1er.bilitv.NotificationCenterActivity";
             case 15:
                 return "com.wintersold1er.bilitv.WebViewActivity";
             default:

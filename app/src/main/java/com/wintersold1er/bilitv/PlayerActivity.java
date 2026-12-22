@@ -127,6 +127,10 @@ public class PlayerActivity extends ScaledActivityBase {
     public static final String EXTRA_SEASON_ID = "season_id";
     /** “去登录”跳 LoginActivity 的请求码（与 MainActivity 的 0x1001 区分）。 */
     private static final int REQ_LOGIN = 0x1002;
+    /** 903 问题反馈跳 HelpFeedbackActivity 的请求码：官方 MoreMenuData$b.V()
+     *  BLRouter /faq requestCode 0x3040 同源；onActivityResult 仅处理 REQ_LOGIN，
+     *  其余码（含本码）直接返回——返回后不重建播放器、不自动续播。 */
+    private static final int REQ_FEEDBACK = 0x3040;
 
     // ---------------------------------------------------------------- 播放增强 extras/常量
 
@@ -796,8 +800,9 @@ public class PlayerActivity extends ScaledActivityBase {
     // 901 弹幕开关 / 903 问题反馈；common_live_v2 首组 46 无 JSON button 子组，
     // MoreMenuData.m() 硬编码 getSubMenu(page,"9") 亦不覆盖 v2 46，子项构成
     // 以 common_live 显式声明为准——901 已核 MoreMenuData$b.Y() 本地翻转弹幕
-    // 可见性，903 的 V() 仅 BLRouter 跳官方内嵌 /faq（requestCode 0x3040），
-    // 本 app 无 FAQ 页且写范围不含新页面 → 903 阻塞不展示假入口）。
+    // 可见性，903 的 V() 经 BLRouter 跳官方内嵌 /faq（requestCode 0x3040）
+    // 后暂停播放——本 app 已有 HelpFeedbackActivity，903 已落地为暂停后
+    // startActivityForResult(REQ_FEEDBACK)）。
     // 与 VOD/PGC type=9「更多」（PlayerSettingsPanel.moreOpen）完全独立：
     // 独立 overlay/状态/按键分支，901 复用 toggleDanmaku() 与 35 同一
     // danmakuEnabled 状态与 toast（player_hint_danmaku_on/off）。
@@ -805,10 +810,25 @@ public class PlayerActivity extends ScaledActivityBase {
     private LinearLayout liveMorePanelList;
     private TextView tvLiveMorePanelTitle;
     private boolean liveMorePanelOpen;
-    /** 面板内当前选中行（仅 901 一行，恒 0；保留选行结构以便 903 解阻塞后扩容）。 */
+    /** 面板内当前选中行（901/903 两行，UP/DOWN 环形；打开默认首行 901）。 */
     private int liveMoreSelectedRow;
     /** 关闭后焦点回退目标（打开时记录的「更多」按钮，同 optionPanelReturnFocus 口径）。 */
     private View liveMoreReturnFocus;
+    /**
+     * 903 外部跳转在途标志（reviewer-39 #1）：openHelpFeedback() 置位，
+     * onActivityResult(REQ_FEEDBACK)/onResume 消费清除。置位期间
+     * dispatchKeyEvent/onKeyUp/isOkRoutedToActivity 吞 OK（DPAD_CENTER/ENTER），
+     * 防开面板 DOWN 收口后同一次按键的 UP 落 handleOkKey 撤销 pauseForFeedback
+     * （togglePlayPause+showMenu）；其它键不受影响。
+     */
+    private boolean feedbackLaunchPending;
+    /** 903 来源：true=设置面板「更多」二级面板，false=直播「更多」子面板。 */
+    private boolean feedbackLaunchFromSettings;
+    /**
+     * 903 返回焦点来源（静默收口前捕获：直播=liveMoreReturnFocus「更多」按钮；
+     * 设置=打开设置面板时记录的来源项）。返回时 restoreFeedbackReturnFocus 消费。
+     */
+    private View feedbackLaunchReturnFocus;
     /** 901 行值 TextView（切换后原地刷新 开启/关闭，与 35 标签同源）。 */
     private TextView liveMoreDanmakuValue;
     // TRI-07/06 反馈面板（不感兴趣 34 / 直播举报 47）：两步形态（先拉原因列表，
@@ -5405,6 +5425,16 @@ public class PlayerActivity extends ScaledActivityBase {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int keyCode = event.getKeyCode();
+        // reviewer-39 #1：903 外部跳转在途时吞 OK——直播路径 DOWN 已由
+        // onKeyDown liveMore 分支收口面板（liveMorePanelOpen=false、
+        // hideMenu 已使 menuVisible=false），同一次按键的 UP 若无 ACTION
+        // 过滤会直达下方 isOkRoutedToActivity()->handleOkKey 撤销
+        // pauseForFeedback；设置路径同理。仅吞 DPAD_CENTER/ENTER，
+        // 其它键（含 BACK 返回）正常派发。
+        if (feedbackLaunchPending
+                && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            return true;
+        }
         if (dmSettingsOpen && !shareOpen && !watchPhoneOpen && !tvLoginDialogOpen
                 && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
@@ -5468,6 +5498,9 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** OK 是否应由 Activity 路由（播/暂）：无菜单/面板/预览/错误态且播放器就绪。 */
     private boolean isOkRoutedToActivity() {
+        if (feedbackLaunchPending) {
+            return false; // 903 外部跳转在途：OK 不触发播/暂（dispatchKeyEvent 已先吞）
+        }
         if (shareOpen) {
             return false; // 分享面板：模态，OK 不触发播/暂（onKeyDown 分支吞键）
         }
@@ -5664,32 +5697,35 @@ public class PlayerActivity extends ScaledActivityBase {
                     return true; // 面板打开时吞掉其它按键
             }
         }
-        // TRI-33 直播「更多」(46) 子面板打开：UP/DOWN 环形选行（仅 901 一行恒停首行）、
-        // ←→/OK 切换 901 弹幕开关（与 35 同状态/同 toast，面板保持打开刷新行值——
-        // 官方 MoreMenuData$b.T() 开关型不关面板）；BACK/MENU/ESCAPE 关闭并回焦
-        // 「更多」按钮（closeLiveMorePanel）。其余键一律吞掉——面板期间不暂停播放、
-        // 不 seek、不触发播/暂。本分支先于设置面板分支：直播形态设置面板不可达，
-        // 亦防 46 面板与 VOD type=9 面板同开串项。
+        // TRI-33 直播「更多」(46) 子面板打开：UP/DOWN 环形选行（901/903，
+        // 选中行 requestFocus 高亮）；←→/OK 按选中行分流——901 切换弹幕开关
+        // （与 35 同状态/同 toast，面板保持打开刷新行值——官方
+        // MoreMenuData$b.T() 开关型不关面板），903 暂停后开反馈页
+        // （closeLiveMorePanelSilently 收口后 openHelpFeedback）；BACK/MENU/
+        // ESCAPE 关闭并回焦「更多」按钮（closeLiveMorePanel）。其余键一律
+        // 吞掉——面板期间不暂停播放、不 seek、不触发播/暂。本分支先于设置面板
+        // 分支：直播形态设置面板不可达，亦防 46 面板与 VOD type=9 面板同开串项。
         if (liveMorePanelOpen) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_DPAD_UP:
                     liveMoreSelectedRow = liveMoreNextSelection(liveMoreSelectedRow,
                             keyCode, liveMoreRowCount());
+                    focusLiveMoreRow();
                     return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN:
                     liveMoreSelectedRow = liveMoreNextSelection(liveMoreSelectedRow,
                             keyCode, liveMoreRowCount());
+                    focusLiveMoreRow();
                     return true;
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                 case KeyEvent.KEYCODE_DPAD_RIGHT:
                 case KeyEvent.KEYCODE_DPAD_CENTER:
                 case KeyEvent.KEYCODE_ENTER:
-                    // 仅 901 一行：方向/OK 均切换（官方 button 开关型语义）。
-                    // 仅首次 ACTION_DOWN 切换：ACTION_DOWN 自动重复
-                    // （getRepeatCount()>0）不得再次翻转，否则长按开关奇偶不确定；
+                    // 仅首次 ACTION_DOWN 激活：ACTION_DOWN 自动重复
+                    // （getRepeatCount()>0）不得再次翻转开关/重复跳转；
                     // UP/DOWN 行内移动保留自动重复（导航语义）。
                     if (event.getRepeatCount() == 0) {
-                        toggleLiveMoreDanmaku();
+                        handleLiveMoreConfirm();
                     }
                     return true;
                 case KeyEvent.KEYCODE_BACK:
@@ -5994,7 +6030,7 @@ public class PlayerActivity extends ScaledActivityBase {
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-            if (menuVisible || previewShowing || optionPanelOpen || shareOpen
+            if (feedbackLaunchPending || menuVisible || previewShowing || optionPanelOpen || shareOpen
                     || watchPhoneOpen || tvLoginDialogOpen || dmSettingsOpen || liveEndedPageShowing
                     || liveMorePanelOpen
                     || (settingsPanel != null && settingsPanel.isOpen())) {
@@ -6541,6 +6577,13 @@ public class PlayerActivity extends ScaledActivityBase {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        // reviewer-39 #2：903 返回不重建播放器，但必须恢复焦点（直播
+        // 静默收口丢弃了 liveMoreReturnFocus、菜单已 hideMenu；设置
+        // 路径面板已 close）——按来源恢复，任意 resultCode 均恢复。
+        if (requestCode == REQ_FEEDBACK) {
+            restoreFeedbackReturnFocus();
+            return;
+        }
         if (requestCode != REQ_LOGIN || resultCode != RESULT_OK) {
             return;
         }
@@ -6593,6 +6636,12 @@ public class PlayerActivity extends ScaledActivityBase {
         if (tvLoginGoReturnFocusPending) {
             tvLoginGoReturnFocusPending = false;
             restoreFocusAfterTvLoginReturn();
+        }
+        // reviewer-39 #2：903 返回焦点恢复兜底（onActivityResult 已消费时
+        // feedbackLaunchPending 为 false，本分支空操作；未收到结果回调的
+        // 异常路径在此恢复，避免焦点悬空 (none)）。
+        if (feedbackLaunchPending) {
+            restoreFeedbackReturnFocus();
         }
         // impl-live-end-page：结束页态下从直播广场返回（结束页「直播广场」钮跳转，
         // 未置 liveSquareReturnFocusPending——菜单钮 GONE 非来源）→ 焦点收回结束页
@@ -6648,6 +6697,9 @@ public class PlayerActivity extends ScaledActivityBase {
         liveMorePanelOpen = false;
         liveMoreDanmakuValue = null;
         liveMoreReturnFocus = null;
+        feedbackLaunchPending = false;
+        feedbackLaunchFromSettings = false;
+        feedbackLaunchReturnFocus = null;
         if (liveMorePanelOverlay != null) {
             liveMorePanelOverlay.setVisibility(View.GONE);
         }
@@ -7423,6 +7475,19 @@ public class PlayerActivity extends ScaledActivityBase {
                 @Override
                 public void onOpenVideoInfo() {
                     openVideoInfo();
+                }
+
+                @Override
+                public void onOpenFeedback() {
+                    // 903：先收设置面板（onPause 亦会暂停），再暂停后开反馈页；
+                    // 返回时不自动续播（pauseForFeedback 置 userPaused + pause()）。
+                    // 标记设置来源并捕获来源项，供返回时重开设置面板回焦「更多」行。
+                    feedbackLaunchFromSettings = true;
+                    feedbackLaunchReturnFocus = settingsPanelReturnFocus;
+                    if (settingsPanel != null) {
+                        settingsPanel.close();
+                    }
+                    openHelpFeedback();
                 }
 
             };
@@ -8624,8 +8689,8 @@ public class PlayerActivity extends ScaledActivityBase {
      * （menu_v2_default.json type=46/name=更多，位于 51 用手机看之后），
      * common_live 显式声明其 button 子组 901 弹幕开关 / 903 问题反馈；
      * 本 app 置 liveMenuRow2Items 的 WatchPhone 之后（btnMenuMore），仅直播
-     * 可见，OK 打开直播专用子面板（901 复用 toggleDanmaku；903 官方仅
-     * BLRouter 跳内嵌 /faq、无 FAQ 页支撑，阻塞不展示，见 openLiveMorePanel）。
+     * 可见，OK 打开直播专用子面板（901 复用 toggleDanmaku；903 暂停后开
+     * HelpFeedbackActivity，官方 /faq + 随后暂停，见 openLiveMorePanel）。
      * 14 线路直播已接（btnMenuLine 按 liveLineList 非空可见，list[3] 相对位）；
      * 47 举报见 btnMenuReport。
      * 开播提醒（type 40）见 impl-live-booking（btnMenuLiveBooking，官方语义 = 关注/取关主播）。
@@ -8803,15 +8868,32 @@ public class PlayerActivity extends ScaledActivityBase {
         return isLive;
     }
 
+    /** 直播「更多」子面板 901 弹幕开关行 id。 */
+    static final int LIVE_MORE_DANMAKU = 901;
+    /** 直播「更多」子面板 903 问题反馈行 id（官方 /faq，HelpFeedbackActivity）。 */
+    static final int LIVE_MORE_FEEDBACK = 903;
+
     /**
      * 直播「更多」子面板行 id（官方 common_live 46 button 组序：901 弹幕开关 /
-     * 903 问题反馈）。当前仅落地 901：903 的 MoreMenuData$b.V() 仅经 BLRouter
-     * 跳官方内嵌 {@code /faq}（requestCode 0x3040），本 app 无 FAQ 页且写范围
-     * 不含新页面 → 阻塞不展示假入口（与 PlayerSettingsPanel type=9 面板对
-     * 903 的「不展示」口径一致）。每次返回新数组防调用方污染。
+     * 903 问题反馈）。903 经 HelpFeedbackActivity 落地（暂停后跳转，
+     * MoreMenuData$b.V() 的 /faq + 随后暂停语义）。每次返回新数组防调用方污染。
      */
     static int[] liveMoreRowIds() {
-        return new int[]{901};
+        return new int[]{LIVE_MORE_DANMAKU, LIVE_MORE_FEEDBACK};
+    }
+
+    /** 按选中下标取直播「更多」行 id（越界钳制到合法范围，防陈旧下标）。 */
+    static int liveMoreRowIdAt(int index) {
+        int[] ids = liveMoreRowIds();
+        if (ids.length == 0) {
+            return -1;
+        }
+        return ids[Math.max(0, Math.min(index, ids.length - 1))];
+    }
+
+    /** 直播「更多」行是否为 903 问题反馈（OK/←→ 分流：903 跳转、901 切换开关）。 */
+    static boolean liveMoreRowIsFeedback(int rowId) {
+        return rowId == LIVE_MORE_FEEDBACK;
     }
 
     /** 直播「更多」子面板行数（= liveMoreRowIds().length，单测锚定）。 */
@@ -8821,7 +8903,14 @@ public class PlayerActivity extends ScaledActivityBase {
 
     /** 直播「更多」子面板各行 label 资源 ID（与 liveMoreRowIds 同序）。 */
     static int[] liveMoreRowLabelRes() {
-        return new int[]{R.string.player_live_more_danmaku_switch};
+        return new int[]{R.string.player_live_more_danmaku_switch,
+                R.string.player_live_more_feedback};
+    }
+
+    /** 外部跳转（903 反馈页）前是否须暂停：播放中或待播（playWhenReady）时暂停；
+     *  已暂停/无播放意图时 no-op。pauseForFeedback 与纯逻辑单测同源。 */
+    static boolean shouldPauseForExternal(boolean isPlaying, boolean playWhenReady) {
+        return isPlaying || playWhenReady;
     }
 
     /** 901 行值资源：与 35 弹幕按钮标签同源（player_menu_dm_state_on/off）。 */
@@ -9625,7 +9714,7 @@ public class PlayerActivity extends ScaledActivityBase {
         setClick(btnMenuWatchPhone, MENU_WATCH_PHONE, "btn_menu_watch_phone");
         // TRI-06：直播举报（官方 47，独立末行 tab）→ 举报原因面板（openLiveFeedbackPanel）。
         setClick(btnMenuReport, MENU_REPORT, "btn_menu_report");
-        // TRI-33：直播「更多」(46) → 直播专用子面板（901 弹幕开关；903 阻塞不展示）。
+        // TRI-33：直播「更多」(46) → 直播专用子面板（901 弹幕开关 / 903 问题反馈）。
         setClick(btnMenuMore, MENU_LIVE_MORE, "btn_menu_more");
 
         setClick(btnTabEpisodes, TAB_EPISODES, "btn_tab_episodes");
@@ -9821,7 +9910,7 @@ public class PlayerActivity extends ScaledActivityBase {
             openLiveFeedbackPanel();
         }
     };
-    // TRI-33：直播「更多」(46) → 直播专用子面板（901 弹幕开关；903 阻塞不展示）。
+    // TRI-33：直播「更多」(46) → 直播专用子面板（901 弹幕开关 / 903 问题反馈）。
     private final View.OnClickListener MENU_LIVE_MORE = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
@@ -12665,13 +12754,14 @@ public class PlayerActivity extends ScaledActivityBase {
      *       {@link #updateMenuDanmakuLabel()} 同步 35 图标/标签。官方 T() 尾部
      *       901 属开关型列表不调 {@code l()}（不关面板），故切换后面板保持
      *       打开并原地刷新行值。</li>
-     *   <li>903：{@code MoreMenuData$b.V()} 仅经 BLRouter 跳官方内嵌
-     *       {@code /faq}（requestCode 0x3040），非 HTTP 端点；本 app 无 FAQ
-     *       页且写范围不含新页面 → <b>阻塞：只做 901，不展示 903 假入口</b>
-     *       （903 解阻塞需新增 FAQ 页/路由，另立任务）。</li>
+     *   <li>903：{@code MoreMenuData$b.V()} 经 BLRouter 跳官方内嵌
+     *       {@code /faq}（requestCode 0x3040）后暂停播放（{@code M(0,?,1)}）；
+     *       本 app 已有 {@link HelpFeedbackActivity}，落地为收口面板 →
+     *       {@link #openHelpFeedback()}（暂停后 startActivityForResult，
+     *       REQ_FEEDBACK=0x3040 同源），返回不自动续播。</li>
      * </ul>
-     * 与 VOD/PGC type=9「更多」（PlayerSettingsPanel 二级面板 906/902/908/911）
-     * 独立：本面板只含直播 901，不带入 VOD 专属子项；入口仅直播可见
+     * 与 VOD/PGC type=9「更多」（PlayerSettingsPanel 二级面板 906/902/903/908/911）
+     * 独立：本面板只含直播 901/903，不带入 VOD 专属子项；入口仅直播可见
      * （liveMoreEntryVisible），VOD/PGC 打开守卫 {@link #canOpenLiveMore}
      * 直接拒绝。打开先收菜单、记录来源「更多」按钮；BACK/MENU 关闭并回焦
      * 来源（closeLiveMorePanel）；切内容/直播结束/onDestroy 由
@@ -12696,7 +12786,13 @@ public class PlayerActivity extends ScaledActivityBase {
             tvLiveMorePanelTitle.setText(R.string.player_menu_more);
         }
         liveMorePanelList.removeAllViews();
+        // 官方 common_live 46 组序：901 弹幕开关 → 903 问题反馈（两行各
+        // WRAP_CONTENT，overlay wrap_content 高度随行数自动增高，无固定行数假设）。
         liveMorePanelList.addView(buildLiveMoreDanmakuRow(),
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+        liveMorePanelList.addView(buildLiveMoreFeedbackRow(),
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -12714,7 +12810,7 @@ public class PlayerActivity extends ScaledActivityBase {
                 first.requestFocus();
             }
         }
-        android.util.Log.i(TAG, "live more panel open (46/901)");
+        android.util.Log.i(TAG, "live more panel open (46/901,903)");
     }
 
     /** 901 行：标签 + 开启/关闭值（与 35 标签同源）；OK/←→ 切换弹幕开关。 */
@@ -12772,6 +12868,149 @@ public class PlayerActivity extends ScaledActivityBase {
         if (liveMoreDanmakuValue != null) {
             liveMoreDanmakuValue.setText(liveMoreDanmakuValueRes(danmakuEnabled));
         }
+    }
+
+    /** 903 行：标签 + 点击开反馈页；DPAD 导航由 onKeyDown liveMore 分支按
+     *  liveMoreSelectedRow 分流（行焦点高亮走 player_bg_menu_key state_focused）。 */
+    private View buildLiveMoreFeedbackRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);
+        row.setFocusableInTouchMode(true);
+        row.setBackgroundResource(R.drawable.player_bg_menu_key);
+        int padH = canvasPx(12f);
+        int padV = canvasPx(7f);
+        row.setPadding(padH, padV, padH, padV);
+        // 焦点邻接自指向（DPAD 上下由 onKeyDown 分支 + focusLiveMoreRow 驱动）
+        row.setId(View.generateViewId());
+        row.setNextFocusUpId(row.getId());
+        row.setNextFocusDownId(row.getId());
+        TextView label = new TextView(this);
+        label.setText(R.string.player_live_more_feedback);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        label.setTextColor(0xFFFFFFFF);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        llp.setMargins(canvasPx(8f), 0, canvasPx(8f), 0);
+        row.addView(label, llp);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                // reviewer-39 #3：触摸直达反馈启动口，不经按选中行分流的
+                // 确认方法（selectedRow 默认 0 时会误切弹幕）。
+                launchFeedbackFromLiveMore();
+            }
+        });
+        return row;
+    }
+
+    /** 选中行激活：903 → 收口面板后暂停开反馈页；901 → 切换弹幕开关。 */
+    private void handleLiveMoreConfirm() {
+        if (liveMoreRowIsFeedback(liveMoreRowIdAt(liveMoreSelectedRow))) {
+            launchFeedbackFromLiveMore();
+            return;
+        }
+        toggleLiveMoreDanmaku();
+    }
+
+    /**
+     * 直播「更多」903 唯一启动口（键盘分流与触摸行共用）：先捕获
+     * liveMoreReturnFocus 再静默收口（收口会置空回焦目标），标记直播来源
+     * 后开反馈页。触摸行直达本方法，不依赖 liveMoreSelectedRow，避免
+     * 默认选中 0（901）时点 903 行误切弹幕。
+     */
+    private void launchFeedbackFromLiveMore() {
+        feedbackLaunchReturnFocus = liveMoreReturnFocus;
+        feedbackLaunchFromSettings = false;
+        closeLiveMorePanelSilently();
+        openHelpFeedback();
+    }
+
+    /** 把焦点交给当前选中行（UP/DOWN 后调用；行缺失/越界时不操作）。 */
+    private void focusLiveMoreRow() {
+        if (liveMorePanelList == null) {
+            return;
+        }
+        View child = liveMorePanelList.getChildAt(liveMoreSelectedRow);
+        if (child != null) {
+            child.requestFocus();
+        }
+    }
+
+    /**
+     * 903 外部跳转前暂停：播放中/待播时 pause() 并置 userPaused——返回后
+     * 停滞自愈（prepareSource/prepareDash）不得自动续播覆盖本次外部中断，
+     * 须用户按 OK 恢复（与 onPause/onStop 退后台不自动续播同口径；onPause
+     * 随后仍会再调 pauseForLifecycle，幂等）。已暂停时 no-op。
+     */
+    private void pauseForFeedback() {
+        if (player == null) {
+            return;
+        }
+        if (shouldPauseForExternal(player.isPlaying(), player.getPlayWhenReady())) {
+            userPaused = true;
+            player.pause();
+            updatePlayStateIcon();
+        }
+    }
+
+    /** 903 问题反馈：暂停播放后开 HelpFeedbackActivity（官方 /faq +
+     *  随后暂停；requestCode 0x3040 同源，返回不重建播放器）。 */
+    private void openHelpFeedback() {
+        // 跳转前置位吞键/回焦标志：同一次 OK 的 UP 可能在 onPause 前派回
+        // 本 Activity（见 dispatchKeyEvent 守卫注释），返回时由
+        // onActivityResult(REQ_FEEDBACK)/onResume 消费 restoreFeedbackReturnFocus。
+        feedbackLaunchPending = true;
+        pauseForFeedback();
+        try {
+            startActivityForResult(
+                    new Intent(this, HelpFeedbackActivity.class), REQ_FEEDBACK);
+        } catch (android.content.ActivityNotFoundException
+                | SecurityException | IllegalStateException e) {
+            // 启动失败未进入 onPause/onResume：pending 必须复位，否则
+            // dispatchKeyEvent/onKeyUp/isOkRoutedToActivity 永久吞 OK。
+            // 先经 restoreFeedbackReturnFocus 按 pending 门恢复来源焦点
+            // （消费后清标志），再显式兜底清标志防任何路径残留。
+            // 播放态最小副作用：pauseForFeedback 的暂停/userPaused 保留、
+            // 不自动续播，用户按 OK（现已解封）自行恢复。
+            android.util.Log.e(TAG, "903 feedback launch failed", e);
+            Toast.makeText(this, "打开反馈页失败，请稍后再试",
+                    Toast.LENGTH_SHORT).show();
+            restoreFeedbackReturnFocus();
+            feedbackLaunchPending = false;
+        }
+    }
+
+    /**
+     * 903 返回焦点恢复（reviewer-39 #2）：按 closeLiveMorePanel 口径
+     * 先 showMenu() 再回焦来源——直播来源回焦静默收口前捕获的「更多」按钮
+     * （不可用则停留在 showMenu 默认焦点）；设置来源重开设置面板并回焦
+     * 「更多」行（selectedRow=4，与二级面板 BACK 逐层返回同口径）。仅在
+     * feedbackLaunchPending 时生效，首个消费者（onActivityResult 优先、
+     * onResume 兜底）清标志后幂等。
+     */
+    private void restoreFeedbackReturnFocus() {
+        if (!feedbackLaunchPending) {
+            return;
+        }
+        feedbackLaunchPending = false;
+        boolean fromSettings = feedbackLaunchFromSettings;
+        View target = feedbackLaunchReturnFocus;
+        feedbackLaunchFromSettings = false;
+        feedbackLaunchReturnFocus = null;
+        if (fromSettings && settingsPanel != null) {
+            settingsPanel.restoreAtMoreRow();
+            if (settingsPanel.isOpen()) {
+                android.util.Log.i(TAG, "903 feedback return: settings panel restored at more row");
+                return;
+            }
+        }
+        showMenu();
+        if (target != null && target.isShown()) {
+            placeMenuDefaultFocus(target);
+        }
+        android.util.Log.i(TAG, "903 feedback return: menu shown, focus restored to source");
     }
 
     /**
