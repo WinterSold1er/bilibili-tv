@@ -128,8 +128,10 @@
     <string name="ystui_notification_center">通知中心</string>
     <string name="vip_privilege">权益中心</string>
     <string name="history_login">登录</string>
-    <string name="mine_not_logged_in">未登录</string>
-    <string name="mine_login_action">登录</string>
+    <!-- 官方 PersonalInfoDelegateImpl：LOGIN_TEXT=立即登录（未登录 switch_account）/
+         LOGOUT_NAME=登录后解锁更多权益（未登录 logout_tip） -->
+    <string name="mine_login_now">立即登录</string>
+    <string name="mine_logout_tip">登录后解锁更多权益</string>
     <string name="mine_recently_watched">最近常看</string>
     <string name="mine_uid">UID %1$s</string>
     <!-- AboutActivity（官方 activity_about=0x7f0c001c 结构复刻；正文自撰——官方主体含

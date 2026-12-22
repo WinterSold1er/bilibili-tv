@@ -1,0 +1,71 @@
+# build-and-tests — round-019 (worker-e2e-round19, 2026-12-23 CST)
+
+设备：emulator-5556（redroid14，1280x720 @ 240dpi）；所有 adb 调用均带 ANDROID_ADB_SERVER_PORT=5041；
+shell id = uid=0(root)；未执行 adb kill-server / 卸载 / pm clear / 清数据 / 退出登录 / KEYCODE_POWER(26)。
+工作树含未提交新改动（SettingActivity：播放/隐私/高级设置 + 分区管理 tab 复用 RegionManageActivity
++ Privacy/Global API/Models/Prefs + Mine 集成/Manifest；Mine 未登录态修复）；本轮未修改任何
+源码、测试或 E2E 工具链，未 git commit/push，未改 round-018 既有文件。
+原始日志：/tmp/round-019-preflight/{selftest,unit-test,release}.log、
+/tmp/round-019-install/{install,e2e-stdout}.log、/tmp/supplement_helpers.py（/tmp 临时件）。
+
+## 0. 前置网络可达
+2026-12-23 03:12:13 CST：`ping -c 1 -W 3 api.bilibili.com` → 1 received, 0% loss（116.163.15.200，
+0.145ms）。E2E step_00 `network_reachability` PASS。
+
+## 1. 工具自测
+- `python3 tools/emulator-e2e/run_round.py --selftest` → SELFTEST: **429/429 通过**，exit=0
+- `python3 tools/emulator-e2e/run_round.py --list` → 共 **21 步**（00–20），exit=0
+- `python3 tools/emulator-e2e/pngstat.py --selftest` → SELFTEST: **12/12 通过**，exit=0
+（与 round-018 相同，工具未改。）
+
+## 2. 全量单测（新鲜重跑）
+先跑一次 `./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline`
+→ BUILD SUCCESSFUL in 810ms（testDebugUnitTest FROM-CACHE，tests=885 failures=0 errors=0 skipped=0）。
+为消除缓存质疑，紧接着用
+`./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks`
+→ **BUILD SUCCESSFUL in 6s**（22 actionable tasks: 22 executed；03:12:51→03:12:57 CST），exit=0。
+- XML 聚合（app/build/test-results/testDebugUnitTest/*.xml，63 个文件）：
+  tests=**885** failures=0 errors=0 skipped=0。
+（期望 885/0/0/0；较 round-018 的 862 增长 +23。）
+
+## 3. Release 构建
+`./gradlew :app:assembleRelease --offline` → BUILD SUCCESSFUL in 10s
+（44 actionable tasks: 19 executed, 1 from cache, 24 up-to-date；03:13:01→03:13:12 CST），exit=0。
+- APK：app/build/outputs/apk/release/app-release.apk
+- 大小：7,846,816 B
+- sha256：b8cbebf9cca40c72ed13f3a04c4bcca7e009fc05d3bd3c895425314adb163413
+（round-018 为 7,818,048 B / c837af07195c…；本轮 SettingActivity 等新改动构建，轮内 step_00 build_clean PASS。）
+
+## 4. 保数据安装（install -r）
+- 安装前证据：evidence/00-pre-install-login.txt（03:13:28 CST）
+  uname_count=1，uname_value=lsCoco；versionName=0.10.0-beta，versionCode=10010；
+  firstInstallTime=2026-12-18 04:02:31；lastUpdateTime=2026-12-22 18:32:10（round-018 安装）；
+  设备 base.apk sha256=c837af07195cc2c09f8367f11c8955d25eb45eeb6eee1844dfcf8d0be29c274c（7,818,048 B）。
+- `ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk`
+  → Performing Streamed Install / Success，INSTALL_EXIT=0（03:13:30→03:13:31 CST）。
+- 安装后证据：evidence/00-post-install-login.txt（03:13:31 CST）
+  uname_count=1，uname_value=lsCoco（登录态保留）；firstInstallTime 不变；
+  lastUpdateTime 更新为 2026-12-22 19:13:30；设备 base.apk sha256=b8cbebf9…（与本地一致）。
+- 仅校验 bilitv_auth.xml 中 uname 键的计数/值，未输出 token/SESSDATA/cookie 明文。
+- 注：run_round.py 对 `--out` 目录非空即拒绝（防混轮），故安装证据先写于 /tmp 再恢复至
+  evidence/（时间戳为安装时实测值，内容未改动）；E2E 启动时 docs/e2e/rounds/round-019 确不存在。
+
+## 5. 全量 E2E（21 步）
+`ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 --out docs/e2e/rounds/round-019 --baseline docs/e2e/rounds/round-018/summary.json --known-defects docs/e2e/rounds/round-018/defects.json`
+- 开始 2026-12-23T03:13:36，结束 2026-12-23T03:22:43，墙钟 547s；进程退出码 0。
+- SUMMARY steps=21 PASS=19 FAIL=0 UNVERIFIED=2 overall=UNVERIFIED exit_code=0；断言 P120 / F0 / U2。
+- 每步 verdict 与断言数与 round-018 逐项一致（00–18 同判，19/20 PASS）；defects.json：defects=[]
+  （App 缺陷 0、工具/环境问题 0）；NEW_DEFECT 0。
+- 通道全部 OK：logcat/dropbox/media_metrics/screencap/uiautomator；step_00 全部 11 条 PASS
+  （含 network_reachability、build_clean sha256=b8cbebf9…）。
+- step_03 / step_07 UNVERIFIED（数据态，与 round-018 一致）。
+
+## 6. SettingActivity 补充实测
+详见 evidence/setting-supplement.md（03:23→03:24 CST）：
+Mine setting grid「设置」行 tap 节点中心 (212,364) 直进 SettingActivity；左栏四 tab
+（播放设置/隐私设置/高级设置/分区管理）实测在场；播放设置只读核对（在线人数显示=开启、
+清晰度=720P 高清 selected）；隐私设置加载 2 项（同步历史记录/展示收藏记录，均开启），无错误态；
+高级设置个性化推荐=开启、服务端说明文本在场，tap「关闭」出确认对话框（alertTitle/保持现状/关闭）
+并选「保持现状」保持开启；分区管理 tab 进入 RegionManageActivity（前 9 行已启用），BACK 返回；
+已登录 switch_account tap no-op；终态 MainActivity、uname_count=1 / uname_value=lsCoco、
+crash/dropbox 目标包计数均为 0（evidence/00-final-state.txt）。

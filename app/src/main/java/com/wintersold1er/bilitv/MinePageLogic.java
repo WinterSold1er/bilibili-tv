@@ -134,6 +134,18 @@ public final class MinePageLogic {
         return "";
     }
 
+    // ------------------------------------------------------------ 登录判定
+
+    /** 统一登录判定：Web Cookie 态（{@code AuthSession.isLogin()}，bilitv_auth
+     *  prefs 的 sessdata）或 TV 态（{@code TvAuthStore.isValid()}，bilitv_tv_auth
+     *  的 access_key）任一成立即已登录。LoginActivity 登录成功只写
+     *  TvAuthStore、不写 AuthSession，故仅认 AuthSession 会把 TV 登录用户
+     *  误判未登录（出厂 app 中恒 false）；Mine 数据路径（loadData）本就以
+     *  TvAuthStore.isValid() 决定是否拉 myinfo/combine，与此谓词一致。 */
+    public static boolean isLoggedIn(boolean webLogin, boolean tvValid) {
+        return webLogin || tvValid;
+    }
+
     // ------------------------------------------------------------ vip_bar gating
 
     /** vip_bar 可见：已登录且 combine 有 personalCard（无数据不伪造）。 */
@@ -225,10 +237,13 @@ public final class MinePageLogic {
      *  proj_guide(15) → WebViewActivity；
      *  notification_center(14) → NotificationCenterActivity；
      *  upgrade(1) → 检查升级后 UpgradeActivity（见 {@link UpgradeLogic}）；
+     *  setting(0) / privacy_settings(13) → SettingActivity（见
+     *  {@link SettingPageLogic#bundlePositionForCode}，bundle_position
+     *  字符串 "0"/"1"）；
      *  其余为 Phase 2/3 未实现，no-op。 */
     public static boolean isImplementedCode(int code) {
-        return code == 1 || code == 4 || code == 5 || code == 7 || code == 11
-                || code == 12 || code == 14 || code == 15;
+        return code == 0 || code == 1 || code == 4 || code == 5 || code == 7 || code == 11
+                || code == 12 || code == 13 || code == 14 || code == 15;
     }
 
     /** code → 目标 Activity 类名（与 {@link #isImplementedCode} 同集）；
@@ -236,6 +251,9 @@ public final class MinePageLogic {
      *  code 1 为检查后弹窗，route 仅表示已实现目标页。 */
     public static String routeClassName(int code) {
         switch (code) {
+            case 0:
+            case 13:
+                return "com.wintersold1er.bilitv.SettingActivity";
             case 1:
                 return "com.wintersold1er.bilitv.UpgradeActivity";
             case 4:

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页（官方 SettingActivity / settingsecondary 复刻，Phase 2）：
+     左栏 tab、播放设置、隐私设置、高级设置文案。已核对官方 decoded
+     strings 的仅：播放设置/隐私设置/高级设置/分区管理/个性化推荐
+     （advance_setting_subtitle）。setting_individuation_desc 与
+     setting_close_individuation_body 为自撰占位（未证实）：官方 desc /
+     close_confirm 取自远程 global_config 的 feed_introduce，本地回落
+     文案不在 decoded strings 中，未臆造。 -->
+<resources>
+    <string name="setting_title">设置</string>
+    <string name="setting_tab_play">播放设置</string>
+    <string name="setting_tab_privacy">隐私设置</string>
+    <string name="setting_tab_advanced">高级设置</string>
+    <string name="setting_tab_category">分区管理</string>
+    <string name="setting_on">开启</string>
+    <string name="setting_off">关闭</string>
+    <string name="setting_online_display">在线人数显示</string>
+    <string name="setting_quality">清晰度</string>
+    <string name="setting_loading">加载中…</string>
+    <string name="setting_load_failed">加载失败</string>
+    <string name="setting_retry">重试</string>
+    <string name="setting_empty">暂无数据</string>
+    <string name="setting_submit_success">设置成功</string>
+    <string name="setting_submit_failed">设置失败</string>
+    <string name="setting_individuation">个性化推荐</string>
+    <!-- 自撰占位（未证实）：本地回落说明文字（global_config 的
+         feed_introduce.desc 优先）。 -->
+    <string name="setting_individuation_desc">开启后，首页将根据您的观看与互动偏好推荐更符合您兴趣的内容；关闭后，推荐将不再基于您的个性化数据。</string>
+    <string name="setting_close_individuation_title">关闭个性化内容推荐</string>
+    <!-- 自撰占位（未证实）：官方关闭确认文案取自远程 feed_introduce.close_confirm。 -->
+    <string name="setting_close_individuation_body">关闭后，首页将不再根据您的个性化数据推荐内容。您可以在高级设置中随时重新开启。</string>
+    <string name="setting_keep_current">保持现状</string>
+    <string name="setting_close_action">关闭</string>
+</resources>

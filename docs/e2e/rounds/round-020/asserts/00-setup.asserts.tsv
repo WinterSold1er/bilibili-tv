@@ -1,0 +1,11 @@
+device_online	PASS	adb devices: emulator-5556 state=device
+geometry	PASS	1280x720 density=Physical density: 240 scale=1.2500（画布 1024x576）
+cold_launch	PASS	force-stop + am start -W 稳定到前台 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+app_version	PASS	versionName=0.10.0-beta
+build_clean	PASS	CLEAN: 扫描 3 个 dex + 0 个 so + resources.arsc（成功读取 4 个目标），关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 无命中（sha256=1e526fc70ea0a39c…，留档 docs/e2e/rounds/round-020/evidence/app-base.apk）
+logcat_probe	PASS	注入日志 EMU_E2E_PROBE_100153 读回成功，写入→读取路径贯通
+crash_baseline	PASS	dropbox 目标包条目基线 N=0（rc=0+有效头校验，本地计数；本轮只判增量）
+metrics_channel	PASS	dumpsys media.metrics 可读（有效头命中；Dump of the media.metrics process:）
+screen_channel	PASS	screencap 可拍（00-screen-probe.png 881050B）
+dump_channel	PASS	uiautomator dump 可用（113 节点）
+network_reachability	PASS	api.bilibili.com ping 0 丢包

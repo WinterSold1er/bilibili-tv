@@ -935,4 +935,53 @@ public final class Models {
         @SerializedName("jump_url")
         public String jumpUrl = "";
     }
+
+    // ------------------------------------------------------------ 设置页（Phase 2）
+
+    /** 隐私设置响应（官方 PrivacySettingsResponse.smali）：
+     *  {@code @JSONField("list")} → settings；{@code logoff_title} /
+     *  {@code logoff_qr_code_url} 为注销账号入口（本 app 未实现注销 →
+     *  仅保留字段，不消费）。 */
+    public static class PrivacySettingsResponse {
+        @SerializedName("list")
+        public List<PrivacySettingsItem> settings;
+        @SerializedName("logoff_title")
+        public String logoffName;
+        @SerializedName("logoff_qr_code_url")
+        public String logoffQrCodeUrl;
+    }
+
+    /** 隐私设置项（官方 PrivacySettingsItem.smali：name/label/desc/radio 均
+     *  无 @JSONField 注解，按字段名映射）。 */
+    public static class PrivacySettingsItem {
+        public String name;
+        public String label;
+        public String desc;
+        public PrivacySettingsRadio radio;
+    }
+
+    /** 隐私单选（官方 SettingsRadio.smali：labels/selected 按字段名映射）。
+     *  selected 为下标，越界时 UI 按无选中处理（见 SettingPageLogic）。 */
+    public static class PrivacySettingsRadio {
+        public List<String> labels;
+        public int selected;
+    }
+
+    /** global_config 响应（官方 SessionRefreshData.smali：{@code feed_introduce}
+     *  → {@link GlobalConfigData#feedIntroduce}；仅取高级设置说明文字所需字段）。 */
+    public static class GlobalConfigData {
+        @SerializedName("feed_introduce")
+        public FeedIntroduce feedIntroduce;
+    }
+
+    /** feed_introduce（官方 FeedIntroduce.smali：desc 必填、close_confirm /
+     *  enable_switch / switch 可空）。 */
+    public static class FeedIntroduce {
+        public String desc;
+        public String close_confirm;
+        @SerializedName("enable_switch")
+        public Boolean enableSwitch;
+        @SerializedName("switch")
+        public Boolean switchValue;
+    }
 }

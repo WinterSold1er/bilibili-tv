@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 隐私设置 pane（官方 fragment_settings_privacy_layout 单 RecyclerView）：
+     状态文案（加载/错误/空）+ 列表 + 错误重试钮。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingEnd="26.67dp">
+
+    <TextView
+        android:id="@+id/setting_privacy_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="21.33dp"
+        android:maxLines="1"
+        android:text="@string/setting_tab_privacy"
+        android:textColor="@color/white"
+        android:textSize="14.67sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/setting_privacy_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10.67dp"
+        android:maxLines="2"
+        android:textColor="@color/white_text_70"
+        android:textSize="10.67sp"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/setting_privacy_rv"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false" />
+
+    <TextView
+        android:id="@+id/setting_privacy_retry"
+        android:layout_width="85.33dp"
+        android:layout_height="28.44dp"
+        android:layout_marginTop="13.33dp"
+        android:background="@drawable/bg_acct_btn"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="@string/setting_retry"
+        android:textColor="@color/acct_grey_70"
+        android:textSize="9.95sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</LinearLayout>

@@ -31,8 +31,10 @@ import java.util.regex.Pattern;
 
 import okhttp3.Call;
 import okhttp3.FormBody;
+import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
@@ -728,12 +730,12 @@ public final class BiliClient {
         return s == null || s.isEmpty();
     }
 
-    /** 日志脱敏：access_key 等同账号凭据，绝不写入 logcat。 */
+    /** 日志脱敏：access_key / guest_access_key 均等同账号凭据，绝不写入 logcat。 */
     static String redactAccessKey(String url) {
         if (url == null) {
             return "";
         }
-        return url.replaceAll("([?&]access_key=)[^&]*", "$1***");
+        return url.replaceAll("([?&](?:access_key|guest_access_key)=)[^&]*", "$1***");
     }
 
     /** 官方 TV 搜索：GET /x/tv/search/v2，回原始响应文本（SearchActivity 解析
@@ -4042,5 +4044,89 @@ public final class BiliClient {
                 buildTvLiveFeedbackForm(accessKey, roomId, upMid, reason),
                 new TypeToken<Models.Envelope<JsonElement>>() {
                 }.getType(), cb);
+    }
+
+    // ---------------------------------------------------------------- 设置页（Phase 2）
+
+    /** {@code GET /x/tv/setting/privacy} URL（官方 YstSecondaryApiService
+     *  requirePrivacySettings，{@code @Nullable} access_key）：null → 空串下发
+     *  （官方无 access_key 时照调）。 */
+    static String privacySettingsUrl(String accessKey) {
+        return BASE + "/x/tv/setting/privacy?access_key=" + enc(accessKey == null ? "" : accessKey);
+    }
+
+    /** 隐私设置列表：GET /x/tv/setting/privacy。无 access_key 也照调
+     *  （调用方以 TvAuthStore.accessKey() fallback ""）；data 缺失走 onError。 */
+    public static void fetchPrivacySettings(String accessKey,
+                                            final Callback<Models.PrivacySettingsResponse> cb) {
+        if (cb == null) {
+            return;
+        }
+        getTv(privacySettingsUrl(accessKey),
+                new TypeToken<Models.Envelope<Models.PrivacySettingsResponse>>() {
+                }.getType(), "buvid3=" + Prefs.buvid3(), cb);
+    }
+
+    /** {@code POST /x/tv/setting/privacy_submit} URL（官方 submitPrivacySettings
+     *  查询参数顺序：access_key / guest_access_key / appkey）。guest_access_key
+     *  本 app 无来源 → 调用方传 "" 并注明；appkey 用 TV 登录同款
+     *  {@link TvAuthClient#APPKEY}。 */
+    static String privacySubmitUrl(String accessKey, String guestAccessKey) {
+        return BASE + "/x/tv/setting/privacy_submit?access_key="
+                + enc(accessKey == null ? "" : accessKey)
+                + "&guest_access_key=" + enc(guestAccessKey == null ? "" : guestAccessKey)
+                + "&appkey=" + enc(TvAuthClient.APPKEY);
+    }
+
+    /** TV JSON POST：Content-Type/Accept application/json；响应与表单 POST
+     *  同口径（JsonCallback，allowNullData=true：code==0 即成功，data 可缺）。
+     *  日志仅打脱敏 URL，body 绝不打。 */
+    private static <T> void postTvJson(String url, String jsonBody, Type envelopeType,
+                                       final Callback<T> cb) {
+        MediaType jsonType = MediaType.parse("application/json; charset=utf-8");
+        RequestBody body = RequestBody.create(jsonType, jsonBody == null ? "" : jsonBody);
+        Request request = baseTv(url)
+                .header("Accept", "application/json")
+                .post(body)
+                .build();
+        Log.d(TAG, "POST(tv,json) " + redactAccessKey(url));
+        HTTP.newCall(request).enqueue(new JsonCallback<T>(url, envelopeType, cb, true));
+    }
+
+    /** 提交单项隐私设置：POST /x/tv/setting/privacy_submit，JSON body 由
+     *  {@link SettingPageLogic#buildPrivacySubmitBody} 生成（立即提交，非批量）。
+     *  body 为空/null → 不发请求并 onError（buildPrivacySubmitBody 空 name
+     *  返回 null）。成功判据 code==0（回调收 JsonElement，
+     *  可能为 null）。 */
+    public static void submitPrivacySettings(String body, String accessKey,
+                                             String guestAccessKey, final Callback<JsonElement> cb) {
+        if (cb == null) {
+            return;
+        }
+        if (body == null || body.trim().isEmpty()) {
+            postError(cb, "缺少隐私设置数据");
+            return;
+        }
+        postTvJson(privacySubmitUrl(accessKey, guestAccessKey), body,
+                new TypeToken<Models.Envelope<JsonElement>>() {
+                }.getType(), cb);
+    }
+
+    /** {@code GET /x/tv/global_config} URL（官方 getGlobalConfig，access_key
+     *  {@code @NotNull}；调用方以 TvAuthStore.accessKey() fallback ""）。 */
+    static String globalConfigUrl(String accessKey) {
+        return BASE + "/x/tv/global_config?access_key=" + enc(accessKey == null ? "" : accessKey);
+    }
+
+    /** 全局配置：GET /x/tv/global_config（高级设置说明文字 feed_introduce.desc）。
+     *  data 缺失走 onError。 */
+    public static void fetchGlobalConfig(String accessKey,
+                                         final Callback<Models.GlobalConfigData> cb) {
+        if (cb == null) {
+            return;
+        }
+        getTv(globalConfigUrl(accessKey),
+                new TypeToken<Models.Envelope<Models.GlobalConfigData>>() {
+                }.getType(), "buvid3=" + Prefs.buvid3(), cb);
     }
 }

@@ -304,6 +304,20 @@ public final class Prefs {
         prefs().edit().putBoolean("mirror_playback", on).apply();
     }
 
+    /**
+     * 高级设置「个性化推荐」开关（官方 TvPreferenceHelper 键
+     * {@code " individuation_setting_switch"}——<b>前导空格实证</b>，
+     * TvPreferenceHelper$Companion.smali:2832/7200），默认 true。
+     * 关闭经 SettingActivity 确认对话框后持久化 false；开启直接持久化。
+     */
+    public static boolean getIndividuationSettingSwitch() {
+        return prefs().getBoolean(" individuation_setting_switch", true);
+    }
+
+    public static void setIndividuationSettingSwitch(boolean on) {
+        prefs().edit().putBoolean(" individuation_setting_switch", on).apply();
+    }
+
     /** 分区管理：清除全部自定义（恢复默认配置）。 */
     public static void clearRegionCustom() {
         prefs().edit()

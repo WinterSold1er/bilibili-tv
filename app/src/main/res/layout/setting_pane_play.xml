@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 播放设置 pane（官方 activity_settings_new 横向单选 chips 行结构）：
+     行（标题 + chip 行）由 SettingActivity 按 SettingPageLogic.VISIBLE_PLAY_ROWS
+     动态生成；仅展示有 app 消费点的行（在线人数显示/清晰度）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingEnd="26.67dp">
+
+    <TextView
+        android:id="@+id/setting_play_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="21.33dp"
+        android:maxLines="1"
+        android:text="@string/setting_tab_play"
+        android:textColor="@color/white"
+        android:textSize="14.67sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/setting_play_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+</LinearLayout>

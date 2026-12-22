@@ -137,8 +137,14 @@ public class MineActivity extends ScaledActivityBase {
         View switchAccount = findViewById(R.id.switch_account);
         if (switchAccount != null) {
             switchAccount.setOnClickListener(v -> {
-                // Phase 2：账号管理（退出/切换）未实现 → 安全 no-op，不假成功
-                Log.i(TAG, "switch_account: Phase 2 not implemented");
+                if (!MinePageLogic.isLoggedIn(AuthSession.isLogin(), TvAuthStore.isValid())) {
+                    // 官方未登录：loginOrSwitchAccount → openSignInManager → /login
+                    // → LoginActivity（不自动提交任何东西、不退出登录）。
+                    startActivity(new Intent(this, LoginActivity.class));
+                } else {
+                    // 已登录：账号管理页未实现 → 安全 no-op（延期，不假跳/假成功）。
+                    Log.i(TAG, "switch_account: account manager not implemented");
+                }
             });
         }
         View privacy = findViewById(R.id.privacy_settings);
@@ -346,7 +352,7 @@ public class MineActivity extends ScaledActivityBase {
         TextView tvLevel = findViewById(R.id.tv_level);
         ImageView avatar = findViewById(R.id.img_avatar);
         TextView switchAccount = findViewById(R.id.switch_account);
-        if (AuthSession.isLogin()) {
+        if (MinePageLogic.isLoggedIn(AuthSession.isLogin(), TvAuthStore.isValid())) {
             if (name != null) {
                 name.setText(TextUtils.isEmpty(AuthSession.uname())
                         ? getString(R.string.account_login_done) : AuthSession.uname());
@@ -374,15 +380,18 @@ public class MineActivity extends ScaledActivityBase {
                 name.setVisibility(View.GONE);
             }
             if (logoutTip != null) {
-                logoutTip.setText(R.string.mine_not_logged_in);
+                // 官方 LOGOUT_NAME：未登录提示文案（非「未登录」）。
+                logoutTip.setText(R.string.mine_logout_tip);
                 logoutTip.setVisibility(View.VISIBLE);
             }
             if (guestName != null) {
-                guestName.setText(R.string.mine_not_logged_in);
-                guestName.setVisibility(View.VISIBLE);
+                // 官方 guestName 仅取服务端 AccountInfo.guestName（applyAccountInfo）；
+                // 未登录无服务端数据 → 隐藏，不兜底臆造。
+                guestName.setVisibility(View.GONE);
             }
             if (switchAccount != null) {
-                switchAccount.setText(R.string.mine_login_action);
+                // 官方 LOGIN_TEXT：未登录 switch_account 文案。
+                switchAccount.setText(R.string.mine_login_now);
             }
         }
     }
@@ -394,6 +403,7 @@ public class MineActivity extends ScaledActivityBase {
         TextView tvUid = findViewById(R.id.tv_uid);
         TextView tvLevel = findViewById(R.id.tv_level);
         ImageView avatar = findViewById(R.id.img_avatar);
+        TextView switchAccount = findViewById(R.id.switch_account);
         if (name != null && !TextUtils.isEmpty(info.userName)) {
             name.setText(info.userName);
             name.setVisibility(View.VISIBLE);
@@ -401,9 +411,21 @@ public class MineActivity extends ScaledActivityBase {
         if (logoutTip != null) {
             logoutTip.setVisibility(View.GONE);
         }
-        if (guestName != null && !TextUtils.isEmpty(info.guestName)) {
-            guestName.setText(info.guestName);
-            guestName.setVisibility(View.VISIBLE);
+        // myinfo 已到达即已登录：复位 switch_account 为已登录态文案
+        // 「账号管理」（与 applyLocalAccountFallback 已登录分支一致），
+        // 避免兜底文案残留；点击侧亦按统一登录谓词 no-op，不再打开
+        // LoginActivity。
+        if (switchAccount != null) {
+            switchAccount.setText(R.string.personal_switch_account);
+        }
+        if (guestName != null) {
+            if (!TextUtils.isEmpty(info.guestName)) {
+                guestName.setText(info.guestName);
+                guestName.setVisibility(View.VISIBLE);
+            } else {
+                // 服务端 guestName 为空 → 隐藏，不兜底臆造。
+                guestName.setVisibility(View.GONE);
+            }
         }
         if (tvUid != null && info.mid > 0) {
             tvUid.setText(getString(R.string.mine_uid, String.valueOf(info.mid)));
@@ -426,7 +448,12 @@ public class MineActivity extends ScaledActivityBase {
     }
 
     private void applyVipBar() {
-        if (!MinePageLogic.shouldShowVipBar(AuthSession.isLogin(), combineData)) {
+        // 统一登录谓词：TV-only 登录用户 combine 已由 TvAuthStore access_key
+        // 拉到，vip_bar 不应因 AuthSession 恒 false 而被隐藏；shouldShowVipBar
+        // 的 loggedIn 语义不变（仍要求 combine.personalCard 非空）。
+        if (!MinePageLogic.shouldShowVipBar(
+                MinePageLogic.isLoggedIn(AuthSession.isLogin(), TvAuthStore.isValid()),
+                combineData)) {
             if (vipBar != null) {
                 vipBar.setVisibility(View.GONE);
             }
@@ -621,12 +648,15 @@ public class MineActivity extends ScaledActivityBase {
             return;
         }
         if (!MinePageLogic.isImplementedCode(code)) {
-            // Phase 2/3 未实现目标（setting/change_mode/upgrade/
-            // player_lab/tv_assistant/privacy_settings）→ 安全 no-op
+            // Phase 2/3 未实现目标（change_mode/player_lab/tv_assistant）→ 安全 no-op
             Log.i(TAG, "setting code=" + code + ": Phase 2/3 not implemented");
             return;
         }
         switch (code) {
+            case 0: // setting → SettingActivity（bundle_position="0" 播放设置）
+            case 13: // privacy_settings → SettingActivity（bundle_position="1" 隐私设置）
+                SettingActivity.open(this, code);
+                break;
             case 1: // upgrade → 检查升级（Toast 检查中 + 防重入 + upgradeV2）
                 checkUpgrade();
                 break;

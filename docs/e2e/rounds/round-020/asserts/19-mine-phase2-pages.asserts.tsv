@@ -1,0 +1,10 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.NetDiagnosisActivity（期望 「网络诊断」入口）
+phase2_netdiag_result	PASS	check_result 终态文案: '网络一切正常哦~'（正常/不可达类）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HelpFeedbackActivity（期望 「帮助与反馈」入口）
+phase2_help_title	PASS	HelpFeedback 轮询命中 help_title「帮助与反馈」+ 至少一个 help_tab_title
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.ScrollableWebViewActivity（期望 「协议&隐私保护」入口）
+phase2_webview:协议&隐私保护	PASS	前台 com.wintersold1er.bilitv/.ScrollableWebViewActivity + dump 可用（WebView 文本可为空，不查文案）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.WebViewActivity（期望 「扫码投屏」入口）
+phase2_webview:扫码投屏	PASS	前台 com.wintersold1er.bilitv/.WebViewActivity + dump 可用（WebView 文本可为空，不查文案）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 BACK 回首页）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（0→0；限定 dropbox 通道，rc+有效头已校验）

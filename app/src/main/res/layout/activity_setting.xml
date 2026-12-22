@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页（官方 activity_setting：左栏 activity_setting_recycler_view 宽
+     px_363（设计 1920 宽后台 363px → 按 1024 画布换算 193.6dp）+ 标题
+     activity_setting_title @string/setting；右 activity_setting_fragment_container）。
+     尺寸换算：官方 1920 宽桶 px ×1024/1920 = dp（ScaledLayout density 240 同口径）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:paddingStart="26.67dp"
+    android:paddingEnd="26.67dp"
+    android:paddingTop="21.33dp"
+    android:paddingBottom="40dp">
+
+    <!-- 左栏：标题 + tab 列表（宽 194dp） -->
+    <LinearLayout
+        android:layout_width="194dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/activity_setting_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6.67dp"
+            android:layout_marginBottom="21.33dp"
+            android:maxLines="1"
+            android:text="@string/setting_title"
+            android:textColor="@color/white"
+            android:textSize="17.07sp"
+            android:textStyle="bold" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/activity_setting_recycler_view"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false" />
+    </LinearLayout>
+
+    <!-- 右栏内容容器：播放/隐私/高级 pane 由 SettingActivity 动态装载 -->
+    <FrameLayout
+        android:id="@+id/activity_setting_fragment_container"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="26.67dp"
+        android:paddingTop="53.33dp" />
+</LinearLayout>

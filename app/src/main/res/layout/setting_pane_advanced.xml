@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 高级设置 pane：说明文字（global_config feed_introduce.desc 优先）+
+     「个性化推荐」开启/关闭 chip 行；关闭弹确认对话框（官方 AdvancedSettingFragment）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingEnd="26.67dp">
+
+    <TextView
+        android:id="@+id/setting_advanced_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="21.33dp"
+        android:maxLines="1"
+        android:text="@string/setting_tab_advanced"
+        android:textColor="@color/white"
+        android:textSize="14.67sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/setting_advanced_desc"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="21.33dp"
+        android:maxLines="3"
+        android:textColor="@color/white_text_70"
+        android:textSize="10.67sp" />
+
+    <TextView
+        android:id="@+id/setting_advanced_error"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10.67dp"
+        android:maxLines="2"
+        android:textColor="@color/white_text_70"
+        android:textSize="10.67sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/setting_advanced_retry"
+        android:layout_width="85.33dp"
+        android:layout_height="28.44dp"
+        android:layout_marginBottom="21.33dp"
+        android:background="@drawable/bg_acct_btn"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="@string/setting_retry"
+        android:textColor="@color/acct_grey_70"
+        android:textSize="9.95sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/setting_advanced_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10.67dp"
+        android:maxLines="1"
+        android:text="@string/setting_individuation"
+        android:textColor="@color/white"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/setting_advanced_chips"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal" />
+</LinearLayout>

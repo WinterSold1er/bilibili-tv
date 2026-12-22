@@ -431,16 +431,22 @@ public class MinePageTest {
 
     @Test
     public void implementedCodesRouteToActivities() {
-        // Phase 1/2a + Phase 2：upgrade(1) / about(4) / net_diagnosis(5) /
-        // permission_info(7) / help_feedback(11) / player_check(12) /
-        // notification_center(14) / proj_guide(15) 已实现，其余仍为
-        // Phase 2/3 未实现 no-op。code 12 经 uri 优先路径打开
-        // WebViewActivity（仅合法 https），无有效 uri 时 MineActivity no-op；
-        // code 1 检查升级后开 UpgradeActivity（UpgradeLogic 状态机）。
-        for (int code : new int[]{1, 4, 5, 7, 11, 12, 14, 15}) {
+        // Phase 1/2a + Phase 2：setting(0) / upgrade(1) / about(4) /
+        // net_diagnosis(5) / permission_info(7) / help_feedback(11) /
+        // player_check(12) / privacy_settings(13) / notification_center(14) /
+        // proj_guide(15) 已实现，其余仍为 Phase 2/3 未实现 no-op。code 12 经
+        // uri 优先路径打开 WebViewActivity（仅合法 https），无有效 uri 时
+        // MineActivity no-op；code 1 检查升级后开 UpgradeActivity
+        // （UpgradeLogic 状态机）；code 0/13 → SettingActivity
+        // （bundle_position 字符串 "0"/"1"，见 SettingPageLogic）。
+        for (int code : new int[]{0, 1, 4, 5, 7, 11, 12, 13, 14, 15}) {
             assertTrue("code " + code + " must be implemented",
                     MinePageLogic.isImplementedCode(code));
         }
+        assertEquals("com.wintersold1er.bilitv.SettingActivity",
+                MinePageLogic.routeClassName(0));
+        assertEquals("com.wintersold1er.bilitv.SettingActivity",
+                MinePageLogic.routeClassName(13));
         assertEquals("com.wintersold1er.bilitv.UpgradeActivity",
                 MinePageLogic.routeClassName(1));
         assertEquals("com.wintersold1er.bilitv.AboutActivity",
@@ -457,7 +463,7 @@ public class MinePageTest {
                 MinePageLogic.routeClassName(14));
         assertEquals("com.wintersold1er.bilitv.WebViewActivity",
                 MinePageLogic.routeClassName(15));
-        for (int code : new int[]{0, 6, 8, 13, 16, -1, 999}) {
+        for (int code : new int[]{6, 8, 16, -1, 999}) {
             assertFalse("code " + code + " must stay Phase 2/3 no-op",
                     MinePageLogic.isImplementedCode(code));
             assertNull(MinePageLogic.routeClassName(code));
@@ -695,6 +701,135 @@ public class MinePageTest {
                 src.contains("fetchFollow(accessKey, 2"));
         assertFalse("privilege/vip_buy fabricated fallback must be gone",
                 src.contains("开通超级大会员"));
+    }
+
+    @Test
+    public void switchAccountLoggedOutOpensLoginLoggedInStaysNoOp() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        String click = segment(src, "View switchAccount = findViewById(R.id.switch_account);",
+                "View privacy = findViewById(R.id.privacy_settings);");
+        // 未登录：统一谓词 MinePageLogic.isLoggedIn(AuthSession.isLogin(),
+        // TvAuthStore.isValid()) 为 false 时点击打开 LoginActivity
+        // （官方 loginOrSwitchAccount → openSignInManager → /login）。
+        // 仅认 AuthSession 会把 TV-only 登录用户（LoginActivity 只写
+        // TvAuthStore）误判未登录并反复打开登录页，故断言 OR 接线：
+        // 两个登录源都必须传入，单独 AuthSession.isLogin() 不再允许。
+        assertTrue("switch_account click must use unified isLoggedIn predicate",
+                click.contains("if (!MinePageLogic.isLoggedIn("));
+        assertTrue("unified predicate must cover web Cookie state",
+                click.contains("AuthSession.isLogin()"));
+        assertTrue("unified predicate must cover TV state (TV-only logged-in)",
+                click.contains("TvAuthStore.isValid()"));
+        assertFalse("switch_account click must not use bare AuthSession.isLogin() alone",
+                click.contains("if (!AuthSession.isLogin())"));
+        assertTrue("unlogged switch_account must start LoginActivity",
+                click.contains("startActivity(new Intent(this, LoginActivity.class))"));
+        // 已登录 else 分支保持安全 no-op，不得启动 LoginActivity。
+        int elseIdx = click.indexOf("} else {");
+        assertTrue("switch_account click must have a logged-in else branch", elseIdx > 0);
+        assertTrue("LoginActivity start must be inside the unlogged branch",
+                click.indexOf("LoginActivity.class") < elseIdx);
+        assertFalse("logged-in branch must not start LoginActivity",
+                click.substring(elseIdx).contains("LoginActivity"));
+        assertTrue("logged-in branch must stay a logged no-op",
+                click.substring(elseIdx).contains("Log.i(TAG"));
+        assertFalse("switch_account must no longer be an unconditional Phase 2 no-op",
+                click.contains("Phase 2 not implemented"));
+        String manifest = readRepo("app/src/main/AndroidManifest.xml");
+        assertTrue("LoginActivity must be registered", manifest.contains(".LoginActivity"));
+    }
+
+    @Test
+    public void isLoggedInTruthTable() {
+        // 统一登录判定真值表：仅双未登录为 false；Web Cookie 态、TV 态、
+        // 双登录态均 true（TV-only 态即 LoginActivity 正常登录后的出厂态）。
+        assertFalse("web=false, tv=false must be logged out",
+                MinePageLogic.isLoggedIn(false, false));
+        assertTrue("web=true, tv=false must be logged in",
+                MinePageLogic.isLoggedIn(true, false));
+        assertTrue("web=false, tv=true (TV-only) must be logged in",
+                MinePageLogic.isLoggedIn(false, true));
+        assertTrue("web=true, tv=true must be logged in",
+                MinePageLogic.isLoggedIn(true, true));
+    }
+
+    @Test
+    public void mineLoginPredicateUnifiedAtAllSitesAndApplyAccountInfoResetsSwitchAccount()
+            throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        // MineActivity 内三处登录判定全部走统一谓词，无裸 AuthSession.isLogin() 残留。
+        assertFalse("MineActivity must not gate on bare AuthSession.isLogin()",
+                src.contains("if (!AuthSession.isLogin())")
+                        || src.contains("if (AuthSession.isLogin())")
+                        || src.contains("shouldShowVipBar(AuthSession.isLogin()"));
+        assertTrue("fallback must use unified isLoggedIn predicate",
+                src.contains("if (MinePageLogic.isLoggedIn("));
+        String vipBar = segment(src, "private void applyVipBar()",
+                "private void applyContainer");
+        assertTrue("applyVipBar must pass unified login predicate to shouldShowVipBar",
+                vipBar.contains("MinePageLogic.shouldShowVipBar(")
+                        && vipBar.contains(
+                                "MinePageLogic.isLoggedIn(AuthSession.isLogin(), TvAuthStore.isValid())"));
+        // applyAccountInfo（loadData myinfo 成功路径）补齐登录态复位：
+        // switch_account 文案复位为「账号管理」，logoutTip 隐藏。
+        String accountInfo = segment(src, "private void applyAccountInfo",
+                "private void showInfoBar()");
+        assertTrue("applyAccountInfo must reset switch_account to personal_switch_account",
+                accountInfo.contains("switchAccount.setText(R.string.personal_switch_account)"));
+        assertTrue("applyAccountInfo must hide logoutTip",
+                accountInfo.contains("logoutTip.setVisibility(View.GONE);"));
+        assertFalse("applyAccountInfo must not keep logged-out login text",
+                accountInfo.contains("mine_login_now"));
+        // fallback 已登录分支亦用统一谓词（TV-only 时也走账号管理文案）。
+        String fallback = segment(src, "private void applyLocalAccountFallback()",
+                "private void applyAccountInfo");
+        assertTrue("fallback logged-in branch must use unified predicate",
+                fallback.contains("if (MinePageLogic.isLoggedIn("));
+        assertFalse("fallback must not gate on bare AuthSession.isLogin()",
+                fallback.contains("if (AuthSession.isLogin())"));
+    }
+
+    @Test
+    public void mineLoggedOutTextsAlignWithOfficialAndGuestNameHiddenWhenEmpty()
+            throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
+        String fallback = segment(src, "private void applyLocalAccountFallback()",
+                "private void applyAccountInfo");
+        // 未登录文案：switch_account=LOGIN_TEXT「立即登录」、
+        // logout_tip=LOGOUT_NAME「登录后解锁更多权益」。
+        assertTrue("unlogged switch_account must use mine_login_now",
+                fallback.contains("switchAccount.setText(R.string.mine_login_now)"));
+        assertTrue("unlogged logout_tip must use mine_logout_tip",
+                fallback.contains("logoutTip.setText(R.string.mine_logout_tip)"));
+        // 已登录 switch_account=SWITCH_TEXT「账号管理」（personal_switch_account）。
+        assertTrue("logged-in switch_account must use personal_switch_account (账号管理)",
+                fallback.contains("switchAccount.setText(R.string.personal_switch_account)"));
+        // guestName：未登录兜底隐藏，不得以「未登录」兜底显示。
+        assertFalse("fallback must not use removed mine_not_logged_in",
+                fallback.contains("mine_not_logged_in"));
+        assertFalse("fallback must not use removed mine_login_action",
+                fallback.contains("mine_login_action"));
+        assertTrue("unlogged guestName must be hidden",
+                fallback.contains("guestName.setVisibility(View.GONE);"));
+        // applyAccountInfo：guestName 仅取 info.guestName；为空则 GONE。
+        String accountInfo = segment(src, "private void applyAccountInfo",
+                "private void showInfoBar()");
+        assertTrue("applyAccountInfo must use server info.guestName",
+                accountInfo.contains("guestName.setText(info.guestName)"));
+        assertTrue("empty info.guestName must hide guest_name",
+                accountInfo.contains("guestName.setVisibility(View.GONE);"));
+        assertFalse("applyAccountInfo must not fabricate 未登录/游客 fallback",
+                accountInfo.contains("未登录") || accountInfo.contains("游客"));
+        // strings 权威值。
+        String strings = readRepo("app/src/main/res/values/strings.xml");
+        assertTrue(strings.contains(
+                "<string name=\"mine_login_now\">立即登录</string>"));
+        assertTrue(strings.contains(
+                "<string name=\"mine_logout_tip\">登录后解锁更多权益</string>"));
+        assertTrue(strings.contains(
+                "<string name=\"personal_switch_account\">账号管理</string>"));
+        assertFalse("removed fallback strings must stay deleted",
+                strings.contains("mine_not_logged_in") || strings.contains("mine_login_action"));
     }
 
     @Test
