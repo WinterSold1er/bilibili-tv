@@ -479,6 +479,31 @@ worker-harness-017-fix → reviewer-78 **APPROVE**。数字以
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.11、`docs/alignment/PHASE2_BACKLOG.md` §7.9 | Round 12 清单、审查 / 单测 / round-029/030 验证状态；剩余：两个 P1 探针、TRI-05/12/14/15 维持阻塞、change_mode（待 `access_key`）、follow Cookie 态 -400 / cheese 空数据（TV `access_key` 态仍待实测）、help 提交（不可做）、vip / coupon、`his_favo_guide_model`、`container_hot`（未证实不派）、播放器检测完整页（code 12 仅 uri 门控）；Mine Cookie 数据已获 step25 自动化覆盖 |
 | TV 部署 round-030 | `evidence/tv-deploy-round030.md` | **BLOCKED**：2026-12-23 08:26 跳板机 `weather` 离线，未安装（只读引用、未修改）；电视当前仍为 round-011 APK |
 
+## 18. Round 13 + round-031/032 证据索引（2026-12-23）
+
+2026-12-23，commit `0ac52f2`（父 `b6ed4de`）：Mine 收藏容器数据源
+改造（Cookie 态收藏夹 API 门控 + TV-only cheese 分流）；reviewer-79
+调查（vectr #1626）→ reviewer-80 **REJECT** → fix → reviewer-81
+**APPROVE**。数字以 `summary.json` 为最终依据。
+`docs/e2e/evidence/tv-deploy-round032.md`（2026-12-23 09:12–09:13，
+**BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、未修改）；电视
+当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-031 | 2026-12-23 | **24/0/2** | **158/0/2** | **0** | **`c8c8eabe…`**（7,875,290 B，`c8c8eabec6ed25467a6c672d3dc5d690b4bd5171def594b1345fdf303af5622a`） | **947/0/0/0**（+3 vs 944；65 个 XML） | `REPORT.md`（08:42:46→08:54:01，695s）；`defects.json=[]`；selftest 492/492 + 12/12；step25 PASS（P8/F0/U0，19s）：`container_watch_later` bounds `(471, 366, 791, 551)`；收藏容器补充实测 `evidence/fav-container-supplement.md`（folders=9 totalMedia=95 visible=true）；dropbox 3→3 |
+| round-032 | 2026-12-23 | **24/0/2** | **158/0/2** | **0** | **`d46f10d9…`**（7,875,339 B，`d46f10d96b80166cbf8c212674c7658cc94f82b34a193bbb4a018483396acd7e`） | **949/0/0/0**（+2 vs 947；65 个 XML） | `REPORT.md`（08:58:19→09:09:28，669s）；`defects.json=[]`；**最终验收**：selftest 492/492、26 步、pngstat 12/12；step25 PASS（P8/F0/U0，20s）；收藏容器复核 `evidence/fav-container-recheck.md`（COLD 447ms、folders=9 totalMedia=95）；dropbox 3→3 |
+
+### 18.1 收藏容器实测与 Round 13 审查指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| 收藏容器补充实测（round-031） | `rounds/round-031/evidence/fav-container-supplement.md` | COLD 310ms：`container_favorite_v2` 可见 `[128,366][448,551]`「我的收藏」、子项 `favorite_title_v2` `[168,417][294,465]`；`container_watch_later` `[471,366][791,551]`；`container_hot` 不在 dump；logcat `folders=9 totalMedia=95 visible=true`；点 (288,458) → `FavActivity` 9 个夹（默认收藏夹 72 内容等）；BACK ≤2s 回 Mine 仍可见；无 FATAL，dropbox 3→3 |
+| 收藏容器轻量复核（round-032） | `rounds/round-032/evidence/fav-container-recheck.md` | COLD 447ms：`container_favorite_v2` 可见 `[128,366][448,551]`（clickable=true）、`container_watch_later` `[471,366][791,551]`、`container_hot` 不在 dump；`tv_uid='UID 9261535'`；logcat `folders=9 totalMedia=95 visible=true`；点 → `FavActivity` 9 夹 → BACK 仍可见；无 FATAL，dropbox 3→3 |
+| Round 13 审查 | reviewer-79（vectr #1626）→ reviewer-80 REJECT → fix → reviewer-81 APPROVE | Cookie 态 `fetchFavFolders`（`TvAuthStore.mid()` → `AuthSession.mid()` / `parseMid` → `fetchNav` 兜底）+ Σ`media_count`>0 门控；TV-only cheese 分流；`countContainerItems` 支持 `mDataList` / 跳过不可用键；`favoriteDesc` GONE |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.12、`docs/alignment/PHASE2_BACKLOG.md` §7.10 | Round 13 清单、审查 / 单测 / round-031/032 验证状态；剩余：`container_hot` 仍待 `access_key`、两个 P1 探针、change_mode（待 `access_key`）、help 提交（不可做）、vip / coupon、`his_favo_guide_model`、播放器检测完整页（code 12 仅 uri 门控） |
+| TV 部署 round-032 | `evidence/tv-deploy-round032.md` | **BLOCKED**：2026-12-23 09:12–09:13 跳板机 `weather` 离线，未安装（只读引用、未修改）；电视当前仍为 round-011 APK |
+
 ## 5. 检索建议
 
 - 复核某轮数字：先读该轮 `summary.json` 的 `totals`/`overall`/`exit_code`/`defects`，

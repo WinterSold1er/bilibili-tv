@@ -115,6 +115,8 @@ python3 tools/emulator-e2e/run_round.py \
 | round-028 | 2026-12-23 | UNVERIFIED（P23/F0/U2，断言 P150/F0/U2，exit 0） | 0（Round 11：Mine Cookie 数据门控，25 步 step04/19/20/21/22/23/24 全部保持 PASS；944 tests；APK `6e750a3a` 7,874,553 B，commit `ecd8afe`；selftest 480/480；APK 与 round-027 `883d64b4…` +111 B；Cookie 态 myinfo/combine/personal_center/to_views code=0、vip_bar/稍后再看容器可见、cheese data 空、follow -400；补证冷启 COLD 372ms、Mine → WatchLaterActivity cards=2；dropbox 3→3） | [REPORT.md](rounds/round-028/REPORT.md) |
 | round-029 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（Round 12：26 步，step25 mine-cookie-data 首次自动化 PASS（P8）；944 tests；APK `6640d5aa` 7,874,556 B，commit `5bde845`；selftest 489/489（旧版工具）；APK 与 round-028 `6e750a3a…` +3 B（生产代码未改）；step25 `tv_uid='UID 9261535'`、vip_bar 在场、watch later kind=list、升级提示「已是最新版本」；dropbox 3→3） | [REPORT.md](rounds/round-029/REPORT.md) |
 | round-030 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（**最终验收**：最终工具 selftest 492/492；同款 APK `6640d5aa` 与 round-029 完全一致；step25 新判据 PASS（P8）：`vip_buy_btn='立即开通'` 非空、`tv_uid='UID 9261535'`、kind=list、下滚 2 次命中「已是最新版本」；944 tests；dropbox 3→3） | [REPORT.md](rounds/round-030/REPORT.md) |
+| round-031 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（Round 13：收藏容器门控验证，26 步；947 tests；APK `c8c8eabe` 7,875,290 B，commit `0ac52f2`；selftest 492/492；step25 PASS（P8），`container_watch_later` bounds 右移 `(471, 366, 791, 551)` 仍屏内；收藏容器补充实测 folders=9 totalMedia=95 visible=true、点 → FavActivity 9 夹 → BACK 仍可见；dropbox 3→3） | [REPORT.md](rounds/round-031/REPORT.md) |
+| round-032 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（**最终验收**：reviewer-81 APPROVE 后最终代码重跑；949 tests；APK `d46f10d9` 7,875,339 B；selftest 492/492、26 步、pngstat 12/12；收藏容器复核 COLD 447ms、folders=9 totalMedia=95、点 → FavActivity 9 夹 → BACK；dropbox 3→3） | [REPORT.md](rounds/round-032/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -395,3 +397,25 @@ APK 7,874,556 B，sha256
 round-029 无记录；round-030 部署由另一成员尝试
 （`evidence/tv-deploy-round030.md`，2026-12-23 08:26，跳板机 `weather`
 离线，**BLOCKED**、未安装，只读引用、本段未修改）；电视当前仍为 round-011 APK。
+
+**2026-12-23 Round 13 + round-031/032（commit `0ac52f2`，父
+`b6ed4de`）**：Mine 收藏容器数据源改造——reviewer-79 调查（vectr
+#1626）确认 `cheese/fav/list` 课堂收藏专用、普通收藏走 Cookie 收藏夹
+API；Cookie 态 `fetchFavFolders`（`TvAuthStore.mid()` →
+`AuthSession.mid()` / `parseMid` → `fetchNav` 兜底）+ Σ`media_count`
+> 0 门控显示 `container_favorite_v2`，TV-only 保留 cheese 门控；
+`countContainerItems` 支持 `mDataList` / 跳过不可用键。reviewer-80
+REJECT → fix → reviewer-81 APPROVE。round-031（947 tests，APK
+`c8c8eabe` 7,875,290 B）与 round-032（**最终验收**，949 tests，APK
+`d46f10d9` 7,875,339 B）26 步均为 **PASS 24 / FAIL 0 / UNVERIFIED
+2**（step03 / step07 数据态），断言 P158/F0/U2，`defects.json=[]`，
+exit 0；selftest 492/492 + 12/12。收藏容器实测（round-031
+`evidence/fav-container-supplement.md`、round-032
+`evidence/fav-container-recheck.md`）：`container_favorite_v2`
+`[128,366][448,551]`「我的收藏」、`container_watch_later`
+`[471,366][791,551]`、`container_hot` 不在 dump；logcat
+`folders=9 totalMedia=95 visible=true`；点 → `FavActivity` 9 夹 →
+BACK 回 Mine 仍可见；无 FATAL，dropbox 3→3。TV 部署：round-031 无
+记录；round-032 部署由另一成员尝试（`evidence/tv-deploy-round032.md`，
+2026-12-23 09:12–09:13，**BLOCKED**：跳板机 `weather` 离线，未安装，
+只读引用、本段未修改）；电视当前仍为 round-011 APK。

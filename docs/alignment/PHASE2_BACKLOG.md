@@ -76,7 +76,8 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
 | Mine Cookie 数据 E2E 自动化（step25 `mine-cookie-data`） | P1 | E2E 工具 26 步 step25（屏内门控） | **已完成（Round 12，`5bde845`）**：有界轮询 ≤6s 等 `info_bar` 屏内 + `tv_uid` 匹配 `UID\s*\d+` + `vip_bar` 屏内且 `vip_buy_btn` 文案非空（立即开通 / 立即续费，reviewer-77 整改防 INVISIBLE 假 PASS）+ `container_watch_later` 屏内；容器 tap → `WatchLaterActivity` 复用 `_watchlater_state` → BACK 回 Mine → 升级提示 `tv_prompt` DOWN ≤12 次滚动 → 清理回 Main；round-029/030 两轮 PASS（P8），round-030 `vip_buy_btn='立即开通'`、`tv_uid='UID 9261535'`、kind=list、下滚 2 次命中「已是最新版本」；selftest 492/492。TV `access_key` 态仍待实测 |
 | `cl_my_asset` → `/coupon` | P2 | 优惠券页 / H5 | **部分完成（2026-12-23）**：`cl_my_asset` 经 URL 判定非空才开 WebView，否则 no-op（不再无条件 no-op）；`/coupon` 优惠券页 / 数据仍需 TV `access_key` 实测 `AssetInfo.jump_url`；round-028 补证 Cookie 态 `cl_my_asset` 0 次（隐藏） |
 | container_watch_later 点击（稍后再看列表） | P1 | 稍后再看列表页（极简页） | **已完成（Round 8，`a737a86`；容器可见性 Round 11 Cookie 态已实测，见文末）**：`WatchLaterActivity` + `WatchLaterLogic`（`buildUrl` pn≥1 / ps=100 / guide `"0"`；`/x/tv/to_views` → `WatchLaterContent{cards,page}`；`hasMore` 偏离官方 `ceil(total/32)`；`dedupeAppend` / `coverUrl` horizontal 优先 / `clickAction` card_id>0 → PLAY / `emptyKey` / `accessKeyForRequest` 无有效 key 照调空串）+ `BiliClient.watchLaterUrl` 三参 + `fetchWatchLaterPaged`；4 列网格复用 `item_fav_card`、触底分页防重入、首屏 loading/空/错 + 重试、追加失败保留列表 + Toast、点击 `EXTRA_AID` 或 Toast。Mine 点击统一谓词未登录 → `LoginActivity`、已登录 → `WatchLaterActivity`。审查 reviewer-66 APPROVE；round-023 直启 `cards=2`、round-024 `cards=0`（数据态）。**未做**：时长 / 进度 / 集数派生字段、PGC / 课堂 / 直播分流、删除长按。**容器可见性（Round 11 更新：部分达成，Cookie 态可用）**：门控改统一登录谓词后，Cookie 态空 key 调 `to_views` code=0、容器可见，Mine 点容器 → `WatchLaterActivity` list 态 `cards=2 total=2 hasMore=false` 已实测（round-028 `mine-data-supplement.md`）；未登录不请求、TV 态带真 key；旧「仅 `access_key` 才请求、Cookie 态 GONE」口径已作废 |
-| container_hot 点击（最近常看 / 热门容器） | P1 | 容器列表页 | reviewer-57 结论：**目标 URI 未证实，不派**；Round 11 Cookie 态 `follow(follow_type=1)` 实测 **-400**（容器隐藏），follow(1) / follow(2) 语义仍需 TV `access_key` 态实测确认 |
+| `container_favorite_v2` 收藏容器（我的收藏） | P1 | 收藏夹 API / cheese fav | **已完成（Round 13，`0ac52f2`）**：Cookie 态（`AuthSession.isLogin()`）`fetchFavFolders`（`up_mid` 优先 `TvAuthStore.isValid() ? TvAuthStore.mid() : 0` → `AuthSession.mid()`（`parseMid` 纯函数解析 `dede_user_id`）→ `fetchNav` 兜底）+ `hasFavoriteForContainer`（Σ`media_count`>0）显示「我的收藏」，点击 `FavActivity` `MODE_FAV`；失败 / 无收藏隐藏 + `favoriteDesc` GONE；TV-only 保留 `fetchCheeseFavList(accessKey)` + `applyContainer` 门控。`countContainerItems` 支持 `mDataList`、跳过 null / 非数组键、全不可用→0、无识别键非空对象→1。reviewer-79 调查（vectr #1626）：`cheese/fav/list` 课堂收藏专用、普通收藏走 `/x/v3/fav/folder/created/list-all`（Cookie）；reviewer-80 REJECT → fix → reviewer-81 APPROVE；round-031/032 实测 folders=9 totalMedia=95 visible=true、点 → FavActivity 9 夹 → BACK 仍可见（见 §7.10） |
+| container_hot 点击（最近常看 / 热门容器） | P1 | 容器列表页 | reviewer-57 结论：**目标 URI 未证实，不派**；Round 11 Cookie 态 `follow(follow_type=1)` 实测 **-400**（容器隐藏），follow(1) / follow(2) 语义仍需 TV `access_key` 态实测确认；Round 13 仍待 `access_key`（round-031/032 实测 `container_hot` 不在 dump，隐藏如现状） |
 | `his_favo_guide_model`（历史 / 收藏引导模型） | P2 | 引导条 UI / 数据模型 | decoded 取证引导触发条件未证实 |
 | myinfo / combine 实测 | P0 | 真实响应样本（脱敏） | **部分完成（Round 11，Cookie 态）**：空 key + Cookie 实测 myinfo code=0（UID 9261535 / Lv.6）、combine code=0（`vip_bar` 出现），见 `docs/e2e/evidence/mine-cookie-auth-probe.md`；TV `access_key` 态仍待实测；Models 字段名（`name`/`vip`/`due_date` 等已按 decoded 修正，Cookie 态已验证） |
 | `personal_center` 服务端 `settings` 实测 | P0 | 真实响应样本 | **已完成（Round 11，Cookie 态）**：空 key + Cookie 实测 code=0，settings 服务端绑定（版本升级副文案「已是最新版本」；10 项 title 与 fallback 一致）；未登录态仍回落 fallback 10 项；TV `access_key` 态仍待实测 |
@@ -175,6 +176,11 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   部署由另一成员尝试（`docs/e2e/evidence/tv-deploy-round030.md`，2026-12-23 08:26，
   跳板机 `weather` 离线，**BLOCKED**、未安装，只读引用、本节未修改）；
   电视当前仍为 round-011 APK。
+- round-031 APK（`c8c8eabe…`，7,875,290 B）无 TV 部署记录；round-032
+  APK（`d46f10d9…`，7,875,339 B）TV 部署由另一成员尝试
+  （`docs/e2e/evidence/tv-deploy-round032.md`，2026-12-23 09:12–09:13，
+  **BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、本节未修改）；
+  电视当前仍为 round-011 APK。
 - TV 播放保位修复用户复测待定（round-011 已装电视）。
 
 ## 6. 派工建议
@@ -193,9 +199,11 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
    远程 / TopSpeed 延后项；已登录 `switch_account` 账号管理**不建议实现**
    （reviewer-57：退出登录红线、无多账号凭据库）；change_mode（code 8）
    **不派工待 `access_key`**（reviewer-57/63：官方切换为服务端 POST / 扫码）；
-   container_hot 目标 URI 未证实**不派**（Round 11 Cookie 态 follow -400）；
+   container_hot 目标 URI 未证实**不派**（Round 11 Cookie 态 follow -400；Round 13 仍待 `access_key`）；
+   收藏容器 `container_favorite_v2` 已随 Round 13 完成（Cookie 收藏夹 API 门控
+   + TV-only cheese，见 §2 / §7.10）；
    WatchLater 容器可见性已在 Cookie 态实测，TV `access_key` 态仍待实测。
-4. 每轮结束：E2E 26 步回归（round-029/030 起；round-026~028 为 25 步，round-023~025 为 23 步）+ 单测全绿 + reviewer APPROVE 后方可关闭对应条目。
+4. 每轮结束：E2E 26 步回归（round-029~032；round-026~028 为 25 步，round-023~025 为 23 步）+ 单测全绿 + reviewer APPROVE 后方可关闭对应条目。
 
 ## 7. 验证状态（2026-12-23，Phase 2 首批）
 
@@ -580,3 +588,62 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   `container_hot`（未证实不派）；播放器检测完整页（code 12 仅 uri
   门控）；Mine Cookie 数据已获 step25 E2E 自动化覆盖，TV `access_key`
   态仍待实测。
+
+## 7.10 验证状态（2026-12-23，Round 13）
+
+- 代码：commit `0ac52f2`（父 `b6ed4de`）；Mine 收藏容器数据源改造：
+  Cookie 态 `fetchFavFolders`（`up_mid` 优先
+  `TvAuthStore.isValid() ? TvAuthStore.mid() : 0` → `AuthSession.mid()`
+  （新增 `parseMid` 纯函数 + `mid()` 解析 `dede_user_id`）→ `fetchNav`
+  兜底）+ `hasFavoriteForContainer`（Σ`media_count`>0）显示
+  `container_favorite_v2`「我的收藏」，点击 `FavActivity` `MODE_FAV`；
+  失败 / 无收藏隐藏 + `favoriteDesc` GONE；TV-only 保留
+  `fetchCheeseFavList(accessKey)` + `applyContainer` 门控（回归修复）。
+  `MinePageLogic.countContainerItems` 支持 `mDataList`、跳过
+  null / 非数组识别键继续查、全不可用→0、无识别键非空对象→1；
+  `totalFavMediaCount` / `hasFavoriteForContainer` 纯函数。
+  `isImplementedCode` 不变。清单见 `docs/alignment/RESOLUTION.md` §1.12。
+- 调查 / 审查：reviewer-79 调查（vectr #1626）：cheese / follow 参数与
+  官方一致；`cheese/fav/list` 课堂收藏专用；`/x/tv/follow(follow_type=1)`
+  空 `access_key` 被拒 -400（非参数可修）；`container_hot` 需
+  `access_key`；`container_favorite_v2` 官方走 cheese showClass（语义未
+  完全证实），普通收藏在
+  `/x/v3/fav/folder/created/list-all?up_mid=&web_location=333.1387`
+  （Cookie）可用；`countContainerItems` 不认 `mDataList`。实现
+  reviewer-80 **REJECT** → worker-mine-fav-container-fix 整改（`favMid`
+  加 `isValid` 守卫、`parseMid` / `fetchNav` 兜底测试、跳过不可用键、
+  `favoriteDesc` GONE）→ reviewer-81 **APPROVE**。
+- 单测：round-031 **947/0/0/0**（+3 vs 944）→ round-032
+  **949/0/0/0**（+2 vs 947；累计 +5 vs 944），65 个 XML。工具
+  selftest `run_round.py` **492/492**、`pngstat.py` 12/12。
+- E2E round-031（26 步，2026-12-23 08:42:46→08:54:01，695s）：
+  **PASS 24 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言
+  P158 / F0 / U2（160 条），`defects.json=[]`，exit 0；APK 7,875,290 B，
+  sha256 `c8c8eabec6ed25467a6c672d3dc5d690b4bd5171def594b1345fdf303af5622a`；
+  step25 PASS（P8/F0/U0，19s）：`container_watch_later` bounds
+  `(471, 366, 791, 551)` 仍屏内。收藏容器补充实测
+  （`docs/e2e/rounds/round-031/evidence/fav-container-supplement.md`）：
+  `container_favorite_v2` `[128,366][448,551]`「我的收藏」、
+  `container_watch_later` `[471,366][791,551]`、`container_hot` 不在 dump；
+  logcat `folders=9 totalMedia=95 visible=true`；点收藏容器 →
+  `FavActivity`（9 个夹 / 默认夹 72 内容）→ BACK 回 Mine 仍可见；无
+  FATAL，dropbox 3→3。
+- E2E round-032（26 步，2026-12-23 08:58:19→09:09:28，669s）：
+  **最终验收**（reviewer-81 APPROVE 后最终代码重跑），**PASS 24 /
+  FAIL 0 / UNVERIFIED 2**，断言 P158 / F0 / U2，`defects.json=[]`，
+  exit 0；APK 7,875,339 B，sha256
+  `d46f10d96b80166cbf8c212674c7658cc94f82b34a193bbb4a018483396acd7e`；
+  step25 PASS（P8/F0/U0，20s）。收藏容器轻量复核
+  （`docs/e2e/rounds/round-032/evidence/fav-container-recheck.md`）：
+  COLD 447ms、folders=9 totalMedia=95、点 → `FavActivity` 9 夹 → BACK；
+  dropbox 3→3，无 FATAL。
+- 部署：round-031 无 TV 部署记录；round-032 部署由另一成员尝试
+  （`docs/e2e/evidence/tv-deploy-round032.md`，2026-12-23 09:12–09:13，
+  **BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、本节未修改）；
+  电视当前仍为 round-011 APK。剩余：
+  `container_hot` 仍待 `access_key`；TRI-05/09/10/11/12/14/15/16 阻塞
+  （两个 P1 探针见 §7.7）；change_mode（code 8，待 `access_key`）；
+  help 提交（不可做）；已登录 `switch_account` 账号管理（不建议实现）；
+  vip / coupon 与 `cl_my_asset` → `/coupon`；`his_favo_guide_model`；
+  播放器检测完整页（code 12 仅 uri 门控）；myinfo / combine 的 TV
+  `access_key` 态仍待实测。

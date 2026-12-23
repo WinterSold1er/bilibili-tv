@@ -998,3 +998,71 @@ TV 部署：round-029 无记录；round-030 部署由另一成员尝试
 （`docs/e2e/evidence/tv-deploy-round030.md`，2026-12-23 08:26，
 **BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、本文未修改）；电视当前仍为
 round-011 APK（`bdc2f7ea…`）。
+
+## 22. 增补（2026-12-23）：Round 13 与 round-031/032（最终验收）
+
+> 本节为增补，不改写 §1~§21 的收口记录。代码基线：`0ac52f2`
+> （父 `b6ed4de`，已推送）。数字以 `docs/e2e/rounds/round-031/` 与
+> `docs/e2e/rounds/round-032/`（`REPORT.md` / `summary.json` /
+> `defects.json` / `evidence/fav-container-supplement.md` /
+> `evidence/fav-container-recheck.md`）为准。E2E 工具仍 26 步；
+> `isImplementedCode` 不变。`docs/e2e/evidence/tv-deploy-round032.md`
+> （2026-12-23 09:12–09:13，**BLOCKED**：跳板机 `weather` 离线，未安装），
+> 本文只读引用、未修改；电视当前仍为 round-011 APK。
+
+### 22.1 reviewer-79 调查与 Mine 收藏容器改造
+
+- reviewer-79 调查（vectr #1626）：cheese / follow 参数与官方一致；
+  `cheese/fav/list` 是课堂收藏专用，不是普通收藏数据源；
+  `/x/tv/follow`（`follow_type=1`）空 `access_key` 被拒 -400
+  （非参数可修）；`container_hot` 需 `access_key`；
+  `container_favorite_v2` 官方走 cheese showClass（语义未完全证实），
+  但普通收藏在
+  `/x/v3/fav/folder/created/list-all?up_mid=&web_location=333.1387`
+  （Cookie）可用；`countContainerItems` 不认 `mDataList`。
+- **Cookie 态**（`AuthSession.isLogin()`）：`fetchFavFolders`
+  （`up_mid` 优先 `TvAuthStore.isValid() ? TvAuthStore.mid() : 0` →
+  `AuthSession.mid()`（解析 `dede_user_id`，新增 `parseMid` 纯函数 +
+  `mid()`）→ `fetchNav` 兜底）→ `hasFavoriteForContainer`
+  （Σ`media_count` > 0）→ 显示 `container_favorite_v2`「我的收藏」；
+  点击仍 `FavActivity` `MODE_FAV`；失败 / 无收藏隐藏 +
+  `favoriteDesc` GONE。
+- **TV-only**（无 Cookie，TV 登录有效）：保留原
+  `fetchCheeseFavList(accessKey)` + `applyContainer` 门控
+  （回归修复）。
+- `MinePageLogic.countContainerItems` 支持 `mDataList`、跳过
+  null / 非数组识别键继续查、全不可用 → 0、无识别键非空对象 → 1；
+  `totalFavMediaCount` / `hasFavoriteForContainer` 纯函数。
+- 审查：reviewer-80 **REJECT** → worker-mine-fav-container-fix 整改
+  （`favMid` 加 `isValid` 守卫、`parseMid` / `fetchNav` 兜底测试、
+  `countContainerItems` 跳过不可用键、`favoriteDesc` GONE）→
+  reviewer-81 **APPROVE**。
+
+### 22.2 round-031 / round-032 结果
+
+| 轮次 | 步骤 P/F/U | 断言 P/F/U | exit | 单测 | APK | 要点 |
+|---|---|---|---|---|---|---|
+| round-031 | **24/0/2** | **158/0/2** | **0** | **947/0/0/0**（+3 vs 944；65 个 XML） | **7,875,290 B**，`c8c8eabec6ed25467a6c672d3dc5d690b4bd5171def594b1345fdf303af5622a` | 26 步（08:42:46→08:54:01，695s）；`defects.json=[]`；selftest 492/492 + 12/12；step25 PASS（P8/F0/U0，19s）：`container_watch_later` bounds `(471, 366, 791, 551)` 仍屏内；收藏容器补充实测：`container_favorite_v2` `[128,366][448,551]`、`container_hot` 不在 dump、logcat `folders=9 totalMedia=95 visible=true`、点 → `FavActivity` 9 夹 → BACK 仍可见；无 FATAL，dropbox 3→3 |
+| round-032 | **24/0/2** | **158/0/2** | **0** | **949/0/0/0**（+2 vs 947；65 个 XML） | **7,875,339 B**，`d46f10d96b80166cbf8c212674c7658cc94f82b34a193bbb4a018483396acd7e` | **最终验收**（08:58:19→09:09:28，669s；reviewer-81 APPROVE 后最终代码重跑）；selftest 492/492、26 步、pngstat 12/12；step25 PASS（P8/F0/U0，20s）；收藏容器复核：COLD 447ms、folders=9 totalMedia=95、点 → `FavActivity` 9 夹 → BACK 仍可见；无 FATAL，dropbox 3→3 |
+
+两步 UNVERIFIED 均为数据态（step03 气泡、step07「猜你想搜」
+`hot_guess` 空），与 round-030 一致，非缺陷。
+
+### 22.3 剩余阻塞与 TV 部署现状
+
+剩余：TRI-05、09、10、11、12、14、15、16 仍阻塞（两个 P1 探针
+见 §19.2：`fetchTvCardView` 解锁 39/42/53/59、`fetchTvPlayUrlMeta`
+游客态 `data.clip` 探针解锁 907；15/12/05 维持阻塞、59 涉资金不
+做假入口）；change_mode（code 8）**不实现、待 `access_key`**；
+help 提交（不可做，端点未证实）；已登录 `switch_account` 账号管理
+（AccountManager **不建议**）；vip / coupon 与
+`cl_my_asset` → `/coupon`；myinfo / combine 的 TV `access_key`
+态实测；`his_favo_guide_model`；`container_hot` 仍待
+`access_key`（round-031/032 实测不在 dump）；播放器检测完整页
+（code 12 仅 uri 门控）。任务清单见
+`docs/alignment/PHASE2_BACKLOG.md` §7.10。
+TV 部署：round-031 无记录；round-032 部署由另一成员尝试
+（`docs/e2e/evidence/tv-deploy-round032.md`，2026-12-23 09:12–09:13，
+**BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、本文未修改）；
+电视当前仍为 round-011 APK
+（`bdc2f7ea…`）。
