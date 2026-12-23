@@ -33,7 +33,8 @@ import java.util.List;
  *
  * <p>数据：personal_center（settings fallback [0,8,11,1,4,5,6,7,12,15]）、
  * myinfo（无 access_key/失败 → AuthSession 本地缓存兜底）、combine（vip_bar gating）、
- * 三大容器独立接口（cheese/fav/list、to_views、follow；非空才 VISIBLE）、
+ * 三大容器独立接口（收藏容器走普通收藏夹 fav/folder/created/list-all
+ * 的 Σmedia_count&gt;0 门控、to_views、follow；非空才 VISIBLE）、
  * history_rv 复用 LocalHistoryStore 本地历史。setting_rv：about→AboutActivity、
  * net_diagnosis(5)→NetDiagnosisActivity、permission_info(7)→ScrollableWebViewActivity、
  * help_feedback(11)→HelpFeedbackActivity、proj_guide(15)→WebViewActivity
@@ -312,19 +313,98 @@ public class MineActivity extends ScaledActivityBase {
                             Log.w(TAG, "personal_center failed, keep fallback settings");
                         }
                     });
-            BiliClient.fetchCheeseFavList(accessKey, new BiliClient.Callback<String>() {
-                @Override
-                public void onSuccess(String text) {
-                    if (isStale(generation)) return;
-                    applyContainer(containerFavorite, favoriteDesc, text);
-                }
+            // container_favorite_v2：按登录态分流。
+            // - Web Cookie 态（AuthSession.isLogin()）：普通收藏夹门控
+            //   （fetchFavFolders，Cookie 可用）。旧 cheese/fav/list 在该态
+            //   code=0 但 data 空 → 恒隐藏，而账号有普通收藏（FavActivity
+            //   走同一 fetchFavFolders）；改为 Σmedia_count>0 才显示，
+            //   点击仍进 FavActivity（MODE_FAV）。
+            // - TV-only 态（仅 TvAuthStore，无 Cookie）：fetchFavFolders
+            //   仅带 Cookie 无 access_key → 返回空恒隐藏，故保留改动前的
+            //   TV 通道 fetchCheeseFavList(accessKey)，非空才显示。
+            if (AuthSession.isLogin()) {
+            final BiliClient.Callback<Models.FavFoldersData> favFoldersCallback =
+                    new BiliClient.Callback<Models.FavFoldersData>() {
+                        @Override
+                        public void onSuccess(Models.FavFoldersData data) {
+                            if (isStale(generation)) return;
+                            boolean hasFav = MinePageLogic.hasFavoriteForContainer(data);
+                            Log.i(TAG, "favorite container: folders="
+                                    + (data == null || data.list == null ? 0 : data.list.size())
+                                    + " totalMedia="
+                                    + MinePageLogic.totalFavMediaCount(
+                                            data == null ? null : data.list)
+                                    + " visible=" + hasFav);
+                            setContainerVisible(containerFavorite, hasFav);
+                            // 收藏夹列表无 desc 来源，不伪造副文案。
+                            if (favoriteDesc != null) {
+                                favoriteDesc.setVisibility(View.GONE);
+                            }
+                        }
 
-                @Override
-                public void onError(String reason) {
-                    if (isStale(generation)) return;
-                    setContainerVisible(containerFavorite, false);
-                }
-            });
+                        @Override
+                        public void onError(String reason) {
+                            if (isStale(generation)) return;
+                            Log.w(TAG, "fav folders failed, favorite container hidden");
+                            setContainerVisible(containerFavorite, false);
+                            if (favoriteDesc != null) {
+                                favoriteDesc.setVisibility(View.GONE);
+                            }
+                        }
+                    };
+            long favMid = TvAuthStore.isValid() ? TvAuthStore.mid() : 0;
+            if (favMid <= 0) {
+                favMid = AuthSession.mid();
+            }
+            if (favMid > 0) {
+                BiliClient.fetchFavFolders(favMid, favFoldersCallback);
+            } else {
+                BiliClient.fetchNav(new BiliClient.Callback<Models.NavData>() {
+                    @Override
+                    public void onSuccess(Models.NavData data) {
+                        if (isStale(generation)) return;
+                        if (data != null && data.mid > 0) {
+                            BiliClient.fetchFavFolders(data.mid, favFoldersCallback);
+                        } else {
+                            Log.w(TAG, "nav returned no mid, favorite container hidden");
+                            setContainerVisible(containerFavorite, false);
+                            if (favoriteDesc != null) {
+                                favoriteDesc.setVisibility(View.GONE);
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        if (isStale(generation)) return;
+                        Log.w(TAG, "nav failed, favorite container hidden");
+                        setContainerVisible(containerFavorite, false);
+                        if (favoriteDesc != null) {
+                            favoriteDesc.setVisibility(View.GONE);
+                        }
+                    }
+                });
+            }
+            } else {
+                // TV-only：access_key 通道（改动前行为）；applyContainer 内
+                // countContainerItems>0 才显示，onError 隐藏容器与 desc。
+                BiliClient.fetchCheeseFavList(accessKey, new BiliClient.Callback<String>() {
+                    @Override
+                    public void onSuccess(String text) {
+                        if (isStale(generation)) return;
+                        applyContainer(containerFavorite, favoriteDesc, text);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        if (isStale(generation)) return;
+                        setContainerVisible(containerFavorite, false);
+                        if (favoriteDesc != null) {
+                            favoriteDesc.setVisibility(View.GONE);
+                        }
+                    }
+                });
+            }
             BiliClient.fetchWatchLater(accessKey, new BiliClient.Callback<String>() {
                 @Override
                 public void onSuccess(String text) {

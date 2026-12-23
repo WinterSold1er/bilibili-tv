@@ -328,6 +328,39 @@ public final class AuthSession {
                 .apply();
     }
 
+    /**
+     * Web Cookie 态用户 mid：saveCookieString 时保存的 DedeUserID（收藏夹
+     * list-all 的 up_mid 用）。未 init/未保存/非数字 → 0（调用方走 fetchNav
+     * 兜底）。仅返回用户 id，不返回任何 Cookie/token 值。
+     */
+    public static long mid() {
+        if (sPrefs == null) {
+            return 0L;
+        }
+        return parseMid(sPrefs.getString("dede_user_id", null));
+    }
+
+    /**
+     * dede_user_id 字符串 → long 的纯解析（可单测，无 SharedPreferences 依赖）：
+     * null/空/空白、非数字、负数、溢出 → 0；两侧空白容忍（" 123 " → 123）。
+     * mid 语义上须为非负，负值按无效处理而非原样返回。
+     */
+    public static long parseMid(String raw) {
+        if (raw == null) {
+            return 0L;
+        }
+        String id = raw.trim();
+        if (id.isEmpty()) {
+            return 0L;
+        }
+        try {
+            long value = Long.parseLong(id);
+            return value < 0L ? 0L : value;
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
+    }
+
     public static String uname() {
         return sPrefs == null ? "" : sPrefs.getString("uname", "");
     }

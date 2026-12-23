@@ -1,0 +1,6 @@
+[08:58:44] cold start: Status: ok | TotalTime: 601
+[08:58:51] key DPAD_UP(19)
+[08:58:51] key DPAD_RIGHT(22)
+[08:58:52] key DPAD_RIGHT(22)
+[08:58:55] screenshot 02-home-tab-walk -> OK (docs/e2e/rounds/round-032/screenshots/02-home-tab-walk.png)
+[08:58:55] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity

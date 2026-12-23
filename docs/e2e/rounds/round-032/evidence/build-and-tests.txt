@@ -1,0 +1,82 @@
+# build-and-tests — round-032 (worker-e2e-round32, 2026-12-23 CST)
+
+设备：emulator-5556（1280x720 @ 240dpi）；所有 adb / run_round 调用均带
+ANDROID_ADB_SERVER_PORT=5041；shell id = uid=0(root)；未执行 adb kill-server /
+卸载 / pm clear / 清数据 / 退出登录 / KEYCODE_POWER(26)。
+本轮未修改任何应用代码、测试或 E2E 工具链，未 git commit/push，未改 round-031 既有文件。
+工作树含未提交改动（worker-mine-fav-container-fix，按 reviewer-80 整改、reviewer-81 APPROVE）：
+Cookie 态收藏夹 API / TV-only 保留 cheese 分流；favMid 加 isValid 守卫；
+AuthSession.parseMid 纯函数+测试；fetchNav 兜底测试；countContainerItems 跳过不可用键；
+favoriteDesc GONE。单测 947→949。
+安装证据先写于 /tmp/round032-precheck/ 后以 cp -p 归档至 evidence/
+（run_round 对非空 --out 拒绝防混轮，docs/e2e/rounds/round-032 在安装与 E2E 启动时均不存在）；
+E2E 控制台日志 /tmp/round032-e2e.log，工具自测日志 /tmp/round032-selftest.log，
+单测日志 /tmp/round032-unittests.log，Release 日志 /tmp/round032-release.log，
+收藏容器复核日志 /tmp/round032-fav.log。
+预检确认无其它 run_round 进程（ps aux 无命中；设备锁 /tmp/emulator-e2e-emulator-5556.lock
+残留 pid=528090 已不存在，属已结束的 round-031，flock 锁无存活持有者）。
+
+## 0. 前置网络可达
+2026-12-23 08:56:35 CST：`ping -c 1 -W 3 api.bilibili.com` → 1 received, 0% loss
+（a.w.bilicdn1.com 112.83.140.13，0.204ms）。E2E step_00 `network_reachability` PASS。
+
+## 1. 工具自测
+- `ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --selftest` → SELFTEST: **492/492 通过**，exit=0
+- `ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --list` → 共 **26 步**（00–25），exit=0
+- `python3 tools/emulator-e2e/pngstat.py --selftest` → SELFTEST: **12/12 通过**，exit=0
+
+## 2. 全量单测（新鲜重跑）
+`./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks`
+→ **BUILD SUCCESSFUL in 6s**（22 actionable tasks: 22 executed；08:57:06→08:57:13 CST），exit=0。
+- XML 聚合（app/build/test-results/testDebugUnitTest/*.xml，65 个文件）：
+  tests=**949** failures=0 errors=0 skipped=0（round-031 为 947，+2 为 reviewer-80 整改新增
+  `authSessionParseMidBoundaries` / `authSessionMidDelegatesToParseMid`）。
+
+## 3. 发布构建
+`./gradlew :app:assembleRelease` → **BUILD SUCCESSFUL in 36s**
+（44 actionable tasks: 8 executed, 36 up-to-date；08:57:14→08:57:51 CST），exit=0。
+- APK：`app/build/outputs/apk/release/app-release.apk`，**7,875,339 B**，
+  sha256 **`d46f10d96b80166cbf8c212674c7658cc94f82b34a193bbb4a018483396acd7e`**
+  （与 round-031 的 `c8c8eabe…` 不同：本轮含 reviewer-80 整改源代码改动）。
+  E2E step_00 build_clean PASS（sha256=d46f10d96b80166c…，`evidence/app-base.apk` 留档，
+  设备 base.apk sha256 与本地一致）。
+
+## 4. 保数据安装（install -r）
+- 安装前（08:58:07，evidence/00-pre-install-login.txt）：`uname_count=1 / uname_value=lsCoco`；
+  versionName=0.10.0-beta，versionCode=10010；firstInstallTime=2026-12-18 04:02:31，
+  lastUpdateTime=2026-12-23 00:42:41（设备 UTC）；设备 base.apk sha256=c8c8eabec6ed2546…（旧包，7875290 B）。
+- `ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk`
+  → `Performing Streamed Install / Success`，INSTALL_EXIT=0（08:58:10 CST）。
+- 安装后（08:58:10，evidence/00-post-install-login.txt）：`uname_count=1 / uname_value=lsCoco` 不变；
+  firstInstallTime 不变；lastUpdateTime 更新为 2026-12-23 00:58:10（设备 UTC）；
+  设备 base.apk sha256=d46f10d96b80166c… 与本地一致，size=7875339。
+- 仅校验 uname 键与计数，未输出 token/SESSDATA/cookie 明文。
+
+## 5. E2E（26 步，见 REPORT.md §2–§3）
+`ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556
+--out docs/e2e/rounds/round-032 --baseline docs/e2e/rounds/round-031/summary.json
+--known-defects docs/e2e/rounds/round-031/defects.json`
+→ 08:58:19→09:09:28 CST，墙钟 **669s**，exit_code=**0**，overall=UNVERIFIED；
+步骤 **PASS 24 / FAIL 0 / UNVERIFIED 2**，断言 **P158 / F0 / U2**（160 条）；
+defects.json 0 个缺陷（App 0、工具/环境 0，NEW_DEFECT 0）；step 03/07 数据态 UNVERIFIED，
+step 19/20/21/22/23/24 保持 PASS，step25 mine-cookie-data PASS（P8/F0/U0，20s）：
+`container_watch_later` bounds=(471, 366, 791, 551)（收藏容器新增后右移，仍完全屏内），
+升级提示下滚 2 次命中 `tv_prompt='已是最新版本'`。
+dropbox 基线 N=3，全程 26 步 no_new_crash 全部 PASS（3→3）。
+
+## 6. 收藏容器轻量复核（见 evidence/fav-container-recheck.md）
+- MineActivity 直启（COLD，TotalTime=447ms）等 5s：`container_favorite_v2` 可见 bounds
+  `[128,366][448,551]`（「我的收藏」），`container_watch_later` 可见 `[471,366][791,551]`，
+  `container_hot` 不在 dump；logcat `favorite container: folders=9 totalMedia=95 visible=true`。
+- 点收藏容器中心 (288,458) → 前台 FavActivity，9 个夹完整渲染（默认收藏夹 72 个内容等）。
+- BACK 回 MineActivity：`container_favorite_v2` 仍可见（同 bounds）；再回 MainActivity；
+  `uname_count=1 / uname_value=lsCoco`；dropbox data_app_crash 仍 3 条，无新增；
+  本段 logcat FATAL EXCEPTION=0。
+
+## 7. 设备终态（09:10:15，见 evidence/00-final-state.txt）
+- 前台 `com.wintersold1er.bilitv/.MainActivity`；`uid=0(root)`；
+  `uname_count=1 / uname_value=lsCoco`；firstInstallTime 不变；lastUpdateTime=2026-12-23 00:58:10；
+  versionName=`0.10.0-beta`，versionCode=`10010`；
+  设备 base.apk sha256 与本地一致（`d46f10d96b80166c…`）；dropbox data_app_crash 仍 3 条
+  （与基线相同文件名），无新增。
+- 收藏容器复核终态亦为 MainActivity（09:10 CST），uname=lsCoco，dropbox 仍 3 条。

@@ -420,6 +420,68 @@ public class MinePageTest {
     }
 
     @Test
+    public void countContainerItemsCountsMDataList() {
+        assertEquals(4, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"mDataList\":[{},{},{},{}]}}"));
+        assertEquals(0, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"mDataList\":[]}}"));
+        assertEquals(0, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"mDataList\":null}}"));
+        assertEquals(0, MinePageLogic.countContainerItems(
+                "{\"code\":-400,\"data\":{\"mDataList\":[{}]}}"));
+        // mDataList 仅在无其它数组键时才生效：已有键优先序不变
+        assertEquals(2, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"list\":[{},{}],\"mDataList\":[{},{},{}]}}"));
+        // 非数组识别键值 → 0（不得落入非空对象兜底误显示）
+        assertEquals(0, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"mDataList\":{}}}"));
+        assertEquals(0, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"mDataList\":\"x\"}}"));
+        // 不可用键（null/非数组）跳过继续查后续识别键
+        assertEquals(3, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"list\":null,\"mDataList\":[{},{},{}]}}"));
+        assertEquals(2, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"list\":\"x\",\"mDataList\":[{},{}]}}"));
+        assertEquals(0, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"list\":null}}"));
+        // 无任何识别键的非空对象仍按有数据计 1
+        assertEquals(1, MinePageLogic.countContainerItems(
+                "{\"code\":0,\"data\":{\"other\":1}}"));
+    }
+
+    private static Models.FavFolder folder(int mediaCount) {
+        Models.FavFolder f = new Models.FavFolder();
+        f.media_count = mediaCount;
+        return f;
+    }
+
+    @Test
+    public void favoriteContainerGatedOnTotalMediaCount() {
+        assertFalse(MinePageLogic.hasFavoriteForContainer((List<Models.FavFolder>) null));
+        assertFalse(MinePageLogic.hasFavoriteForContainer(new ArrayList<Models.FavFolder>()));
+        // 仅空收藏夹（media_count 全 0）→ 隐藏
+        assertFalse(MinePageLogic.hasFavoriteForContainer(
+                Arrays.asList(folder(0), folder(0))));
+        // 负数脏数据不计入
+        assertFalse(MinePageLogic.hasFavoriteForContainer(Arrays.asList(folder(-5))));
+        assertEquals(0L, MinePageLogic.totalFavMediaCount(Arrays.asList(folder(-5), null)));
+        assertEquals(0L, MinePageLogic.totalFavMediaCount(null));
+        // 任一夹有媒体 → 显示；总数为 Σ 正值
+        assertTrue(MinePageLogic.hasFavoriteForContainer(Arrays.asList(folder(0), folder(3))));
+        assertEquals(7L, MinePageLogic.totalFavMediaCount(
+                Arrays.asList(folder(2), folder(0), folder(5), null)));
+        assertEquals(7L, MinePageLogic.totalFavMediaCount(
+                Arrays.asList(folder(2), folder(-1), folder(5))));
+        // FavFoldersData 形式：null / list null → false；有媒体 → true
+        assertFalse(MinePageLogic.hasFavoriteForContainer((Models.FavFoldersData) null));
+        Models.FavFoldersData empty = new Models.FavFoldersData();
+        assertFalse(MinePageLogic.hasFavoriteForContainer(empty));
+        Models.FavFoldersData withFav = new Models.FavFoldersData();
+        withFav.list = Arrays.asList(folder(1));
+        assertTrue(MinePageLogic.hasFavoriteForContainer(withFav));
+    }
+
+    @Test
     public void extractContainerDescOnlyWhenPresent() {
         assertNull(MinePageLogic.extractContainerDesc(null));
         assertNull(MinePageLogic.extractContainerDesc("{\"code\":0,\"data\":{\"list\":[{}]}}"));
@@ -760,11 +822,14 @@ public class MinePageTest {
     public void mineLoginPredicateUnifiedAtAllSitesAndApplyAccountInfoResetsSwitchAccount()
             throws Exception {
         String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/MineActivity.java");
-        // MineActivity 内三处登录判定全部走统一谓词，无裸 AuthSession.isLogin() 残留。
-        assertFalse("MineActivity must not gate on bare AuthSession.isLogin()",
+        // MineActivity 内登录判定全部走统一谓词，无裸 AuthSession.isLogin()
+        // 残留——唯一例外是收藏容器 Cookie/TV-only 分流（需要区分登录
+        // 通道而非仅登录与否），且仅出现一次。
+        assertFalse("MineActivity must not gate on bare !AuthSession.isLogin()",
                 src.contains("if (!AuthSession.isLogin())")
-                        || src.contains("if (AuthSession.isLogin())")
                         || src.contains("shouldShowVipBar(AuthSession.isLogin()"));
+        assertEquals("only the favorite-container Cookie/TV branch may use bare AuthSession.isLogin()",
+                1, countOccurrences(src, "if (AuthSession.isLogin()) {"));
         assertTrue("fallback must use unified isLoggedIn predicate",
                 src.contains("if (MinePageLogic.isLoggedIn("));
         String vipBar = segment(src, "private void applyVipBar()",
@@ -817,15 +882,79 @@ public class MinePageTest {
         // 且 else 分支（未登录）不得调用任何数据接口。
         int ifLoggedInIdx = load.indexOf("if (loggedIn) {");
         assertTrue("loadData must have an if (loggedIn) gate", ifLoggedInIdx >= 0);
-        int elseIdx = load.indexOf("} else {", ifLoggedInIdx);
+        // loggedIn 的 else 是 loadData 中最后一个 } else {（favMid>0 兜底
+        // fetchNav 的内层 else 在其之前，首个 } else { 会误命中内层）。
+        int elseIdx = load.lastIndexOf("} else {");
         assertTrue("loadData loggedIn gate must have a } else { branch", elseIdx > ifLoggedInIdx);
         String[] fetchCalls = {
                 "BiliClient.fetchMyInfo(accessKey",
                 "BiliClient.fetchCombine(accessKey",
                 "BiliClient.fetchPersonalCenter(accessKey",
+                "BiliClient.fetchFavFolders(",
                 "BiliClient.fetchCheeseFavList(accessKey",
                 "BiliClient.fetchWatchLater(accessKey",
                 "BiliClient.fetchFollow(accessKey, 1"};
+        // 收藏容器按登录态分流：Cookie 态走 fetchFavFolders，TV-only
+        // 态保留改动前的 fetchCheeseFavList（Cookie 通道在 TV-only 恒空）。
+        int cookieBranchIdx = load.indexOf("if (AuthSession.isLogin()) {");
+        int cheeseIdx = load.indexOf("BiliClient.fetchCheeseFavList(accessKey");
+        assertTrue("favorite container must branch on AuthSession.isLogin()",
+                cookieBranchIdx >= 0);
+        assertTrue("TV-only branch must retain fetchCheeseFavList", cheeseIdx >= 0);
+        assertTrue("fetchFavFolders (Cookie branch) must precede TV-only cheese branch",
+                load.indexOf("BiliClient.fetchFavFolders(favMid, favFoldersCallback)")
+                        < cheeseIdx);
+        assertTrue("cheese branch must be the else after the Cookie branch",
+                load.contains("} else {\n                // TV-only"));
+        String cheeseSeg = segment(load, "BiliClient.fetchCheeseFavList(accessKey",
+                "BiliClient.fetchWatchLater");
+        assertTrue("TV-only cheese must gate via applyContainer (countContainerItems>0)",
+                cheeseSeg.contains("applyContainer(containerFavorite, favoriteDesc, text)"));
+        assertTrue("TV-only cheese onSuccess/onError must both check isStale",
+                countOccurrences(cheeseSeg, "if (isStale(generation)) return;") >= 2);
+        assertTrue("TV-only cheese onError must hide container and favoriteDesc",
+                cheeseSeg.contains("setContainerVisible(containerFavorite, false)")
+                        && cheeseSeg.contains("favoriteDesc.setVisibility(View.GONE);"));
+        // up_mid 优先级：仅 TvAuthStore.isValid() 时取 TvAuthStore.mid()，
+        // 否则回落 AuthSession.mid()，再缺失才 fetchNav 兜底。
+        assertTrue("TvAuthStore.mid() must be guarded by isValid()",
+                load.contains("long favMid = TvAuthStore.isValid() ? TvAuthStore.mid() : 0;"));
+        assertTrue("favMid must fall back to AuthSession.mid()",
+                load.contains("favMid = AuthSession.mid();"));
+        int navIdx = load.indexOf("BiliClient.fetchNav(new BiliClient.Callback");
+        assertTrue("fetchNav fallback must be called from loadData", navIdx >= 0);
+        assertTrue("fetchNav fallback must be inside if (loggedIn) before } else {",
+                ifLoggedInIdx < navIdx && navIdx < elseIdx);
+        String navSeg = segment(load, "BiliClient.fetchNav(new BiliClient.Callback",
+                "BiliClient.fetchCheeseFavList(accessKey");
+        assertTrue("fetchNav.onSuccess must fetch folders with data.mid",
+                navSeg.contains("BiliClient.fetchFavFolders(data.mid, favFoldersCallback);"));
+        assertTrue("fetchNav nested callbacks must both check isStale",
+                countOccurrences(navSeg, "if (isStale(generation)) return;") >= 2);
+        assertTrue("fetchNav no-mid branch must hide container and favoriteDesc",
+                navSeg.contains("nav returned no mid")
+                        && navSeg.contains("favoriteDesc.setVisibility(View.GONE);"));
+        String navErr = navSeg.substring(navSeg.indexOf("public void onError(String reason)"));
+        assertTrue("fetchNav.onError must check isStale, hide container and favoriteDesc",
+                navErr.contains("if (isStale(generation)) return;")
+                        && navErr.contains("setContainerVisible(containerFavorite, false)")
+                        && navErr.contains("favoriteDesc.setVisibility(View.GONE);"));
+        String favSeg = segment(load,
+                "final BiliClient.Callback<Models.FavFoldersData> favFoldersCallback",
+                "long favMid =");
+        String favErr = favSeg.substring(favSeg.indexOf("public void onError(String reason)"));
+        assertTrue("favFolders.onError must check isStale, hide container and favoriteDesc",
+                favErr.contains("if (isStale(generation)) return;")
+                        && favErr.contains("setContainerVisible(containerFavorite, false)")
+                        && favErr.contains("favoriteDesc.setVisibility(View.GONE);"));
+        assertTrue("favFolders.onSuccess must hide favoriteDesc (no desc source)",
+                favSeg.contains("favoriteDesc.setVisibility(View.GONE);"));
+        // 收藏容器判定与点击路由：Σmedia_count>0 才显示，点击进 FavActivity MODE_FAV。
+        assertTrue("favorite container must gate on hasFavoriteForContainer",
+                load.contains("MinePageLogic.hasFavoriteForContainer(data)"));
+        assertTrue("favorite container click must open FavActivity MODE_FAV",
+                src.contains("new Intent(this, FavActivity.class)")
+                        && src.contains("intent.putExtra(HistFavBase.EXTRA_MODE, HistFavBase.MODE_FAV)"));
         for (String fetchCall : fetchCalls) {
             int fetchIdx = load.indexOf(fetchCall);
             assertTrue(fetchCall + " must be called from loadData", fetchIdx >= 0);
@@ -892,6 +1021,37 @@ public class MinePageTest {
     }
 
     @Test
+    public void authSessionMidIsZeroBeforeInit() {
+        // 未 init（JVM 单测无 SharedPreferences）→ 0，MineActivity 走 fetchNav 兜底。
+        assertEquals(0L, AuthSession.mid());
+    }
+
+    @Test
+    public void authSessionParseMidBoundaries() {
+        assertEquals(0L, AuthSession.parseMid(null));
+        assertEquals(0L, AuthSession.parseMid(""));
+        assertEquals(0L, AuthSession.parseMid("   "));
+        assertEquals(123L, AuthSession.parseMid("123"));
+        assertEquals(123L, AuthSession.parseMid(" 123 "));
+        assertEquals(0L, AuthSession.parseMid("abc"));
+        assertEquals(0L, AuthSession.parseMid("12a"));
+        assertEquals(0L, AuthSession.parseMid("-5"));
+        assertEquals(0L, AuthSession.parseMid("0"));
+        assertEquals(Long.MAX_VALUE, AuthSession.parseMid("9223372036854775807"));
+        assertEquals(0L, AuthSession.parseMid("9223372036854775808")); // 溢出
+        assertEquals(0L, AuthSession.parseMid("99999999999999999999")); // 溢出
+    }
+
+    @Test
+    public void authSessionMidDelegatesToParseMid() throws Exception {
+        String src = readRepo("app/src/main/java/com/wintersold1er/bilitv/AuthSession.java");
+        assertTrue("AuthSession.mid() must delegate to parseMid",
+                src.contains("return parseMid(sPrefs.getString(\"dede_user_id\", null));"));
+        assertTrue("AuthSession must expose pure parseMid(String)",
+                src.contains("public static long parseMid(String raw)"));
+    }
+
+    @Test
     public void accessKeyRedactedInUrls() {
         String redacted = BiliClient.redactAccessKey(
                 BiliClient.personalCenterUrl("SECRET-KEY"));
@@ -944,6 +1104,16 @@ public class MinePageTest {
     }
 
     // ------------------------------------------------------------ 子视图吞点击回归
+
+    private static int countOccurrences(String src, String needle) {
+        int count = 0;
+        int idx = 0;
+        while ((idx = src.indexOf(needle, idx)) >= 0) {
+            count++;
+            idx += needle.length();
+        }
+        return count;
+    }
 
     private static String segment(String src, String start, String end) {
         int s = src.indexOf(start);

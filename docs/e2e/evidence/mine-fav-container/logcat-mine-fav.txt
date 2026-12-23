@@ -1,0 +1,3 @@
+12-23 00:39:22.038   256   277 I ActivityTaskManager: Displayed com.wintersold1er.bilitv/.MineActivity for user 0: +377ms
+12-23 00:39:23.284  1925  1925 I MineActivity: favorite container: folders=9 totalMedia=95 visible=true
+12-23 00:39:38.111   256   277 I ActivityTaskManager: Displayed com.wintersold1er.bilitv/.FavActivity for user 0: +43ms

@@ -229,6 +229,39 @@ public final class MinePageLogic {
         return historyCount > 0;
     }
 
+    /**
+     * 收藏容器（container_favorite_v2）门控数据源：普通收藏夹
+     * （{@code /x/v3/fav/folder/created/list-all}，Cookie 鉴权）所有
+     * {@code media_count} 之和。null/空列表/空条目按 0 计，负数不计入
+     * （防脏数据把总数抬正）。
+     */
+    public static long totalFavMediaCount(List<Models.FavFolder> folders) {
+        if (folders == null) {
+            return 0L;
+        }
+        long sum = 0L;
+        for (Models.FavFolder folder : folders) {
+            if (folder != null && folder.media_count > 0) {
+                sum += folder.media_count;
+            }
+        }
+        return sum;
+    }
+
+    /**
+     * 收藏容器是否显示：有收藏夹且总收藏数 &gt; 0。仅有空收藏夹
+     * （media_count 全为 0/缺失）时隐藏——与 FavActivity 可达性无关，
+     * 点击仍进 FavActivity（MODE_FAV）。
+     */
+    public static boolean hasFavoriteForContainer(List<Models.FavFolder> folders) {
+        return folders != null && !folders.isEmpty() && totalFavMediaCount(folders) > 0L;
+    }
+
+    /** {@link FavFoldersData} 形式的同口径判定（null data / null list → false）。 */
+    public static boolean hasFavoriteForContainer(Models.FavFoldersData data) {
+        return data != null && hasFavoriteForContainer(data.list);
+    }
+
     // ------------------------------------------------------------ 路由
 
     /** 已实现路由：about(4) → AboutActivity；net_diagnosis(5) → NetDiagnosisActivity；
@@ -339,13 +372,26 @@ public final class MinePageLogic {
             }
             if (data.isJsonObject()) {
                 JsonObject obj = data.getAsJsonObject();
-                for (String key : new String[]{"list", "items", "followItems", "favItems", "data"}) {
+                boolean sawRecognizedKey = false;
+                for (String key : new String[]{"list", "items", "followItems", "favItems", "data", "mDataList"}) {
                     JsonElement v = obj.get(key);
-                    if (v != null && v.isJsonArray()) {
-                        return v.getAsJsonArray().size();
+                    if (v == null) {
+                        continue; // 键不存在：查下一个识别键
                     }
+                    sawRecognizedKey = true;
+                    if (v.isJsonNull() || !v.isJsonArray()) {
+                        // 识别键不可用（null/非数组）：跳过它继续查后续键，
+                        // 如 {"list":null,"mDataList":[...]} 仍取 mDataList；
+                        // 全部识别键都不可用时由下方 sawRecognizedKey 判 0，
+                        // 不得落入非空对象兜底而误显示空容器。
+                        continue;
+                    }
+                    return v.getAsJsonArray().size();
                 }
-                // 非空对象但无数组：按有数据计 1（仅驱动可见性，desc 不伪造）
+                if (sawRecognizedKey) {
+                    return 0;
+                }
+                // 非空对象但无任何识别键：按有数据计 1（仅驱动可见性，desc 不伪造）
                 return obj.entrySet().isEmpty() ? 0 : 1;
             }
         } catch (JsonSyntaxException | IllegalStateException e) {

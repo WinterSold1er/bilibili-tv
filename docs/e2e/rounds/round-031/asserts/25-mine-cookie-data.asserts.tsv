@@ -1,0 +1,8 @@
+mine_cookie_info	PASS	info_bar bounds 屏内 + tv_uid='UID 9261535'（服务端数据）
+mine_cookie_vip	PASS	vip_bar bounds 完全屏内 且 vip_buy_btn='立即开通' 非空（applyVipBar 成功才 set 立即开通/立即续费；仅 bounds 会把INVISIBLE 初态误判 PASS）
+mine_cookie_watchlater_container	PASS	container_watch_later bounds=(471, 366, 791, 551) 完全屏内
+mine_cookie_watchlater_nav	PASS	tap container_watch_later 后 ≤5s 达 WatchLaterActivity（fg=com.wintersold1er.bilitv/com.wintersold1er.bilitv.WatchLaterActivity）
+mine_cookie_watchlater_state	PASS	终态 kind=list：card_root + tv_title 在场
+mine_cookie_watchlater_back	PASS	BACK 后 ≤3s 回 MineActivity
+mine_cookie_upgrade_prompt	PASS	循环下滚复 dump 后 tv_prompt='已是最新版本'
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）
