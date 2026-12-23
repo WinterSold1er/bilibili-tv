@@ -1,0 +1,7 @@
+screen_not_blank	PASS	VERDICT=PASS mean=5.591 stddev=21.098（07-search-page.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity（期望 com.wintersold1er.bilitv/.SearchActivity）
+region:软键盘区域有内容	PASS	stddev=23.945 >= 1.5（{'width': 309, 'height': 312, 'mean': 17.249, 'stddev': 23.945, 'min': 0, 'max': 255, 'x0': 64, 'y0': 276, 'x1': 373, 'y1': 588, 'pixels': 96408}）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）
+deep_text:搜索页静态区	PASS	全部命中: 综合|默认排序
+deep_text:搜索页动态区:猜你想搜	UNVERIFIED	动态内容全部缺失: ['猜你想搜']（数据驱动区块，接口/数据态可能不含，不判 FAIL；dump 已留档）
+deep_text:搜索页动态区:大家都在搜	PASS	全部命中: 大家都在搜

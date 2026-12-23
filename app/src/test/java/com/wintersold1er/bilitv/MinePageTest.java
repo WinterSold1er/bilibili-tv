@@ -812,24 +812,40 @@ public class MinePageTest {
                         + " ? TvAuthStore.accessKey() : \"\";"));
         assertFalse("loadData must not gate on non-empty access_key (hasKey)",
                 load.contains("hasKey"));
-        assertTrue("all six data fetches must be inside the loggedIn gate",
-                load.contains("if (loggedIn) {")
-                        && load.indexOf("if (loggedIn) {")
-                                < load.indexOf("BiliClient.fetchMyInfo(accessKey")
-                        && load.indexOf("BiliClient.fetchFollow(accessKey, 1")
-                                < load.indexOf("} else {"));
-        for (String fetch : new String[]{"fetchMyInfo", "fetchCombine",
-                "fetchPersonalCenter", "fetchCheeseFavList", "fetchWatchLater",
-                "fetchFollow"}) {
-            assertTrue(fetch + " must be called from loadData", load.contains(fetch + "("));
+        // 逐个断言：6 个 fetch 调用必须全部位于 if (loggedIn) 与其 } else {
+        // 之间——仅夹定首/尾不够，中间任一 fetch 移出 if 块也须失败；
+        // 且 else 分支（未登录）不得调用任何数据接口。
+        int ifLoggedInIdx = load.indexOf("if (loggedIn) {");
+        assertTrue("loadData must have an if (loggedIn) gate", ifLoggedInIdx >= 0);
+        int elseIdx = load.indexOf("} else {", ifLoggedInIdx);
+        assertTrue("loadData loggedIn gate must have a } else { branch", elseIdx > ifLoggedInIdx);
+        String[] fetchCalls = {
+                "BiliClient.fetchMyInfo(accessKey",
+                "BiliClient.fetchCombine(accessKey",
+                "BiliClient.fetchPersonalCenter(accessKey",
+                "BiliClient.fetchCheeseFavList(accessKey",
+                "BiliClient.fetchWatchLater(accessKey",
+                "BiliClient.fetchFollow(accessKey, 1"};
+        for (String fetchCall : fetchCalls) {
+            int fetchIdx = load.indexOf(fetchCall);
+            assertTrue(fetchCall + " must be called from loadData", fetchIdx >= 0);
+            assertTrue(fetchCall + " must be inside if (loggedIn) before } else {",
+                    ifLoggedInIdx < fetchIdx && fetchIdx < elseIdx);
+            assertFalse(fetchCall + " must not be called from the logged-out else branch",
+                    load.substring(elseIdx).contains(fetchCall));
         }
-        // 冷态直启：onCreate 先 Prefs.init（getCookieHeader → Prefs.buvid3 兜底）。
+        // 冷态直启：super.onCreate 之后先 Prefs.init（getCookieHeader →
+        // Prefs.buvid3 兜底），再 loadData。
         String onCreate = segment(src, "protected void onCreate",
                 "protected void onDestroy()");
+        int superOnCreateIdx = onCreate.indexOf("super.onCreate(savedInstanceState);");
+        int prefsInitIdx = onCreate.indexOf("Prefs.init(this)");
+        int loadDataIdx = onCreate.indexOf("loadData();");
+        assertTrue("onCreate must call super.onCreate", superOnCreateIdx >= 0);
+        assertTrue("onCreate must init Prefs after super.onCreate",
+                prefsInitIdx > superOnCreateIdx);
         assertTrue("onCreate must init Prefs before loadData (cold-start crash)",
-                onCreate.indexOf("Prefs.init(this)") >= 0
-                        && onCreate.indexOf("Prefs.init(this)")
-                                < onCreate.indexOf("loadData();"));
+                prefsInitIdx >= 0 && prefsInitIdx < loadDataIdx);
     }
 
     @Test

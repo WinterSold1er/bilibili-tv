@@ -295,6 +295,7 @@ STEPS = [
     ("22", "player-lab-page", "播放实验室页（code6：倍速/4K chip + 脏检查对话框 + 恢复默认）", "PlayerLabActivity", PKG + "/.PlayerLabActivity", ""),
     ("23", "watch-later-page", "稍后再看页直启（WatchLaterActivity：标题 + 列表/空/错误终态）", "WatchLaterActivity", PKG + "/.WatchLaterActivity", ""),
     ("24", "help-feedback-panels", "帮助与反馈 type1 快捷反馈 6 分类 + type3 联系客服面板", "HelpFeedbackActivity", PKG + "/.HelpFeedbackActivity", ""),
+    ("25", "mine-cookie-data", "Mine Cookie 登录态数据（info_bar/vip_bar/稍后再看容器→WatchLaterActivity）", "MineActivity→WatchLaterActivity", PKG + "/.MineActivity", ""),
 ]
 
 # 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
@@ -6525,6 +6526,290 @@ def _help24_back_to_main(rnd):
         rnd.ensure_home("24-back")
 
 
+# ------------------------------------------------------------------ step 25（Mine Cookie 登录态数据）
+# 源码/实测口径（MineActivity.loadData/applyAccountInfo/applyVipBar +
+# view_person_center_account.xml/activity_mine.xml/item_setting.xml +
+# round-028 mine-supplement dumps）：
+# - info_bar 初态 INVISIBLE，服务端 myinfo 到达后 showInfoBar() VISIBLE；
+#   tv_uid 文案 = strings.mine_uid「UID %1$s」仅 info.mid>0 时写入
+#   （兜底 mid<=0 时裸「UID」——数据未生效判据）；name/tv_level 同步到达。
+# - vip_bar 初态 invisible（仍占布局、bounds 恒 [800,29][1152,323]），
+#   combine.personalCard 非空才 VISIBLE；uiautomator 仅排除 GONE 子树
+#   （INVISIBLE 仍在 dump）→ 仅 bounds 屏内会把 INVISIBLE 误判 PASS。
+#   vip_buy_btn 布局无默认 text，仅 applyVipBar 成功（shouldShowVipBar +
+#   vipBuyText 非空）才 set「立即开通」/「立即续费」→ 可见判据 =
+#   vip_bar 屏内 且 vip_buy_btn 文案非空（不硬编码具体开通/续费文案）。
+# - container_watch_later 初态 GONE，非空数据才 VISIBLE（GONE 即不在 dump，
+#   在场+屏内 ⇔ 可见）；tap 父容器中心 → WatchLaterActivity。
+# - 版本升级副文案 tv_prompt（item_setting）= setting_upgrade_newest
+#   「已是最新版本」/ setting_need_upgrade「有新版本」，位于 setting_rv
+#   可能屏外 → 滚动复 dump 仍缺失记 UNVERIFIED（可选断言，不假 FAIL）。
+MINE_COOKIE_WAIT_S = float(os.environ.get("E2E_MINE_COOKIE_WAIT", "6"))
+MINE_COOKIE_POLL_S = float(os.environ.get("E2E_MINE_COOKIE_POLL", "1.0"))
+MINE_COOKIE_UID_RE = re.compile(r"UID\s*\d+")
+MINE_COOKIE_UPGRADE_PROMPTS = ("已是最新版本", "有新版本")
+
+
+def _rid_node(root, tail):
+    """首个 resource-id 末段 == tail 的节点；root=None → None。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/" + tail):
+            return n
+    return None
+
+
+def _mine_uid_text(root):
+    """tv_uid 节点文案；节点缺席 → None。"""
+    n = _rid_node(root, "tv_uid")
+    return node_label(n) if n is not None else None
+
+
+def _mine_vip_buy_text(root):
+    """vip_buy_btn 文案；节点缺席 → None。布局无默认 text，仅 applyVipBar
+    成功（MineActivity:488-493，shouldShowVipBar + vipBuyText 非空）才写入
+    「立即开通」/「立即续费」——INVISIBLE 初态时文案为空。"""
+    n = _rid_node(root, "vip_buy_btn")
+    return node_label(n) if n is not None else None
+
+
+def _mine_vip_ready(root, w, h):
+    """vip_bar 可见判据：vip_bar bounds 完全屏内 且 vip_buy_btn 文案非空。
+    仅 bounds 会把初态 INVISIBLE（仍占布局、bounds 恒屏内、uiautomator 仅
+    排除 GONE）误判为可见；buy 文本非空是 applyVipBar 成功（VISIBLE）的
+    dump 可见证据。"""
+    return (_any_rid_on_screen(root, "vip_bar", w, h)
+            and bool(_mine_vip_buy_text(root)))
+
+
+def _mine_cookie_ready(root, w, h):
+    """Mine Cookie 数据三件套就绪：info_bar 屏内 + tv_uid 含数字 +
+    vip_bar 可见（屏内且 vip_buy_btn 文案非空，见 _mine_vip_ready）+
+    container_watch_later 屏内（有界轮询停止条件）。"""
+    if root is None:
+        return False
+    uid = _mine_uid_text(root)
+    return (_any_rid_on_screen(root, "info_bar", w, h)
+            and bool(uid and MINE_COOKIE_UID_RE.search(uid))
+            and _mine_vip_ready(root, w, h)
+            and _any_rid_on_screen(root, "container_watch_later", w, h))
+
+
+def _mine_upgrade_prompt(root):
+    """tv_prompt 节点命中「已是最新版本」/「有新版本」→ 文案；否则 None。"""
+    n = _rid_node(root, "tv_prompt")
+    if n is None:
+        return None
+    text = node_label(n)
+    return text if text in MINE_COOKIE_UPGRADE_PROMPTS else None
+
+
+def _mine25_to_main(rnd):
+    """清理回 MainActivity：BACK ≤3s，未达则 ensure_home 冷启动归位。"""
+    rnd.key("BACK")
+    if not _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0):
+        rnd.ensure_home("25-back")
+
+
+def step_25(rnd):
+    """Mine Cookie 登录态数据：气泡「个人中心」→ MineActivity → 有界轮询
+    （≤6s）info_bar（tv_uid 含数字）/vip_bar/container_watch_later 屏内就绪
+    → 断言三件套 + 截图 → tap 屏内 container_watch_later → ≤5s 前台
+    WatchLaterActivity → 复用 step23 _watchlater_state 有界轮询（≤10s）
+    终态 → BACK 回 Mine → 版本升级 tv_prompt 副文案（滚动复 dump 兜底）
+    → 清理回 MainActivity。
+    ⚠️ 全程屏内 bounds 门控 tap，禁盲 OK/CENTER，不触登录/退出/危险操作。"""
+    rnd.begin(STEPS[25])
+    _ids25 = ("mine_cookie_info", "mine_cookie_vip",
+              "mine_cookie_watchlater_container", "mine_cookie_upgrade_prompt",
+              "mine_cookie_watchlater_nav", "mine_cookie_watchlater_state",
+              "mine_cookie_watchlater_back")
+    if rnd.ensure_home("25") == "residue":
+        rnd.unverified("exit_dialog_residue",
+                       "取消重试（≤2 轮）后退出弹窗仍在——中止该步：不发导航按键")
+        for aid in _ids25:
+            rnd.unverified(aid, "退出弹窗残留中止，断言未执行")
+        _no_new_crash(rnd, "25-mine-cookie-data")
+        rnd.end()
+        return
+    time.sleep(1)
+    ok, why = _enter_mine(rnd, "25")
+    if not ok:
+        for aid in _ids25:
+            rnd.unverified(aid, f"Mine 未达，断言未执行: {why}")
+        _no_new_crash(rnd, "25-mine-cookie-data")
+        rnd.end()
+        return
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    # 有界轮询：数据异步到达（myinfo/combine），固定 sleep 单次 dump 易假 FAIL
+    root, saw_dump, last_dump_ok = None, False, False
+    deadline = time.time() + MINE_COOKIE_WAIT_S
+    while True:
+        ok_d, root_d, _ = rnd.dump("25-mine-cookie-poll")
+        last_dump_ok = bool(ok_d and root_d is not None)
+        if last_dump_ok:
+            saw_dump, root = True, root_d
+            if _mine_cookie_ready(root, w, h):
+                break
+        if time.time() >= deadline:
+            break
+        time.sleep(MINE_COOKIE_POLL_S)
+    if saw_dump and not last_dump_ok:
+        # deadline 后最后一次 dump 失败：上轮 root 可能已过期（数据可能已
+        # 到达）→ 重 dump 一次，若可用更新 root 再断言（不拿旧 root 假 FAIL）。
+        ok_r, root_r, _ = rnd.dump("25-mine-cookie-poll-final")
+        if ok_r and root_r is not None:
+            root = root_r
+    if not saw_dump:
+        for aid in ("mine_cookie_info", "mine_cookie_vip",
+                    "mine_cookie_watchlater_container", "mine_cookie_upgrade_prompt",
+                    "mine_cookie_watchlater_nav", "mine_cookie_watchlater_state",
+                    "mine_cookie_watchlater_back"):
+            rnd.unverified(aid, "25-mine-cookie-poll dump 通道不可用，断言未执行")
+        _mine25_to_main(rnd)
+        _no_new_crash(rnd, "25-mine-cookie-data")
+        rnd.end()
+        return
+    uid_text = _mine_uid_text(root)
+    info_on = _any_rid_on_screen(root, "info_bar", w, h)
+    if info_on and uid_text and MINE_COOKIE_UID_RE.search(uid_text):
+        rnd.record("mine_cookie_info", "PASS",
+                   f"info_bar bounds 屏内 + tv_uid={uid_text!r}（服务端数据）")
+    else:
+        rnd.record("mine_cookie_info", "FAIL",
+                   f"info_bar_on_screen={info_on} tv_uid={uid_text!r}"
+                   "——期望 info_bar 屏内且 tv_uid 匹配 UID\\s*\\d+（裸「UID」=数据未生效）",
+                   expected=r"info_bar 屏内 + tv_uid UID\s*\d+",
+                   actual=f"info_on={info_on} tv_uid={uid_text!r}")
+    vip_on = _any_rid_on_screen(root, "vip_bar", w, h)
+    buy_text = _mine_vip_buy_text(root)
+    if _mine_vip_ready(root, w, h):
+        rnd.record("mine_cookie_vip", "PASS",
+                   f"vip_bar bounds 完全屏内 且 vip_buy_btn={buy_text!r} 非空"
+                   "（applyVipBar 成功才 set 立即开通/立即续费；仅 bounds 会把"
+                   "INVISIBLE 初态误判 PASS）")
+    else:
+        rnd.record("mine_cookie_vip", "FAIL",
+                   f"轮询耗尽 vip_bar 屏内={vip_on} vip_buy_btn={buy_text!r}"
+                   "——vip_bar 不在场/屏外或 vip_buy_btn 文案为空（INVISIBLE"
+                   "初态/未达 applyVipBar；dump 已留档）",
+                   expected="vip_bar 屏内 且 vip_buy_btn 文案非空",
+                   actual=f"vip_on={vip_on} vip_buy_btn={buy_text!r}")
+    wl_node = _rid_node(root, "container_watch_later")
+    wl_bounds = parse_bounds(wl_node.get("bounds")) if wl_node is not None else None
+    if wl_bounds and _bounds_on_screen(wl_bounds, w, h):
+        rnd.record("mine_cookie_watchlater_container", "PASS",
+                   f"container_watch_later bounds={wl_bounds} 完全屏内")
+    else:
+        rnd.record("mine_cookie_watchlater_container", "FAIL",
+                   f"轮询耗尽 container_watch_later bounds={wl_bounds} 不在场/屏外"
+                   "（dump 已留档）",
+                   expected="container_watch_later 屏内", actual=str(wl_bounds))
+    rnd.shot("25-mine-cookie-data")
+    if wl_bounds is None or not _bounds_on_screen(wl_bounds, w, h):
+        rnd.unverified("mine_cookie_watchlater_nav",
+                       "container_watch_later 不在场/屏外，不 tap——导航未执行")
+        rnd.unverified("mine_cookie_watchlater_state", "导航未执行，状态终态未执行")
+        rnd.unverified("mine_cookie_watchlater_back", "导航未执行，BACK 未执行")
+        rnd.unverified("mine_cookie_upgrade_prompt", "导航未执行，版本升级副文案未执行")
+        _mine25_to_main(rnd)
+        _no_new_crash(rnd, "25-mine-cookie-data")
+        rnd.end()
+        return
+    cx, cy = center_of(wl_bounds)
+    rnd.slog(f"25: tap container_watch_later 中心 ({cx},{cy}) bounds={wl_bounds}")
+    rnd.tap(cx, cy)
+    if not _wait_fg(rnd, PKG + "/.WatchLaterActivity", timeout_s=5.0):
+        rnd.record("mine_cookie_watchlater_nav", "FAIL",
+                   f"tap 容器后 5s 内未达 WatchLaterActivity: "
+                   f"fg={rnd.fg_activity() or '<未知>'}",
+                   expected=PKG + "/.WatchLaterActivity",
+                   actual=rnd.fg_activity() or "<未知>")
+        rnd.unverified("mine_cookie_watchlater_state", "前台未达 WatchLaterActivity，状态终态未执行")
+        rnd.unverified("mine_cookie_watchlater_back", "前台未达 WatchLaterActivity，BACK 未执行")
+        rnd.unverified("mine_cookie_upgrade_prompt", "前台未达 WatchLaterActivity，版本升级副文案未执行")
+        _mine25_to_main(rnd)
+        _no_new_crash(rnd, "25-mine-cookie-data")
+        rnd.end()
+        return
+    rnd.record("mine_cookie_watchlater_nav", "PASS",
+               f"tap container_watch_later 后 ≤5s 达 WatchLaterActivity"
+               f"（fg={rnd.fg_activity() or '<未知>'}）")
+    # 状态终态有界轮询（复用 step23 判据与时窗）
+    kind, detail = None, ""
+    state_saw_dump = False
+    deadline = time.time() + WATCHLATER_WAIT_S
+    while time.time() < deadline:
+        ok_d, root_d, _ = rnd.dump("25-watchlater-state")
+        if not ok_d or root_d is None:
+            time.sleep(WATCHLATER_POLL_S)
+            continue
+        state_saw_dump = True
+        kind, detail = _watchlater_state(root_d)
+        if kind in ("list", "empty", "error"):
+            break
+        time.sleep(WATCHLATER_POLL_S)
+    if kind in ("list", "empty", "error"):
+        rnd.record("mine_cookie_watchlater_state", "PASS", f"终态 kind={kind}：{detail}")
+    elif not state_saw_dump:
+        rnd.unverified("mine_cookie_watchlater_state",
+                       f"{WATCHLATER_WAIT_S:.0f}s 轮询内 dump 通道不可用，状态终态未执行")
+    else:
+        rnd.unverified("mine_cookie_watchlater_state",
+                       f"{WATCHLATER_WAIT_S:.0f}s 轮询耗尽仍 {kind}（{detail}）"
+                       "——超时不假 PASS（dump 已留档）")
+    rnd.shot("25-watchlater-from-mine")
+    rnd.key("BACK")
+    if _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=3.0):
+        rnd.record("mine_cookie_watchlater_back", "PASS", "BACK 后 ≤3s 回 MineActivity")
+    else:
+        rnd.record("mine_cookie_watchlater_back", "FAIL",
+                   f"BACK 后 3s 内未回 MineActivity: fg={rnd.fg_activity() or '<未知>'}",
+                   expected=PKG + "/.MineActivity", actual=rnd.fg_activity() or "<未知>")
+    # 版本升级副文案：回 Mine 后查 tv_prompt；屏外逐发 DPAD_DOWN + 复 dump
+    # 至多 12 次（step04 DOWN×12 口径，DOWN×6 常不足把 setting_rv 滚入
+    # 布局）直至 tv_prompt 命中或 tv_prompt 已屏内即停（setting_rv 屏内但
+    # tv_prompt 缺席继续下滚——焦点滚动才拉布局）
+    if act_matches(rnd.fg_activity(), PKG + "/.MineActivity"):
+        ok_u, root_u, _ = rnd.dump("25-mine-upgrade")
+        prompt = _mine_upgrade_prompt(root_u) if ok_u and root_u is not None else None
+        if not ok_u or root_u is None:
+            rnd.unverified("mine_cookie_upgrade_prompt",
+                           "25-mine-upgrade dump 通道不可用，版本升级副文案未执行")
+        elif prompt:
+            rnd.record("mine_cookie_upgrade_prompt", "PASS",
+                       f"tv_prompt={prompt!r}（setting_need_upgrade/setting_upgrade_newest）")
+        else:
+            prompt2, saw_scroll_dump = None, False
+            for _scroll_i in range(1, 13):
+                rnd.key("DPAD_DOWN", settle=0.35)
+                ok_u2, root_u2, _ = rnd.dump(f"25-mine-upgrade-scrolled-{_scroll_i}")
+                if not ok_u2 or root_u2 is None:
+                    continue  # 单次 dump 失败继续下滚复 dump，不提前放弃
+                saw_scroll_dump = True
+                prompt2 = _mine_upgrade_prompt(root_u2)
+                if prompt2 or _any_rid_on_screen(root_u2, "tv_prompt", w, h):
+                    break  # 命中目标文案，或 tv_prompt 已屏内（文案非目标，继续滚无益）
+            if prompt2:
+                rnd.record("mine_cookie_upgrade_prompt", "PASS",
+                           f"循环下滚复 dump 后 tv_prompt={prompt2!r}")
+            elif not saw_scroll_dump:
+                rnd.unverified("mine_cookie_upgrade_prompt",
+                               "循环下滚复 dump 通道不可用，版本升级副文案未执行")
+            else:
+                rnd.unverified("mine_cookie_upgrade_prompt",
+                               "回 Mine + 循环下滚 ≤12 次复 dump 仍无 tv_prompt"
+                               "「已是最新版本」/「有新版本」（可选断言，设置区可能屏外，"
+                               "不假 FAIL；dump 已留档）")
+    else:
+        rnd.unverified("mine_cookie_upgrade_prompt",
+                       "BACK 未回 MineActivity，版本升级副文案未执行")
+    _mine25_to_main(rnd)
+    _no_new_crash(rnd, "25-mine-cookie-data")
+    rnd.end()
+
+
 def step_24(rnd):
     """帮助与反馈面板：home→气泡个人中心→Mine→setting_rv「帮助与反馈」
     （code11，`_open_phase2_entry` 两级 tap/滚动判据）→ HelpFeedbackActivity
@@ -6827,7 +7112,7 @@ STEP_FUNCS = {
     "10": step_10, "11": step_11, "12": step_12, "13": step_13, "14": step_14,
     "15": step_15, "16": step_16, "17": step_17, "18": step_18,
     "19": step_19, "20": step_20, "21": step_21, "22": step_22,
-    "23": step_23, "24": step_24,
+    "23": step_23, "24": step_24, "25": step_25,
 }
 
 
@@ -10538,11 +10823,202 @@ def selftest():
                and _feedback_doc_text(ET.fromstring(_type1_empty24)) == "")
         expect("step24 helper: _find_text_on_screen rid 门控（tab 认 help_tab_title）",
                _find_text_on_screen(ET.fromstring(_tabs_all24), "快捷反馈", 1280, 720,
-                                    rid_tail="help_tab_title") is not None
+                                     rid_tail="help_tab_title") is not None
                and _find_text_on_screen(ET.fromstring(_type1_a24), "快捷反馈", 1280, 720,
                                         rid_tail="help_tab_title") is not None
                and _find_text_on_screen(ET.fromstring(_tabs_all24), "播放卡顿", 1280, 720,
                                         rid_tail="help_tab_title") is None)
+
+        # ---- step 25：Mine Cookie 登录态数据 ----
+        _mine_top25 = ("<hierarchy>"
+                       "<node resource-id=\"com.wintersold1er.bilitv:id/info_bar\" bounds=\"[128,29][771,323]\"/>"
+                       "<node text=\"lsCoco\" resource-id=\"com.wintersold1er.bilitv:id/name\" bounds=\"[269,48][366,91]\"/>"
+                       "<node text=\"Lv.6\" resource-id=\"com.wintersold1er.bilitv:id/tv_level\" bounds=\"[269,101][315,137]\"/>"
+                       "<node text=\"UID 9261535\" resource-id=\"com.wintersold1er.bilitv:id/tv_uid\" bounds=\"[445,74][595,110]\"/>"
+                       "<node text=\"账号管理\" resource-id=\"com.wintersold1er.bilitv:id/switch_account\" bounds=\"[152,174][361,228]\" clickable=\"true\"/>"
+                       "<node resource-id=\"com.wintersold1er.bilitv:id/vip_bar\" bounds=\"[800,29][1152,323]\"/>"
+                       "<node text=\"开通会员立享丰富权益\" resource-id=\"com.wintersold1er.bilitv:id/tv_vip_deadline\" bounds=\"[839,128][1132,172]\"/>"
+                       "<node text=\"立即开通\" resource-id=\"com.wintersold1er.bilitv:id/vip_buy_btn\" bounds=\"[839,201][1048,255]\" clickable=\"true\"/>"
+                       "<node text=\"权益中心\" resource-id=\"com.wintersold1er.bilitv:id/privilege_button\" bounds=\"[1078,201][1152,255]\" clickable=\"true\"/>"
+                       "<node resource-id=\"com.wintersold1er.bilitv:id/container_watch_later\" bounds=\"[152,366][471,551]\" clickable=\"true\">"
+                       "<node text=\"稍后再看\" resource-id=\"com.wintersold1er.bilitv:id/watch_later_title\" bounds=\"[191,417][317,465]\"/></node>"
+                       "</hierarchy>")
+        _mine_baduid25 = _mine_top25.replace('text="UID 9261535"', 'text="UID"')
+        _mine_novip25 = _mine_top25.replace(
+            "<node resource-id=\"com.wintersold1er.bilitv:id/vip_bar\" bounds=\"[800,29][1152,323]\"/>", "")
+        # INVISIBLE 夹具：vip_bar 仍在场且 bounds 恒屏内，但 vip_buy_btn
+        # 文案为空（初态 invisible / combine 未达 applyVipBar）→ 仅 bounds
+        # 判据会假 PASS，须 ready False / mine_cookie_vip FAIL。
+        _mine_invisible25 = _mine_top25.replace('text="立即开通" ', '')
+        _mine_bottom25 = ("<hierarchy>"
+                          "<node text=\"版本升级\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" bounds=\"[673,541][776,579]\"/>"
+                          "<node text=\"已是最新版本\" resource-id=\"com.wintersold1er.bilitv:id/tv_prompt\" bounds=\"[660,586][789,619]\"/>"
+                          "</hierarchy>")
+
+        def _run25(dumps, watchlater_tap=True, back_stuck=False):
+            dev = FakeDev()
+            dev.dropbox_raw = "Drop box contents: 0 entries\n"
+            dev.uidump_responses = dumps
+            dev.screencap_plan = [True] * 3
+            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else (
+                setattr(dev, "fg", PKG + "/.WatchLaterActivity") if n >= 2 and watchlater_tap else None)
+            if back_stuck:
+                dev.on_key = lambda code, count: setattr(dev, "fg", PKG + "/.MainActivity") if code == 4 and count >= 2 else None
+            else:
+                dev.on_key = lambda code, count: setattr(
+                    dev, "fg", PKG + "/.MineActivity" if count == 1 else PKG + "/.MainActivity") if code == 4 else None
+            rnd = Round(td, dev)
+            rnd.geometry = (1280, 720, 1.25)
+            rnd.crash_channel_ok = True
+            rnd.crash_baseline_n = 0
+            step_25(rnd)
+            return dev, rnd
+
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode(),
+                               wl_list23.encode(), _mine_bottom25.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: Cookie 数据全 PASS（info/vip/容器/导航/state kind=list/回 Mine/升级副文案）",
+                   all(aids.get(k) == "PASS" for k in ("mine_cookie_info", "mine_cookie_vip",
+                                                       "mine_cookie_watchlater_container",
+                                                       "mine_cookie_watchlater_nav",
+                                                       "mine_cookie_watchlater_state",
+                                                       "mine_cookie_watchlater_back",
+                                                       "mine_cookie_upgrade_prompt"))
+                   and "kind=list" in next((a["detail"] for a in rnd.steps[0]["assertions"]
+                                            if a["id"] == "mine_cookie_watchlater_state"), "")
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            expect("step25: 仅 2 次 tap（气泡+容器），无 OK/CENTER",
+                   len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]).startswith("input tap")]) == 2
+                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                               for e in dev.events))
+            rnd.close()
+        # step25 负例：tv_uid 裸「UID」无数字 → mine_cookie_info FAIL，其余 PASS
+        with tempfile.TemporaryDirectory() as td:
+            _saved25 = globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"]
+            globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = 1.0, 0.2
+            try:
+                dev, rnd = _run25([nodlg19.encode(), home_mine19.encode()]
+                                  + [_mine_baduid25.encode()] * 8
+                                  + [wl_list23.encode(), _mine_bottom25.encode()])
+            finally:
+                globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = _saved25
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: tv_uid 裸「UID」无数字 → mine_cookie_info FAIL、vip/容器/导航/state/back PASS",
+                   aids.get("mine_cookie_info") == "FAIL"
+                   and aids.get("mine_cookie_vip") == "PASS"
+                   and aids.get("mine_cookie_watchlater_container") == "PASS"
+                   and aids.get("mine_cookie_watchlater_nav") == "PASS"
+                   and aids.get("mine_cookie_watchlater_state") == "PASS"
+                   and aids.get("mine_cookie_watchlater_back") == "PASS"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step25 负例：vip_bar 缺席 → mine_cookie_vip FAIL
+        with tempfile.TemporaryDirectory() as td:
+            _saved25 = globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"]
+            globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = 1.0, 0.2
+            try:
+                dev, rnd = _run25([nodlg19.encode(), home_mine19.encode()]
+                                  + [_mine_novip25.encode()] * 8
+                                  + [wl_list23.encode(), _mine_bottom25.encode()])
+            finally:
+                globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = _saved25
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: vip_bar 缺席 → mine_cookie_vip FAIL、info/容器 PASS",
+                   aids.get("mine_cookie_vip") == "FAIL"
+                   and aids.get("mine_cookie_info") == "PASS"
+                   and aids.get("mine_cookie_watchlater_container") == "PASS"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step25 负例（INVISIBLE 假 PASS 防护）：vip_bar 在场屏内但
+        # vip_buy_btn 文案为空 → ready 不就绪（轮询耗尽）、mine_cookie_vip FAIL
+        with tempfile.TemporaryDirectory() as td:
+            _saved25 = globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"]
+            globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = 1.0, 0.2
+            try:
+                dev, rnd = _run25([nodlg19.encode(), home_mine19.encode()]
+                                  + [_mine_invisible25.encode()] * 8
+                                  + [wl_list23.encode(), _mine_bottom25.encode()])
+            finally:
+                globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = _saved25
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: vip_bar 屏内但 vip_buy_btn 空（INVISIBLE）→ mine_cookie_vip FAIL、info/容器 PASS",
+                   aids.get("mine_cookie_vip") == "FAIL"
+                   and aids.get("mine_cookie_info") == "PASS"
+                   and aids.get("mine_cookie_watchlater_container") == "PASS"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step25：升级 tv_prompt 首 dump 缺席，循环下滚复 dump 命中 → PASS
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode(),
+                               wl_list23.encode(), _mine_top25.encode(),
+                               _mine_bottom25.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: tv_prompt 首 dump 缺席、下滚复 dump 命中 → mine_cookie_upgrade_prompt PASS",
+                   aids.get("mine_cookie_upgrade_prompt") == "PASS"
+                   and aids.get("mine_cookie_vip") == "PASS"
+                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            rnd.close()
+        # step25 负例：容器 tap 未达 WatchLaterActivity → nav FAIL、state/back/upgrade UNVERIFIED
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode()],
+                              watchlater_tap=False)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: 容器 tap 未达 → mine_cookie_watchlater_nav FAIL、state/back/upgrade UNVERIFIED",
+                   aids.get("mine_cookie_watchlater_nav") == "FAIL"
+                   and aids.get("mine_cookie_watchlater_state") == "UNVERIFIED"
+                   and aids.get("mine_cookie_watchlater_back") == "UNVERIFIED"
+                   and aids.get("mine_cookie_upgrade_prompt") == "UNVERIFIED"
+                   and aids.get("mine_cookie_info") == "PASS"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step25 负例：WatchLater 轮询耗尽仍 loading → state UNVERIFIED、nav/back PASS
+        with tempfile.TemporaryDirectory() as td:
+            _saved25 = globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"]
+            globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"] = 1.0, 0.2
+            try:
+                dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode()]
+                                  + [wl_loading23.encode()] * 10
+                                  + [_mine_bottom25.encode()])
+            finally:
+                globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"] = _saved25
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: WatchLater 轮询耗尽仍 loading → state UNVERIFIED、nav/back PASS",
+                   aids.get("mine_cookie_watchlater_nav") == "PASS"
+                   and aids.get("mine_cookie_watchlater_state") == "UNVERIFIED"
+                   and aids.get("mine_cookie_watchlater_back") == "PASS"
+                   and rnd.steps[0]["verdict"] == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step25 负例：BACK 未回 Mine → mine_cookie_watchlater_back FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode(),
+                               wl_list23.encode(), _mine_bottom25.encode()], back_stuck=True)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: BACK 未回 Mine → mine_cookie_watchlater_back FAIL、state PASS",
+                   aids.get("mine_cookie_watchlater_back") == "FAIL"
+                   and aids.get("mine_cookie_watchlater_state") == "PASS"
+                   and aids.get("mine_cookie_upgrade_prompt") == "UNVERIFIED"
+                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        expect("step25 helper: _mine_cookie_ready 三件套判别（好/裸UID/无vip/None）",
+               _mine_cookie_ready(ET.fromstring(_mine_top25), 1280, 720)
+               and not _mine_cookie_ready(ET.fromstring(_mine_baduid25), 1280, 720)
+               and not _mine_cookie_ready(ET.fromstring(_mine_novip25), 1280, 720)
+               and not _mine_cookie_ready(None, 1280, 720)
+               and _mine_uid_text(ET.fromstring(_mine_top25)) == "UID 9261535")
+        expect("step25 helper: _mine_vip_ready 屏内+vip_buy_btn 非空判别（好/INVISIBLE 空文本/无vip/None）",
+               _mine_vip_ready(ET.fromstring(_mine_top25), 1280, 720)
+               and not _mine_vip_ready(ET.fromstring(_mine_invisible25), 1280, 720)
+               and not _mine_cookie_ready(ET.fromstring(_mine_invisible25), 1280, 720)
+               and not _mine_vip_ready(ET.fromstring(_mine_novip25), 1280, 720)
+               and not _mine_vip_ready(None, 1280, 720)
+               and _mine_vip_buy_text(ET.fromstring(_mine_top25)) == "立即开通"
+               and not _mine_vip_buy_text(ET.fromstring(_mine_invisible25)))
+        expect("step25 helper: _mine_upgrade_prompt 命中/缺席判别",
+               _mine_upgrade_prompt(ET.fromstring(_mine_bottom25)) == "已是最新版本"
+               and _mine_upgrade_prompt(ET.fromstring(_mine_top25)) is None
+               and _mine_upgrade_prompt(None) is None)
 
         # ---- H6：step_12 确定性 VOD 导航（未达/弹窗守卫/形态探针）----
         nodlg12 = "<hierarchy><node text=\"home\" bounds=\"[0,0][10,10]\"/></hierarchy>"

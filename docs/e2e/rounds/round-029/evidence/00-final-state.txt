@@ -1,0 +1,22 @@
+2026-12-23 08:09:33 +0800 final-state (after E2E)
+--- shell id ---
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- foreground ---
+    topResumedActivity=ActivityRecord{636b3b8 u0 com.wintersold1er.bilitv/.MainActivity t703}
+--- version/times ---
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    lastUpdateTime=2026-12-22 23:57:50
+      firstInstallTime=2026-12-18 04:02:31
+--- uname key only ---
+1
+uname_value=lsCoco
+--- device base.apk sha256 ---
+path=/data/app/~~mfsyds0hwF14hNi_Tcm8zw==/com.wintersold1er.bilitv-BJP_Me9WLsti5yVdyuOmVw==/base.apk
+6640d5aa2641aceddf13c7f4352c5e6a44411836eeee241b34fcaecd82d86142  /data/app/~~mfsyds0hwF14hNi_Tcm8zw==/com.wintersold1er.bilitv-BJP_Me9WLsti5yVdyuOmVw==/base.apk
+--- crash baseline (dropbox data_app_crash files) ---
+/data/system/dropbox/data_app_crash@1797974988400.txt
+/data/system/dropbox/data_app_crash@1797975009358.txt
+/data/system/dropbox/data_app_crash@1797981936493.txt
+--- notes ---
+未卸载、未 pm clear、未清数据、未点退出登录、未发 KEYCODE_POWER(26)、未 adb kill-server。仅校验 uname 键，未输出 token/SESSDATA/cookie 明文。E2E 26 步 no_new_crash 全部 PASS（3→3，见 summary.json）。

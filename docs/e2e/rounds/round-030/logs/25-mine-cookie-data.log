@@ -1,0 +1,16 @@
+[08:23:15] dump 25-exitdlg OK (41494B -> docs/e2e/rounds/round-030/dumps/25-exitdlg.xml)
+[08:23:18] dump 25-home OK (41494B -> docs/e2e/rounds/round-030/dumps/25-home.xml)
+[08:23:18] tap 229,44
+[08:23:20] dump 25-mine-cookie-poll OK (12783B -> docs/e2e/rounds/round-030/dumps/25-mine-cookie-poll.xml)
+[08:23:21] screenshot 25-mine-cookie-data -> OK (docs/e2e/rounds/round-030/screenshots/25-mine-cookie-data.png)
+[08:23:21] 25: tap container_watch_later 中心 (311,458) bounds=(152, 366, 471, 551)
+[08:23:21] tap 311,458
+[08:23:23] dump 25-watchlater-state OK (9534B -> docs/e2e/rounds/round-030/dumps/25-watchlater-state.xml)
+[08:23:24] screenshot 25-watchlater-from-mine -> OK (docs/e2e/rounds/round-030/screenshots/25-watchlater-from-mine.png)
+[08:23:24] key BACK(4)
+[08:23:27] dump 25-mine-upgrade OK (12783B -> docs/e2e/rounds/round-030/dumps/25-mine-upgrade.xml)
+[08:23:27] key DPAD_DOWN(20)
+[08:23:29] dump 25-mine-upgrade-scrolled-1 OK (12783B -> docs/e2e/rounds/round-030/dumps/25-mine-upgrade-scrolled-1.xml)
+[08:23:29] key DPAD_DOWN(20)
+[08:23:32] dump 25-mine-upgrade-scrolled-2 OK (15669B -> docs/e2e/rounds/round-030/dumps/25-mine-upgrade-scrolled-2.xml)
+[08:23:32] key BACK(4)
