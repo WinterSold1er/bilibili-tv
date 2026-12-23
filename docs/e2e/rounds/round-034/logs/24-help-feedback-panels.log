@@ -1,0 +1,32 @@
+[09:53:42] dump 24-exitdlg OK (41475B -> docs/e2e/rounds/round-034/dumps/24-exitdlg.xml)
+[09:53:45] dump 24-home OK (41475B -> docs/e2e/rounds/round-034/dumps/24-home.xml)
+[09:53:45] tap 229,44
+[09:53:48] dump 24-code11-mine OK (13553B -> docs/e2e/rounds/round-034/dumps/24-code11-mine.xml)
+[09:53:48] 24-code11-mine: 「帮助与反馈」未命中/屏外，先 DPAD_DOWN×6 复 dump
+[09:53:48] key DPAD_DOWN(20)
+[09:53:48] key DPAD_DOWN(20)
+[09:53:49] key DPAD_DOWN(20)
+[09:53:49] key DPAD_DOWN(20)
+[09:53:50] key DPAD_DOWN(20)
+[09:53:50] key DPAD_DOWN(20)
+[09:53:54] dump 24-code11-mine-scrolled-1 OK (17183B -> docs/e2e/rounds/round-034/dumps/24-code11-mine-scrolled-1.xml)
+[09:53:54] 24-code11-mine: tap 「帮助与反馈」父容器中心 (553,364) bounds=(469, 297, 638, 432)（尝试 1/2）
+[09:53:54] tap 553,364
+[09:53:57] dump 24-help-tabs-poll OK (17991B -> docs/e2e/rounds/round-034/dumps/24-help-tabs-poll.xml)
+[09:53:57] 24: tap「快捷反馈」tab (172,164) bounds=(100, 144, 245, 184)
+[09:53:57] tap 172,164
+[09:53:59] dump 24-help-type1 OK (17991B -> docs/e2e/rounds/round-034/dumps/24-help-type1.xml)
+[09:53:59] 24: tap「音画不同步」(689,348) bounds=(500, 311, 879, 385)
+[09:53:59] tap 689,348
+[09:54:01] dump 24-help-type1-switch OK (18033B -> docs/e2e/rounds/round-034/dumps/24-help-type1-switch.xml)
+[09:54:02] screenshot 24-help-type1-switch -> OK (docs/e2e/rounds/round-034/screenshots/24-help-type1-switch.png)
+[09:54:02] screenshot 24-help-type1 -> OK (docs/e2e/rounds/round-034/screenshots/24-help-type1.png)
+[09:54:04] dump 24-help-tabs-kefu OK (18033B -> docs/e2e/rounds/round-034/dumps/24-help-tabs-kefu.xml)
+[09:54:04] 24: tap「联系客服」tab (1257,164) bounds=(1255, 145, 1260, 183)
+[09:54:04] tap 1257,164
+[09:54:07] dump 24-help-type3 OK (15003B -> docs/e2e/rounds/round-034/dumps/24-help-type3.xml)
+[09:54:08] swipe (640,468)->(640,251) 300ms
+[09:54:10] dump 24-help-type3-scrolled OK (15121B -> docs/e2e/rounds/round-034/dumps/24-help-type3-scrolled.xml)
+[09:54:11] screenshot 24-help-type3 -> OK (docs/e2e/rounds/round-034/screenshots/24-help-type3.png)
+[09:54:11] key BACK(4)
+[09:54:12] key BACK(4)

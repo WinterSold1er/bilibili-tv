@@ -295,7 +295,7 @@ STEPS = [
     ("22", "player-lab-page", "播放实验室页（code6：倍速/4K chip + 脏检查对话框 + 恢复默认）", "PlayerLabActivity", PKG + "/.PlayerLabActivity", ""),
     ("23", "watch-later-page", "稍后再看页直启（WatchLaterActivity：标题 + 列表/空/错误终态）", "WatchLaterActivity", PKG + "/.WatchLaterActivity", ""),
     ("24", "help-feedback-panels", "帮助与反馈 type1 快捷反馈 6 分类 + type3 联系客服面板", "HelpFeedbackActivity", PKG + "/.HelpFeedbackActivity", ""),
-    ("25", "mine-cookie-data", "Mine Cookie 登录态数据（info_bar/vip_bar/稍后再看容器→WatchLaterActivity）", "MineActivity→WatchLaterActivity", PKG + "/.MineActivity", ""),
+    ("25", "mine-cookie-data", "Mine Cookie 登录态数据（info_bar/vip_bar/收藏容器→FavActivity/稍后再看容器→WatchLaterActivity）", "MineActivity→FavActivity→WatchLaterActivity", PKG + "/.MineActivity", ""),
 ]
 
 # 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
@@ -6541,11 +6541,30 @@ def _help24_back_to_main(rnd):
 #   vip_bar 屏内 且 vip_buy_btn 文案非空（不硬编码具体开通/续费文案）。
 # - container_watch_later 初态 GONE，非空数据才 VISIBLE（GONE 即不在 dump，
 #   在场+屏内 ⇔ 可见）；tap 父容器中心 → WatchLaterActivity。
+# - container_favorite_v2 初态 GONE，收藏夹 API Σmedia_count>0 才 VISIBLE
+#   （round-032 fav-recheck-mine.xml 实测 bounds [128,366][448,551]、子项
+#   favorite_title_v2「我的收藏」[168,417][294,465]，clickable=true）；
+#   在场+屏内+子文案「我的收藏」⇔ 可见；tap 父容器中心 → FavActivity
+#   （Manifest .FavActivity；round-032 实测 tv_page_title「历史/收藏」+
+#   tv_folder_title「默认收藏夹」/tv_folder_count「72 个内容」+ 9 夹列表）。
+#   该账号有收藏（folders=9/totalMedia=95）→ 期望 PASS；容器缺席（GONE）
+#   可能无收藏（Σmedia_count==0 / 0 收藏）、收藏 API 加载失败、nav 无 mid
+#   或未加载完 → mine_cookie_favorite_container UNVERIFIED 且跳过点击，
+#   不假 FAIL（缺席≠数据 0 唯一解释）；容器在场但屏外/标题异常 → FAIL。
 # - 版本升级副文案 tv_prompt（item_setting）= setting_upgrade_newest
 #   「已是最新版本」/ setting_need_upgrade「有新版本」，位于 setting_rv
 #   可能屏外 → 滚动复 dump 仍缺失记 UNVERIFIED（可选断言，不假 FAIL）。
 MINE_COOKIE_WAIT_S = float(os.environ.get("E2E_MINE_COOKIE_WAIT", "6"))
 MINE_COOKIE_POLL_S = float(os.environ.get("E2E_MINE_COOKIE_POLL", "1.0"))
+# 收藏容器单独有界等待（readiness 只等 info/vip/watchlater，收藏 API 异步
+# 到达可能晚于三件套）：缺席时复 dump 至多 E2E_MINE_FAVORITE_WAIT 秒。
+MINE_FAVORITE_WAIT_S = float(os.environ.get("E2E_MINE_FAVORITE_WAIT", "6.0"))
+# FavActivity 收藏夹列表有界等待：loadFolders 需 fetchNav→fetchFavFolders
+# 两跳异步才渲染 tv_folder_title，固定 sleep 单次 dump 在慢网络下假 FAIL。
+# 轮询至 _mine_fav_page_ok 或超时；超时且 histfav_state_text 在场（空/错误
+# 态）→ UNVERIFIED，超时且无状态文案 → FAIL。
+FAV_PAGE_WAIT_S = float(os.environ.get("E2E_FAV_PAGE_WAIT", "9"))
+FAV_PAGE_POLL_S = float(os.environ.get("E2E_FAV_PAGE_POLL", "1.0"))
 MINE_COOKIE_UID_RE = re.compile(r"UID\s*\d+")
 MINE_COOKIE_UPGRADE_PROMPTS = ("已是最新版本", "有新版本")
 
@@ -6596,6 +6615,62 @@ def _mine_cookie_ready(root, w, h):
             and _any_rid_on_screen(root, "container_watch_later", w, h))
 
 
+def _mine_favorite_status(root, w, h):
+    """container_favorite_v2 状态 → (state, node, bounds, title_text)：
+    ok=容器 bounds 完全屏内 且 favorite_title_v2 文案精确「我的收藏」且
+    其 bounds 完全屏内（round-032 实测 [128,366][448,551] /
+    [168,417][294,465]）；absent=容器节点缺席（GONE，可能 Σmedia_count
+    ==0/无收藏、收藏 API 加载失败、nav 无 mid 或未加载完，调用方记
+    UNVERIFIED 跳过点击）；invalid=容器在场但 bounds
+    非法/屏外或标题文案/屏内判据不满足（调用方记 FAIL，不 tap）。"""
+    if root is None:
+        return "absent", None, None, None
+    node = _rid_node(root, "container_favorite_v2")
+    if node is None:
+        return "absent", None, None, None
+    bounds = parse_bounds(node.get("bounds"))
+    title = _rid_node(root, "favorite_title_v2")
+    title_text = node_label(title) if title is not None else None
+    title_bounds = parse_bounds(title.get("bounds")) if title is not None else None
+    if (bounds and _bounds_on_screen(bounds, w, h) and title_text == "我的收藏"
+            and title_bounds and _bounds_on_screen(title_bounds, w, h)):
+        return "ok", node, bounds, title_text
+    return "invalid", node, bounds, title_text
+
+
+def _mine_fav_page_ok(root, w, h):
+    """FavActivity 收藏页锚点 → (ok, detail)：tv_page_title 文案精确
+    「历史/收藏」且完全屏内 **且** 至少一个 tv_folder_title 非空文案且
+    完全屏内（round-032：默认收藏夹/72 个内容 + 9 夹；不硬编码具体夹名/
+    计数——账号夹名随数据变，列表已渲染才是判据）。仅左栏 tab「我的收藏」
+    不算列表证据。root=None → (False, ...)（调用方按 dump 不可用降
+    UNVERIFIED）。"""
+    if root is None:
+        return False, "root=None"
+    title_ok = False
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/tv_page_title"):
+            title_ok = (node_label(n) == "历史/收藏"
+                        and _bounds_on_screen(parse_bounds(n.get("bounds")), w, h))
+            break
+    folder_text = None
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/tv_folder_title"):
+            if node_label(n) and _bounds_on_screen(parse_bounds(n.get("bounds")), w, h):
+                folder_text = node_label(n)
+                break
+    if title_ok and folder_text:
+        return True, f"tv_page_title=历史/收藏 + tv_folder_title={folder_text!r} 屏内"
+    return False, f"title_ok={title_ok} folder_title={folder_text!r}"
+
+
+def _mine_fav_state_present(root):
+    """histfav_state_text 在场 → True。初态 visibility=gone（uiautomator
+    排除 GONE 子树），仅 HistFavBase.showState（空列表/错误态）置
+    VISIBLE——在场即空/错误状态层已渲染，无夹列表不可据此判 FAIL。"""
+    return _rid_node(root, "histfav_state_text") is not None
+
+
 def _mine_upgrade_prompt(root):
     """tv_prompt 节点命中「已是最新版本」/「有新版本」→ 文案；否则 None。"""
     n = _rid_node(root, "tv_prompt")
@@ -6615,14 +6690,22 @@ def _mine25_to_main(rnd):
 def step_25(rnd):
     """Mine Cookie 登录态数据：气泡「个人中心」→ MineActivity → 有界轮询
     （≤6s）info_bar（tv_uid 含数字）/vip_bar/container_watch_later 屏内就绪
-    → 断言三件套 + 截图 → tap 屏内 container_watch_later → ≤5s 前台
+    → 收藏容器单独有界复 dump（≤6s）→ 断言 info/vip/收藏容器/
+    稍后再看容器 + 截图 → 收藏容器在场时 tap 屏内 container_favorite_v2
+    → ≤5s 前台 FavActivity → 有界轮询 dump（≤FAV_PAGE_WAIT_S，每
+    FAV_PAGE_POLL_S）收藏页锚点至 _mine_fav_page_ok（超时且
+    histfav_state_text 在场→UNVERIFIED、无状态文案→FAIL）→ 截图 → BACK 回 Mine
+    （缺席（可能无收藏/加载失败/未完成）UNVERIFIED 跳过点击，屏外/异常=FAIL）→ 复 dump 取
+    container_watch_later 新 bounds → tap 屏内 container_watch_later → ≤5s 前台
     WatchLaterActivity → 复用 step23 _watchlater_state 有界轮询（≤10s）
     终态 → BACK 回 Mine → 版本升级 tv_prompt 副文案（滚动复 dump 兜底）
     → 清理回 MainActivity。
     ⚠️ 全程屏内 bounds 门控 tap，禁盲 OK/CENTER，不触登录/退出/危险操作。"""
     rnd.begin(STEPS[25])
     _ids25 = ("mine_cookie_info", "mine_cookie_vip",
-              "mine_cookie_watchlater_container", "mine_cookie_upgrade_prompt",
+              "mine_cookie_favorite_container", "mine_cookie_watchlater_container",
+              "mine_cookie_favorite_nav", "mine_cookie_favorite_page",
+              "mine_cookie_favorite_back", "mine_cookie_upgrade_prompt",
               "mine_cookie_watchlater_nav", "mine_cookie_watchlater_state",
               "mine_cookie_watchlater_back")
     if rnd.ensure_home("25") == "residue":
@@ -6662,15 +6745,27 @@ def step_25(rnd):
         if ok_r and root_r is not None:
             root = root_r
     if not saw_dump:
-        for aid in ("mine_cookie_info", "mine_cookie_vip",
-                    "mine_cookie_watchlater_container", "mine_cookie_upgrade_prompt",
-                    "mine_cookie_watchlater_nav", "mine_cookie_watchlater_state",
-                    "mine_cookie_watchlater_back"):
+        for aid in _ids25:
             rnd.unverified(aid, "25-mine-cookie-poll dump 通道不可用，断言未执行")
         _mine25_to_main(rnd)
         _no_new_crash(rnd, "25-mine-cookie-data")
         rnd.end()
         return
+    # 收藏容器单独有界等待：readiness 只等 info/vip/watchlater（收藏 API
+    # 异步到达可能更晚），初始 root 已 ok 则零额外 dump；否则复 dump 至多
+    # MINE_FAVORITE_WAIT_S 秒，刷新 root（watchlater bounds 在收藏容器
+    # 出现后会右移，见 round-031：[152,366]→[471,366]，故容器断言/ tap
+    # 一律用等待后的最新 root）。
+    fav_state, _fav_node, fav_bounds, fav_title_text = _mine_favorite_status(root, w, h)
+    if fav_state != "ok":
+        _fav_deadline = time.time() + MINE_FAVORITE_WAIT_S
+        while fav_state != "ok" and time.time() < _fav_deadline:
+            time.sleep(MINE_COOKIE_POLL_S)
+            _ok_f, _root_f, _ = rnd.dump("25-mine-favorite-poll")
+            if _ok_f and _root_f is not None:
+                root = _root_f
+                fav_state, _fav_node, fav_bounds, fav_title_text = _mine_favorite_status(root, w, h)
+            # 单次 dump 失败继续复 dump 至 deadline，不提前放弃
     uid_text = _mine_uid_text(root)
     info_on = _any_rid_on_screen(root, "info_bar", w, h)
     if info_on and uid_text and MINE_COOKIE_UID_RE.search(uid_text):
@@ -6694,22 +6789,150 @@ def step_25(rnd):
                    f"轮询耗尽 vip_bar 屏内={vip_on} vip_buy_btn={buy_text!r}"
                    "——vip_bar 不在场/屏外或 vip_buy_btn 文案为空（INVISIBLE"
                    "初态/未达 applyVipBar；dump 已留档）",
-                   expected="vip_bar 屏内 且 vip_buy_btn 文案非空",
-                   actual=f"vip_on={vip_on} vip_buy_btn={buy_text!r}")
+                    expected="vip_bar 屏内 且 vip_buy_btn 文案非空",
+                    actual=f"vip_on={vip_on} vip_buy_btn={buy_text!r}")
+    # 收藏容器断言（等待后最新 root）：ok→PASS；absent（GONE）→ UNVERIFIED
+    # （可能无收藏/加载失败/未完成，下游跳过点击）；invalid→FAIL。
+    if fav_state == "ok":
+        rnd.record("mine_cookie_favorite_container", "PASS",
+                    f"container_favorite_v2 bounds={fav_bounds} 完全屏内 + "
+                    f"favorite_title_v2={fav_title_text!r}")
+    elif fav_state == "absent":
+        rnd.unverified("mine_cookie_favorite_container",
+                        "有界复 dump 耗尽仍无 container_favorite_v2（GONE="
+                        "可能无收藏（Σmedia_count==0/0 收藏）、收藏 API 加载"
+                        "失败、nav 无 mid 或未加载完，round-032 有收藏账号"
+                        "期望可见；缺席（可能无收藏/加载失败/未完成）→ "
+                        "UNVERIFIED，跳过点击）")
+    else:
+        rnd.record("mine_cookie_favorite_container", "FAIL",
+                    f"container_favorite_v2 在场但 bounds={fav_bounds} 屏外/非法"
+                    f"或 favorite_title_v2={fav_title_text!r} 非「我的收藏」/屏外"
+                    "——在场≠可见（dump 已留档），不 tap",
+                    expected="container_favorite_v2 屏内 + favorite_title_v2「我的收藏」屏内",
+                    actual=f"bounds={fav_bounds} title={fav_title_text!r}")
     wl_node = _rid_node(root, "container_watch_later")
     wl_bounds = parse_bounds(wl_node.get("bounds")) if wl_node is not None else None
     if wl_bounds and _bounds_on_screen(wl_bounds, w, h):
         rnd.record("mine_cookie_watchlater_container", "PASS",
-                   f"container_watch_later bounds={wl_bounds} 完全屏内")
+                    f"container_watch_later bounds={wl_bounds} 完全屏内")
     else:
         rnd.record("mine_cookie_watchlater_container", "FAIL",
-                   f"轮询耗尽 container_watch_later bounds={wl_bounds} 不在场/屏外"
-                   "（dump 已留档）",
-                   expected="container_watch_later 屏内", actual=str(wl_bounds))
+                    f"轮询耗尽 container_watch_later bounds={wl_bounds} 不在场/屏外"
+                    "（dump 已留档）",
+                    expected="container_watch_later 屏内", actual=str(wl_bounds))
     rnd.shot("25-mine-cookie-data")
+    # --- 收藏容器点击段（先于稍后再看：两容器同行，返回后复 dump 取新
+    # bounds，避免收藏点击/焦点变化影响 watchlater 定位） ---
+    wl_root = root
+    if fav_state == "ok":
+        cx, cy = center_of(fav_bounds)
+        rnd.slog(f"25: tap container_favorite_v2 中心 ({cx},{cy}) bounds={fav_bounds}")
+        rnd.tap(cx, cy)
+        if not _wait_fg(rnd, PKG + "/.FavActivity", timeout_s=5.0):
+            rnd.record("mine_cookie_favorite_nav", "FAIL",
+                        f"tap 收藏容器后 5s 内未达 FavActivity: "
+                        f"fg={rnd.fg_activity() or '<未知>'}",
+                        expected=PKG + "/.FavActivity",
+                        actual=rnd.fg_activity() or "<未知>")
+            rnd.unverified("mine_cookie_favorite_page", "前台未达 FavActivity，收藏页锚点未执行")
+            rnd.unverified("mine_cookie_favorite_back", "前台未达 FavActivity，BACK 未执行")
+            # 未导航时前台应仍在 Mine，可继续稍后再看段（用等待后 root）；
+            # 前台已离开 Mine 则不 tap 任何容器，成对 UNVERIFIED 清理。
+            if not act_matches(rnd.fg_activity(), PKG + "/.MineActivity"):
+                rnd.unverified("mine_cookie_watchlater_nav", "收藏 tap 后前台非 MineActivity，稍后再看导航未执行")
+                rnd.unverified("mine_cookie_watchlater_state", "导航未执行，状态终态未执行")
+                rnd.unverified("mine_cookie_watchlater_back", "导航未执行，BACK 未执行")
+                rnd.unverified("mine_cookie_upgrade_prompt", "导航未执行，版本升级副文案未执行")
+                _mine25_to_main(rnd)
+                _no_new_crash(rnd, "25-mine-cookie-data")
+                rnd.end()
+                return
+        else:
+            rnd.record("mine_cookie_favorite_nav", "PASS",
+                        f"tap container_favorite_v2 后 ≤5s 达 FavActivity"
+                        f"（fg={rnd.fg_activity() or '<未知>'}）")
+            # 有界轮询：loadFolders 两跳异步（fetchNav→fetchFavFolders）
+            # 才渲染 tv_folder_title，固定 sleep(2)+单次 dump 在慢网络下
+            # 只有静态 tv_page_title 即假 FAIL。轮询至 _mine_fav_page_ok；
+            # 单次 dump 失败继续复 dump 至 deadline，不提前放弃。
+            _page_deadline = time.time() + FAV_PAGE_WAIT_S
+            root_fav, _page_ok, _page_detail = None, False, ""
+            _saw_fav_dump = False
+            while True:
+                ok_fav, _root_fav, _ = rnd.dump("25-favorite-page")
+                if ok_fav and _root_fav is not None:
+                    _saw_fav_dump, root_fav = True, _root_fav
+                    _page_ok, _page_detail = _mine_fav_page_ok(root_fav, w, h)
+                    if _page_ok:
+                        break
+                if time.time() >= _page_deadline:
+                    break
+                time.sleep(FAV_PAGE_POLL_S)
+            if not _saw_fav_dump:
+                rnd.unverified("mine_cookie_favorite_page",
+                                "25-favorite-page 轮询全程 dump 通道不可用，"
+                                "收藏页锚点未执行")
+            elif _page_ok:
+                rnd.record("mine_cookie_favorite_page", "PASS", _page_detail)
+            elif _mine_fav_state_present(root_fav):
+                # 超时仍无夹列表但状态文案在场（空列表/错误态已渲染，
+                # HistFavBase.showState）→ 数据/加载态不可证，不假 FAIL。
+                rnd.unverified("mine_cookie_favorite_page",
+                               f"轮询耗尽（≤{FAV_PAGE_WAIT_S}s）仍无 tv_folder_title"
+                               f"但 histfav_state_text 在场（空/错误态）：{_page_detail}"
+                               "——缺席（可能无收藏/加载失败/未完成）→ UNVERIFIED",
+                               expected="tv_page_title「历史/收藏」屏内 + "
+                                        "≥1 个 tv_folder_title 非空屏内 或 "
+                                        "histfav_state_text 空/错误态")
+            else:
+                rnd.record("mine_cookie_favorite_page", "FAIL",
+                            f"轮询耗尽（≤{FAV_PAGE_WAIT_S}s）FavActivity dump "
+                            f"可用但收藏页锚点缺失且无 histfav_state_text：{_page_detail}"
+                            "（dump 已留档）",
+                            expected="tv_page_title「历史/收藏」屏内 + ≥1 个 tv_folder_title 非空屏内",
+                            actual=_page_detail)
+            rnd.shot("25-favorite-from-mine")
+            rnd.key("BACK")
+            if _wait_fg(rnd, PKG + "/.MineActivity", timeout_s=3.0):
+                rnd.record("mine_cookie_favorite_back", "PASS", "BACK 后 ≤3s 回 MineActivity")
+                # 回 Mine 后复 dump 取 watchlater 新 bounds（焦点/位置可能变化）
+                ok_after, root_after, _ = rnd.dump("25-mine-after-favorite")
+                if ok_after and root_after is not None:
+                    wl_root = root_after
+                else:
+                    # 复 dump 失败不静默：显式回退收藏等待后的旧 wl_root
+                    # bounds（仍走下方屏内门控，bounds 已过期则不 tap）。
+                    rnd.slog("25: 25-mine-after-favorite 复 dump 失败，回退旧 "
+                             "wl_root bounds（收藏等待后的 root），不以新 "
+                             "bounds 断言；watchlater 段仍按旧 bounds 屏内门控")
+            else:
+                rnd.record("mine_cookie_favorite_back", "FAIL",
+                            f"BACK 后 3s 内未回 MineActivity: fg={rnd.fg_activity() or '<未知>'}",
+                            expected=PKG + "/.MineActivity",
+                            actual=rnd.fg_activity() or "<未知>")
+                rnd.unverified("mine_cookie_watchlater_nav", "BACK 未回 MineActivity，稍后再看导航未执行")
+                rnd.unverified("mine_cookie_watchlater_state", "导航未执行，状态终态未执行")
+                rnd.unverified("mine_cookie_watchlater_back", "导航未执行，BACK 未执行")
+                rnd.unverified("mine_cookie_upgrade_prompt", "BACK 未回 MineActivity，版本升级副文案未执行")
+                _mine25_to_main(rnd)
+                _no_new_crash(rnd, "25-mine-cookie-data")
+                rnd.end()
+                return
+    elif fav_state == "absent":
+        rnd.unverified("mine_cookie_favorite_nav", "收藏容器缺席（可能无收藏/加载失败/未完成），跳过点击——导航未执行")
+        rnd.unverified("mine_cookie_favorite_page", "导航未执行，收藏页锚点未执行")
+        rnd.unverified("mine_cookie_favorite_back", "导航未执行，BACK 未执行")
+    else:  # invalid：已 FAIL，不 tap
+        rnd.unverified("mine_cookie_favorite_nav", "收藏容器屏外/异常，不 tap——导航未执行")
+        rnd.unverified("mine_cookie_favorite_page", "导航未执行，收藏页锚点未执行")
+        rnd.unverified("mine_cookie_favorite_back", "导航未执行，BACK 未执行")
+    # --- 稍后再看点击段（用 wl_root 的最新 bounds，屏内门控） ---
+    wl_node2 = _rid_node(wl_root, "container_watch_later")
+    wl_bounds = parse_bounds(wl_node2.get("bounds")) if wl_node2 is not None else None
     if wl_bounds is None or not _bounds_on_screen(wl_bounds, w, h):
         rnd.unverified("mine_cookie_watchlater_nav",
-                       "container_watch_later 不在场/屏外，不 tap——导航未执行")
+                        "container_watch_later 最新 bounds 不在场/屏外，不 tap——导航未执行")
         rnd.unverified("mine_cookie_watchlater_state", "导航未执行，状态终态未执行")
         rnd.unverified("mine_cookie_watchlater_back", "导航未执行，BACK 未执行")
         rnd.unverified("mine_cookie_upgrade_prompt", "导航未执行，版本升级副文案未执行")
@@ -10854,45 +11077,124 @@ def selftest():
                           "<node text=\"版本升级\" resource-id=\"com.wintersold1er.bilitv:id/setting_title\" bounds=\"[673,541][776,579]\"/>"
                           "<node text=\"已是最新版本\" resource-id=\"com.wintersold1er.bilitv:id/tv_prompt\" bounds=\"[660,586][789,619]\"/>"
                           "</hierarchy>")
+        # round-032 fav-recheck-mine.xml 真实结构：收藏容器 [128,366][448,551]
+        # + favorite_title_v2「我的收藏」[168,417][294,465]；稍后再看容器
+        # 右移 [471,366][791,551]。
+        _fav_node25 = ("<node resource-id=\"com.wintersold1er.bilitv:id/container_favorite_v2\" "
+                       "bounds=\"[128,366][448,551]\" clickable=\"true\">"
+                       "<node text=\"我的收藏\" resource-id=\"com.wintersold1er.bilitv:id/favorite_title_v2\" "
+                       "bounds=\"[168,417][294,465]\"/></node>")
+        _mine_both25 = _mine_top25.replace(
+            "<node resource-id=\"com.wintersold1er.bilitv:id/container_watch_later\" bounds=\"[152,366][471,551]\"",
+            _fav_node25 + "<node resource-id=\"com.wintersold1er.bilitv:id/container_watch_later\" bounds=\"[471,366][791,551]\"")
+        # 收藏容器在场但 bounds 屏外（x2>1280）→ invalid/FAIL，不 tap。
+        _mine_fav_off25 = _mine_both25.replace("[128,366][448,551]", "[1200,366][1520,551]")
+        # round-032 fav-recheck-fav.xml 真实锚点：tv_page_title「历史/收藏」
+        # + tv_tab_name「我的收藏」selected + tv_folder_title「默认收藏夹」。
+        _fav_page25 = ("<hierarchy>"
+                       "<node text=\"历史/收藏\" resource-id=\"com.wintersold1er.bilitv:id/tv_page_title\" bounds=\"[76,55][219,104]\"/>"
+                       "<node text=\"历史记录\" resource-id=\"com.wintersold1er.bilitv:id/tv_tab_name\" bounds=\"[121,119][216,173]\"/>"
+                       "<node text=\"我的收藏\" resource-id=\"com.wintersold1er.bilitv:id/tv_tab_name\" bounds=\"[121,185][216,239]\" selected=\"true\"/>"
+                       "<node text=\"默认收藏夹\" resource-id=\"com.wintersold1er.bilitv:id/tv_folder_title\" bounds=\"[530,134][1164,165]\"/>"
+                       "<node text=\"72 个内容\" resource-id=\"com.wintersold1er.bilitv:id/tv_folder_count\" bounds=\"[1179,135][1260,164]\"/>"
+                       "</hierarchy>")
+        # FavActivity 标题/tab 在场但无 tv_folder_title（列表未渲染）→ page FAIL。
+        _fav_page_noanchor25 = ("<hierarchy>"
+                                "<node text=\"历史/收藏\" resource-id=\"com.wintersold1er.bilitv:id/tv_page_title\" bounds=\"[76,55][219,104]\"/>"
+                                "<node text=\"我的收藏\" resource-id=\"com.wintersold1er.bilitv:id/tv_tab_name\" bounds=\"[121,185][216,239]\" selected=\"true\"/>"
+                                "</hierarchy>")
+        # 错误/空态：标题在场 + histfav_state_text VISIBLE（showState），无
+        # tv_folder_title → 轮询耗尽应 UNVERIFIED（非 FAIL）。
+        _fav_page_err25 = ("<hierarchy>"
+                           "<node text=\"历史/收藏\" resource-id=\"com.wintersold1er.bilitv:id/tv_page_title\" bounds=\"[76,55][219,104]\"/>"
+                           "<node text=\"我的收藏\" resource-id=\"com.wintersold1er.bilitv:id/tv_tab_name\" bounds=\"[121,185][216,239]\" selected=\"true\"/>"
+                           "<node text=\"网络开小差了，请稍后重试\" resource-id=\"com.wintersold1er.bilitv:id/histfav_state_text\" bounds=\"[440,330][840,390]\"/>"
+                           "</hierarchy>")
 
-        def _run25(dumps, watchlater_tap=True, back_stuck=False):
+        def _run25(dumps, watchlater_tap=True, back_stuck=False, fav_tap=True,
+                   fav_back_stuck=False):
             dev = FakeDev()
             dev.dropbox_raw = "Drop box contents: 0 entries\n"
             dev.uidump_responses = dumps
-            dev.screencap_plan = [True] * 3
-            dev.on_tap = lambda n: setattr(dev, "fg", PKG + "/.MineActivity") if n == 1 else (
-                setattr(dev, "fg", PKG + "/.WatchLaterActivity") if n >= 2 and watchlater_tap else None)
-            if back_stuck:
-                dev.on_key = lambda code, count: setattr(dev, "fg", PKG + "/.MainActivity") if code == 4 and count >= 2 else None
-            else:
-                dev.on_key = lambda code, count: setattr(
-                    dev, "fg", PKG + "/.MineActivity" if count == 1 else PKG + "/.MainActivity") if code == 4 else None
+            dev.screencap_plan = [True] * 5
+            # 按 tap 坐标路由（气泡 (334,44) / 收藏 (288,458) / 稍后再看
+            # (311|631,458)）：坐标取自 FakeDev 已记录的本次 input tap 事件。
+            def _on_tap(n):
+                m = re.search(r"input tap (\d+) (\d+)", str(dev.events[-1][1]) if dev.events else "")
+                if not m:
+                    return
+                x, y = int(m.group(1)), int(m.group(2))
+                if y < 100:
+                    dev.fg = PKG + "/.MineActivity"
+                elif y > 300 and x < 300:
+                    if fav_tap:
+                        dev.fg = PKG + "/.FavActivity"
+                elif y > 300:
+                    if watchlater_tap:
+                        dev.fg = PKG + "/.WatchLaterActivity"
+            dev.on_tap = _on_tap
+            _stuck = {"fav": 0, "wl": 0}
+            def _on_key(code, count):
+                if code != 4:
+                    return
+                if dev.fg.endswith("/.FavActivity"):
+                    if fav_back_stuck:
+                        _stuck["fav"] += 1
+                        if _stuck["fav"] >= 2:
+                            dev.fg = PKG + "/.MainActivity"
+                    else:
+                        dev.fg = PKG + "/.MineActivity"
+                elif dev.fg.endswith("/.WatchLaterActivity"):
+                    if back_stuck:
+                        _stuck["wl"] += 1
+                        if _stuck["wl"] >= 2:
+                            dev.fg = PKG + "/.MainActivity"
+                    else:
+                        dev.fg = PKG + "/.MineActivity"
+                elif dev.fg.endswith("/.MineActivity"):
+                    dev.fg = PKG + "/.MainActivity"
+            dev.on_key = _on_key
             rnd = Round(td, dev)
             rnd.geometry = (1280, 720, 1.25)
             rnd.crash_channel_ok = True
             rnd.crash_baseline_n = 0
-            step_25(rnd)
+            # FAV_PAGE_WAIT=0.2/POLL=0.2 → 失败路径恰 2 次 dump、命中即停；
+            # 证明轮询而非固定 sleep 单次 dump。
+            _saved_fav = (globals()["MINE_FAVORITE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"],
+                          globals()["FAV_PAGE_WAIT_S"], globals()["FAV_PAGE_POLL_S"])
+            globals()["MINE_FAVORITE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = 0.4, 0.2
+            globals()["FAV_PAGE_WAIT_S"], globals()["FAV_PAGE_POLL_S"] = 0.2, 0.2
+            try:
+                step_25(rnd)
+            finally:
+                (globals()["MINE_FAVORITE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"],
+                 globals()["FAV_PAGE_WAIT_S"], globals()["FAV_PAGE_POLL_S"]) = _saved_fav
             return dev, rnd
 
         with tempfile.TemporaryDirectory() as td:
-            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode(),
-                               wl_list23.encode(), _mine_bottom25.encode()])
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                _fav_page25.encode(), _mine_both25.encode(),
+                                wl_list23.encode(), _mine_bottom25.encode()])
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
-            expect("step25: Cookie 数据全 PASS（info/vip/容器/导航/state kind=list/回 Mine/升级副文案）",
-                   all(aids.get(k) == "PASS" for k in ("mine_cookie_info", "mine_cookie_vip",
-                                                       "mine_cookie_watchlater_container",
-                                                       "mine_cookie_watchlater_nav",
-                                                       "mine_cookie_watchlater_state",
-                                                       "mine_cookie_watchlater_back",
-                                                       "mine_cookie_upgrade_prompt"))
-                   and "kind=list" in next((a["detail"] for a in rnd.steps[0]["assertions"]
-                                            if a["id"] == "mine_cookie_watchlater_state"), "")
-                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
-            expect("step25: 仅 2 次 tap（气泡+容器），无 OK/CENTER",
-                   len([e for e in dev.events if e[0] == "sh"
-                        and str(e[1]).startswith("input tap")]) == 2
-                   and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
-                               for e in dev.events))
+            expect("step25: Cookie 数据全 PASS（info/vip/收藏容器+导航+页锚点+回Mine/稍后再看容器/导航/state kind=list/回 Mine/升级副文案）",
+                    all(aids.get(k) == "PASS" for k in ("mine_cookie_info", "mine_cookie_vip",
+                                                        "mine_cookie_favorite_container",
+                                                        "mine_cookie_favorite_nav",
+                                                        "mine_cookie_favorite_page",
+                                                        "mine_cookie_favorite_back",
+                                                        "mine_cookie_watchlater_container",
+                                                        "mine_cookie_watchlater_nav",
+                                                        "mine_cookie_watchlater_state",
+                                                        "mine_cookie_watchlater_back",
+                                                        "mine_cookie_upgrade_prompt"))
+                    and "kind=list" in next((a["detail"] for a in rnd.steps[0]["assertions"]
+                                             if a["id"] == "mine_cookie_watchlater_state"), "")
+                    and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            expect("step25: 仅 3 次 tap（气泡+收藏容器+稍后再看容器），无 OK/CENTER",
+                    len([e for e in dev.events if e[0] == "sh"
+                         and str(e[1]).startswith("input tap")]) == 3
+                    and not any(e[0] == "sh" and "keyevent 23" in str(e[1])
+                                for e in dev.events))
             rnd.close()
         # step25 负例：tv_uid 裸「UID」无数字 → mine_cookie_info FAIL，其余 PASS
         with tempfile.TemporaryDirectory() as td:
@@ -10900,19 +11202,21 @@ def selftest():
             globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = 1.0, 0.2
             try:
                 dev, rnd = _run25([nodlg19.encode(), home_mine19.encode()]
-                                  + [_mine_baduid25.encode()] * 8
+                                  + [_mine_baduid25.encode()] * 12
                                   + [wl_list23.encode(), _mine_bottom25.encode()])
             finally:
                 globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = _saved25
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             expect("step25: tv_uid 裸「UID」无数字 → mine_cookie_info FAIL、vip/容器/导航/state/back PASS",
-                   aids.get("mine_cookie_info") == "FAIL"
-                   and aids.get("mine_cookie_vip") == "PASS"
-                   and aids.get("mine_cookie_watchlater_container") == "PASS"
-                   and aids.get("mine_cookie_watchlater_nav") == "PASS"
-                   and aids.get("mine_cookie_watchlater_state") == "PASS"
-                   and aids.get("mine_cookie_watchlater_back") == "PASS"
-                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+                    aids.get("mine_cookie_info") == "FAIL"
+                    and aids.get("mine_cookie_vip") == "PASS"
+                    and aids.get("mine_cookie_favorite_container") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_nav") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_container") == "PASS"
+                    and aids.get("mine_cookie_watchlater_nav") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and aids.get("mine_cookie_watchlater_back") == "PASS"
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
             rnd.close()
         # step25 负例：vip_bar 缺席 → mine_cookie_vip FAIL
         with tempfile.TemporaryDirectory() as td:
@@ -10920,16 +11224,17 @@ def selftest():
             globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = 1.0, 0.2
             try:
                 dev, rnd = _run25([nodlg19.encode(), home_mine19.encode()]
-                                  + [_mine_novip25.encode()] * 8
+                                  + [_mine_novip25.encode()] * 12
                                   + [wl_list23.encode(), _mine_bottom25.encode()])
             finally:
                 globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = _saved25
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             expect("step25: vip_bar 缺席 → mine_cookie_vip FAIL、info/容器 PASS",
-                   aids.get("mine_cookie_vip") == "FAIL"
-                   and aids.get("mine_cookie_info") == "PASS"
-                   and aids.get("mine_cookie_watchlater_container") == "PASS"
-                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+                    aids.get("mine_cookie_vip") == "FAIL"
+                    and aids.get("mine_cookie_info") == "PASS"
+                    and aids.get("mine_cookie_favorite_container") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_container") == "PASS"
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
             rnd.close()
         # step25 负例（INVISIBLE 假 PASS 防护）：vip_bar 在场屏内但
         # vip_buy_btn 文案为空 → ready 不就绪（轮询耗尽）、mine_cookie_vip FAIL
@@ -10938,69 +11243,231 @@ def selftest():
             globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = 1.0, 0.2
             try:
                 dev, rnd = _run25([nodlg19.encode(), home_mine19.encode()]
-                                  + [_mine_invisible25.encode()] * 8
+                                  + [_mine_invisible25.encode()] * 12
                                   + [wl_list23.encode(), _mine_bottom25.encode()])
             finally:
                 globals()["MINE_COOKIE_WAIT_S"], globals()["MINE_COOKIE_POLL_S"] = _saved25
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             expect("step25: vip_bar 屏内但 vip_buy_btn 空（INVISIBLE）→ mine_cookie_vip FAIL、info/容器 PASS",
-                   aids.get("mine_cookie_vip") == "FAIL"
-                   and aids.get("mine_cookie_info") == "PASS"
-                   and aids.get("mine_cookie_watchlater_container") == "PASS"
-                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+                    aids.get("mine_cookie_vip") == "FAIL"
+                    and aids.get("mine_cookie_info") == "PASS"
+                    and aids.get("mine_cookie_favorite_container") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_container") == "PASS"
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
             rnd.close()
         # step25：升级 tv_prompt 首 dump 缺席，循环下滚复 dump 命中 → PASS
         with tempfile.TemporaryDirectory() as td:
-            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode(),
-                               wl_list23.encode(), _mine_top25.encode(),
-                               _mine_bottom25.encode()])
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                _fav_page25.encode(), _mine_both25.encode(),
+                                wl_list23.encode(), _mine_top25.encode(),
+                                _mine_bottom25.encode()])
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             expect("step25: tv_prompt 首 dump 缺席、下滚复 dump 命中 → mine_cookie_upgrade_prompt PASS",
-                   aids.get("mine_cookie_upgrade_prompt") == "PASS"
-                   and aids.get("mine_cookie_vip") == "PASS"
-                   and rnd.steps[0]["verdict"] == "PASS", str(aids))
+                    aids.get("mine_cookie_upgrade_prompt") == "PASS"
+                    and aids.get("mine_cookie_vip") == "PASS"
+                    and aids.get("mine_cookie_favorite_page") == "PASS"
+                    and rnd.steps[0]["verdict"] == "PASS", str(aids))
             rnd.close()
         # step25 负例：容器 tap 未达 WatchLaterActivity → nav FAIL、state/back/upgrade UNVERIFIED
         with tempfile.TemporaryDirectory() as td:
-            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode()],
-                              watchlater_tap=False)
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                _fav_page25.encode(), _mine_both25.encode()],
+                               watchlater_tap=False)
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             expect("step25: 容器 tap 未达 → mine_cookie_watchlater_nav FAIL、state/back/upgrade UNVERIFIED",
-                   aids.get("mine_cookie_watchlater_nav") == "FAIL"
-                   and aids.get("mine_cookie_watchlater_state") == "UNVERIFIED"
-                   and aids.get("mine_cookie_watchlater_back") == "UNVERIFIED"
-                   and aids.get("mine_cookie_upgrade_prompt") == "UNVERIFIED"
-                   and aids.get("mine_cookie_info") == "PASS"
-                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+                    aids.get("mine_cookie_watchlater_nav") == "FAIL"
+                    and aids.get("mine_cookie_watchlater_state") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_back") == "UNVERIFIED"
+                    and aids.get("mine_cookie_upgrade_prompt") == "UNVERIFIED"
+                    and aids.get("mine_cookie_info") == "PASS"
+                    and aids.get("mine_cookie_favorite_nav") == "PASS"
+                    and aids.get("mine_cookie_favorite_back") == "PASS"
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
             rnd.close()
         # step25 负例：WatchLater 轮询耗尽仍 loading → state UNVERIFIED、nav/back PASS
         with tempfile.TemporaryDirectory() as td:
             _saved25 = globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"]
             globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"] = 1.0, 0.2
             try:
-                dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode()]
+                dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                    _fav_page25.encode(), _mine_both25.encode()]
                                   + [wl_loading23.encode()] * 10
                                   + [_mine_bottom25.encode()])
             finally:
                 globals()["WATCHLATER_WAIT_S"], globals()["WATCHLATER_POLL_S"] = _saved25
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             expect("step25: WatchLater 轮询耗尽仍 loading → state UNVERIFIED、nav/back PASS",
-                   aids.get("mine_cookie_watchlater_nav") == "PASS"
-                   and aids.get("mine_cookie_watchlater_state") == "UNVERIFIED"
-                   and aids.get("mine_cookie_watchlater_back") == "PASS"
-                   and rnd.steps[0]["verdict"] == "UNVERIFIED", str(aids))
+                    aids.get("mine_cookie_watchlater_nav") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_back") == "PASS"
+                    and rnd.steps[0]["verdict"] == "UNVERIFIED", str(aids))
             rnd.close()
         # step25 负例：BACK 未回 Mine → mine_cookie_watchlater_back FAIL
         with tempfile.TemporaryDirectory() as td:
-            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_top25.encode(),
-                               wl_list23.encode(), _mine_bottom25.encode()], back_stuck=True)
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                _fav_page25.encode(), _mine_both25.encode(),
+                                wl_list23.encode(), _mine_bottom25.encode()], back_stuck=True)
             aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
             expect("step25: BACK 未回 Mine → mine_cookie_watchlater_back FAIL、state PASS",
-                   aids.get("mine_cookie_watchlater_back") == "FAIL"
-                   and aids.get("mine_cookie_watchlater_state") == "PASS"
-                   and aids.get("mine_cookie_upgrade_prompt") == "UNVERIFIED"
-                   and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+                    aids.get("mine_cookie_watchlater_back") == "FAIL"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and aids.get("mine_cookie_upgrade_prompt") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_back") == "PASS"
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
             rnd.close()
+        # step25 负例：收藏容器 tap 未达 FavActivity → fav nav FAIL、page/back
+        # UNVERIFIED，稍后再看段仍继续（前台仍 Mine）全 PASS
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                wl_list23.encode(), _mine_bottom25.encode()],
+                               fav_tap=False)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: 收藏 tap 未达 FavActivity → favorite_nav FAIL、page/back UNVERIFIED、watchlater 全 PASS",
+                    aids.get("mine_cookie_favorite_container") == "PASS"
+                    and aids.get("mine_cookie_favorite_nav") == "FAIL"
+                    and aids.get("mine_cookie_favorite_page") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_back") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_nav") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and aids.get("mine_cookie_watchlater_back") == "PASS"
+                    and aids.get("mine_cookie_upgrade_prompt") == "PASS"
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step25 负例：FavActivity dump 可用但无 tv_folder_title 且无状态
+        # 文案，轮询耗尽（2 次 dump）→ page FAIL
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode()]
+                              + [_fav_page_noanchor25.encode()] * 2
+                              + [_mine_both25.encode(),
+                                 wl_list23.encode(), _mine_bottom25.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: FavActivity 缺收藏夹列表锚点（轮询耗尽、无状态文案）→ favorite_page FAIL、nav/back PASS",
+                    aids.get("mine_cookie_favorite_nav") == "PASS"
+                    and aids.get("mine_cookie_favorite_page") == "FAIL"
+                    and aids.get("mine_cookie_favorite_back") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step25 轮询证明：首 dump 无夹锚点（两跳未达），次 dump 命中
+        # tv_folder_title → favorite_page PASS（固定 sleep 单次 dump 会 FAIL）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                _fav_page_noanchor25.encode(), _fav_page25.encode(),
+                                _mine_both25.encode(),
+                                wl_list23.encode(), _mine_bottom25.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: 收藏页首 dump 无夹锚点、次 dump 命中 → favorite_page PASS（有界轮询）",
+                    aids.get("mine_cookie_favorite_nav") == "PASS"
+                    and aids.get("mine_cookie_favorite_page") == "PASS"
+                    and aids.get("mine_cookie_favorite_back") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and rnd.steps[0]["verdict"] == "PASS", str(aids))
+            rnd.close()
+        # step25 错误态：轮询耗尽仍无夹列表但 histfav_state_text 在场
+        # → favorite_page UNVERIFIED（非 FAIL），整步 UNVERIFIED
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode()]
+                              + [_fav_page_err25.encode()] * 2
+                              + [_mine_both25.encode(),
+                                 wl_list23.encode(), _mine_bottom25.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: 收藏页超时 histfav_state_text 在场 → favorite_page UNVERIFIED、nav/back/state PASS",
+                    aids.get("mine_cookie_favorite_nav") == "PASS"
+                    and aids.get("mine_cookie_favorite_page") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_back") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and rnd.steps[0]["verdict"] == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step25 回退显式化：BACK 后复 dump 失败（None×2）→ slog 记回退
+        # 旧 wl_root bounds，watchlater 仍按旧 bounds tap 全 PASS
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                _fav_page25.encode(), None, None,
+                                wl_list23.encode(), _mine_bottom25.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            _log25 = (rnd.out / "logs" / "25-mine-cookie-data.log").read_text(
+                encoding="utf-8")
+            expect("step25: BACK 复 dump 失败 → slog 回退旧 wl_root bounds、watchlater 仍 PASS",
+                    aids.get("mine_cookie_favorite_back") == "PASS"
+                    and aids.get("mine_cookie_watchlater_nav") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and rnd.steps[0]["verdict"] == "PASS"
+                    and "回退旧 wl_root bounds" in _log25, str(aids))
+            rnd.close()
+        # step25 负例：FavActivity BACK 未回 Mine → favorite_back FAIL，
+        # 稍后再看/升级成对 UNVERIFIED
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode(), _mine_both25.encode(),
+                                _fav_page25.encode()],
+                               fav_back_stuck=True)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: 收藏 BACK 未回 Mine → favorite_back FAIL、watchlater/upgrade UNVERIFIED",
+                    aids.get("mine_cookie_favorite_nav") == "PASS"
+                    and aids.get("mine_cookie_favorite_page") == "PASS"
+                    and aids.get("mine_cookie_favorite_back") == "FAIL"
+                    and aids.get("mine_cookie_watchlater_nav") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_state") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_back") == "UNVERIFIED"
+                    and aids.get("mine_cookie_upgrade_prompt") == "UNVERIFIED"
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        # step25 缺席：收藏容器缺席（可能无收藏/加载失败/未完成）→ container UNVERIFIED + 跳过
+        # 点击，稍后再看全 PASS，整步 UNVERIFIED（无 FAIL）
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode()]
+                              + [_mine_top25.encode()] * 12
+                              + [wl_list23.encode(), _mine_bottom25.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: 收藏容器缺席（可能无收藏/加载失败/未完成）→ container/nav/page/back UNVERIFIED、watchlater 全 PASS",
+                    aids.get("mine_cookie_favorite_container") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_nav") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_page") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_back") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_nav") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and aids.get("mine_cookie_watchlater_back") == "PASS"
+                    and aids.get("mine_cookie_upgrade_prompt") == "PASS"
+                    and len([e for e in dev.events if e[0] == "sh"
+                             and str(e[1]).startswith("input tap")]) == 2
+                    and rnd.steps[0]["verdict"] == "UNVERIFIED", str(aids))
+            rnd.close()
+        # step25 负例：收藏容器在场但 bounds 屏外 → container FAIL，不 tap
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run25([nodlg19.encode(), home_mine19.encode()]
+                              + [_mine_fav_off25.encode()] * 12
+                              + [wl_list23.encode(), _mine_bottom25.encode()])
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step25: 收藏容器屏外 → favorite_container FAIL、nav/page/back UNVERIFIED、watchlater PASS",
+                    aids.get("mine_cookie_favorite_container") == "FAIL"
+                    and aids.get("mine_cookie_favorite_nav") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_page") == "UNVERIFIED"
+                    and aids.get("mine_cookie_favorite_back") == "UNVERIFIED"
+                    and aids.get("mine_cookie_watchlater_nav") == "PASS"
+                    and aids.get("mine_cookie_watchlater_state") == "PASS"
+                    and len([e for e in dev.events if e[0] == "sh"
+                             and str(e[1]).startswith("input tap")]) == 2
+                    and rnd.steps[0]["verdict"] == "FAIL", str(aids))
+            rnd.close()
+        expect("step25 helper: _mine_favorite_status ok/absent/invalid/None 判别",
+               _mine_favorite_status(ET.fromstring(_mine_both25), 1280, 720)[0] == "ok"
+               and _mine_favorite_status(ET.fromstring(_mine_both25), 1280, 720)[2] == (128, 366, 448, 551)
+               and _mine_favorite_status(ET.fromstring(_mine_top25), 1280, 720)[0] == "absent"
+               and _mine_favorite_status(ET.fromstring(_mine_fav_off25), 1280, 720)[0] == "invalid"
+               and _mine_favorite_status(None, 1280, 720)[0] == "absent")
+        expect("step25 helper: _mine_fav_page_ok 标题+夹列表/缺夹列表/None 判别",
+               _mine_fav_page_ok(ET.fromstring(_fav_page25), 1280, 720)[0]
+               and not _mine_fav_page_ok(ET.fromstring(_fav_page_noanchor25), 1280, 720)[0]
+               and not _mine_fav_page_ok(ET.fromstring(_mine_top25), 1280, 720)[0]
+               and not _mine_fav_page_ok(None, 1280, 720)[0])
+        expect("step25 helper: _mine_fav_state_present 状态文案在场/缺席/None 判别",
+               _mine_fav_state_present(ET.fromstring(_fav_page_err25))
+               and not _mine_fav_state_present(ET.fromstring(_fav_page25))
+               and not _mine_fav_state_present(ET.fromstring(_fav_page_noanchor25))
+               and not _mine_fav_state_present(None))
+        expect("step25 常量: MINE_FAVORITE_WAIT_S≥6、FAV_PAGE_WAIT_S 8–10s、FAV_PAGE_POLL_S≈1s",
+               MINE_FAVORITE_WAIT_S >= 6.0
+               and 8.0 <= FAV_PAGE_WAIT_S <= 10.0
+               and 0.5 <= FAV_PAGE_POLL_S <= 1.5)
         expect("step25 helper: _mine_cookie_ready 三件套判别（好/裸UID/无vip/None）",
                _mine_cookie_ready(ET.fromstring(_mine_top25), 1280, 720)
                and not _mine_cookie_ready(ET.fromstring(_mine_baduid25), 1280, 720)

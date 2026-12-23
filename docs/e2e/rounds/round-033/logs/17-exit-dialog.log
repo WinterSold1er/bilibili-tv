@@ -1,0 +1,11 @@
+[09:34:22] cold start: Status: ok | TotalTime: 751
+[09:34:29] screenshot 17-exit-dialog-before -> OK (docs/e2e/rounds/round-033/screenshots/17-exit-dialog-before.png)
+[09:34:32] dump 17-pre OK (42109B -> docs/e2e/rounds/round-033/dumps/17-pre.xml)
+[09:34:32] key BACK(4)
+[09:34:37] dump 17-after-go2top OK (41729B -> docs/e2e/rounds/round-033/dumps/17-after-go2top.xml)
+[09:34:37] screenshot 17-go2top -> OK (docs/e2e/rounds/round-033/screenshots/17-go2top.png)
+[09:34:37] key BACK(4)
+[09:34:41] screenshot 17-exit-dialog -> OK (docs/e2e/rounds/round-033/screenshots/17-exit-dialog.png)
+[09:34:41] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[09:34:43] dump 17-dialog OK (3353B -> docs/e2e/rounds/round-033/dumps/17-dialog.xml)
+[09:34:43] key BACK(4)

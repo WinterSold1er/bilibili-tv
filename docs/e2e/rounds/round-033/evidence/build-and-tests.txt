@@ -1,0 +1,86 @@
+# build-and-tests — round-033 (worker-e2e-round33, 2026-12-23 CST)
+
+设备：emulator-5556（1280x720 @ 240dpi）；所有 adb / run_round 调用均带
+ANDROID_ADB_SERVER_PORT=5041；shell id = uid=0(root)；未执行 adb kill-server /
+卸载 / pm clear / 清数据 / 退出登录 / KEYCODE_POWER(26)。
+本轮未修改任何应用代码、测试或 E2E 工具链，未 git commit/push，未改 round-032 既有文件。
+工作树含未提交改动：E2E 工具 step25 扩展收藏容器（container_favorite_v2 可见「我的收藏」
+→点击→FavActivity 收藏夹列表→BACK；再测稍后再看→WatchLater；selftest 自报 499/499，
+26 步不变；README 同步）；app 生产代码自 round-032 未改（949 测试，APK 预计与
+round-032 d46f10d9 相近/一致）；另新增证据文档 docs/e2e/evidence/tv-playurl-probe.md（只读探测，非代码）。
+安装证据先写于 /tmp/round033-precheck/ 后以 cp -p 归档至 evidence/
+（run_round 对非空 --out 拒绝防混轮，docs/e2e/rounds/round-033 在安装与 E2E 启动时均不存在）；
+E2E 控制台日志 /tmp/round033-e2e.log，工具自测日志 /tmp/round033-precheck/selftest.log，
+单测日志 /tmp/round033-precheck/unittests.log，Release 日志 /tmp/round033-precheck/release.log
+（及 --rerun-tasks 复建日志见 §3）。
+预检确认无其它 run_round 进程（pgrep -af '^python3 .*run_round\.py' 无命中）。
+
+## 0. 前置网络可达
+2026-12-23 09:25:04 CST：`ping -c 1 -W 3 api.bilibili.com` → 1 received, 0% loss
+（a.w.bilicdn1.com 112.83.140.12，0.151ms）。E2E step_00 `network_reachability` PASS。
+
+## 1. 工具自测
+- `ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --selftest` → SELFTEST: **499/499 通过**，exit=0
+- `ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --list` → 共 **26 步**（00–25），exit=0
+- `python3 tools/emulator-e2e/pngstat.py --selftest` → SELFTEST: **12/12 通过**，exit=0
+
+## 2. 全量单测（新鲜重跑）
+`./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks`
+→ **BUILD SUCCESSFUL in 6s**（22 actionable tasks: 22 executed；09:25:29→09:25:36 CST），exit=0。
+- XML 聚合（app/build/test-results/testDebugUnitTest/*.xml，65 个文件）：
+  tests=**949** failures=0 errors=0 skipped=0（与 round-032 一致）。
+
+## 3. 发布构建
+`./gradlew :app:assembleRelease` → **BUILD SUCCESSFUL in 1s**
+（44 actionable tasks: 3 executed, 41 up-to-date；09:25:38→09:25:40 CST），exit=0。
+- 首建 APK：`app/build/outputs/apk/release/app-release.apk`，**7,875,329 B**，
+  sha256 `81ce487fea7afb1f63c8bc12e51abbdcbfc797bd74abcedc985326d81284144d`。
+- 为确认 sha256 与 round-032 `d46f10d9…` 是否可复现，追加
+  `./gradlew :app:assembleRelease --rerun-tasks` → **BUILD SUCCESSFUL in 36s**
+  （44 actionable tasks: 44 executed；09:25:46→09:26:23 CST），exit=0。
+  复建 APK **同为 7,875,329 B**，但 sha256 变为
+  **`3edba9d757da843aab0e14ab361ef24f833073fee4969c5a22caed25ae3f0b6c`**。
+  两次连续构建同大小、sha 不同 → 本构建非逐字节确定，round-032 的 `d46f10d9…`
+  无法逐字节复现（app 生产代码未变，git status 仅 tools/README/run_round +
+  evidence 文档未提交）。**本轮安装件采用最后一次构建的 3edba9d7… 版**；
+  E2E step_00 `build_clean` PASS（sha256=3edba9d757da843a…，`evidence/app-base.apk` 留档，
+  设备 base.apk sha256 与本地一致）。
+
+## 4. 保数据安装（install -r）
+- 安装前（09:26:55，evidence/00-pre-install-login.txt）：`uname_count=1 / uname_value=lsCoco`；
+  versionName=0.10.0-beta，versionCode=10010；firstInstallTime=2026-12-18 04:02:31，
+  lastUpdateTime=2026-12-23 00:58:10（设备 UTC）；设备 base.apk sha256=d46f10d96b80166c…（round-032 包，7875339 B）。
+- `ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk`
+  → `Performing Streamed Install / Success`，INSTALL_EXIT=0（09:26:57 CST）。
+- 安装后（09:26:58，evidence/00-post-install-login.txt）：`uname_count=1 / uname_value=lsCoco` 不变；
+  firstInstallTime 不变；lastUpdateTime 更新为 2026-12-23 01:26:57（设备 UTC）；
+  设备 base.apk sha256=3edba9d757da843a… 与本地一致，size=7875329。
+- 仅校验 uname 键与计数，未输出 token/SESSDATA/cookie 明文。
+
+## 5. E2E（26 步，见 REPORT.md §2–§3）
+`ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556
+--out docs/e2e/rounds/round-033 --baseline docs/e2e/rounds/round-032/summary.json
+--known-defects docs/e2e/rounds/round-032/defects.json`
+→ 09:27:04→09:38:25 CST，墙钟 **681s**，exit_code=**0**，overall=UNVERIFIED；
+步骤 **PASS 24 / FAIL 0 / UNVERIFIED 2**，断言 **P162 / F0 / U2**（164 条）；
+defects.json 0 个缺陷（App 0、工具/环境 0，NEW_DEFECT 0）；step 03/07 数据态 UNVERIFIED，
+step 19/20/21/22/23/24 保持 PASS，step25 mine-cookie-data PASS（**P12/F0/U0，27s**，见下）。
+dropbox 基线 N=3，全程 26 步 no_new_crash 全部 PASS（3→3）。
+
+step25 新扩展（收藏容器）：`container_favorite_v2` bounds=(128, 366, 448, 551) 完全屏内 +
+`favorite_title_v2='我的收藏'`；tap 中心 (288,458) ≤5s 达 FavActivity，
+`tv_page_title=历史/收藏` + `tv_folder_title='默认收藏夹'` 屏内；BACK ≤3s 回 MineActivity；
+随后 `container_watch_later` bounds=(471, 366, 791, 551) tap ≤5s 达 WatchLaterActivity，
+终态 kind=list（card_root + tv_title），BACK ≤3s 回 Mine；升级提示循环下滚 **2 次**命中
+`tv_prompt='已是最新版本'`；`mine_cookie_vip` 仍 `vip_buy_btn='立即开通'` 非空，
+`mine_cookie_info` `tv_uid='UID 9261535'`。
+（任务预期的 step25 断言数为 11，实测 summary 为 **12** 条——含 no_new_crash；全部 PASS，
+无 FAIL，未重试。）
+
+## 6. 设备终态（09:38:36，见 evidence/00-final-state.txt）
+- 前台 `com.wintersold1er.bilitv/.MainActivity`；`uid=0(root)`；
+  `uname_count=1 / uname_value=lsCoco`；firstInstallTime 不变；lastUpdateTime=2026-12-23 01:26:57；
+  versionName=`0.10.0-beta`，versionCode=`10010`；
+  设备 base.apk sha256 与本地一致（`3edba9d757da843a…`）；dropbox data_app_crash 仍 3 条
+  （2026-12-22 21:29:48 / 21:30:09 / 23:25:36，与 step_00 基线相同，无新增）。
+- 本轮未卸载、未 `pm clear`、未清数据、未点退出登录、未发 KEYCODE_POWER(26)，未 `adb kill-server`。
