@@ -28,9 +28,13 @@
 > reviewer-70 TRI 阻塞项复查（TRI-06 已实现；其余阻塞项共同根因
 > web playurl 无 `AutoPlayCard`/`clip`，下一步 P1 TV playurl 探针）；
 > `isImplementedCode` 不变；验证状态见 §7.6。
+> Round 12 已落地（commit `5bde845`，父 `09aa39f`）：`MinePageTest` 门控
+> 补强 + E2E 工具 26 步（step25 `mine-cookie-data`），reviewer-77 REJECT →
+> fix → reviewer-78 APPROVE，selftest 492/492；验证轮 round-029/030，
+> 见 §7.9。
 > 优先级：P0 = 阻塞后续验收 / 需数据前置；P1 = 目标页可独立实现；
 > P2 = 依赖 H5 / access_key / 端点实测，解锁条件满足后排期。
-> 每项实现后须：单测覆盖 → reviewer APPROVE → E2E 轮次复验（25 步，round-026 起；round-023~025 为 23 步，round-021~022 为 22 步，round-018~020 为 21 步），
+> 每项实现后须：单测覆盖 → reviewer APPROVE → E2E 轮次复验（26 步，round-029 起；round-026~028 为 25 步，round-023~025 为 23 步，round-021~022 为 22 步，round-018~020 为 21 步），
 > 不直接改写 `BACKLOG.md` / `triage.jsonl` 生成物。
 
 ## 1. 个人中心 Phase 2：setting grid 目标页（12 项）
@@ -69,6 +73,7 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
 |---|---|---|---|
 | `switch_account` 账号切换 | P2 | 账号管理页 / 多账号存储 | **部分完成（Round 6，`f795500`）**：未登录「立即登录」点击 → `LoginActivity`；未登录 `logoutTip`「登录后解锁更多权益」；`guestName` 仅服务端非空显示、空则 GONE；统一登录谓词 `MinePageLogic.isLoggedIn(AuthSession.isLogin(), TvAuthStore.isValid())`（`switch_account` 点击 / `applyLocalAccountFallback` / `applyVipBar` / `shouldShowVipBar`），`applyAccountInfo` 复位文案；已登录「账号管理」点击 no-op。**仍未实现**：已登录账号管理页 / 多账号存储（TV `access_key` 登录态实测；当前 `TvAuthStore` 单账号口径）。审查 reviewer-55 REJECT → fix → reviewer-56 APPROVE；round-019/020 补充实测已登录 tap no-op。reviewer-57 结论：**不建议实现**（删除当前账号 = 退出登录红线，无多账号凭据库；仅只读展示可选） |
 | vip_bar 四钮：vip_buy（开通）/ privilege（权益）/ capital（资产）/ coupon（优惠券） | P2 | H5 通用路由（`combine` 的 `vip_jump_url` / `jumpurl`） | **部分完成（2026-12-23）**：WebView / H5 宿主已具备（`H5Url.privilegeUrl` / `capitalUrl`）；privilege / capital 经 URL 判定非空才开 WebView，否则 no-op。vip_buy / coupon 仍未实现；Round 11 Cookie 态空 key 调 `combine` 已 code=0、`vip_bar` 出现（超级大会员 / 立即开通 / 权益中心），但 URL 数据仍需 TV `access_key` + combine 响应实测 |
+| Mine Cookie 数据 E2E 自动化（step25 `mine-cookie-data`） | P1 | E2E 工具 26 步 step25（屏内门控） | **已完成（Round 12，`5bde845`）**：有界轮询 ≤6s 等 `info_bar` 屏内 + `tv_uid` 匹配 `UID\s*\d+` + `vip_bar` 屏内且 `vip_buy_btn` 文案非空（立即开通 / 立即续费，reviewer-77 整改防 INVISIBLE 假 PASS）+ `container_watch_later` 屏内；容器 tap → `WatchLaterActivity` 复用 `_watchlater_state` → BACK 回 Mine → 升级提示 `tv_prompt` DOWN ≤12 次滚动 → 清理回 Main；round-029/030 两轮 PASS（P8），round-030 `vip_buy_btn='立即开通'`、`tv_uid='UID 9261535'`、kind=list、下滚 2 次命中「已是最新版本」；selftest 492/492。TV `access_key` 态仍待实测 |
 | `cl_my_asset` → `/coupon` | P2 | 优惠券页 / H5 | **部分完成（2026-12-23）**：`cl_my_asset` 经 URL 判定非空才开 WebView，否则 no-op（不再无条件 no-op）；`/coupon` 优惠券页 / 数据仍需 TV `access_key` 实测 `AssetInfo.jump_url`；round-028 补证 Cookie 态 `cl_my_asset` 0 次（隐藏） |
 | container_watch_later 点击（稍后再看列表） | P1 | 稍后再看列表页（极简页） | **已完成（Round 8，`a737a86`；容器可见性 Round 11 Cookie 态已实测，见文末）**：`WatchLaterActivity` + `WatchLaterLogic`（`buildUrl` pn≥1 / ps=100 / guide `"0"`；`/x/tv/to_views` → `WatchLaterContent{cards,page}`；`hasMore` 偏离官方 `ceil(total/32)`；`dedupeAppend` / `coverUrl` horizontal 优先 / `clickAction` card_id>0 → PLAY / `emptyKey` / `accessKeyForRequest` 无有效 key 照调空串）+ `BiliClient.watchLaterUrl` 三参 + `fetchWatchLaterPaged`；4 列网格复用 `item_fav_card`、触底分页防重入、首屏 loading/空/错 + 重试、追加失败保留列表 + Toast、点击 `EXTRA_AID` 或 Toast。Mine 点击统一谓词未登录 → `LoginActivity`、已登录 → `WatchLaterActivity`。审查 reviewer-66 APPROVE；round-023 直启 `cards=2`、round-024 `cards=0`（数据态）。**未做**：时长 / 进度 / 集数派生字段、PGC / 课堂 / 直播分流、删除长按。**容器可见性（Round 11 更新：部分达成，Cookie 态可用）**：门控改统一登录谓词后，Cookie 态空 key 调 `to_views` code=0、容器可见，Mine 点容器 → `WatchLaterActivity` list 态 `cards=2 total=2 hasMore=false` 已实测（round-028 `mine-data-supplement.md`）；未登录不请求、TV 态带真 key；旧「仅 `access_key` 才请求、Cookie 态 GONE」口径已作废 |
 | container_hot 点击（最近常看 / 热门容器） | P1 | 容器列表页 | reviewer-57 结论：**目标 URI 未证实，不派**；Round 11 Cookie 态 `follow(follow_type=1)` 实测 **-400**（容器隐藏），follow(1) / follow(2) 语义仍需 TV `access_key` 态实测确认 |
@@ -165,6 +170,11 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   （`docs/e2e/evidence/tv-deploy-round028.md`，2026-12-23 07:45，
   跳板机 `weather` 离线，BLOCKED、未安装，只读引用、本节未修改）；电视当前仍为
   round-011 APK。
+- round-029 APK（`6640d5aa…`，7,874,556 B）无 TV 部署记录；round-030
+  APK（同 sha256 `6640d5aa…`，7,874,556 B，与 round-029 完全一致）TV
+  部署由另一成员尝试（`docs/e2e/evidence/tv-deploy-round030.md`，2026-12-23 08:26，
+  跳板机 `weather` 离线，**BLOCKED**、未安装，只读引用、本节未修改）；
+  电视当前仍为 round-011 APK。
 - TV 播放保位修复用户复测待定（round-011 已装电视）。
 
 ## 6. 派工建议
@@ -185,7 +195,7 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
    **不派工待 `access_key`**（reviewer-57/63：官方切换为服务端 POST / 扫码）；
    container_hot 目标 URI 未证实**不派**（Round 11 Cookie 态 follow -400）；
    WatchLater 容器可见性已在 Cookie 态实测，TV `access_key` 态仍待实测。
-4. 每轮结束：E2E 25 步回归（round-028 起；round-026/027 亦为 25 步，round-023~025 为 23 步）+ 单测全绿 + reviewer APPROVE 后方可关闭对应条目。
+4. 每轮结束：E2E 26 步回归（round-029/030 起；round-026~028 为 25 步，round-023~025 为 23 步）+ 单测全绿 + reviewer APPROVE 后方可关闭对应条目。
 
 ## 7. 验证状态（2026-12-23，Phase 2 首批）
 
@@ -524,3 +534,49 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   `switch_account` 账号管理（不建议实现）；vip / coupon 与
   `cl_my_asset` → `/coupon`；`his_favo_guide_model`；`container_hot`
   （未证实不派）；播放器检测完整页（code 12 仅 uri 门控）。
+
+## 7.9 验证状态（2026-12-23，Round 12）
+
+- 代码：commit `5bde845`（父 `09aa39f`）；`MinePageTest` 门控补强
+  （6 个 fetch 逐个断言位于 `if (loggedIn)` 内、else 不含；
+  `super.onCreate < Prefs.init < loadData` 顺序）+ E2E 工具扩至 **26
+  步**（step25 `mine-cookie-data`：有界轮询 ≤6s 等 `info_bar` 屏内 +
+  `tv_uid` 匹配 `UID\s*\d+`（裸 UID→FAIL）+ `vip_bar` 屏内 + `container_watch_later`
+  屏内；容器中心 tap → `WatchLaterActivity` 复用 `_watchlater_state`
+  终态 → BACK 回 Mine → 升级提示 `tv_prompt` DOWN 逐发滚动 ≤12 次 →
+  清理回 Main；全程屏内门控、禁盲 CENTER）。`isImplementedCode`
+  不变；app 生产代码自 round-028 未改。清单见
+  `docs/alignment/RESOLUTION.md` §1.11。
+- 审查：step25 reviewer-77 **REJECT**（`vip_bar` INVISIBLE 假 PASS
+  致命、滚动 6 次不足、末次 dump 失败用旧 root、README 漂移）→
+  worker-harness-017-fix 整改（vip 判据改为 `vip_bar` 屏内且
+  `vip_buy_btn` 文案非空——立即开通 / 立即续费；滚动 ≤12；末次 dump
+  重 dump）→ reviewer-78 **APPROVE**。
+- 单测：**944/0/0/0**（65 个 XML；仅 `MinePageTest` 语句补强，测试数
+  不变）。工具 selftest `run_round.py` **492/492**（原 489 + 3）、
+  `pngstat.py` 12/12。
+- E2E round-029（26 步，2026-12-23 07:57:58→08:09:14，676s）：
+  **PASS 24 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言
+  P158 / F0 / U2（160 条），`defects.json=[]`，exit 0；APK 7,874,556 B，
+  sha256 `6640d5aa2641aceddf13c7f4352c5e6a44411836eeee241b34fcaecd82d86142`
+  （与 round-028 `6e750a3a…` +3 B，生产代码未改）；selftest 489/489
+  （旧版工具）；step25 PASS（P8/F0/U0，20s）：`tv_uid='UID 9261535'`、
+  `vip_buy_btn` 在场、watch later kind=list、升级提示「已是最新版本」；
+  dropbox 3→3 无新增。
+- E2E round-030（26 步，2026-12-23 08:12:18→08:23:35）：**最终验收**
+  （最终工具 selftest 492/492），同款 APK 与 round-029 **完全一致**
+  `6640d5aa…`；**PASS 24 / FAIL 0 / UNVERIFIED 2**，断言 P158 / F0 /
+  U2，`defects.json=[]`，exit 0；step25 PASS（P8）：新判据
+  `vip_buy_btn='立即开通'` 非空、`tv_uid='UID 9261535'`、kind=list、
+  升级提示下滚 2 次命中「已是最新版本」；dropbox 3→3 无新增。
+- 部署：round-029 无 TV 部署记录；round-030 部署由另一成员尝试
+  （`docs/e2e/evidence/tv-deploy-round030.md`，2026-12-23 08:26，
+  跳板机 `weather` 离线，**BLOCKED**、未安装，只读引用、本节未修改）；电视当前仍为
+  round-011 APK。剩余：TRI-05/09/10/11/12/14/15/16 阻塞（两个 P1
+  探针见 §7.7）；change_mode（code 8，待 `access_key`）；follow Cookie
+  态 -400 与 cheese 空数据（TV `access_key` 态仍待实测）；help 提交
+  （不可做）；已登录 `switch_account` 账号管理（不建议实现）；vip /
+  coupon 与 `cl_my_asset` → `/coupon`；`his_favo_guide_model`；
+  `container_hot`（未证实不派）；播放器检测完整页（code 12 仅 uri
+  门控）；Mine Cookie 数据已获 step25 E2E 自动化覆盖，TV `access_key`
+  态仍待实测。

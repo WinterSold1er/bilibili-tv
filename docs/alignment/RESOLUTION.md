@@ -870,6 +870,60 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   （2026-12-23 07:45，BLOCKED：跳板机 `weather` 离线，未安装），
   只读引用、本文未修改；电视仍为 round-011 APK。
 
+## 1.11 Round 12（2026-12-23，`5bde845`，父 `09aa39f`）
+
+> 本节为 §1.10 之后 Round 12 收口：`MinePageTest` 门控补强（reviewer-76
+> minor）+ E2E 工具新增 step25 `mine-cookie-data`（reviewer-77 REJECT →
+> worker-harness-017-fix → reviewer-78 **APPROVE**）与验证轮 round-029 /
+> round-030（最终验收）。数字以 `docs/e2e/rounds/round-029/`、
+> `docs/e2e/rounds/round-030/`（`REPORT.md` / `summary.json` /
+> `defects.json` / `asserts/25-mine-cookie-data.asserts.tsv`）为准。
+> `isImplementedCode` 不变；app 生产代码自 round-028 未改。
+
+### MinePageTest 门控补强（reviewer-76 minor）
+
+- 6 个 fetch（myinfo / combine / personal_center / cheese fav / to_views /
+  follow）逐个断言位于 `if (loggedIn)` 内、else 不含；并断言
+  `super.onCreate < Prefs.init < loadData` 顺序。测试总数仍 **944**
+  （仅测试代码补强，不新增测试）。
+
+### E2E 工具 26 步（step25 `mine-cookie-data`）
+
+- step25 `mine-cookie-data`（Mine Cookie 数据实测）：有界轮询 ≤6s 等
+  `info_bar` 屏内 + `tv_uid` 匹配 `UID\s*\d+`（裸 UID→FAIL）+ `vip_bar`
+  屏内 + `container_watch_later` 屏内；容器中心 tap → `WatchLaterActivity`
+  → 复用 `_watchlater_state` 终态 → BACK 回 Mine → 升级提示 `tv_prompt`
+  （DOWN 逐发滚动 ≤12 次）→ 清理回 Main；全程屏内门控、禁盲 CENTER。
+- **vip 判据（reviewer-77 整改）**：`vip_bar` 屏内且 `vip_buy_btn` 文案
+  非空（立即开通 / 立即续费），避免 `INVISIBLE` 初态仅凭 bounds 假 PASS；
+  末次 dump 失败时重 dump，不用旧 root。审查 reviewer-77 **REJECT**
+  （`vip_bar` INVISIBLE 假 PASS 致命、滚动 6 次不足、末次 dump 失败用旧
+  root、README 漂移）→ worker-harness-017-fix → reviewer-78 **APPROVE**；
+  selftest **492/492**（原 489 + 3；round-029 用旧版工具 489/489）。
+
+### 测试 / round-029 / round-030
+
+- 全量单测新鲜重跑 **944/0/0/0**（65 个 XML），round-029 与 round-030
+  均一致。
+- round-029（07:57:58→08:09:14，676s）：26 步 exit 0，**PASS 24 /
+  FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言 **P158 / F0 /
+  U2**（160 条），`defects.json=[]`；APK 7,874,556 B，sha256
+  `6640d5aa2641aceddf13c7f4352c5e6a44411836eeee241b34fcaecd82d86142`
+  （与 round-028 `6e750a3a…` +3 B，生产代码未改，构建元数据层面差异）；
+  selftest 489/489（旧版工具）；step25 PASS（P8/F0/U0，20s）：
+  `tv_uid='UID 9261535'`、`vip_buy_btn` 在场、watch later kind=list、
+  升级提示 `tv_prompt='已是最新版本'`；dropbox 3→3 无新增。
+- round-030（08:12:18→08:23:35）：最终验收（最终工具 selftest
+  **492/492**），同款 APK（与 round-029 完全一致 `6640d5aa…`）重跑，
+  26 步 **PASS 24 / FAIL 0 / UNVERIFIED 2**、断言 P158/F0/U2、
+  `defects.json=[]`；step25 PASS（P8）：`vip_buy_btn='立即开通'`
+  （新文案非空门控）、`tv_uid='UID 9261535'`、watch later kind=list、
+  升级提示下滚 2 次命中「已是最新版本」；dropbox 3→3 无新增。
+- TV 部署：round-028 仍 **BLOCKED**；round-030 部署由另一成员尝试
+  （`docs/e2e/evidence/tv-deploy-round030.md`，2026-12-23 08:26，
+  **BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、本文未修改）；电视仍为 round-011
+  APK。
+
 ## 2. reviewer-4 额外缺口（`docs/alignment` 仅 vectr note #1380 留档）
 
 | 缺口 | 状态 | 证据 / 原因 | 解锁条件 |
@@ -991,6 +1045,17 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   round-028 25 步 **PASS 23 / FAIL 0 / UNVERIFIED 2**、断言 P150/F0/U2、
   exit 0、`defects.json=[]`；APK `6e750a3a…`（7,874,553 B）；补证冷启
   COLD 372ms 不崩、Mine → `WatchLaterActivity` cards=2；dropbox 3→3。
+- **Round 12（MinePageTest 门控补强 + step25 `mine-cookie-data` +
+  round-029/030）**：`MinePageTest` 补强 6 fetch 逐个在 `if (loggedIn)`
+  内 / else 不含 / `super.onCreate < Prefs.init < loadData`，测试数仍
+  944；step25 屏内门控 + `UID\s*\d+` + 新 vip 门控（`vip_bar` 屏内且
+  `vip_buy_btn` 文案非空）+ 滚动 ≤12；reviewer-77 REJECT → fix →
+  reviewer-78 **APPROVE**，selftest **492/492**。单测 **944/0/0/0**；
+  round-029 / round-030 26 步均 **PASS 24 / FAIL 0 / UNVERIFIED 2**、
+  断言 P158/F0/U2、exit 0、`defects.json=[]`；APK `6640d5aa…`
+  （7,874,556 B，两轮完全一致）；step25 两轮 PASS（P8），round-030
+  `vip_buy_btn='立即开通'`、`tv_uid='UID 9261535'`、下滚 2 次命中
+  「已是最新版本」；dropbox 3→3（见 §1.11）。
 - **Phase 2b（903 + 通知中心 code 14）**：reviewer-39 / 41（play 903）REJECT →
   整改 → reviewer-41 REJECT（启动异常）→ fix2 → reviewer-43 **APPROVE**；
   reviewer-40 / 42 / 44（通知）REJECT → fix → reviewer-42 REJECT（code 小数）
@@ -1086,15 +1151,21 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    探针（解锁 907）。
    剩余：change_mode（code 8）**不实现、待 `access_key`**（无
    `access_key` 时官方切换均为服务端 POST / 扫码，现态失败关闭 no-op）；
-   Round 11 已完成：Mine Cookie 数据门控统一谓词 + `Prefs.init` 冷启修复
-   （Cookie 态 myinfo / combine / personal_center / to_views code=0，
-   `vip_bar` / 稍后再看容器 / 服务端 `info_bar` 可见；cheese data 空、
-   follow -400；见 §1.10）；WatchLater 容器可见性已在 Cookie 态实测
-   （Mine → `WatchLaterActivity` cards=2）；help 提交
-   （不可做，端点未证实）；已登录账号管理（AccountManager **不建议**，
-   退出登录红线）；vip / coupon 与 `cl_my_asset` → `/coupon`；
-   myinfo / combine 的 TV `access_key` 态实测；`his_favo_guide_model`；`container_hot`
-   目标未证实不派；播放器检测完整页（code 12 仅 uri 门控）。
+    Round 11 已完成：Mine Cookie 数据门控统一谓词 + `Prefs.init` 冷启修复
+    （Cookie 态 myinfo / combine / personal_center / to_views code=0，
+    `vip_bar` / 稍后再看容器 / 服务端 `info_bar` 可见；cheese data 空、
+    follow -400；见 §1.10）；WatchLater 容器可见性已在 Cookie 态实测
+    （Mine → `WatchLaterActivity` cards=2）；help 提交
+    （不可做，端点未证实）；已登录账号管理（AccountManager **不建议**，
+    退出登录红线）；vip / coupon 与 `cl_my_asset` → `/coupon`；
+    myinfo / combine 的 TV `access_key` 态实测；`his_favo_guide_model`；`container_hot`
+    目标未证实不派；播放器检测完整页（code 12 仅 uri 门控）。
+    Round 12 已完成：`MinePageTest` 门控补强（944 不变）+ E2E 26 步
+    step25 `mine-cookie-data` 自动化覆盖 Mine Cookie 数据（`info_bar` /
+    `vip_bar` 新文案门控 / 稍后再看容器 → `WatchLaterActivity` / 升级
+    提示，reviewer-78 APPROVE，selftest 492/492）；round-029/030 最终
+    验收通过（见 §1.11）；剩余仍为 TV `access_key` 态实测与上列未证实
+    项。
 5. **TV 部署**：round-014 APK 未入电视（两次尝试均 BLOCKED，电视不可达，
    见 `tv-deploy-round014.md` §1–§6 与 §7 重试）；round-015 部署亦 BLOCKED
    （2026-12-23 00:33–00:34，跳板机 `weather` 离线，两轮未安装，见
@@ -1124,6 +1195,9 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
     round-028 部署记录 `docs/e2e/evidence/tv-deploy-round028.md`
     （2026-12-23 07:45，BLOCKED：跳板机 `weather` 离线，未安装，
     只读引用、本文未修改）。
+    round-029 无 TV 部署记录；round-030 部署由另一成员尝试
+    （`docs/e2e/evidence/tv-deploy-round030.md`，2026-12-23 08:26，
+    **BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、本文未修改）。
     电视当前为 round-011 APK。
 
 > 本表为对齐阶段收口文档；后续若解锁条件满足，应逐项补实现并以新一轮 E2E 复验，
