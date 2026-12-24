@@ -3,6 +3,8 @@ package com.wintersold1er.bilitv;
 import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.Charset;
 import java.util.List;
 
 /**
@@ -1087,6 +1089,204 @@ public final class Models {
         public String verticalUrl;
         public Cornermark cornermark;
         public Uploader uploader;
+        /** 官方 AutoPlayCard.smali:60-63 {@code auto_play}；类型未取证，用 Boolean 容 null。 */
+        @SerializedName("auto_play")
+        public Boolean autoPlay;
+        @SerializedName("live_ext")
+        public LiveExt liveExt;
+        /** PGC 扩展（官方 AutoPlayCard.smali:728-731）。39 边界：只解析不消费跳转。 */
+        @SerializedName("pgc_ext")
+        public PgcExt pgcExt;
+        /** UGC 扩展（官方 AutoPlayCard.smali:1011-1014）；42 的 live_room 在其下。 */
+        @SerializedName("ugc_ext")
+        public UgcExt ugcExt;
+        /** 广告扩展（官方 AutoPlayCard.smali:45-48）。53 边界：只解析不消费/不上报。 */
+        @SerializedName("ad_ext")
+        public AdExt adExt;
+        /** 购买入口（官方 AutoPlayCard.smali:835-838）。59 边界：仅字段占位，不消费/不跳转/不下单。 */
+        @SerializedName("purchase_entry")
+        public PurchaseEntry purchaseEntry;
+
+        /**
+         * 从 {@code ugc_ext.up_ext.live_room}（官方 UpExt.smali:42-49 的 String URL 串）
+         * 提取 {@code roomId} query 参数（官方消费口径 unite/l.smali:10882-11009：
+         * {@code Uri.parse(live_room).getQueryParameter("roomId")}）。
+         *
+         * <p>纯函数、无 Android 依赖（不用 {@code android.net.Uri}，JVM 可单测）：
+         * 无 URL/无 {@code ?}/无 {@code roomId} 参数/值为空或非数字 → -1；取首个
+         * {@code roomId} 参数并百分号解码后解析为 long（0/负数按数值原样返回，
+         * 调用方以 {@code > 0} 判可跳转）。</p>
+         */
+        public static long extractRoomIdFromLiveRoom(String liveRoomUrl) {
+            if (liveRoomUrl == null || liveRoomUrl.isEmpty()) {
+                return -1L;
+            }
+            int q = liveRoomUrl.indexOf('?');
+            if (q < 0 || q >= liveRoomUrl.length() - 1) {
+                return -1L;
+            }
+            String query = liveRoomUrl.substring(q + 1);
+            int frag = query.indexOf('#');
+            if (frag >= 0) {
+                query = query.substring(0, frag);
+            }
+            if (query.isEmpty()) {
+                return -1L;
+            }
+            for (String pair : query.split("&")) {
+                if (pair.isEmpty()) {
+                    continue;
+                }
+                int eq = pair.indexOf('=');
+                if (eq <= 0) {
+                    continue;
+                }
+                if (!"roomId".equals(decodeQueryComponent(pair.substring(0, eq)))) {
+                    continue;
+                }
+                String value = decodeQueryComponent(pair.substring(eq + 1));
+                if (value.isEmpty()) {
+                    return -1L;
+                }
+                try {
+                    return Long.parseLong(value);
+                } catch (NumberFormatException nfe) {
+                    return -1L;
+                }
+            }
+            return -1L;
+        }
+
+        /** query 组件百分号解码（UTF-8，'+' → 空格）；非法 % 序列原样保留该字节。 */
+        private static String decodeQueryComponent(String s) {
+            if (s == null || s.indexOf('%') < 0 && s.indexOf('+') < 0) {
+                return s;
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream(s.length());
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (c == '%' && i + 2 < s.length()) {
+                    int hi = Character.digit(s.charAt(i + 1), 16);
+                    int lo = Character.digit(s.charAt(i + 2), 16);
+                    if (hi >= 0 && lo >= 0) {
+                        out.write((hi << 4) | lo);
+                        i += 2;
+                        continue;
+                    }
+                }
+                if (c == '+') {
+                    out.write(' ');
+                } else {
+                    byte[] utf8 = String.valueOf(c).getBytes(Charset.forName("UTF-8"));
+                    out.write(utf8, 0, utf8.length);
+                }
+            }
+            return new String(out.toByteArray(), Charset.forName("UTF-8"));
+        }
+
+        /**
+         * PGC 扩展（官方 PgcExt.smali:51-76：entrance/entrance_v2/entrance_v3）。
+         * 39 边界：三版入口语义/跳转分发未取证、游客无数据，只解析不消费。
+         */
+        public static class PgcExt {
+            public Entrance entrance;
+            @SerializedName("entrance_v2")
+            public EntranceV2 entranceV2;
+            @SerializedName("entrance_v3")
+            public EntranceV3 entranceV3;
+        }
+
+        /**
+         * PGC 入口（官方 Entrance.smali:33-122：buttons/img/jump_url/score/
+         * sub_title/text/title）。buttons 元素结构未取证，保留原始 JSON 元素
+         * 不臆造子模型；score 类型未取证，用 String（Gson 数值 token 可转 String）。
+         */
+        public static class Entrance {
+            public List<JsonElement> buttons;
+            public String img;
+            @SerializedName("jump_url")
+            public String jumpUrl;
+            public String score;
+            @SerializedName("sub_title")
+            public String subTitle;
+            public String text;
+            public String title;
+        }
+
+        /**
+         * 官方 PgcExt.entrance_v2 子结构未取证：建空模型使 Gson 可解析该键
+         * （不丢弃整卡），39 边界只解析不消费，待带 key 探针取证后再补字段。
+         */
+        public static class EntranceV2 {
+        }
+
+        /** 同 {@link EntranceV2}：entrance_v3 子结构未取证，空模型占位解析。 */
+        public static class EntranceV3 {
+        }
+
+        /** UGC 扩展（官方 UgcExt.smali:173-180：up_ext）。 */
+        public static class UgcExt {
+            @SerializedName("up_ext")
+            public UpExt upExt;
+        }
+
+        /**
+         * UP 扩展（官方 UpExt.smali:42-49）：{@code live_room} 为 String URL 串
+         * （非对象），取 roomId 见 {@link #extractRoomIdFromLiveRoom(String)}。
+         * 字段名与 PlayerActivity.EXTRA_LIVE_ROOM_ID 值同为 "live_room_id" 仅巧合：
+         * 本字段键是 {@code live_room}、值为 URL 串；Intent extra 键是 live_room_id、
+         * 值为 roomid 数值，勿混。
+         */
+        public static class UpExt {
+            public String live_room;
+        }
+
+        /**
+         * 广告扩展（官方 AdExt.smali:145-160 blue_link_ad=List&lt;LinkAd&gt;；
+         * :136-139 jump_url、:103-107 ott_jump_url）。53 边界：只解析不消费/
+         * 不上报（涉广告归因/点击上报）。
+         */
+        public static class AdExt {
+            @SerializedName("blue_link_ad")
+            public List<LinkAd> blueLinkAd;
+            @SerializedName("jump_url")
+            public String jumpUrl;
+            @SerializedName("ott_jump_url")
+            public String ottJumpUrl;
+        }
+
+        /**
+         * 蓝链广告条目：LinkAd 内部字段未取证（官方仅证 blue_link_ad 为
+         * List&lt;LinkAd&gt;），建空模型占位解析，不臆造字段；53 只解析不消费。
+         */
+        public static class LinkAd {
+        }
+
+        /**
+         * 购买入口（官方 PurchaseEntry.smali:33-106：button_style/button_text/
+         * icon/icon_focus/image_focus_url/image_url/internal_track_id/jump_type/
+         * schema）。59 边界：仅字段占位，不消费、不跳转、不下单——涉付费/
+         * 购入 schema 与资金链路，须独立评审后另行建消费入口。字段类型未
+         * 逐项取证，统一 String（Gson 数值 token 可转 String）。
+         */
+        public static class PurchaseEntry {
+            @SerializedName("button_style")
+            public String buttonStyle;
+            @SerializedName("button_text")
+            public String buttonText;
+            public String icon;
+            @SerializedName("icon_focus")
+            public String iconFocus;
+            @SerializedName("image_focus_url")
+            public String imageFocusUrl;
+            @SerializedName("image_url")
+            public String imageUrl;
+            @SerializedName("internal_track_id")
+            public String internalTrackId;
+            @SerializedName("jump_type")
+            public String jumpType;
+            public String schema;
+        }
     }
 
     /** 卡片角标（官方 Cornermark.smali，仅 {@code text} 证据充分用于展示）。 */

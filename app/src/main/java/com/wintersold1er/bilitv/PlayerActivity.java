@@ -1159,6 +1159,20 @@ public class PlayerActivity extends ScaledActivityBase {
      * DASH 选流副作用（降档/软解回退）改由 {@link DashPickResult} 随调用返回，不再有实例字段。
      */
     private long playUrlGen;
+    /**
+     * card/view_v2 代际守卫（gated 数据层）：换内容（onNewIntent）与切集
+     * （cid 变更）时自增；STATE_READY 拉取时捕获代，回调代不符/页面销毁
+     * 即丢弃。viewV2IssuedKey 按代+card_type+object_id 去重——同一内容
+     * 多次 READY 至多拉一次；无 key 时 BiliClient 门控不发请求，issuedKey
+     * 仍占位防重复判定（保持现状不显示）。
+     */
+    private long viewV2Gen;
+    private String viewV2IssuedKey;
+    /**
+     * 最近一次 view_v2 响应（39/53 只解析存字段不消费，59 不建消费入口）；
+     * 仅 42 的 ugc_ext.up_ext.live_room roomId 经 openLiveFromEndPage 路由。
+     */
+    private Models.AutoPlayCard lastViewV2Card;
     // 907 片头/片尾：TV playurl clip 与现有流请求并行拉取；陈旧判据用内容键
     // （ClipFetchGate type|object_id|cid），降档/回退自增 playUrlGen 不误杀
     // 在途 clip 回调；复位只清当前内容状态（不写 pendingRestore*、不失效恢复意图）。
@@ -2090,6 +2104,9 @@ public class PlayerActivity extends ScaledActivityBase {
                     // 内处理）；无待办时惰性返回，初始续播语义不变。
                     applyReprepareRestoreSeekIfNeeded();
                     applyResumeSeekIfNeeded();
+                    // gated card/view_v2：播放就绪后代际守卫拉取（无 key 不请求、
+                    // 仅 roomId>0 经 openLiveFromEndPage 路由，见 maybeFetchViewV2ForReady）
+                    maybeFetchViewV2ForReady();
                     // fix-scrim-block-menu：加载叠层→起播瞬间恢复 HUD 顶/底栏
                     // （enterPlayback「显示控制区」意图）：loading_scrim 移至两栏
                     // 之下后，加载态由 showLoadingOverlay 在菜单未开时收起两栏；
@@ -6768,6 +6785,10 @@ public class PlayerActivity extends ScaledActivityBase {
         historySyncGen++;
         historyFetchIssuedGen = -1;
         lastReportedHistorySec = 0;
+        // card/view_v2：换内容自增代际作废在途拉取，并清已拉标记/存字段
+        viewV2Gen++;
+        viewV2IssuedKey = null;
+        lastViewV2Card = null;
         handler.removeCallbacks(historyReportTick);
         // fix-resume-playback：换内容复位并按新内容重算续播点（与 onCreate 同口径——
         // 仅 VOD UGC；直播/试看/PGC 不续播）。computeResumePosition 内部同步复位
@@ -9505,6 +9526,55 @@ public class PlayerActivity extends ScaledActivityBase {
     }
 
     /**
+     * gated card/view_v2 拉取（STATE_READY 挂载）：仅 UGC（非直播、epId<=0、
+     * resolvedAid>0）以 card_type="1"、object_id=aid 拉取——PGC/直播的
+     * card_type/object_id 口径未带 key 实证，不拉。无 key 时 BiliClient
+     * 门控不发请求（本方法不预判登录态，保持现状）。回调代际校验后仅存
+     * lastViewV2Card（39/53 只解析不消费，59 不建消费入口）；仅
+     * ugc_ext.up_ext.live_room 的 roomId&gt;0 时经现有 openLiveFromEndPage
+     * 路由（42 正在直播）。失败静默（播放不受影响，不打扰用户）。
+     */
+    private void maybeFetchViewV2ForReady() {
+        if (isLive || epId > 0 || resolvedAid <= 0 || isFinishing() || isDestroyed()) {
+            return;
+        }
+        final String cardType = "1";
+        final String objectId = String.valueOf(resolvedAid);
+        final String issuedKey = viewV2Gen + "|" + cardType + "|" + objectId;
+        if (issuedKey.equals(viewV2IssuedKey)) {
+            return; // 同代同内容已拉/已判定（无 key 时 BiliClient 门控亦在此去重）
+        }
+        viewV2IssuedKey = issuedKey;
+        final long gen = viewV2Gen;
+        BiliClient.fetchViewV2(cardType, objectId, new BiliClient.Callback<Models.AutoPlayCard>() {
+            @Override
+            public void onSuccess(Models.AutoPlayCard data) {
+                if (gen != viewV2Gen || isFinishing() || isDestroyed()) {
+                    return; // 换内容/切集后旧响应丢弃
+                }
+                lastViewV2Card = data; // 39/53/59：只解析存字段，不消费
+                long roomId = -1L;
+                if (data != null && data.ugcExt != null && data.ugcExt.upExt != null) {
+                    roomId = Models.AutoPlayCard.extractRoomIdFromLiveRoom(
+                            data.ugcExt.upExt.live_room);
+                }
+                if (roomId > 0) { // 42 正在直播：经现有结束页路由换房间
+                    LiveRoom room = new LiveRoom();
+                    room.roomid = roomId;
+                    openLiveFromEndPage(room);
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                // gated 失败（无 key/code!=0/网络）静默：播放不受影响，不显示
+                android.util.Log.i(TAG, "card/view_v2 fetch failed (playback unaffected): "
+                        + reason);
+            }
+        });
+    }
+
+    /**
      * 结束页推荐卡激活（item_live_card CENTER 契约，与 LiveSquareActivity.playLive
      * 同语义）：singleTop 复用本 Activity 换房间（onNewIntent 复位段收口结束页）。
      * roomid 非法 → 提示不跳转（不做无响应点击）。
@@ -11232,6 +11302,10 @@ public class PlayerActivity extends ScaledActivityBase {
                 historySyncGen++;
                 historyFetchIssuedGen = -1;
                 lastReportedHistorySec = 0;
+                // card/view_v2：切集自增代际作废在途拉取，并清已拉标记/存字段
+                viewV2Gen++;
+                viewV2IssuedKey = null;
+                lastViewV2Card = null;
                 // 911 在线人数：切集=cid 变更（与 onNewIntent 切内容同口径）——同步清
                 // 文本并置 GONE：只 GONE 不清文本时，applyOnlineDisplay 以陈旧文本
                 // 复显会让新集短暂复现上一分 P 的在线人数。置于 restartPlayback

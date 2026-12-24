@@ -1,0 +1,4 @@
+screen_not_blank	PASS	VERDICT=PASS mean=11.807 stddev=38.317（05-histfav-page.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HistoryActivity（期望 com.wintersold1er.bilitv/.HistoryActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）
+deep_text:histfav_rail	PASS	全部命中: 历史记录|我的收藏

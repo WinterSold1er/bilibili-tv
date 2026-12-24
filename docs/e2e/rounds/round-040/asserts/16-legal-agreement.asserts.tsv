@@ -1,0 +1,5 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.AboutActivity（期望 经 MineActivity 进入关于页）
+screen_not_blank	PASS	VERDICT=PASS mean=4.686 stddev=25.468（16-legal-agreement.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LegalTextActivity（期望 com.wintersold1er.bilitv/.LegalTextActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）
+legal_anchors	PASS	协议页锚点全命中：legal_title「用户协议」/legal_scroll/legal_body

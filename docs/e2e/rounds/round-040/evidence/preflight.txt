@@ -1,0 +1,78 @@
+== round-040 preflight 2026-12-24 16:00:47 +0800 (ANDROID_ADB_SERVER_PORT=5041) ==
+git HEAD: b79d691 (test(e2e): step26 D-pad 导航进面板修复（首键夺焦根因）+ hint 1600ms 轮询抓取（selftest 526/526、27 步）)
+shell id: uid=0(root) gid=0(root) ... (emulator-5556, adb devices: device)
+run_round processes: none (pgrep only matched the preflight shell itself); lock /tmp/emulator-e2e-emulator-5556.lock stale pid=2462644 not running (flock auto-releases)
+--- ping -c 3 api.bilibili.com ---
+PING a.w.bilicdn1.com (112.83.140.14) 56(84) 字节的数据。
+64 字节，来自 112.83.140.14: icmp_seq=1 ttl=64 时间=0.187 毫秒
+64 字节，来自 112.83.140.14: icmp_seq=2 ttl=64 时间=0.316 毫秒
+64 字节，来自 112.83.140.14: icmp_seq=3 ttl=64 时间=0.401 毫秒
+
+--- a.w.bilicdn1.com ping 统计 ---
+已发送 3 个包， 已接收 3 个包, 0% packet loss, time 3018ms
+rtt min/avg/max/mdev = 0.187/0.301/0.401/0.087 ms
+
+--- run_round.py --selftest (tail) ---
+[emu-e2e 16:00:49] dump 17-dialog OK (230B -> /tmp/tmpqk8n_vye/dumps/17-dialog.xml)
+[emu-e2e 16:00:49]   [17] exit_dialog PASS — 退出弹窗在场（双 id 判据=True，取消/确定文案=True；/tmp/tmpqk8n_vye/dumps/17-dialog.xml）
+[emu-e2e 16:00:49] key BACK(4)
+RESULT	round=tmpqk8n_vye	step=17	slug=exit-dialog	verdict=FAIL	pass=5	fail=1	unver=1	dur=14s	shot=screenshots/17-exit-dialog.png
+[emu-e2e 16:00:49] ◀ [17] FAIL（14s，断言 P5/F1/U1）
+  [OK] step17 go2Top 未生效: back_go_top_official FAIL ['activity', 'back_go_top_official', 'back_precondition', 'exit_dialog', 'no_new_crash', 'pixel_diff:退出弹窗出现', 'screen_not_blank']
+  [OK] step17 go2Top 未生效: 步骤非 PASS FAIL
+[emu-e2e 16:00:49] ▶ [17] 首页两段 BACK（go2Top→退出确认弹窗）
+[emu-e2e 16:00:49] cold start: 
+[emu-e2e 16:00:49] screenshot 17-exit-dialog-before -> OK (/tmp/tmp9nwnhef3/screenshots/17-exit-dialog-before.png)
+[emu-e2e 16:00:49] dump 17-pre 第 1 次尝试失败
+[emu-e2e 16:00:49] dump 17-pre 第 2 次尝试失败
+[emu-e2e 16:00:49]   [17] back_precondition UNVERIFIED — 17-pre dump 通道不可用，起始焦点/弹窗存在性不可判
+[emu-e2e 16:00:49]   [17] back_go_top_official UNVERIFIED — 起始 dump 不可用，未执行 go2Top 断言
+[emu-e2e 16:00:49]   [17] exit_dialog UNVERIFIED — 起始 dump 不可用，弹窗断言未执行
+[emu-e2e 16:00:49]   [17] no_new_crash UNVERIFIED — 崩溃证据通道/基线不可用（见 evidence/00-dropbox-list.txt）
+RESULT	round=tmp9nwnhef3	step=17	slug=exit-dialog	verdict=UNVERIFIED	pass=0	fail=0	unver=4	dur=10s	shot=
+[emu-e2e 16:00:49] ◀ [17] UNVERIFIED（10s，断言 P0/F0/U4）
+  [OK] step17 起始 dump 不可用: go2Top/弹窗 UNVERIFIED 且未发 BACK ['back_go_top_official', 'back_precondition', 'exit_dialog', 'no_new_crash']
+SELFTEST: 526/526 通过
+
+--- run_round.py --list ---
+步骤计划（共 27 步；serial 唯一允许 emulator-5556）:
+ID   风险     名称                                       期望 Activity                       
+00   -      轮次准备：冷启动+体检+构建洁净+通道基线+崩溃基线               -                                 
+01   -      首页默认页（推荐）                                com.wintersold1er.bilitv/.MainActivity
+02   -      首页 tab 遍历（推荐→影视→动画）                      com.wintersold1er.bilitv/.MainActivity
+03   -      气泡行「历史/收藏」入口                             com.wintersold1er.bilitv/.HistoryActivity
+04   high   气泡「个人中心」→MineActivity 个人中心页              com.wintersold1er.bilitv/.MineActivity
+05   -      在追→我的常看→历史收藏页                            com.wintersold1er.bilitv/.HistoryActivity
+06   -      收藏页（收藏模式 rail 切换）                        com.wintersold1er.bilitv/.HistoryActivity
+07   -      搜索页初始态                                   com.wintersold1er.bilitv/.SearchActivity
+08   -      搜索关键词结果                                  com.wintersold1er.bilitv/.SearchActivity
+09   high   分区管理页（只读）                                com.wintersold1er.bilitv/.RegionManageActivity
+10   -      直播广场页                                    com.wintersold1er.bilitv/.LiveSquareActivity
+11   high   直播广场→直播间播放                               com.wintersold1er.bilitv/.PlayerActivity
+12   high   VOD 播放（首页首卡）                             com.wintersold1er.bilitv/.PlayerActivity
+13   high   播放器控制条唤出                                 com.wintersold1er.bilitv/.PlayerActivity
+14   high   播放器设置面板                                  com.wintersold1er.bilitv/.PlayerActivity
+15   -      关于页                                      com.wintersold1er.bilitv/.AboutActivity
+16   -      用户协议页                                    com.wintersold1er.bilitv/.LegalTextActivity
+17   -      首页两段 BACK（go2Top→退出确认弹窗）                 com.wintersold1er.bilitv/.MainActivity
+18   -      登录页三模式（扫码/手机号/账号密码）                      com.wintersold1er.bilitv/.LoginActivity
+19   -      个人中心 Phase 2 四入口（网络诊断/帮助与反馈/协议&隐私保护/扫码投屏） com.wintersold1er.bilitv/.MineActivity
+20   -      通知中心直启页面（code14 仅页面级）                    com.wintersold1er.bilitv/.NotificationCenterActivity
+21   -      设置页四 tab（播放/隐私/高级/分区管理）                  com.wintersold1er.bilitv/.SettingActivity
+22   -      播放实验室页（code6：倍速/4K chip + 脏检查对话框 + 恢复默认） com.wintersold1er.bilitv/.PlayerLabActivity
+23   -      稍后再看页直启（WatchLaterActivity：标题 + 列表/空/错误终态） com.wintersold1er.bilitv/.WatchLaterActivity
+24   -      帮助与反馈 type1 快捷反馈 6 分类 + type3 联系客服面板     com.wintersold1er.bilitv/.HelpFeedbackActivity
+25   -      Mine Cookie 登录态数据（info_bar/vip_bar/收藏容器→FavActivity/稍后再看容器→WatchLaterActivity） com.wintersold1er.bilitv/.MineActivity
+26   high   播放器「更多」二级面板 901 弹幕开关（906 后第二位：行值/切换翻转/hint/切回恢复） com.wintersold1er.bilitv/.PlayerActivity
+
+--- pngstat.py --selftest (tail) ---
+  [OK] check 渐变 → PASS VERDICT=PASS mean=31.500 stddev=18.473
+  [OK] check 暗色主题稀疏内容页 → PASS VERDICT=PASS mean=2.402 stddev=16.808
+  [OK] check 黑屏含稀疏噪声 → FAIL VERDICT=FAIL mean=0.469 stddev=7.485 reason=near-pure-black
+  [OK] diff(g1,g2) meandiff>10 {'meandiff': 32.0, 'maxdiff': 63, 'changedfrac': 0.875}
+  [OK] diff(g1,g1) meandiff==0 {'meandiff': 0.0, 'maxdiff': 0, 'changedfrac': 0.0}
+  [OK] diff 异尺寸 → ValueError 
+  [OK] region(g1,0,0,32,64) 宽32像素2048 {'width': 32, 'height': 64, 'mean': 15.5, 'stddev': 9.233, 'min': 0, 'max': 31, 'x0': 0, 'y0': 0, 'x1': 32, 'y1': 64, 'pixels': 2048}
+  [OK] stats(g1) mean≈31.5 {'width': 64, 'height': 64, 'mean': 31.5, 'stddev': 18.473, 'min': 0, 'max': 63}
+  [OK] load_luma(非法PNG) → SystemExit 2 
+SELFTEST: 12/12 通过 → /tmp/emu-pngstat-selftest-60rbp383

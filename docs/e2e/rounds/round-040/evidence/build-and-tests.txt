@@ -1,0 +1,151 @@
+== round-040 build-and-tests (2026-12-24 +0800, ANDROID_ADB_SERVER_PORT=5041) ==
+工作树未提交改动（gated card/view_v2 数据层，reviewer-card-2 APPROVE）：
+  M app/src/main/java/com/wintersold1er/bilitv/BiliClient.java
+  M app/src/main/java/com/wintersold1er/bilitv/Models.java
+  M app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java
+  ?? app/src/test/java/com/wintersold1er/bilitv/CardViewV2Test.java
+
+--- 网络预检 ping -c 3 api.bilibili.com ---
+PING a.w.bilicdn1.com (112.83.140.14) 56(84) 字节的数据。
+64 字节，来自 112.83.140.14: icmp_seq=1 ttl=64 时间=0.187 毫秒
+64 字节，来自 112.83.140.14: icmp_seq=2 ttl=64 时间=0.316 毫秒
+64 字节，来自 112.83.140.14: icmp_seq=3 ttl=64 时间=0.401 毫秒
+
+--- a.w.bilicdn1.com ping 统计 ---
+已发送 3 个包， 已接收 3 个包, 0% packet loss, time 3018ms
+rtt min/avg/max/mdev = 0.187/0.301/0.401/0.087 ms
+
+--- 工具自测 run_round.py --selftest ---
+SELFTEST: 526/526 通过（详见 evidence/preflight.txt）
+--- run_round.py --list ---
+共 27 步（00-26），详见 evidence/preflight.txt
+--- pngstat.py --selftest ---
+SELFTEST: 12/12 通过（详见 evidence/preflight.txt）
+
+--- 单测 ./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --rerun-tasks ---
+== start 2026-12-24 16:00:54 +0800 ==
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugResources
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugBuildConfig
+> Task :app:javaPreCompileDebug
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugResources
+
+> Task :app:compileDebugJavaWithJavac
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: /home/csy/Code/Github/bilibili-tv/app/src/main/java/com/wintersold1er/bilitv/DanmakuView.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+
+> Task :app:compileDebugUnitTestJavaWithJavac
+注: /home/csy/Code/Github/bilibili-tv/app/src/test/java/com/wintersold1er/bilitv/PopularRankSectionTest.java使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 7s
+22 actionable tasks: 22 executed
+EXIT=0
+== end 2026-12-24 16:01:01 +0800 ==
+
+XML 汇总（app/build/test-results/testDebugUnitTest/*.xml，68 个文件，mtime 2026-12-24 16:01:01）：
+tests=1002 failures=0 errors=0 skipped=0
+CardViewV2Test: tests=13 skipped=0 failures=0 errors=0
+
+--- 发布构建 ./gradlew :app:assembleRelease --offline --rerun-tasks ---
+== assembleRelease --rerun-tasks start 2026-12-24 16:01:10 +0800 ==
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig
+> Task :app:javaPreCompileRelease
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:compressReleaseAssets
+> Task :app:mergeReleaseResources
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseJavaResource
+> Task :app:processReleaseResources
+
+> Task :app:compileReleaseJavaWithJavac
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: /home/csy/Code/Github/bilibili-tv/app/src/main/java/com/wintersold1er/bilitv/DanmakuView.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:mergeExtDexRelease
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:optimizeReleaseResources
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 10s
+44 actionable tasks: 44 executed
+EXIT=0
+== end 2026-12-24 16:01:20 +0800 ==
+ca3f122522989d1dedf533ddc9108700ddeaab5b3b9ef52ab3ede926a0241822  app/build/outputs/apk/release/app-release.apk
+-rw-r--r-- 1 csy csy 7890121 2026-12-24 16:01:20.475808912 +0800 app/build/outputs/apk/release/app-release.apk
+
+APK: app/build/outputs/apk/release/app-release.apk size=7890121 mtime=2026-12-24 16:01:20 +0800
+sha256=ca3f122522989d1dedf533ddc9108700ddeaab5b3b9ef52ab3ede926a0241822
+（注：首次 assembleRelease 为 UP-TO-DATE，APK 为 15:57 旧构建 sha c9f081a6…；--rerun-tasks 44 executed 后 sha 为 ca3f1225…，本轮安装与 E2E 均用后者）
+
+--- 保数据安装 ---
+adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk -> Success (install_rc=0, 2026-12-24 16:01:28->16:01:29)
+pre: evidence/00-pre/pre-install-login.txt（设备旧 APK 2cc3d8f4…，firstInstallTime=2026-12-18 04:02:31，uname_count=1/lsCoco）
+post: evidence/00-pre/post-install-login.txt（设备 base.apk sha256=ca3f1225… 与本地一致，firstInstallTime 不变，uname_count=1/lsCoco）

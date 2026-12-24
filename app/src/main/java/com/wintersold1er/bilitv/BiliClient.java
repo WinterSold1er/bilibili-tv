@@ -2939,6 +2939,193 @@ public final class BiliClient {
     }
 
     /**
+     * TV 卡片结束页数据（官方 VideoPlayApiService.requestView：
+     * {@code @GET "/x/tv/card/view_v2"}，decoded VideoPlayApiService.smali:135-378，
+     * 38 个 Query 参按 smali 顺序拼装，见 {@link #buildViewV2Params}）。
+     *
+     * <p><b>gated 门控（与 tvFollowBangumi:2724 同口径）</b>：仅
+     * {@link TvAuthStore#isValid()} 且 access_key 非空才发请求；否则
+     * {@code postError} 不发 HTTP。游客探针实测 view_type=1 恒 76346、
+     * view_type=2 无四 ext——无 key 时不请求、不显示。另 card_type 与
+     * object_id 双空时不发请求（官方 DetailApiModel 唯一守卫口径）。
+     * view_type 恒 "1"（官方三处调用均硬编码 "1"；"2" 仅游客探针有据、
+     * 无官方 smali 调用证据，不用）。</p>
+     *
+     * <p>公共参数 + TV 签名模板同 {@link #fetchTvFollowList}：官方拦截器公共参数
+     * （platform/mobi_app/appkey/build/channel/sys_ver/brand/model/uid/tv_brand
+     * + ts）经 {@link TvAuthClient#signParams}（TV APPSEC）加签，TV UA +
+     * Buvid 头，不带 Cookie/Referer。envelope code!=0 经 JsonCallback →
+     * {@link #parseEnvelopeResponse} 走 onError。</p>
+     *
+     * <p><b>未验证风险</b>：带 TV access_key 时 view_type=1 是否下发四 ext、
+     * object_id 取值（aid/ep_id）均未带 key 实测——调用方按 UGC aid 口径
+     * 传入，未证实参数在拼装函数中传 ""/默认值并注明，勿按游客推断写死。</p>
+     *
+     * @param cardType  调用方传入的卡片类型（如 UGC "1"）
+     * @param objectId  调用方传入的卡片对象 id（如 UGC aid）
+     * @param cb        成功收 {@link Models.AutoPlayCard}；失败 onError 携带中文原因
+     */
+    public static void fetchViewV2(String cardType, String objectId,
+                                   final Callback<Models.AutoPlayCard> cb) {
+        if (cb == null) {
+            return;
+        }
+        // ---- gated 门控：未 TV 扫码登录/凭据过期/空 key → 不发请求（同 tvFollowBangumi）----
+        String accessKey = null;
+        boolean tvValid = false;
+        try {
+            tvValid = TvAuthStore.isValid();
+            accessKey = TvAuthStore.accessKey();
+        } catch (RuntimeException re) {
+            // TvAuthStore 未 init 等：按无凭据处理，不发请求
+            Log.w(TAG, "card/view_v2: TvAuthStore 读取失败，按无凭据处理", re);
+        }
+        if (!tvValid || accessKey == null || accessKey.trim().isEmpty()) {
+            postError(cb, "需要先在登录页完成 TV 扫码登录");
+            return;
+        }
+        if (isEmptyStr(cardType) && isEmptyStr(objectId)) {
+            postError(cb, "缺少 card_type/object_id，无法请求卡片");
+            return;
+        }
+        String brand = Build.BRAND == null ? "" : Build.BRAND;
+        Map<String, String> params = buildViewV2Params(cardType, objectId, accessKey,
+                System.currentTimeMillis() / 1000L, Build.VERSION.SDK_INT,
+                brand, Build.MODEL == null ? "" : Build.MODEL,
+                PassportCrypto.resolveTvBrand(brand));
+        try {
+            params.put("sign", TvAuthClient.signParams(params, TvAuthClient.APPSEC));
+        } catch (RuntimeException re) {
+            Log.e(TAG, "card/view_v2: 签名失败", re);
+            postError(cb, "卡片请求签名失败：" + safeMsg(re));
+            return;
+        }
+        okhttp3.HttpUrl parsed = okhttp3.HttpUrl.parse(BASE + "/x/tv/card/view_v2");
+        if (parsed == null) {
+            postError(cb, "卡片地址非法");
+            return;
+        }
+        okhttp3.HttpUrl.Builder ub = parsed.newBuilder();
+        // LinkedHashMap 迭代序 = 官方 38 参顺序 + 公共参数 + sign（见 buildViewV2Params）
+        for (Map.Entry<String, String> e : params.entrySet()) {
+            ub.addQueryParameter(e.getKey(), e.getValue()); // HttpUrl 负责 query 编码
+        }
+        Request.Builder rb = new Request.Builder()
+                .url(ub.build())
+                .header("User-Agent", TV_UA)
+                .header("Accept", "application/json, text/plain, */*");
+        try {
+            String buvid = TvAuthStore.localId();
+            if (buvid != null && !buvid.trim().isEmpty()) {
+                rb.header("Buvid", buvid);
+            }
+        } catch (RuntimeException re) {
+            // TvAuthStore 未 init 等：缺 Buvid 头不阻断请求（头部尽力而为，与 fetchTvFollowList 同）
+        }
+        Request request = rb.get().build();
+        Log.d(TAG, "GET " + BASE + "/x/tv/card/view_v2 (TV 卡片，gated)");
+        HTTP.newCall(request).enqueue(new JsonCallback<Models.AutoPlayCard>(
+                BASE + "/x/tv/card/view_v2",
+                new TypeToken<Models.Envelope<Models.AutoPlayCard>>() {
+                }.getType(), cb));
+    }
+
+    /**
+     * card/view_v2 参数拼装（纯逻辑，JVM 单测）：官方 38 个 Query 参按
+     * VideoPlayApiService.requestView smali 顺序（view_type、card_type、
+     * object_id、access_key、from_spmid、auto_play、search_trace、keyword、
+     * term、keyword_from、sug_from、buvid、extra、video_id、progress、
+     * is_ad、serial_aid、fourk、eightk、up_mid、play_style、mobileVersion、
+     * come_from_outside、stay、proj_new、mobi_access_key、proj_code、
+     * device_id、device_name、separate、goods_cid、need_recommend、
+     * entry_scene、playlist_play_type、playlist_group_id、
+     * playlist_page_num、playlist_page_direction、playlist_id）先行，
+     * 随后接拦截器公共参数（platform/mobi_app/appkey/build/channel/
+     * sys_ver/brand/model/uid/tv_brand/ts）。返回 LinkedHashMap 保序，
+     * 不含 sign（调用方签名后追加）。
+     *
+     * <p>未证实的可空参（本应用无对应数据源）：字符串型传 ""，数值/布尔型
+     * 传 "0"（含 progress/is_ad/up_mid/play_style/come_from_outside/stay/
+     * proj_new/separate/entry_scene/playlist_*）——带 key 下发口径未实测，
+     * 勿按游客探针推断改写。无 oid/bvid/ep_id/cid/login_guide_type/ts 于
+     * 38 参内（ts 属公共参数层，已在公共段）。</p>
+     */
+    static Map<String, String> buildViewV2Params(String cardType, String objectId,
+                                                 String accessKey, long tsSeconds,
+                                                 int sysVer, String brand,
+                                                 String model, String tvBrand) {
+        Map<String, String> params = new LinkedHashMap<String, String>();
+        params.put("view_type", "1");
+        params.put("card_type", cardType == null ? "" : cardType);
+        params.put("object_id", objectId == null ? "" : objectId);
+        params.put("access_key", accessKey == null ? "" : accessKey);
+        params.put("from_spmid", "");
+        params.put("auto_play", "");
+        params.put("search_trace", "");
+        params.put("keyword", "");
+        params.put("term", "");
+        params.put("keyword_from", "");
+        params.put("sug_from", "");
+        params.put("buvid", "");
+        params.put("extra", "");
+        params.put("video_id", "");
+        params.put("progress", "0");
+        params.put("is_ad", "0");
+        params.put("serial_aid", "");
+        params.put("fourk", "");
+        params.put("eightk", "");
+        params.put("up_mid", "0");
+        params.put("play_style", "0");
+        params.put("mobileVersion", "");
+        params.put("come_from_outside", "0");
+        params.put("stay", "0");
+        params.put("proj_new", "0");
+        params.put("mobi_access_key", "");
+        params.put("proj_code", "");
+        params.put("device_id", "");
+        params.put("device_name", "");
+        params.put("separate", "0");
+        params.put("goods_cid", "");
+        params.put("need_recommend", "");
+        params.put("entry_scene", "0");
+        params.put("playlist_play_type", "0");
+        params.put("playlist_group_id", "0");
+        params.put("playlist_page_num", "0");
+        params.put("playlist_page_direction", "0");
+        params.put("playlist_id", "0");
+        // 拦截器公共参数（fetchTvFollowList 同口径；ts 属公共参数层）
+        params.put("platform", "android");
+        params.put("mobi_app", "android_tv_yst");
+        params.put("appkey", TvAuthClient.APPKEY);
+        params.put("build", TV_CLIENT_BUILD);
+        params.put("channel", "master");
+        params.put("sys_ver", String.valueOf(sysVer));
+        params.put("brand", brand == null ? "" : brand);
+        params.put("model", model == null ? "" : model);
+        params.put("uid", "0");
+        params.put("tv_brand", tvBrand == null ? "" : tvBrand);
+        params.put("ts", String.valueOf(tsSeconds));
+        return params;
+    }
+
+    /**
+     * fetchViewV2 门控判定（纯逻辑，JVM 单测）：仅 TV 凭据有效且 key 非空
+     * 且非 card_type/object_id 双空时才发请求。fetchViewV2 以区分文案的
+     * 两段检查（先鉴权后双空）实现同一判定；本函数为测试用单一口径。
+     */
+    static boolean shouldRequestViewV2(boolean tvValid, String accessKey,
+                                       String cardType, String objectId) {
+        // 与 fetchViewV2 两段检查同口径：key 含空白也算缺失（trim），
+        // card_type/object_id 双空（trim 后均空）不发
+        return tvValid && accessKey != null && !accessKey.trim().isEmpty()
+                && !(isBlankStr(cardType) && isBlankStr(objectId));
+    }
+
+    private static boolean isBlankStr(String s) {
+        return s == null || s.trim().isEmpty();
+    }
+
+    /**
      * 在追番列表 JSON 中防御性定位目标 sid（本端点响应结构在本沙箱不可实测，
      * 兼容多种常见结构；均不符返回 null=「结构不可识别」，按列表读不到走兜底）：
      * 数组位置：data 本身为数组，或 data.data / data.list / data.items / data.seasons；
