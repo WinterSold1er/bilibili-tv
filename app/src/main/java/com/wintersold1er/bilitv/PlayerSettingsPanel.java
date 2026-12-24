@@ -119,31 +119,35 @@ public class PlayerSettingsPanel extends FrameLayout {
             R.string.player_longpress_ok,
             R.string.player_settings_more};
 
-    // 「更多」二级面板（官方 type=9 button 组 v159 序，见类注释缺口登记）：
-    // 落地 906/902/903/908/911，官方相对序；907/910 无数据/能力不展示。
+    // 「更多」二级面板（官方 type=9 button 组 v159 序 906/902/903/907/908/910/911）：
+    // 落地 906/902/903/908/911 + 907（仅 clip 可用时展示，见 setClipAvailable）；
+    // 910 音量均衡无能力不展示。907 门控镜像官方：仅 currentClip 非空且服务端
+    // switch 开且 clip_list_info 非空时展示（ClipSkipLogic.isAvailable）。
     /** 官方 906 进度显示。 */
     static final int MORE_PROGRESS = 906;
     /** 官方 902 视频信息。 */
     static final int MORE_VIDEO_INFO = 902;
     /** 官方 903 问题反馈。 */
     static final int MORE_FEEDBACK = 903;
+    /** 官方 907 跳过片头片尾（clip 可用时插在 903 与 908 之间）。 */
+    static final int MORE_SKIP = 907;
     /** 官方 908 镜像播放。 */
     static final int MORE_MIRROR = 908;
     /** 官方 911 在线人数显示。 */
     static final int MORE_ONLINE = 911;
 
-    private static final int[] MORE_ROW_IDS = new int[]{
-            MORE_PROGRESS, MORE_VIDEO_INFO, MORE_FEEDBACK, MORE_MIRROR, MORE_ONLINE};
+    /** 全部落地行 id（官方相对序，含 907）；实际展示经 clipAvailable 过滤。 */
+    private static final int[] ALL_MORE_ROW_IDS = new int[]{
+            MORE_PROGRESS, MORE_VIDEO_INFO, MORE_FEEDBACK, MORE_SKIP, MORE_MIRROR, MORE_ONLINE};
 
-    /** 「更多」二级面板行 label 资源 ID（与 MORE_ROW_IDS 同序）。 */
-    private static final int[] MORE_ROW_LABEL_RES = new int[]{
+    /** 全部落地行 label 资源 ID（与 ALL_MORE_ROW_IDS 同序）。 */
+    private static final int[] ALL_MORE_ROW_LABEL_RES = new int[]{
             R.string.player_more_progress_display,
             R.string.player_more_video_info,
             R.string.player_more_feedback,
+            R.string.player_more_skip_titles_endings,
             R.string.player_more_mirror,
             R.string.player_more_online_display};
-
-    private static final int MORE_ROWS = MORE_ROW_IDS.length;
 
     private final Listener listener;
     private final SharedPreferences sp;
@@ -156,10 +160,10 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     private TextView titleView;
     private LinearLayout rowsContainer;
-    private final LinearLayout[] rowViews = new LinearLayout[Math.max(MAIN_ROWS, MORE_ROWS)];
-    private final TextView[] rowLabels = new TextView[Math.max(MAIN_ROWS, MORE_ROWS)];
-    private final TextView[] rowValues = new TextView[Math.max(MAIN_ROWS, MORE_ROWS)];
-    private final ImageView[] rowArrows = new ImageView[Math.max(MAIN_ROWS, MORE_ROWS)];
+    private final LinearLayout[] rowViews = new LinearLayout[Math.max(MAIN_ROWS, ALL_MORE_ROW_IDS.length)];
+    private final TextView[] rowLabels = new TextView[Math.max(MAIN_ROWS, ALL_MORE_ROW_IDS.length)];
+    private final TextView[] rowValues = new TextView[Math.max(MAIN_ROWS, ALL_MORE_ROW_IDS.length)];
+    private final ImageView[] rowArrows = new ImageView[Math.max(MAIN_ROWS, ALL_MORE_ROW_IDS.length)];
 
     // 当前值（打开面板时从持久化加载）
     private int playMode = MODE_AUTO; // 官方 25：0=自动连播 1=单集循环 2=单集
@@ -171,6 +175,9 @@ public class PlayerSettingsPanel extends FrameLayout {
     private boolean progressShow = true;  // 官方 906，默认开
     private boolean onlineShow = true;    // 官方 911，默认开
     private boolean mirrorOn;             // 官方 908，默认关
+    private boolean skipOn = true;        // 官方 907，默认开（Prefs skip_titles_endings）
+    /** 当前内容 clip 是否可用（PlayerActivity 经 setClipAvailable 回填；907 行显隐门控）。 */
+    private boolean clipAvailable;
 
     public PlayerSettingsPanel(Context context, Listener listener) {
         super(context);
@@ -225,6 +232,55 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     public int getLineCount() {
         return lineCount;
+    }
+
+    /**
+     * 回填当前内容 clip 可用性（PlayerActivity clip 拉取落地/复位时调用）：
+     * 仅二级面板打开时行集变化，须重建行（907 插拔改变行数与索引）；主面板
+     * 打开或关闭时仅记录，打开二级面板时按最新门控构建。重建前记录当前选中
+     * rowId，重建后按 id 重新定位；id 已消失（如选中 907 后 clip 复位）则
+     * 钳制到相邻行（见 {@link #restoreMoreSelection}）。
+     */
+    public void setClipAvailable(boolean available) {
+        if (clipAvailable == available) {
+            return;
+        }
+        int[] oldIds = currentMoreRowIds();
+        int oldIndex = moreSelectedRow;
+        clipAvailable = available;
+        if (open && moreOpen) {
+            moreSelectedRow = restoreMoreSelection(oldIds, oldIndex, currentMoreRowIds());
+            rebuildRows();
+        }
+    }
+
+    /**
+     * 907 插拔重建后焦点定位（纯逻辑）：新行集仍含旧选中 rowId 时落到该 id
+     * 的新索引（907 插入/移除只平移索引，不得把焦点错位到另一行）；id 已消失
+     * 时钳制到相邻行——优先同索引行（id 消失后顺位顶替的相邻行），越界取末行；
+     * 旧索引非法或新行集为空时落 0。
+     */
+    static int restoreMoreSelection(int[] oldIds, int oldIndex, int[] newIds) {
+        if (newIds == null || newIds.length == 0
+                || oldIds == null || oldIndex < 0 || oldIndex >= oldIds.length) {
+            return 0;
+        }
+        int id = oldIds[oldIndex];
+        for (int i = 0; i < newIds.length; i++) {
+            if (newIds[i] == id) {
+                return i;
+            }
+        }
+        return Math.min(oldIndex, newIds.length - 1);
+    }
+
+    /** 当前实际展示的「更多」行 id（clipAvailable=false 时排除 907）。 */
+    private int[] currentMoreRowIds() {
+        return moreRowIds(clipAvailable);
+    }
+
+    private int[] currentMoreRowLabelRes() {
+        return moreRowLabelRes(clipAvailable);
     }
 
     /** 打开面板：加载持久化值 → 显示并选中首行（恒从主面板打开）。 */
@@ -293,6 +349,7 @@ public class PlayerSettingsPanel extends FrameLayout {
         progressShow = Prefs.getProgressDisplay();
         onlineShow = Prefs.getOnlineDisplay();
         mirrorOn = Prefs.getMirrorPlayback();
+        skipOn = Prefs.getSkipTitlesAndEndings();
         selectedRow = 0;
     }
 
@@ -359,11 +416,13 @@ public class PlayerSettingsPanel extends FrameLayout {
     private boolean onMoreKeyDown(int keyCode) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
-                moreSelectedRow = nextMoreSelection(moreSelectedRow, keyCode, MORE_ROWS);
+                moreSelectedRow = nextMoreSelection(moreSelectedRow, keyCode,
+                        currentMoreRowIds().length);
                 refreshRows();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                moreSelectedRow = nextMoreSelection(moreSelectedRow, keyCode, MORE_ROWS);
+                moreSelectedRow = nextMoreSelection(moreSelectedRow, keyCode,
+                        currentMoreRowIds().length);
                 refreshRows();
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
@@ -395,7 +454,11 @@ public class PlayerSettingsPanel extends FrameLayout {
      *  开关行→切换（与 LEFT/RIGHT 同源）。903/902 无开关：LEFT/RIGHT 经
      *  toggleMoreState 默认原样返回，不写盘不回调。 */
     private void confirmMoreRow() {
-        int id = MORE_ROW_IDS[moreSelectedRow];
+        int[] rowIds = currentMoreRowIds();
+        if (moreSelectedRow < 0 || moreSelectedRow >= rowIds.length) {
+            return;
+        }
+        int id = rowIds[moreSelectedRow];
         if (id == MORE_VIDEO_INFO) {
             if (listener != null) {
                 listener.onOpenVideoInfo();
@@ -413,10 +476,15 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     /** 切换当前二级面板行（方向不影响布尔开关：LEFT/RIGHT 均翻转，与主面板 LEFT 反向语义区分——官方 button 为开关型）。
      *  持久化与回调只针对实际翻转的槽位（906→Prefs.setProgressDisplay、
-     *  908→setMirrorPlayback、911→setOnlineDisplay），902/903 无开关不写不回调。 */
+     *  908→setMirrorPlayback、911→setOnlineDisplay、907→setSkipTitlesAndEndings），
+     *  902/903 无开关不写不回调。 */
     private void toggleMoreRow(int direction) {
-        boolean[] next = toggleMoreState(MORE_ROW_IDS[moreSelectedRow],
-                progressShow, mirrorOn, onlineShow);
+        int[] rowIds = currentMoreRowIds();
+        if (moreSelectedRow < 0 || moreSelectedRow >= rowIds.length) {
+            return;
+        }
+        boolean[] next = toggleMoreState(rowIds[moreSelectedRow],
+                progressShow, mirrorOn, onlineShow, skipOn);
         if (next[0] != progressShow) {
             progressShow = next[0];
             Prefs.setProgressDisplay(progressShow);
@@ -438,24 +506,30 @@ public class PlayerSettingsPanel extends FrameLayout {
                 listener.onMoreOnlineChanged(onlineShow);
             }
         }
+        if (next[3] != skipOn) {
+            skipOn = next[3];
+            Prefs.setSkipTitlesAndEndings(skipOn);
+        }
         refreshRows();
     }
 
     /** 纯逻辑（JVM 单测）：「更多」切换状态转移，返回 {progressShow, mirrorOn,
-     *  onlineShow} 新三元组——仅命中行翻转、其余原样；902 视频信息与 903
+     *  onlineShow, skipOn} 新四元组——仅命中行翻转、其余原样；902 视频信息与 903
      *  问题反馈无开关原样返回。toggleMoreRow 据变化槽位写 Prefs 并回调，loadValues 打开时
-     *  从 Prefs 读回同一三槽位。 */
+     *  从 Prefs 读回同一四槽位。 */
     static boolean[] toggleMoreState(int rowId, boolean progressShow, boolean mirrorOn,
-                                     boolean onlineShow) {
+                                     boolean onlineShow, boolean skipOn) {
         switch (rowId) {
             case MORE_PROGRESS:
-                return new boolean[]{!progressShow, mirrorOn, onlineShow};
+                return new boolean[]{!progressShow, mirrorOn, onlineShow, skipOn};
             case MORE_MIRROR:
-                return new boolean[]{progressShow, !mirrorOn, onlineShow};
+                return new boolean[]{progressShow, !mirrorOn, onlineShow, skipOn};
             case MORE_ONLINE:
-                return new boolean[]{progressShow, mirrorOn, !onlineShow};
+                return new boolean[]{progressShow, mirrorOn, !onlineShow, skipOn};
+            case MORE_SKIP:
+                return new boolean[]{progressShow, mirrorOn, onlineShow, !skipOn};
             default: // 902 视频信息 / 903 问题反馈（及未知行）：无开关状态
-                return new boolean[]{progressShow, mirrorOn, onlineShow};
+                return new boolean[]{progressShow, mirrorOn, onlineShow, skipOn};
         }
     }
 
@@ -511,8 +585,8 @@ public class PlayerSettingsPanel extends FrameLayout {
         java.util.Arrays.fill(rowValues, null);
         java.util.Arrays.fill(rowArrows, null);
 
-        int[] labelRes = moreOpen ? MORE_ROW_LABEL_RES : ROW_LABEL_RES;
-        int count = moreOpen ? MORE_ROWS : MAIN_ROWS;
+        int[] labelRes = moreOpen ? currentMoreRowLabelRes() : ROW_LABEL_RES;
+        int count = moreOpen ? currentMoreRowIds().length : MAIN_ROWS;
         titleView.setText(ctx.getString(
                 moreOpen ? R.string.player_settings_more : R.string.player_settings_title));
 
@@ -565,8 +639,9 @@ public class PlayerSettingsPanel extends FrameLayout {
     private void refreshRows() {
         Context ctx = getContext();
         if (moreOpen) {
-            int[] valueRes = moreRowValueRes(progressShow, onlineShow, mirrorOn);
-            for (int i = 0; i < MORE_ROWS; i++) {
+            int[] rowIds = currentMoreRowIds();
+            int[] valueRes = moreRowValueRes(progressShow, onlineShow, mirrorOn, skipOn, clipAvailable);
+            for (int i = 0; i < rowIds.length; i++) {
                 if (rowViews[i] == null) {
                     continue;
                 }
@@ -628,32 +703,88 @@ public class PlayerSettingsPanel extends FrameLayout {
         return ROW_LABEL_RES.clone();
     }
 
-    /** 「更多」二级面板行数（供单测校验官方落地 5 项）。 */
+    /** 「更多」二级面板行数（clipAvailable=false 时 5 项，true 时含 907 共 6 项）。 */
+    static int moreRowCount(boolean clipAvailable) {
+        return moreRowIds(clipAvailable).length;
+    }
+
+    /** 无门控行数（=clipAvailable=false，兼容旧调用）。 */
     static int moreRowCount() {
-        return MORE_ROWS;
+        return moreRowCount(false);
     }
 
-    /** 「更多」二级面板行 id（官方 type=9 v159 相对序，仅落地项；907/910 缺口不含）。 */
+    /** 「更多」二级面板行 id（官方 type=9 v159 相对序 906/902/903/907/908/911，
+     *  910 不落；clipAvailable=false 时排除 907）。 */
+    static int[] moreRowIds(boolean clipAvailable) {
+        if (clipAvailable) {
+            return ALL_MORE_ROW_IDS.clone();
+        }
+        int[] out = new int[ALL_MORE_ROW_IDS.length - 1];
+        int j = 0;
+        for (int id : ALL_MORE_ROW_IDS) {
+            if (id != MORE_SKIP) {
+                out[j++] = id;
+            }
+        }
+        return out;
+    }
+
+    /** 无门控行 id（=clipAvailable=false，兼容旧调用）。 */
     static int[] moreRowIds() {
-        return MORE_ROW_IDS.clone();
+        return moreRowIds(false);
     }
 
-    /** 「更多」二级面板各行 label 资源 ID（与 moreRowIds 同序）。 */
+    /** 「更多」二级面板各行 label 资源 ID（与 moreRowIds(clipAvailable) 同序）。 */
+    static int[] moreRowLabelRes(boolean clipAvailable) {
+        if (clipAvailable) {
+            return ALL_MORE_ROW_LABEL_RES.clone();
+        }
+        int[] out = new int[ALL_MORE_ROW_LABEL_RES.length - 1];
+        int j = 0;
+        for (int i = 0; i < ALL_MORE_ROW_LABEL_RES.length; i++) {
+            if (ALL_MORE_ROW_IDS[i] != MORE_SKIP) {
+                out[j++] = ALL_MORE_ROW_LABEL_RES[i];
+            }
+        }
+        return out;
+    }
+
+    /** 无门控 label 资源 ID（=clipAvailable=false，兼容旧调用）。 */
     static int[] moreRowLabelRes() {
-        return MORE_ROW_LABEL_RES.clone();
+        return moreRowLabelRes(false);
     }
 
-    /** 二级面板行值（906/908/911 开关 → 开启/关闭；902 视频信息、903 问题反馈
-     *  无值 0）；与 refreshRows 同源。 */
+    /** 二级面板行值：开关行 → 开启/关闭；902/903 无值 0；与 refreshRows 同源。 */
     static int[] moreRowValueRes(boolean progressShow, boolean onlineShow, boolean mirrorOn) {
+        return moreRowValueRes(progressShow, onlineShow, mirrorOn, true, false);
+    }
+
+    static int[] moreRowValueRes(boolean progressShow, boolean onlineShow,
+                                 boolean mirrorOn, boolean skipOn, boolean clipAvailable) {
         int on = R.string.player_menu_dm_state_on;
         int off = R.string.player_menu_dm_state_off;
-        return new int[]{
-                progressShow ? on : off,
-                0,
-                0,
-                mirrorOn ? on : off,
-                onlineShow ? on : off};
+        int[] ids = moreRowIds(clipAvailable);
+        int[] out = new int[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            switch (ids[i]) {
+                case MORE_PROGRESS:
+                    out[i] = progressShow ? on : off;
+                    break;
+                case MORE_MIRROR:
+                    out[i] = mirrorOn ? on : off;
+                    break;
+                case MORE_ONLINE:
+                    out[i] = onlineShow ? on : off;
+                    break;
+                case MORE_SKIP:
+                    out[i] = skipOn ? on : off;
+                    break;
+                default:
+                    out[i] = 0;
+                    break;
+            }
+        }
+        return out;
     }
 
     /** 二级面板 UP/DOWN 环形选行（count 行）；其它键不变。与 onMoreKeyDown 同源。 */

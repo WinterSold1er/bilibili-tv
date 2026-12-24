@@ -1,0 +1,4 @@
+ugc1 BV1wUUDzpEqh cid=44702762153 duration=1666s (popular API 2026-12-24)
+launch: COLD am start --es bvid BV1wUUDzpEqh --el cid 44702762153 -> preview shown (04:09:50), DPAD_CENTER OK -> enter playback 04:11:13, aid resolved 117835061796501, danmaku duration=1666s, READY 04:11:18 duration=1665340 onIsPlayingChanged: true
+clip: logcat grep -i clip (excl clipboard) = 0 lines after READY +18s. Code: PlayerActivity requestPlaybackUrl fetchClipForPlayback(1,...) gated on resolvedAid>0 at request time; aid resolved only in playurl callback (04:11:15), no UGC backfill path (PGC only maybeFetchPgcClipBackfill) -> clip fetch skipped, no tv clip missing line either. Probe (note #1639): UGC x/tv/playurl data.clip always null.
+menu: single DPAD_DOWN+dump attempt -> see ugc1-menu.xml / ugc1-menu.png (has_menu check in supplement); navigation capped per Lead instruction, no further attempts.

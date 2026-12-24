@@ -1,0 +1,35 @@
+am_start rc=0 cold=False fg=com.wintersold1er.bilitv/.PlayerActivity
+READY=False fg=com.wintersold1er.bilitv/.PlayerActivity
+sample-0 elapsed=77.3s time=None hint=None
+sample-1 elapsed=87.4s time=None hint=None
+sample-2 elapsed=97.8s time=None hint=None
+sample-3 elapsed=107.9s time=None hint=None
+menu has_menu=True texts=['/23:35', '02:01', '720P 高清', '9.3分', '907-supplement-ep276902', '下一集', '不感兴趣', '倍速 1.25x', '全11集', '分享', '开启', '投币', '按', '播放列表', '收藏', '点赞', '系列', '线路', '花絮', '设置', '追番', '选集', '键选集']
+settings_primary texts=[]
+more has907=False more_labels=[] all_texts=['/23:35', '02:01', '1 1', '19:53', '2 2', '23:36', '23:39', '3 3', '4 4', '720P 高清', '9.3分', '907-supplement-ep276902', '下一集', '不感兴趣', '会员', '倍速 1.25x', '全11集', '分享', '开启', '投币', '按', '播放列表', '收藏', '点赞', '系列', '线路', '花絮', '设置', '追番', '选集', '选集（11）', '键选集']
+hide-0 elapsed=136.2s has_menu=False time=None
+hide-1 elapsed=140.3s has_menu=False time=None
+hide-2 elapsed=144.4s has_menu=False time=None
+hide-3 elapsed=148.7s has_menu=False time=None
+hide-4 elapsed=152.9s has_menu=False time=None
+hide-5 elapsed=157.0s has_menu=False time=None
+seek-5 elapsed=166.3s time=None hint=None
+seek-10 elapsed=173.6s time=None hint=None
+seek-15 elapsed=180.8s time=None hint=None
+seek-20 elapsed=188.1s time=None hint=None
+seek-25 elapsed=195.5s time=None hint=None
+seek-30 elapsed=202.7s time=None hint=None
+seek-35 elapsed=210.1s time=None hint=None
+seek-40 elapsed=217.3s time=None hint=None
+seek-45 elapsed=224.6s time=None hint=None
+poll-0 elapsed=227.9s time=None hint=None
+poll-1 elapsed=233.4s time=None hint=None
+poll-2 elapsed=238.7s time=None hint=None
+poll-3 elapsed=244.1s time=None hint=None
+poll-4 elapsed=249.5s time=None hint=None
+poll-5 elapsed=254.9s time=None hint=None
+poll-6 elapsed=260.4s time=None hint=None
+poll-7 elapsed=266.2s time=None hint=None
+poll-8 elapsed=271.8s time=None hint=None
+poll-9 elapsed=277.2s time=None hint=None
+clip_log_lines=0

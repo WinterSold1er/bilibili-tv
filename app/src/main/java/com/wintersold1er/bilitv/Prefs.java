@@ -305,6 +305,21 @@ public final class Prefs {
     }
 
     /**
+     * 官方 907「跳过片头片尾」（type=9 二级面板，官方键
+     * {@code SkipTitlesAndEndings} 默认 true）：用户偏好开关，与服务端
+     * {@code clip.switch} 标志独立——两者同时开启且 clip 列表非空才生效
+     * （见 {@link ClipSkipLogic}）。本应用键名沿用 snake_case 惯例
+     * （其余播放器开关均为 snake_case），默认开。
+     */
+    public static boolean getSkipTitlesAndEndings() {
+        return prefs().getBoolean("skip_titles_endings", true);
+    }
+
+    public static void setSkipTitlesAndEndings(boolean on) {
+        prefs().edit().putBoolean("skip_titles_endings", on).apply();
+    }
+
+    /**
      * 高级设置「个性化推荐」开关（官方 TvPreferenceHelper 键
      * {@code " individuation_setting_switch"}——<b>前导空格实证</b>，
      * TvPreferenceHelper$Companion.smali:2832/7200），默认 true。

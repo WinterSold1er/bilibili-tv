@@ -1,0 +1,29 @@
+am_start rc=0 cold=True fg=com.wintersold1er.bilitv/.PlayerActivity
+READY=True
+menu has_menu=False time=None texts=[]
+settings_primary texts=[]
+more has907=False more_labels=[] all_texts=['/23:35', '01:13', '1 1', '19:53', '2 2', '23:36', '23:39', '3 3', '4 4', '720P 高清', '9.3分', '907-supplement-ep276902', '下一集', '不感兴趣', '会员', '倍速 1.25x', '全11集', '分享', '开启', '投币', '按', '播放列表', '收藏', '点赞', '系列', '线路', '花絮', '设置', '追番', '选集', '选集（11）', '键选集']
+resume-0 elapsed=78.7s time=None
+resume-1 elapsed=100.4s time=None
+seek-5 elapsed=112.5s time=None hint=None
+seek-10 elapsed=122.9s time=None hint=None
+seek-15 elapsed=132.8s time=None hint=None
+seek-20 elapsed=142.7s time=None hint=None
+seek-25 elapsed=152.6s time=None hint=None
+seek-30 elapsed=162.5s time=None hint=None
+seek-35 elapsed=172.4s time=None hint=None
+seek-40 elapsed=182.3s time=None hint=None
+seek-45 elapsed=192.3s time=None hint=None
+poll-0 elapsed=203.4s time=None hint=None
+poll-1 elapsed=214.5s time=None hint=None
+poll-2 elapsed=225.6s time=None hint=None
+poll-3 elapsed=236.6s time=None hint=None
+poll-4 elapsed=247.6s time=None hint=None
+poll-5 elapsed=258.6s time=None hint=None
+poll-6 elapsed=269.9s time=None hint=None
+poll-7 elapsed=280.9s time=None hint=None
+poll-8 elapsed=292.1s time=None hint=None
+poll-9 elapsed=303.2s time=None hint=None
+poll-10 elapsed=314.4s time=None hint=None
+poll-11 elapsed=325.6s time=None hint=None
+clip_log_lines=0

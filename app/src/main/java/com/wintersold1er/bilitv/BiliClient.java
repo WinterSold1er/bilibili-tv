@@ -1361,6 +1361,205 @@ public final class BiliClient {
         });
     }
 
+    // ---------------------------------------------------------------- TV playurl clip（907 跳过片头片尾）
+
+    /**
+     * TV 播放地址仅取 clip 分段（907）：{@code GET https://api.bilibili.com/x/tv/playurl}，
+     * 与现有 web playurl 流请求并行，失败不影响播放。公共参数 + 业务参数
+     * 拼装见 {@link #buildTvPlayUrlClipParams}（纯函数可单测）；签名复用
+     * {@link TvAuthClient#signParams}（TreeMap 字典序 + RFC 3986 + appsec MD5）。
+     * access_key 仅在 TV 凭据有效（{@link TvAuthStore#isValid}）且非空时带，
+     * 游客态亦可用。响应 {@code data.clip == null}（UGC 恒 null）走
+     * {@code onError("clip missing: ...")}，与网络/HTTP/code/解析失败的
+     * onError 区分日志；调用方一律静默不设 clip、不影响播放。
+     *
+     * @param type     playurl_type：1=UGC（objectId=aid）/ 2=PGC（objectId=ep_id）
+     * @param objectId type 1=aid、type 2=ep_id
+     * @param cid      分 P cid
+     * @param ogvAid   type 2=avid；type 1 传空串
+     * @param seasonId type 2 时的季编号（&gt;0 才下发 season_id）
+     */
+    public static void fetchTvPlayUrlClip(int type, long objectId, long cid,
+                                          String ogvAid, long seasonId,
+                                          final Callback<Models.PlayurlData> cb) {
+        if (cb == null) {
+            return;
+        }
+        if ((type != 1 && type != 2) || objectId <= 0 || cid <= 0) {
+            // 与真实缺失（"clip missing:"，响应合法但 data.clip 为空）区分前缀：
+            // 非法参数是调用方错误，走 PlayerActivity 的 Log.w 路径而非 Log.i 缺失。
+            postError(cb, "clip invalid params: 参数无效（type=" + type
+                    + ", object_id=" + objectId + ", cid=" + cid + "）");
+            return;
+        }
+        String accessKey = null;
+        try {
+            if (TvAuthStore.isValid()) {
+                String key = TvAuthStore.accessKey();
+                if (key != null && !key.trim().isEmpty()) {
+                    accessKey = key;
+                }
+            }
+        } catch (RuntimeException re) {
+            Log.w(TAG, "tv playurl clip: TvAuthStore 读取失败，游客态请求", re);
+        }
+        Map<String, String> params = buildTvPlayUrlClipParams(type, objectId, cid,
+                ogvAid, seasonId, accessKey,
+                System.currentTimeMillis() / 1000L, Build.VERSION.SDK_INT);
+        String url;
+        try {
+            params.put("sign", TvAuthClient.signParams(params, TvAuthClient.APPSEC));
+            url = tvPlayUrlClipUrl(params);
+        } catch (RuntimeException re) {
+            Log.e(TAG, "tv playurl clip: 签名失败", re);
+            postError(cb, "clip 请求签名失败：" + safeMsg(re));
+            return;
+        }
+        Request request = new Request.Builder()
+                .url(url)
+                .header("User-Agent", TV_UA)
+                .header("Accept", "application/json, text/plain, */*")
+                .get()
+                .build();
+        HTTP.newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                Log.w(TAG, "tv playurl clip failed (network, playback unaffected)", e);
+                String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                postError(cb, "网络请求失败：" + detail);
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try {
+                    ResponseBody body = response.body();
+                    String text = body == null ? "" : body.string();
+                    if (!response.isSuccessful()) {
+                        Log.w(TAG, "tv playurl clip HTTP " + response.code()
+                                + " (playback unaffected)");
+                        postError(cb, "HTTP " + response.code());
+                        return;
+                    }
+                    Models.Envelope<Models.PlayurlData> env = GSON.fromJson(text,
+                            new TypeToken<Models.Envelope<Models.PlayurlData>>() {
+                            }.getType());
+                    if (env == null) {
+                        postError(cb, "响应解析为空");
+                        return;
+                    }
+                    if (env.code != 0) {
+                        Log.w(TAG, "tv playurl clip code=" + env.code
+                                + " (playback unaffected)");
+                        postError(cb, "code=" + env.code
+                                + (env.message == null || env.message.isEmpty()
+                                ? "" : " " + env.message));
+                        return;
+                    }
+                    if (env.data == null || env.data.clip == null) {
+                        // 响应合法但无 clip 分段（UGC 恒 null）：与网络失败区分，
+                        // 调用方静默不设 clip，不视为成功也不阻断播放。
+                        Log.i(TAG, "tv playurl clip missing: data.clip null"
+                                + " (type=" + type + ", object_id=" + objectId + ")");
+                        postError(cb, "clip missing: data.clip 为空");
+                        return;
+                    }
+                    final Models.PlayurlData data = env.data;
+                    MAIN.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                cb.onSuccess(data);
+                            } catch (RuntimeException re) {
+                                Log.e(TAG, "tv playurl clip callback crashed", re);
+                                postError(cb, "数据处理异常：" + safeMsg(re));
+                            }
+                        }
+                    });
+                } catch (JsonSyntaxException e) {
+                    Log.w(TAG, "tv playurl clip json parse failed", e);
+                    postError(cb, "响应解析失败");
+                } catch (IOException e) {
+                    Log.w(TAG, "tv playurl clip read body failed", e);
+                    postError(cb, "响应读取失败：" + e.getMessage());
+                } catch (RuntimeException re) {
+                    Log.e(TAG, "tv playurl clip response handling crashed", re);
+                    postError(cb, "响应处理异常：" + safeMsg(re));
+                } finally {
+                    response.close();
+                }
+            }
+        });
+    }
+
+    /**
+     * TV playurl clip 参数拼装（纯逻辑，JVM 单测）：官方 TV 拦截器公共参数
+     * （platform/mobi_app/appkey/build/channel/sys_ver/brand/model/uid/
+     * tv_brand）+ ts（秒级，缺失 -400）+ 业务参数。brand/model 无空格
+     * （含空格签名 -3，探针实证）；season_id 仅 type 2 且 &gt;0 时下发；
+     * access_key 仅非空时下发（调用方已按 TvAuthStore.isValid 门控）。
+     * 返回可变 Map，不含 sign（调用方签名后经 {@link #tvPlayUrlClipUrl} 拼 URL）。
+     */
+    static Map<String, String> buildTvPlayUrlClipParams(int type, long objectId, long cid,
+                                                        String ogvAid, long seasonId,
+                                                        String accessKey, long tsSeconds,
+                                                        int sysVer) {
+        Map<String, String> params = new HashMap<String, String>();
+        params.put("platform", "android");
+        params.put("mobi_app", "android_tv_yst");
+        params.put("appkey", TvAuthClient.APPKEY);
+        params.put("build", TV_CLIENT_BUILD);
+        params.put("channel", "master");
+        params.put("sys_ver", String.valueOf(sysVer));
+        params.put("brand", "Android");
+        params.put("model", "TV");
+        params.put("uid", "0");
+        params.put("tv_brand", "master");
+        params.put("ts", String.valueOf(tsSeconds));
+        params.put("playurl_type", String.valueOf(type));
+        params.put("object_id", String.valueOf(objectId));
+        params.put("cid", String.valueOf(cid));
+        params.put("ogv_aid", ogvAid == null ? "" : ogvAid);
+        if (type == 2 && seasonId > 0) {
+            params.put("season_id", String.valueOf(seasonId));
+        }
+        params.put("fnver", "0");
+        params.put("fnval", "4048");
+        params.put("qn", "80");
+        params.put("force_host", "0");
+        params.put("from_outside", "0");
+        params.put("drm_tech_type", "0");
+        params.put("source_type", "0");
+        params.put("play_model", "0");
+        params.put("is_switch_qn", "1");
+        params.put("disable_ad", "0");
+        params.put("ad_type", "0");
+        params.put("is_portrait", "0");
+        params.put("play_scene", "0");
+        params.put("resource_from", "bilibili");
+        if (accessKey != null && !accessKey.trim().isEmpty()) {
+            params.put("access_key", accessKey);
+        }
+        return params;
+    }
+
+    /** 已签名参数拼 TV playurl URL（{@link #BASE} https + 字典序 + RFC 3986
+     *  值编码，与签名口径一致；access_key 等敏感参数不得走明文 http）。 */
+    static String tvPlayUrlClipUrl(Map<String, String> signedParams) {
+        java.util.TreeMap<String, String> sorted =
+                new java.util.TreeMap<String, String>(signedParams);
+        StringBuilder sb = new StringBuilder(BASE + "/x/tv/playurl?");
+        boolean first = true;
+        for (Map.Entry<String, String> e : sorted.entrySet()) {
+            if (!first) {
+                sb.append('&');
+            }
+            first = false;
+            sb.append(TvAuthClient.rfc3986Encode(e.getKey()))
+                    .append('=').append(TvAuthClient.rfc3986Encode(e.getValue()));
+        }
+        return sb.toString();
+    }
+
     // ---------------------------------------------------------------- 通用辅助（新增端点专用）
 
     /** 主线程回调 onSuccess（业务回调异常兜底转 onError）。 */

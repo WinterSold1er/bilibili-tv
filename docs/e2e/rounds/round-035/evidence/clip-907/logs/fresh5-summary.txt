@@ -1,0 +1,22 @@
+am_start rc=0 READY=False fg=?
+sample-0 elapsed=53.9s time=07:15 hint=None
+sample-1 elapsed=62.0s time=07:15 hint=None
+sample-2 elapsed=70.1s time=07:15 hint=None
+sample-3 elapsed=78.2s time=07:15 hint=None
+menu texts=['/23:35', '07:15', '720P 高清', '9.3分', '907-supplement-ep276902', '下一集', '不感兴趣', '主线路', '二倍速', '倍速 1.25x', '全11集', '全屏长按【OK】效果', '分享', '单集播放', '开启', '弹幕设置', '投币', '按', '播放列表', '播放方式', '收藏', '更多', '点赞', '系列', '线路', '花絮', '设置', '追番', '选集', '键选集']
+settings_primary texts=['/23:35', '07:15', '720P 高清', '9.3分', '907-supplement-ep276902', '下一集', '不感兴趣', '主线路', '二倍速', '倍速 1.25x', '全11集', '全屏长按【OK】效果', '分享', '单集播放', '开启', '弹幕设置', '投币', '按', '播放列表', '播放方式', '收藏', '更多', '点赞', '系列', '线路', '花絮', '设置', '追番', '选集', '键选集']
+more has907=False more_labels=[] all_texts=['/23:35', '07:15', '720P 高清', '9.3分', '907-supplement-ep276902', '下一集', '不感兴趣', '主线路', '二倍速', '倍速 1.25x', '全11集', '全屏长按【OK】效果', '分享', '单集播放', '开启', '弹幕设置', '投币', '按', '播放列表', '播放方式', '收藏', '更多', '点赞', '系列', '线路', '花絮', '设置', '追番', '选集', '键选集']
+closed fg=? time=None
+seek-10 elapsed=112.0s time=05:35 hint=None
+seek-20 elapsed=118.0s time=03:55 hint=None
+seek-30 elapsed=124.2s time=02:15 hint=None
+seek-40 elapsed=130.3s time=00:35 hint=None
+poll-0 elapsed=134.3s time=00:00 hint=None
+poll-1 elapsed=138.6s time=None hint=None
+poll-2 elapsed=142.9s time=None hint=None
+poll-3 elapsed=147.3s time=None hint=None
+poll-4 elapsed=151.6s time=None hint=None
+poll-5 elapsed=156.0s time=None hint=None
+poll-6 elapsed=160.3s time=None hint=None
+poll-7 elapsed=164.7s time=None hint=None
+clip_log_lines=0

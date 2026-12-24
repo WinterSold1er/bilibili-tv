@@ -1,0 +1,139 @@
+=== round-035 fresh build-and-tests (worker-e2e-round35b) ===
+started 2026-12-24 10:50:36 +0800
+git HEAD: 96c7784
+git status (source modifications pre-existing, uncommitted 907 work):
+ M app/src/main/java/com/wintersold1er/bilitv/BiliClient.java
+ M app/src/main/java/com/wintersold1er/bilitv/Models.java
+ M app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java
+ M app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java
+ M app/src/main/java/com/wintersold1er/bilitv/Prefs.java
+ M app/src/main/res/values/strings_player.xml
+ M app/src/test/java/com/wintersold1er/bilitv/PlayerMorePanelTest.java
+?? app/src/main/java/com/wintersold1er/bilitv/ClipSkipLogic.java
+?? app/src/test/java/com/wintersold1er/bilitv/ClipSkipLogicTest.java
+?? app/src/test/java/com/wintersold1er/bilitv/TvPlayUrlClipParamsTest.java
+?? docs/e2e/evidence/tv-connectivity-2026-12-24.md
+?? docs/e2e/rounds/round-035/
+
+=== unit tests ===
+$ ./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac UP-TO-DATE
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:testDebugUnitTest FROM-CACHE
+
+BUILD SUCCESSFUL in 1s
+22 actionable tasks: 1 executed, 1 from cache, 20 up-to-date
+unit_exit=0
+
+=== XML totals ===
+xml_files=67 tests=983 failures=0 errors=0 skipped=0
+
+=== assembleRelease ===
+$ ./gradlew :app:assembleRelease
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig UP-TO-DATE
+> Task :app:javaPreCompileRelease UP-TO-DATE
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+> Task :app:generateReleaseResValues UP-TO-DATE
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+> Task :app:generateReleaseResources UP-TO-DATE
+> Task :app:mergeReleaseResources UP-TO-DATE
+> Task :app:packageReleaseResources UP-TO-DATE
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+> Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+> Task :app:processReleaseMainManifest UP-TO-DATE
+> Task :app:processReleaseManifest UP-TO-DATE
+> Task :app:processReleaseManifestForPackage UP-TO-DATE
+> Task :app:processReleaseResources UP-TO-DATE
+> Task :app:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :app:generateReleaseLintVitalReportModel UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkReleaseDuplicateClasses UP-TO-DATE
+> Task :app:dexBuilderRelease UP-TO-DATE
+> Task :app:desugarReleaseFileDependencies UP-TO-DATE
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+> Task :app:mergeExtDexRelease UP-TO-DATE
+> Task :app:mergeDexRelease UP-TO-DATE
+> Task :app:mergeReleaseArtProfile UP-TO-DATE
+> Task :app:mergeReleaseGlobalSynthetics UP-TO-DATE
+> Task :app:compileReleaseArtProfile UP-TO-DATE
+> Task :app:mergeReleaseShaders UP-TO-DATE
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:compressReleaseAssets UP-TO-DATE
+> Task :app:extractReleaseVersionControlInfo UP-TO-DATE
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:mergeReleaseJavaResource UP-TO-DATE
+> Task :app:optimizeReleaseResources UP-TO-DATE
+> Task :app:collectReleaseDependencies UP-TO-DATE
+> Task :app:sdkReleaseDependencyData UP-TO-DATE
+> Task :app:validateSigningRelease UP-TO-DATE
+> Task :app:writeReleaseAppMetadata UP-TO-DATE
+> Task :app:writeReleaseSigningConfigVersions UP-TO-DATE
+> Task :app:packageRelease UP-TO-DATE
+> Task :app:createReleaseApkListingFileRedirect UP-TO-DATE
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 38s
+44 actionable tasks: 3 executed, 41 up-to-date
+assemble_exit=0
+
+=== APK ===
+948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b  app/build/outputs/apk/release/app-release.apk
+948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b  app/build/outputs/apk/release/app-release.apk
+size=7885157 mtime=2026-12-24 10:29:31.273079526 +0800
+size=7885157 mtime=2026-12-24 10:29:31.273079526 +0800
+device base.apk sha256 (must match local):
+package:/data/app/~~hsL3eFJE0LYBU1KRM1i1pg==/com.wintersold1er.bilitv-FHBlW9iQHOAvEfxYF5Zyog==/base.apk
+package:/data/app/~~hsL3eFJE0LYBU1KRM1i1pg==/com.wintersold1er.bilitv-FHBlW9iQHOAvEfxYF5Zyog==/base.apk
+948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b  /data/app/~~hsL3eFJE0LYBU1KRM1i1pg==/com.wintersold1er.bilitv-FHBlW9iQHOAvEfxYF5Zyog==/base.apk
+948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b  /data/app/~~hsL3eFJE0LYBU1KRM1i1pg==/com.wintersold1er.bilitv-FHBlW9iQHOAvEfxYF5Zyog==/base.apk
+finished 2026-12-24 10:51:16 +0800
+
+=== worker-e2e35c fresh verification (2026-12-24 11:03:35-11:03:40 +0800; E2E not rerun) ===
+Disposition: round-035 E2E was already complete (summary.json finished_at 2026-12-24T10:42:12,
+26 steps, run.log tail = summary line); no delete/rerun. Re-verified build state only.
+$ ./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache
+BUILD SUCCESSFUL in 3s (22 actionable tasks: 2 executed, 20 up-to-date; testDebugUnitTest actually executed, not FROM-CACHE)
+xml_files=67 tests=983 failures=0 errors=0 skipped=0
+$ ./gradlew :app:assembleRelease
+BUILD SUCCESSFUL in 967ms (44 actionable tasks: 1 executed, 43 up-to-date)
+APK sha256=948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b size=7885157 mtime=2026-12-24 10:29:31 +0800
+device base.apk sha256=948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b (matches local; no reinstall needed,
+preserving original 00-pre/post-install-login.txt from the E2E run). versionName=0.10.0-beta versionCode=10010,
+lastUpdateTime=2026-12-24 02:30:45 firstInstallTime=2026-12-18 04:02:31.

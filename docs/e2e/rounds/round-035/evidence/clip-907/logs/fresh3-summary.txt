@@ -1,0 +1,35 @@
+early elapsed=13.8s file=docs/e2e/rounds/round-035/evidence/clip-907/dumps/fresh3-menu-early.xml time=00:11 settings=True
+15s elapsed=32.5s file=docs/e2e/rounds/round-035/evidence/clip-907/dumps/fresh3-menu-15s.xml time=00:35
+logcat: tv-playurl-clip lines=[]
+logcat: READY=True episodes=True playurl_ep=True season=True clip_missing=False
+settings-0: ['设置', '线路', '设置', '播放方式', '单集播放', '弹幕设置', '线路', '主线路', '更多'] focused=[]
+nav step1: focused=[] -> DPAD_DOWN
+nav step1: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+nav step2: focused=[''] -> DPAD_DOWN
+nav step2: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+nav step3: focused=[''] -> DPAD_DOWN
+nav step3: [] focused=[]
+nav step4: focused=[] -> DPAD_DOWN
+nav step4: [] focused=[]
+nav step5: focused=[] -> DPAD_DOWN
+nav step5: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+nav step6: focused=[''] -> DPAD_DOWN
+nav step6: [] focused=[]
+nav step7: focused=[] -> DPAD_DOWN
+nav step7: [] focused=[]
+nav step8: focused=[] -> DPAD_DOWN
+nav step8: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+nav step9: focused=[''] -> DPAD_DOWN
+nav step9: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+nav step10: focused=[''] -> DPAD_DOWN
+nav step10: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+nav step11: focused=[''] -> DPAD_DOWN
+nav step11: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+nav step12: focused=[''] -> DPAD_DOWN
+nav step12: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+nav step13: focused=[''] -> DPAD_DOWN
+nav step13: ['设置', '设置', '播放方式', '弹幕设置', '更多'] focused=['']
+RESULT: 跳过片头片尾 NOT FOUND
+pre-seekback: docs/e2e/rounds/round-035/evidence/clip-907/dumps/fresh3-pre-seekback.xml time=None
+final: tv-playurl-clip lines=[]
+fg: ['mCurrentFocus=Window{62208ae u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}']

@@ -1,0 +1,30 @@
+12-24 02:45:12.406 42940 42940 I BiliTV.Player: menu shown
+12-24 02:45:15.907 42940 42940 I BiliTV.Player: settings panel opened (menu kept visible for layered BACK)
+12-24 02:45:35.344 42940 42940 I BiliTV.Player: danmaku settings overlay open
+12-24 02:45:35.381 42940 42940 I BiliTV.Player: dm overlay focus guard: anchored to overlay root
+12-24 02:45:57.901 42940 42940 I BiliTV.Player: danmaku settings overlay close -> settings row 1
+12-24 02:46:25.045 42940 42940 I BiliTV.Player: settings panel close: focus fell back to menu default target
+12-24 02:46:27.984 42940 42940 I BiliTV.Player: onIsPlayingChanged: true
+12-24 02:46:30.984 42940 42940 I BiliTV.Player: menu hidden
+12-24 02:46:41.221 42940 42940 I BiliTV.Player: onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=120119, duration=1415330
+12-24 02:46:41.221 42940 42940 I BiliTV.Player: onIsPlayingChanged: false
+12-24 02:46:50.639 42940 42940 I BiliTV.Player: onPlaybackStateChanged: READY, playWhenReady=true, buffered=432703, duration=1415330
+12-24 02:46:50.640 42940 42940 I BiliTV.Player: onIsPlayingChanged: true
+12-24 02:46:50.647 42940 42940 I BiliTV.Player: onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=432702, duration=1415330
+12-24 02:46:50.647 42940 42940 I BiliTV.Player: onIsPlayingChanged: false
+12-24 02:46:50.906 42940 42940 I BiliTV.Player: onPlaybackStateChanged: READY, playWhenReady=true, buffered=441650, duration=1415330
+12-24 02:46:50.907 42940 42940 I BiliTV.Player: onIsPlayingChanged: true
+12-24 02:46:50.950 42940 42940 I BiliTV.Player: onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=441649, duration=1415330
+12-24 02:46:50.951 42940 42940 I BiliTV.Player: onIsPlayingChanged: false
+12-24 02:46:52.106 42940 42940 I BiliTV.Player: onPlaybackStateChanged: READY, playWhenReady=true, buffered=484671, duration=1415330
+12-24 02:46:52.106 42940 42940 I BiliTV.Player: onIsPlayingChanged: true
+12-24 02:46:52.111 42940 42940 I BiliTV.Player: onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=484671, duration=1415330
+12-24 02:46:52.112 42940 42940 I BiliTV.Player: onIsPlayingChanged: false
+12-24 02:46:52.975 42940 42940 I BiliTV.Player: onPlaybackStateChanged: READY, playWhenReady=true, buffered=510591, duration=1415330
+12-24 02:46:52.975 42940 42940 I BiliTV.Player: onIsPlayingChanged: true
+12-24 02:46:52.988 42940 42940 I BiliTV.Player: onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=510591, duration=1415330
+12-24 02:46:52.988 42940 42940 I BiliTV.Player: onIsPlayingChanged: false
+12-24 02:46:54.039 42940 42940 I BiliTV.Player: onPlaybackStateChanged: READY, playWhenReady=true, buffered=580884, duration=1415330
+12-24 02:46:54.039 42940 42940 I BiliTV.Player: onIsPlayingChanged: true
+12-24 02:46:56.568 42940 42940 I BiliTV.Player: menu shown
+12-24 02:46:59.573 42940 42940 I BiliTV.Player: menu hidden

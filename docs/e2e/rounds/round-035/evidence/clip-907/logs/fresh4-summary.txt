@@ -1,0 +1,14 @@
+sample0: elapsed=15.8s time=None
+sample1: elapsed=35.5s time=None
+sample2: elapsed=55.2s time=None
+sample3: elapsed=73.4s time=01:26
+logcat: tv-playurl-clip lines=[] READY=True
+settings-0 time=01:37 rows=['线路', '播放方式', '弹幕设置', '线路', '全屏长按【OK】效果', '更多']
+more-tap: skip=False texts=['开启', '点赞', '不感兴趣', '收藏', '投币', '分享', '下一集', '720P 高清', '倍速 1.25x', '追番', '设置', '线路', '播放列表', '01:47', '/23:35', '选集', '系列', '花絮', '按', '键选集', '907-supplement-ep276902', '全11集', '9.3分', '设置', '播放方式', '单集播放', '弹幕设置', '线路', '主线路', '全屏长按【OK】效果']
+down-1: skip=False texts=[]
+down-2: skip=False texts=[]
+down-3: skip=False texts=['播放方式', '弹幕设置', '更多']
+down-4: skip=False texts=['播放方式', '弹幕设置', '更多']
+down-5: skip=False texts=[]
+after-enter: skip=False texts=[]
+fg-after-back: ['mCurrentFocus=Window{1ea3fa1 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}']

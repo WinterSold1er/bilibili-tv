@@ -1,0 +1,10 @@
+--------- beginning of main
+12-24 02:52:10.590  9646  9646 D BiliTV.Api: GET https://api.bilibili.com/pgc/view/web/season?season_id=28000
+12-24 02:52:10.591  9646  9646 D BiliTV.Api: GET https://api.bilibili.com/pgc/player/web/playurl?ep_id=276902&qn=64&fnval=4048&fnver=0&platform=pc&high_quality=1 (cookie=yes)
+12-24 02:52:10.908  9646  9646 W BiliTV.Player: no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 02:52:10.909  9646  9646 W BiliTV.Player: no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 02:52:10.919  9646  9646 D BiliTV.Api: GET https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=304206371&pid=58209777&segment_index=1
+12-24 02:52:11.334  9646  9646 D BiliTV.Api: GET https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=304206371&pid=58209777&segment_index=2
+12-24 02:52:11.662  9646  9646 D BiliTV.Api: GET https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=304206371&pid=58209777&segment_index=3
+12-24 02:52:11.935  9646  9646 D BiliTV.Api: GET https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=304206371&pid=58209777&segment_index=4
+12-24 02:52:12.268  9646  9646 I BiliTV.Api: danmaku seg done: segments=4, items=44444

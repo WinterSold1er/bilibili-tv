@@ -270,6 +270,7 @@
     <string name="player_more_progress_display">进度显示</string>
     <string name="player_more_video_info">视频信息</string>
     <string name="player_more_feedback">问题反馈</string>
+    <string name="player_more_skip_titles_endings">跳过片头片尾</string>
     <string name="player_more_mirror">镜像播放</string>
     <string name="player_more_online_display">在线人数显示</string>
     <!-- 902 视频信息浮层字段（PlayerActivity.buildVideoInfoRows 按此序展示非空项） -->

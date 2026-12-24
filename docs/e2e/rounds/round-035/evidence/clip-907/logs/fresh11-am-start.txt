@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.wintersold1er.bilitv/.PlayerActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.wintersold1er.bilitv/.PlayerActivity
+TotalTime: 459
+WaitTime: 461
+Complete

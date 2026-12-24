@@ -1,0 +1,21 @@
+[10:34:07] dump 11-exitdlg OK (46969B -> docs/e2e/rounds/round-035/dumps/11-exitdlg.xml)
+[10:34:09] 直播广场页面测试直启（am start -W）；官方 UI 入口仅历史 isLive 数据分支，数据不可控，不经气泡/覆盖页导航
+[10:34:15] dump 11-livesquare OK (38017B -> docs/e2e/rounds/round-035/dumps/11-livesquare.xml)
+[10:34:15] 直播广场到达校验通过: fg=LiveSquareActivity
+[10:34:15] 引导 tap 直播卡片 (545, 249)
+[10:34:15] tap 545,249
+[10:34:24] 首次卡片 tap 后仍未达 PlayerActivity——re-dump 重选卡再试一次
+[10:34:26] dump 11-retry OK (38017B -> docs/e2e/rounds/round-035/dumps/11-retry.xml)
+[10:34:26] 重试 tap 直播卡片 (545, 249)
+[10:34:26] tap 545,249
+[10:34:39] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[10:34:39] screenshot 11-live-room -> OK (docs/e2e/rounds/round-035/screenshots/11-live-room.png)
+[10:34:42] screenshot 11-live-room-2 -> OK (docs/e2e/rounds/round-035/screenshots/11-live-room-2.png)
+[10:34:44] dump 11-loading OK (10689B -> docs/e2e/rounds/round-035/dumps/11-loading.xml)
+[10:34:44] 播放画面断言：黑帧+dump 加载态——5.0s 后重试 1/2 等起播
+[10:34:49] screenshot 11-live-room-retry1 -> OK (docs/e2e/rounds/round-035/screenshots/11-live-room-retry1.png)
+[10:34:52] dump 11-loading-r1 OK (9189B -> docs/e2e/rounds/round-035/dumps/11-loading-r1.xml)
+[10:34:52] key BACK(4)
+[10:34:53] key BACK(4)
+[10:35:00] ensure_home: 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LiveSquareActivity → 冷启动回首页
+[10:35:02] cold start: Status: ok | TotalTime: 686

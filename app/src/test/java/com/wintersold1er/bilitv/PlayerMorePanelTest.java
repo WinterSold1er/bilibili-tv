@@ -26,32 +26,73 @@ public class PlayerMorePanelTest {
 
     @Test
     public void moreRowsKeepOfficialV159RelativeOrder() {
-        assertEquals(5, PlayerSettingsPanel.moreRowCount());
+        assertEquals(5, PlayerSettingsPanel.moreRowCount(false));
         assertArrayEquals(new int[]{
                         PlayerSettingsPanel.MORE_PROGRESS,
                         PlayerSettingsPanel.MORE_VIDEO_INFO,
                         PlayerSettingsPanel.MORE_FEEDBACK,
                         PlayerSettingsPanel.MORE_MIRROR,
                         PlayerSettingsPanel.MORE_ONLINE},
-                PlayerSettingsPanel.moreRowIds());
-        assertArrayEquals(new int[]{906, 902, 903, 908, 911}, PlayerSettingsPanel.moreRowIds());
+                PlayerSettingsPanel.moreRowIds(false));
+        assertArrayEquals(new int[]{906, 902, 903, 908, 911},
+                PlayerSettingsPanel.moreRowIds(false));
         assertArrayEquals(new int[]{
                         R.string.player_more_progress_display,
                         R.string.player_more_video_info,
                         R.string.player_more_feedback,
                         R.string.player_more_mirror,
                         R.string.player_more_online_display},
-                PlayerSettingsPanel.moreRowLabelRes());
+                PlayerSettingsPanel.moreRowLabelRes(false));
+        // clip 可用时 907 插在 903 与 908 之间（官方序 906/902/903/907/908/910/911，910 不落）
+        assertEquals(6, PlayerSettingsPanel.moreRowCount(true));
+        assertArrayEquals(new int[]{906, 902, 903, 907, 908, 911},
+                PlayerSettingsPanel.moreRowIds(true));
+        assertEquals(R.string.player_more_skip_titles_endings,
+                PlayerSettingsPanel.moreRowLabelRes(true)[3]);
         // 每次返回新数组：调用方改动不污染后续构建
-        assertNotSame(PlayerSettingsPanel.moreRowIds(), PlayerSettingsPanel.moreRowIds());
+        assertNotSame(PlayerSettingsPanel.moreRowIds(true), PlayerSettingsPanel.moreRowIds(true));
+    }
+
+    @Test
+    public void restoreMoreSelectionKeepsRowIdAcross907InsertAndRemove() {
+        // D4：907 插入后焦点 id 不变，索引随之平移（908: 3→4）
+        int[] noClip = PlayerSettingsPanel.moreRowIds(false);
+        int[] withClip = PlayerSettingsPanel.moreRowIds(true);
+        assertEquals(4, PlayerSettingsPanel.restoreMoreSelection(noClip, 3, withClip));
+        assertEquals(3, PlayerSettingsPanel.restoreMoreSelection(withClip, 4, noClip));
+        // 首行/末行 id 保留
+        assertEquals(0, PlayerSettingsPanel.restoreMoreSelection(noClip, 0, withClip));
+        assertEquals(5, PlayerSettingsPanel.restoreMoreSelection(withClip, 5, withClip));
+        // 选中 907 后 clip 复位：id 消失，钳制到同索引相邻行（908）
+        assertEquals(3, PlayerSettingsPanel.restoreMoreSelection(withClip, 3, noClip));
+        // 旧索引越界/非法或新行集为空 → 0
+        assertEquals(0, PlayerSettingsPanel.restoreMoreSelection(noClip, 99, withClip));
+        assertEquals(0, PlayerSettingsPanel.restoreMoreSelection(noClip, -1, withClip));
+        assertEquals(0, PlayerSettingsPanel.restoreMoreSelection(noClip, 1, new int[0]));
+    }
+
+    @Test
+    public void setClipAvailablePreservesFocusByRowId() throws Exception {
+        // D4 接线：setClipAvailable 重建前记录 rowId、重建后按 id 定位，
+        // 不得仅钳制 moreSelectedRow
+        String src = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java");
+        int start = src.indexOf("public void setClipAvailable(");
+        assertTrue(start >= 0);
+        String body = src.substring(start, src.indexOf("\n    /**", start + 1));
+        assertTrue("must capture old row ids/index before flipping clipAvailable",
+                body.contains("int[] oldIds = currentMoreRowIds();")
+                        && body.contains("int oldIndex = moreSelectedRow;"));
+        assertTrue("must restore by row id, not clamp only",
+                body.contains("restoreMoreSelection(oldIds, oldIndex, currentMoreRowIds())"));
     }
 
     @Test
     public void feedbackShownBut907And910NotShown() {
-        // 903 问题反馈已落地（HelpFeedbackActivity）；907 跳过片头片尾 /
-        // 910 音量均衡无数据/能力，不展示假入口
+        // 903 问题反馈已落地（HelpFeedbackActivity）；clip 不可用时 907
+        // 不展示假入口，910 音量均衡无能力始终不展示
         List<Integer> ids = new java.util.ArrayList<>();
-        for (int id : PlayerSettingsPanel.moreRowIds()) {
+        for (int id : PlayerSettingsPanel.moreRowIds(false)) {
             ids.add(id);
         }
         assertTrue(ids.contains(903));
@@ -62,6 +103,14 @@ public class PlayerMorePanelTest {
         assertTrue(ids.indexOf(902) < ids.indexOf(903));
         assertTrue(ids.indexOf(903) < ids.indexOf(908));
         assertTrue(ids.indexOf(908) < ids.indexOf(911));
+        List<Integer> withClip = new java.util.ArrayList<>();
+        for (int id : PlayerSettingsPanel.moreRowIds(true)) {
+            withClip.add(id);
+        }
+        assertTrue(withClip.contains(907));
+        assertFalse(withClip.contains(910));
+        assertTrue(withClip.indexOf(903) < withClip.indexOf(907));
+        assertTrue(withClip.indexOf(907) < withClip.indexOf(908));
     }
 
     @Test
@@ -77,6 +126,12 @@ public class PlayerMorePanelTest {
                 PlayerSettingsPanel.moreRowValueRes(false, false, false));
         assertArrayEquals(new int[]{on, 0, 0, on, on},
                 PlayerSettingsPanel.moreRowValueRes(true, true, true));
+        // clip 可用时 907（index 3）按 skipOn 显示开启/关闭
+        // (progress, online, mirror, skip, clipAvailable)
+        assertArrayEquals(new int[]{on, 0, 0, off, off, on},
+                PlayerSettingsPanel.moreRowValueRes(true, true, false, false, true));
+        assertArrayEquals(new int[]{off, 0, 0, on, on, off},
+                PlayerSettingsPanel.moreRowValueRes(false, false, true, true, true));
     }
 
     @Test
@@ -313,22 +368,25 @@ public class PlayerMorePanelTest {
 
     @Test
     public void moreToggleStateFlipsOnlyTargetSlotAndIsInvolutive() {
-        // 906 只翻进度槽；908 只翻镜像槽；911 只翻在线槽；其余槽原样
-        assertArrayEquals(new boolean[]{false, true, false},
-                PlayerSettingsPanel.toggleMoreState(906, true, true, false));
-        assertArrayEquals(new boolean[]{true, false, false},
-                PlayerSettingsPanel.toggleMoreState(908, true, true, false));
-        assertArrayEquals(new boolean[]{true, true, true},
-                PlayerSettingsPanel.toggleMoreState(911, true, true, false));
+        // 四元组 {progress, mirror, online, skip}：906 只翻进度槽；908 只翻镜像槽；
+        // 911 只翻在线槽；907 只翻 skip 槽；其余槽原样
+        assertArrayEquals(new boolean[]{false, true, false, true},
+                PlayerSettingsPanel.toggleMoreState(906, true, true, false, true));
+        assertArrayEquals(new boolean[]{true, false, false, true},
+                PlayerSettingsPanel.toggleMoreState(908, true, true, false, true));
+        assertArrayEquals(new boolean[]{true, true, true, true},
+                PlayerSettingsPanel.toggleMoreState(911, true, true, false, true));
+        assertArrayEquals(new boolean[]{true, true, false, false},
+                PlayerSettingsPanel.toggleMoreState(907, true, true, false, true));
         // 902 视频信息 / 903 问题反馈无开关：原样（LEFT/RIGHT 亦不写盘）
-        assertArrayEquals(new boolean[]{true, true, false},
-                PlayerSettingsPanel.toggleMoreState(902, true, true, false));
-        assertArrayEquals(new boolean[]{true, true, false},
-                PlayerSettingsPanel.toggleMoreState(903, true, true, false));
+        assertArrayEquals(new boolean[]{true, true, false, true},
+                PlayerSettingsPanel.toggleMoreState(902, true, true, false, true));
+        assertArrayEquals(new boolean[]{true, true, false, true},
+                PlayerSettingsPanel.toggleMoreState(903, true, true, false, true));
         // 二次切换复原（持久化往返一致）
-        boolean[] once = PlayerSettingsPanel.toggleMoreState(906, true, false, true);
-        assertArrayEquals(new boolean[]{true, false, true},
-                PlayerSettingsPanel.toggleMoreState(906, once[0], once[1], once[2]));
+        boolean[] once = PlayerSettingsPanel.toggleMoreState(907, true, false, true, true);
+        assertArrayEquals(new boolean[]{true, false, true, true},
+                PlayerSettingsPanel.toggleMoreState(907, once[0], once[1], once[2], once[3]));
     }
 
     @Test
@@ -344,12 +402,15 @@ public class PlayerMorePanelTest {
                 body.contains("Prefs.setMirrorPlayback(mirrorOn)"));
         assertTrue("911 toggle must persist people_num_display",
                 body.contains("Prefs.setOnlineDisplay(onlineShow)"));
+        assertTrue("907 toggle must persist skip_titles_endings",
+                body.contains("Prefs.setSkipTitlesAndEndings(skipOn)"));
         assertTrue("toggle must delegate to pure toggleMoreState",
-                body.contains("toggleMoreState(MORE_ROW_IDS[moreSelectedRow]"));
-        // 打开时从同一三槽位读回
+                body.contains("toggleMoreState(rowIds[moreSelectedRow]"));
+        // 打开时从同一四槽位读回
         assertTrue(java.contains("progressShow = Prefs.getProgressDisplay()")
                 && java.contains("onlineShow = Prefs.getOnlineDisplay()")
-                && java.contains("mirrorOn = Prefs.getMirrorPlayback()"));
+                && java.contains("mirrorOn = Prefs.getMirrorPlayback()")
+                && java.contains("skipOn = Prefs.getSkipTitlesAndEndings()"));
     }
 
     @Test

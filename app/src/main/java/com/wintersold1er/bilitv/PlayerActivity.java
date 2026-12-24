@@ -1159,6 +1159,13 @@ public class PlayerActivity extends ScaledActivityBase {
      * DASH 选流副作用（降档/软解回退）改由 {@link DashPickResult} 随调用返回，不再有实例字段。
      */
     private long playUrlGen;
+    // 907 片头/片尾：TV playurl clip 与现有流请求并行拉取；陈旧判据用内容键
+    // （ClipFetchGate type|object_id|cid），降档/回退自增 playUrlGen 不误杀
+    // 在途 clip 回调；复位只清当前内容状态（不写 pendingRestore*、不失效恢复意图）。
+    private Models.Clip currentClip;
+    private ClipSkipLogic.Tracker clipTracker;
+    private final ClipSkipLogic.ClipFetchGate clipFetchGate = new ClipSkipLogic.ClipFetchGate();
+    private final java.util.Map<String, Models.Clip> clipCache = new java.util.HashMap<>();
     /** 起播后一次性格式日志：代际计数 + 待执行回调（防切档后旧日志迟到）。 */
     private long formatLogGen;
     @Nullable
@@ -2647,6 +2654,9 @@ public class PlayerActivity extends ScaledActivityBase {
      * 供控制点查询状态/下发指令（onDestroy detach）。
      */
     private void startDirectUrlFlow() {
+        // 907：直链新内容入口与其它入口一致复位当前 clip 状态（清 currentClip/
+        // Tracker 与门闩全部键态，旧拉取回调 token 失效），旧内容 clip 不带入直链。
+        resetClipState();
         // fix-pgc-cdn：外部来源模式——投屏直链按域条件注入（B 站域带头；
         // 非 B 站域清头，防错误 Referer/凭据外发）。null 守卫：resumeOrReplayDirectUrl
         // 在 player==null（工厂同 null）路径也会进入本方法。
@@ -2883,6 +2893,9 @@ public class PlayerActivity extends ScaledActivityBase {
                             if (cur != null) {
                                 if (cur.cid > 0) {
                                     currentCid = cur.cid;
+                                    // 907 D1：首播时 requestPgcPlaybackUrl 可能因 cid
+                                    // 未就绪跳过 clip，cid 晚到后补拉（门闩去重）。
+                                    maybeFetchPgcClipBackfill();
                                 }
                                 if (cur.duration > 0) {
                                     videoDurationSec = cur.duration / 1000; // 单位毫秒
@@ -2905,6 +2918,8 @@ public class PlayerActivity extends ScaledActivityBase {
                             if (extrasHit != null) {
                                 if (extrasHit.cid > 0) {
                                     currentCid = extrasHit.cid;
+                                    // 907 D1：花絮路径 cid 晚到回填同样补拉 clip。
+                                    maybeFetchPgcClipBackfill();
                                 }
                                 if (extrasHit.duration > 0) {
                                     videoDurationSec = extrasHit.duration / 1000; // 单位毫秒
@@ -3063,6 +3078,7 @@ public class PlayerActivity extends ScaledActivityBase {
         // 重拉在途或 onError 期间，面板对未知退回全 6 档（qualityListFor null 分支），
         // 不再显示上一源的档位。回写仅发生在下方回调的代际守卫之后，复位不影响守卫。
         sourceAcceptQuality = null;
+        resetClipState(); // 907：新内容/切集/切档复位当前 clip 状态，旧 clip 不带入新请求
         int qn = effectiveQuality();
         requestedQn = qn;
         if (qn >= Prefs.QN_VIP_MIN) {
@@ -3117,6 +3133,11 @@ public class PlayerActivity extends ScaledActivityBase {
             });
         } else {
             BiliClient.fetchPlayUrl(bvid, cid, qn, durlCallback(cid, false));
+        }
+        // 907：与流请求并行取 clip（主请求已自增代际，clip 回调以 playUrlGen 守卫）。
+        // UGC clip 恒 null 时静默无操作；aid 未就绪则跳过（不以 cid 冒充 object_id）。
+        if (resolvedAid > 0) {
+            fetchClipForPlayback(1, resolvedAid, cid, "", 0L);
         }
     }
 
@@ -3189,6 +3210,7 @@ public class PlayerActivity extends ScaledActivityBase {
     private void requestPgcPlaybackUrl() {
         // fix-accept-reset：同 requestPlaybackUrl——新 playurl 在途/失败时面板退回全 6 档
         sourceAcceptQuality = null;
+        resetClipState(); // 907：新内容/切集/切季复位当前 clip 状态，旧集 clip 不带入新集
         // GM-043：每次 playurl 请求重新评估试看态（切集/切清晰度后复位旧叠层）
         hideVipPreviewOverlay();
         int qn = effectiveQuality();
@@ -3232,6 +3254,8 @@ public class PlayerActivity extends ScaledActivityBase {
                         requestedQn = Prefs.QN_720;
                         BiliClient.fetchPgcPlayUrl(epId, Prefs.QN_720,
                                 pgcDurlCallback());
+                        // 907 D2：pgc 降档回退兜底重拉 clip（内容键判陈旧）。
+                        refetchClipAfterFallback(currentCid);
                     } else if (vipPreviewActive) {
                         // 试看流也取不到：回到受限提示（官方空态兜底，不播错误页）
                         showVipRequired("该内容为大会员专享，当前仅可试看。请登录大会员账号后观看");
@@ -3279,6 +3303,174 @@ public class PlayerActivity extends ScaledActivityBase {
                 showError("获取播放地址失败：" + reason);
             }
         });
+        // 907：与 pgc 流请求并行取 clip（object_id=ep_id、ogv_aid=avid、season_id）。
+        // cid 未就绪（currentCid<=0）时跳过——TV playurl 要求 cid，不以 ep_id 冒充。
+        if (epId > 0 && currentCid > 0) {
+            fetchClipForPlayback(2, epId, currentCid,
+                    resolvedAid > 0 ? String.valueOf(resolvedAid) : "", seasonId);
+        }
+    }
+
+    // ---------------------------------------------------------------- 907 clip 跳过片头片尾
+
+    /** 复位当前内容 clip 状态（新内容/切集/切季入口同处调用）：仅清当前 clip 与
+     *  Tracker，内存缓存按 type|object_id|cid 保留供同内容切档复用；不写
+     *  pendingRestore*、不调 invalidateRestoreIntents。 */
+    private void resetClipState() {
+        currentClip = null;
+        clipTracker = null;
+        clipFetchGate.resetAll(); // 全部键复位：旧拉取的迟到回调 token 失效，不清新拉取
+        if (settingsPanel != null) {
+            settingsPanel.setClipAvailable(false);
+        }
+    }
+
+    /** 并行取 clip：缓存命中直接落地，否则异步拉取；陈旧判据用内容键门闩
+     *  （ClipFetchGate per-key + token），降档/回退自增 playUrlGen 不误杀在途
+     *  回调；在途/已终结同键不重复拉取（cid 晚到回填与回退重拉均经此去重），
+     *  不同键互不阻塞（cid 修正 X→Y 时 Y 不被 X 的在途/终结态挡住）。回调携带
+     *  begin 返回的 token：切档复位或同键重拉后旧 token 失效，迟到回调丢弃，
+     *  不清新拉取的在途态。失败/无 clip 静默不设 clip，播放不受影响。 */
+    private void fetchClipForPlayback(int type, long objectId, long cid,
+                                      String ogvAid, long seasonId) {
+        if (type <= 0 || objectId <= 0 || cid <= 0) {
+            return;
+        }
+        final String key = ClipSkipLogic.cacheKey(type, objectId, cid);
+        Models.Clip cached = clipCache.get(key);
+        if (cached != null) {
+            clipFetchGate.markCached(key);
+            applyClip(cached);
+            return;
+        }
+        final String token = clipFetchGate.begin(key);
+        if (token == null) {
+            return; // 同键已在途或已终结（缺失/无 clip）：不重复拉取
+        }
+        BiliClient.fetchTvPlayUrlClip(type, objectId, cid, ogvAid, seasonId,
+                new BiliClient.Callback<Models.PlayurlData>() {
+                    @Override
+                    public void onSuccess(Models.PlayurlData data) {
+                        if (!clipFetchGate.complete(key, token)) {
+                            android.util.Log.i(TAG, "tv clip callback discarded: stale clip "
+                                    + "fetch token for " + key);
+                            return;
+                        }
+                        if (data == null || data.clip == null) {
+                            android.util.Log.i(TAG, "tv clip missing: no clip in response"
+                                    + " (type=" + type + ", object_id=" + objectId + ")");
+                            return;
+                        }
+                        clipCache.put(key, data.clip);
+                        applyClip(data.clip);
+                    }
+
+                    @Override
+                    public void onError(String reason) {
+                        // clip missing（响应合法但无分段）为终结态：后续 cid 回填/回退
+                        // 不再重拉；网络/HTTP/code/非法参数为非终结态，允许重试。
+                        if (reason != null && reason.startsWith("clip missing")) {
+                            if (!clipFetchGate.complete(key, token)) {
+                                return; // 已切内容（门闩已复位）或 token 已失效：旧回调丢弃
+                            }
+                            android.util.Log.i(TAG, "tv clip missing: " + reason
+                                    + " (playback unaffected)");
+                        } else {
+                            if (!clipFetchGate.fail(key, token)) {
+                                return; // 已切内容（门闩已复位）或 token 已失效：旧回调丢弃
+                            }
+                            android.util.Log.w(TAG, "tv clip fetch failed: " + reason
+                                    + " (playback unaffected)");
+                        }
+                    }
+                });
+    }
+
+    /** PGC 首播 cid 晚到回填（schedulePgcEpisodeFetch 异步回填 currentCid 后）：
+     *  requestPgcPlaybackUrl 在 cid 未就绪时跳过 clip，此处补拉；经
+     *  fetchClipForPlayback 的 per-key token 门闩去重——同键已拉/在途不重复，
+     *  与其它键在途/终结互不阻塞，回调 token 判据丢弃陈旧拉取。 */
+    private void maybeFetchPgcClipBackfill() {
+        if (isLive || epId <= 0 || currentCid <= 0) {
+            return;
+        }
+        fetchClipForPlayback(2, epId, currentCid,
+                resolvedAid > 0 ? String.valueOf(resolvedAid) : "", seasonId);
+    }
+
+    /** 降档/回退兜底重拉：以当前内容（PGC epId / VOD aid + 指定 cid）再走一次
+     *  fetchClipForPlayback——缓存命中直接 applyClip，per-key token 门闩判据：
+     *  同键在途不重复、非终结失败重试、其它键状态不阻塞本键重拉。 */
+    private void refetchClipAfterFallback(long cid) {
+        if (epId > 0) {
+            if (cid > 0) {
+                fetchClipForPlayback(2, epId, cid,
+                        resolvedAid > 0 ? String.valueOf(resolvedAid) : "", seasonId);
+            }
+        } else if (resolvedAid > 0 && cid > 0) {
+            fetchClipForPlayback(1, resolvedAid, cid, "", 0L);
+        }
+    }
+
+    /** 落地 clip：建 Tracker 并同步 907 行门控（面板打开时 rebuildRows 插拔 907）。 */
+    private void applyClip(Models.Clip clip) {
+        currentClip = clip;
+        clipTracker = new ClipSkipLogic.Tracker(clip);
+        if (settingsPanel != null) {
+            settingsPanel.setClipAvailable(ClipSkipLogic.isAvailable(clip));
+        }
+    }
+
+    /** updateProgress 续播钩子之后的 clip 判定：预警弹 tv_toast 一次、区间内
+     *  seekTo(end*1000) 并弹 tv_toast_done（抑制规则在 ClipSkipLogic）；clip
+     *  seek 不写 pendingRestore*、不调 invalidateRestoreIntents。 */
+    private void checkClipSkip() {
+        if (isLive || player == null || clipTracker == null) {
+            return;
+        }
+        // D5：恢复 seek 未消费期间（pendingRestoreSeekMs>0 待 READY 落地，或初始
+        // 续播 resumePositionMs>0 未消费、时长未知待 tick 重试）暂缓消费分段——
+        // seek 与预警均暂缓，不重置 Tracker；两来源均消费/清零后 tick 恢复。
+        if (ClipSkipLogic.shouldDeferClipCheck(pendingRestoreSeekMs,
+                resumePositionMs, resumeSeekApplied)) {
+            return;
+        }
+        long posSec = player.getCurrentPosition() / 1000L;
+        long dur = player.getDuration();
+        boolean durationKnown = dur > 0 && dur != C.TIME_UNSET;
+        ClipSkipLogic.TickResult result = clipTracker.tick(posSec,
+                Prefs.getSkipTitlesAndEndings(), durationKnown,
+                durationKnown ? dur / 1000L : 0L);
+        if (result.kind == ClipSkipLogic.TickResult.Kind.SEEK) {
+            player.seekTo(result.seekToMs);
+            if (result.toastText != null && !result.toastText.isEmpty()) {
+                showHint(result.toastText);
+            }
+        } else if (result.kind == ClipSkipLogic.TickResult.Kind.WARN) {
+            if (result.toastText != null && !result.toastText.isEmpty()) {
+                showHint(result.toastText);
+            }
+        }
+    }
+
+    /** prepare 前是否有恢复意图待消费（决定 OP start==0 初位置是否让位于恢复 seek）。 */
+    private boolean hasPendingRestoreIntent() {
+        return pendingLineSwitch.isArmed() || pendingReprepareRestore.isArmed()
+                || pendingRestoreSeekMs > 0
+                || (!resumeSeekApplied && resumePositionMs > 0);
+    }
+
+    /** OP start==0 初位置门控（prepare 消费恢复意图之后调用）：无恢复意图且
+     *  clip 已就绪时 seek 到 end*1000；clip 迟到则由 updateProgress 的 tick 兜底。 */
+    private void applyClipInitialPosition(boolean hasRestoreIntent) {
+        if (isLive || player == null || hasRestoreIntent) {
+            return;
+        }
+        long target = ClipSkipLogic.initialSeekMs(currentClip,
+                Prefs.getSkipTitlesAndEndings(), hasRestoreIntent);
+        if (target >= 0) {
+            player.seekTo(target);
+        }
     }
 
     /** pgc 降清晰度回退时的 durl 回调。创建即发起请求：代际守卫在此自增。 */
@@ -3355,6 +3547,9 @@ public class PlayerActivity extends ScaledActivityBase {
         showCenterHint(getString(R.string.player_fix_quality_dash_fallback, why));
         requestedQn = Prefs.QN_720;
         BiliClient.fetchPlayUrl(bvid, cid, Prefs.QN_720, durlCallback(cid, true));
+        // 907 D2：回退自增 playUrlGen 不再误杀 clip，但显式兜底重拉——
+        // 缓存命中直接 applyClip，在途不重复，非终结失败重试。
+        refetchClipAfterFallback(cid);
     }
 
     // ---------------------------------------------------------------- fix-4003 解码失败自动降级
@@ -3598,6 +3793,8 @@ public class PlayerActivity extends ScaledActivityBase {
             showCenterHintCritical(getString(R.string.player_decode_fallback_hint,
                     "已降档 " + Prefs.qualityLabel(pgcTarget) + " 重试"));
             BiliClient.fetchPgcPlayUrl(epId, pgcTarget, pgcDurlCallback());
+            // 907 D2：降档回退兜底重拉 clip。
+            refetchClipAfterFallback(currentCid);
             return true;
         }
         requestedQn = next;
@@ -3611,6 +3808,8 @@ public class PlayerActivity extends ScaledActivityBase {
         } else {
             BiliClient.fetchPlayUrl(bvid, currentCid, next, durlCallback(currentCid, true));
         }
+        // 907 D2：降档回退兜底重拉 clip（在途不重复、缓存命中直接落地）。
+        refetchClipAfterFallback(currentCid);
         return true;
     }
 
@@ -4398,7 +4597,10 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // 同内容重 prepare 保进度（线路切换 / 停滞自愈 / 解码降级 / 手动切档）：
         // 统一单次消费（时长未知待 READY 兜底），意图已被失效时无操作。
+        boolean clipHasRestoreIntent = hasPendingRestoreIntent();
         consumeRestoreSeekAfterPrepare();
+        // 907：OP start==0 初位置仅在无恢复意图时应用（否则依赖 tick 兜底）
+        applyClipInitialPosition(clipHasRestoreIntent);
         scheduleSelectedFormatLog(); // 一次性打印实际解析格式，TV 侧定性硬解
         actualQualityQn = actual; // 会话级回写实际生效档（面板 ✓ / 底栏标签经 displayQuality() 读取）
         hideState();
@@ -5062,7 +5264,10 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         // 同内容重 prepare 保进度（线路切换 / 停滞自愈备用线 / 解码降级 durl）：
         // 直播不经 arm、消费侧 isLive 作废（handleLineChanged 直播分支从边缘起播）。
+        boolean clipHasRestoreIntent = hasPendingRestoreIntent();
         consumeRestoreSeekAfterPrepare();
+        // 907：OP start==0 初位置仅在无恢复意图时应用（否则依赖 tick 兜底）
+        applyClipInitialPosition(clipHasRestoreIntent);
     }
 
     /** 直播 HLS 地址判定：B 站直播 HLS 流均为 .m3u8（可带查询参数）。 */
@@ -5203,6 +5408,8 @@ public class PlayerActivity extends ScaledActivityBase {
         if (!resumeSeekApplied && resumePositionMs > 0) {
             applyResumeSeekIfNeeded();
         }
+        // 907：续播钩子之后判定片头/片尾（恢复落入 OP 区间时 tick 随后跳过）
+        checkClipSkip();
         long pos = player.getCurrentPosition();
         if (isLive) {
             // 直播无固定时长：分段计时只显示直播状态标识（官方直播态无 dump，按现有行为保留）

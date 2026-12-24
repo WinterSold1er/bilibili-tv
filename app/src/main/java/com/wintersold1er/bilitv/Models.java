@@ -142,6 +142,37 @@ public final class Models {
         public Dash dash;
         /** pgc（会员专享）接口专用：1=仅试看。 */
         public int is_preview;
+        /** TV /x/tv/playurl 专有片头/片尾分段（UGC 恒 null；PGC 部分集有值）。web playurl 缺键为 null 无害。 */
+        public Clip clip;
+    }
+
+    /**
+     * TV playurl clip 分段点（官方 ClipPoint）：start/end 单位<b>秒</b>（qn3 seek
+     * {@code end*1000}、pos/1000 对比已证实）。clip_type 1=OP 片头 / 2=ED 片尾；
+     * clipType 为服务端字符串形态（"CLIP_TYPE_OP" 等），仅展示/日志用，判定以
+     * clip_type 为准。tv_toast=预警提示、tv_toast_done=跳过后提示；toastText
+     * 官方 qn3 从不消费（仅保留解析）。
+     */
+    public static class ClipPoint {
+        public int start;
+        public int end;
+        public String toastText;
+        public String clipType;
+        public String tv_toast;
+        public int clip_type;
+        public String tv_toast_done;
+    }
+
+    /**
+     * TV playurl clip 容器（官方 Clip）：{@code switch} 为<b>服务端</b>开关标志
+     * （非用户偏好；用户开关为 Prefs SkipTitlesAndEndings）。{@code switch} 是
+     * Java 关键字，用 {@link SerializedName} 映射；缺失时 Gson 默认 false。
+     * clip_list_info 缺失时为 null，{@link ClipSkipLogic#sanitize} 归一为空列表。
+     */
+    public static class Clip {
+        @SerializedName("switch")
+        public boolean serverSwitch;
+        public List<ClipPoint> clip_list_info;
     }
 
     // ---------------------------------------------------------------- DASH（fnval=4048）

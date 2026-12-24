@@ -1,0 +1,30 @@
+am_start rc=0 cold=True fg=com.wintersold1er.bilitv/.PlayerActivity
+READY=True
+sample-0 elapsed=11.8s time=None hint=None
+sample-1 elapsed=22.8s time=None hint=None
+sample-2 elapsed=33.8s time=None hint=None
+sample-3 elapsed=43.3s time=00:47 hint=None
+menu has_menu=False texts=['9.3分', '907-supplement-ep276902', '全11集']
+settings_primary texts=[]
+more has907=False more_labels=[] all_texts=[]
+hide-0 elapsed=79.5s has_menu=False time=None
+seek-5 elapsed=89.8s time=None hint=None
+seek-10 elapsed=100.1s time=None hint=None
+seek-15 elapsed=109.9s time=None hint=None
+seek-20 elapsed=119.8s time=None hint=None
+seek-25 elapsed=129.7s time=None hint=None
+seek-30 elapsed=139.5s time=None hint=None
+seek-35 elapsed=149.2s time=None hint=None
+seek-40 elapsed=159.1s time=None hint=None
+seek-45 elapsed=168.9s time=None hint=None
+poll-0 elapsed=174.4s time=None hint=None
+poll-1 elapsed=181.6s time=None hint=None
+poll-2 elapsed=189.0s time=None hint=None
+poll-3 elapsed=196.4s time=None hint=None
+poll-4 elapsed=204.0s time=None hint=None
+poll-5 elapsed=211.5s time=None hint=None
+poll-6 elapsed=218.9s time=None hint=None
+poll-7 elapsed=224.9s time=01:14 hint=None
+poll-8 elapsed=232.2s time=None hint=None
+poll-9 elapsed=239.7s time=None hint=None
+clip_log_lines=0
