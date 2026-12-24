@@ -93,7 +93,7 @@
 | TRI-01 | 首页连按 UP 3 次（500ms 内）无「按【返回键】回到顶部」提示 | 已实现 | `MainActivity.java`：UP 计数（3 次 / 500ms 窗口）→ `Toast`（`R.string.main_scroll_to_top`）；纯逻辑判定供单测 | `docs/e2e/rounds/round-011/REPORT.md`（单测 655）；`BACKLOG.md` 初始条目 |
 | TRI-02 | 弹幕子菜单缺 5205「记忆弹幕开关状态」 | 已实现 | `PlayerActivity.java`：弹幕设置 overlay 首组 `player_dm_remember_switch`；`Prefs.java` 弹幕开关持久化键 | round-011 单测 / E2E step14 设置面板 |
 | TRI-03 | 弹幕子菜单缺 5206「底部字幕区域防挡」 | 已实现 | `PlayerActivity.java`：弹幕设置 overlay「底部字幕区域防挡」开关；`Prefs.java` `dm_bottom_avoid` 键；`DanmakuView` 轨道避让 | round-011 单测 |
-| TRI-04 | 「更多」(9) 子面板整体缺失：906 进度显示 / 902 视频信息 / 911 在线人数显示无入口 | 已实现（部分） | `PlayerSettingsPanel.java`：「更多」二级面板（`toggleMoreState` / `moreRowValueRes`）；906 进度显示、911 在线人数显示已落地；902 视频信息复用 `PlayerActivity` 已有视频信息数据；Phase 2b 补齐 903 问题反馈（VOD/PGC 行序 906→902→903→908→911，直播 46 更多面板 901→903，见 TRI-18/33）；**907/910 仍显式阻塞，不展示入口** | `docs/alignment/INVESTIGATION-TRI-05-07.md`；round-011 E2E step14；round-017 补充实测 |
+| TRI-04 | 「更多」(9) 子面板整体缺失：906 进度显示 / 902 视频信息 / 911 在线人数显示无入口 | 已实现（部分） | `PlayerSettingsPanel.java`：「更多」二级面板（`toggleMoreState` / `moreRowValueRes`）；906 进度显示、911 在线人数显示已落地；902 视频信息复用 `PlayerActivity` 已有视频信息数据；Phase 2b 补齐 903 问题反馈（VOD/PGC 行序 906→902→903→908→911，直播 46 更多面板 901→903，见 TRI-18/33）；**907 已实现（见 §1.13 / TRI-16：仅 `clipAvailable` 时在「更多」动态行展示）；910 仍显式阻塞，不展示入口** | `docs/alignment/INVESTIGATION-TRI-05-07.md`；round-011 E2E step14；round-017 补充实测 |
 | TRI-05 | 音量均衡(49) 子面板缺失：影音模式(492) / 标准模式(491) / 关闭(490) | 阻塞 | ExoPlayer 栈无 loudnorm 等价 DSP（`PlayerActivity` / `PlayerSettingsPanel` 无音量均衡行）；不做假按钮。reviewer-70 复查维持阻塞：Media3 无 loudnorm 等价能力 | `INVESTIGATION-TRI-05-07.md`（阻塞判定）；reviewer-70（vectr #1581） |
 | TRI-06 | 举报(47) 入口缺失 | **已实现** | reviewer-70 复查纠正：47 = `0x2f`（此前按十进制记 47 误导）。app 已有 `BiliClient.buildTvLiveFeedbackListUrl` / `fetchTvLiveFeedbackList` / `submitTvLiveFeedback`（`/x/tv/live/feedback/list`、`/x/tv/live/feedback/add`）、`PlayerActivity.openLiveFeedbackPanel`；需 `access_key` | `FeedbackDataTest` / `PlayerFeedbackPanelTest`；reviewer-70（vectr #1581） |
 | TRI-07 | 「不感兴趣」(34) 底栏入口缺失 | 已实现 | `PlayerActivity.java`：`btn_menu_disliked`（行1 点赞与收藏之间）；`BiliClient.java` dislike 写端点 | round-011 单测 / E2E step13 |
@@ -105,7 +105,7 @@
 | TRI-13 | 「播放列表」(33) 入口缺失 | 已实现 | `PlayerActivity.java`：播放列表入口（队列 ≥2 时可见），复用当前队列数据 | round-011 单测 / E2E step13 |
 | TRI-14 | 「多视角切换」(15) 入口缺失 | 阻塞 | 15 = `0xf`。reviewer-70：`RelatedLiveMenuData` 用 `PlayerDataSource` 多路列表，本仓直播为单格式；无入口 | `INVESTIGATION-TRI-05-07.md`；reviewer-70（vectr #1581） |
 | TRI-15 | 「为TA充电」(59) 入口缺失 | 阻塞 | 59 = `0x3b`。reviewer-73：`AutoPlayCard.purchase_entry`（`button_style` / `jump_type` / `schema` 等）→ `cashier_desk` 原生收银台（非 WebView），数据源为 `GET /x/tv/card/view_v2`（见 TRI-09），无 TV `access_key` 时阻塞；涉资金，不做假入口 | `INVESTIGATION-TRI-05-07.md`；reviewer-70（vectr #1581）；reviewer-73（vectr #1594） |
-| TRI-16 | 「跳过片头片尾」(907) 缺失 | 阻塞 | reviewer-73：907 是另一条链路——`GET /x/tv/playurl` 响应 `data.clip{switch,clip_list_info[]}` → `ClipPoint{start,end,toastText,clipType,tv_toast,clip_type,tv_toast_done}`（`PlayUrlServiceApi`，`@BaseUrl http://api.bilibili.com`，仅 `TvAuthStore` 有 `access_key` 时携带；公共参数 + `LibBili.signQuery`）；web playurl 无 `clip` 字段，`Models.PlayurlData` 无 `clip`。**待游客态 `/x/tv/playurl` 是否下发 `data.clip` 探针判定**（不依赖 `card/view_v2` 的 `access_key` 前提）；无入口（ExoPlayer seek 实现待数据解锁） | `INVESTIGATION-TRI-20-33.md` 范围外，数据未证实；reviewer-70（vectr #1581）；reviewer-73（vectr #1594）；下一步游客态 `fetchTvPlayUrlMeta` 探针 |
+| TRI-16 | 「跳过片头片尾」(907) 缺失 | **已实现** | 2026-12-24 `2e68f2e`：`GET /x/tv/playurl`（`https` / `ts` 签名，type=1 UGC / type=2 PGC 参数）响应 `data.clip{switch,clip_list_info[]}` → `ClipPoint`（`BiliClient.fetchTvPlayUrlClip`）；纯逻辑 `ClipSkipLogic`（预警窗 `[start-5, start)` / seek 到 `end*1000` / done toast / 开关门控）+ `Prefs` 键 `skip_titles_endings`（默认 true）+ `PlayerSettingsPanel`「更多」907 动态行（仅 `clipAvailable` 时展示，行序 906/902/903/**907**/908/911）；保位 / 代际 / 回退处理（`ClipFetchGate` per-key token 防过期回调串扰）。游客态探针已证实 PGC 下发 `data.clip`（ep 276902 首段 `start=458`、`end=549`），UGC `data.clip` 恒 null → 907 行门控排除。三轮门禁 reviewer-907 REJECT → fix → reviewer-907-2 REJECT（Gate 全局单键）→ fix2 → reviewer-907-3 **APPROVE**；单测 983/0/0/0（+34 vs round-034 的 949）。round-035 补充实测预警 toast 已捕获；`6205982` 复现验证 907 行展示 / 458→549 seek / 开关关闭不再跳均 PASS（UGC 行缺席 dump UNVERIFIED，见 §1.13） | `ClipSkipLogicTest` / `TvPlayUrlClipParamsTest`；`docs/e2e/rounds/round-035/REPORT.md` §6；`evidence/clip-907-supplement.md`、`evidence/clip-907-verify.md`；reviewer-907 / 907-2 / 907-3 |
 | TRI-17 | 「镜像播放」(908) 缺失 | 已实现 | `PlayerSettingsPanel.java`：「更多」二级面板 908 开关（`toggleMoreState`）；`Prefs.getMirrorPlayback` / `setMirrorPlayback`；`PlayerActivity.mirrorScaleX`（`setScaleX` 翻转画面） | round-011 单测 |
 | TRI-18 | 「问题反馈」(903) 缺失 | **已实现** | Phase 2b：`PlayerActivity` 点击 903 暂停播放（`userPaused`）并 `startActivityForResult(HelpFeedbackActivity, 0x3040)`，打开官方 `/faq` 页（code 11 `help_self`）；返回焦点恢复（直播 `showMenu` 回焦 / 设置 `restoreAtMoreRow`），`feedbackLaunchPending` OK-UP 吞键守卫（唯一发键点在 `openHelpFeedback` try/catch 内，启动异常 catch 清 pending + Toast + restore）；触摸 903 行直达不分流 `selectedRow` | round-017 补充实测：VOD 设置面板 → 更多 → 问题反馈（第 3 次尝试）到达 `HelpFeedbackActivity`，无崩溃；reviewer-39/41 → fix2 → reviewer-43 APPROVE |
 | TRI-19 | 弹幕子菜单行序与官方 button 组不一致（速度在官方第 2 位、app 在末组） | 已实现 | `PlayerActivity.java`：弹幕设置 overlay 组序按官方 button 组重排（5205 → 5201 速度 → 5202 字号 → 5203 不透明度 → 5204 显示区域 → 5206 防挡）；类型屏蔽保留末组并注明非官方组 | round-011 单测 |
@@ -125,15 +125,16 @@
 | TRI-33 | 直播「弹幕开关」(901) 与「更多」(46) 子面板未核：app 直播单行仅并入弹幕按钮 | 已实现 | `PlayerActivity.java`：直播形态 901 弹幕开关并入直播单行菜单（`btn_menu_danmaku`）；Phase 2b 扩展直播 46 更多面板为 901→903（903 同 TRI-18：暂停 + `startActivityForResult(HelpFeedbackActivity, 0x3040)`，返回 `showMenu` 回焦） | round-011 E2E step11/13；round-017 补充实测（VOD 903 路径验证入口可达） |
 | TRI-34 | 设置面板「更多」行 OK 键死行：确认无附加动作（应打开二级面板） | 已实现 | `PlayerSettingsPanel.java`：`onConfirm` 在「更多」行打开二级面板（906/908/911），BACK 返回主面板并回焦「更多」行；与 TRI-04 同一改造 | round-011 单测 / E2E step14 |
 
-**汇总**：已实现 20 项（含 TRI-04 部分落地、TRI-25 三模式
+**汇总**：已实现 21 项（含 TRI-04 部分落地、TRI-25 三模式
 对齐——未证实/降级项见 TRI-25 行，不夸大为全部细节已证实；Phase 2b 后 TRI-18
-由阻塞转为已实现；Round 9 reviewer-70 复查后 TRI-06 由阻塞转为已实现）；
-阻塞 8 项
-（TRI-05、09、10、11、12、14、15、16；另 TRI-04 中的 907/910 子项显式阻塞，不另计数）；
-不适用 3 项（TRI-21、23、28）；记录差异 3 项（TRI-20、24、32）。20+8+3+3=34，无悬空项。
+由阻塞转为已实现；Round 9 reviewer-70 复查后 TRI-06 由阻塞转为已实现；2026-12-24
+`2e68f2e` 后 TRI-16（907）由阻塞转为已实现，见 §1.13）；
+阻塞 7 项
+（TRI-05、09、10、11、12、14、15；另 TRI-04 中的 910 子项显式阻塞，不另计数）；
+不适用 3 项（TRI-21、23、28）；记录差异 3 项（TRI-20、24、32）。21+7+3+3=34，无悬空项。
 阻塞项的共同根因与下一步 P1 见 §1.9：39/42/53/59 数据源为
-`GET /x/tv/card/view_v2` 的 `AutoPlayCard`（无 TV `access_key` 时阻塞），
-907 数据源为 `GET /x/tv/playurl` 的 `data.clip`（待游客态探针判定）。
+`GET /x/tv/card/view_v2` 的 `AutoPlayCard`（无 TV `access_key` 时阻塞）；
+907 已由 `GET /x/tv/playurl` 的 `data.clip` 解锁并实现（见 §1.13）。
 34 项均已给出结论，无悬空项；阻塞项的解锁条件见 §2 与 §3。
 
 ## 1.1 个人中心页重建（2026-12-22，`647040c`）
@@ -997,6 +998,81 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
   **BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、本文未修改）；
   电视仍为 round-011 APK。
 
+## 1.13 907「跳过片头片尾」（2026-12-24，`2e68f2e`，复现验证 `6205982`）
+
+> 本节为 §1.12 之后 907（TRI-16）收口：PGC `GET /x/tv/playurl`
+> `data.clip` 链路实现 + round-035 回归 + `emulator-5556` 复现验证。
+> 数字以 `docs/e2e/rounds/round-035/REPORT.md` / `summary.json`、
+> `evidence/clip-907-supplement.md`、`evidence/clip-907-verify.md` 为准。
+> 电视不可用（用户指示改虚拟机复现），907 不在电视上实测；
+> `docs/e2e/evidence/tv-connectivity-2026-12-24.md` 最终结论 **BLOCKED**
+> （跳板机 `weather` 离线，零 UI 操作）。
+
+### 实现（`2e68f2e`）
+
+- 数据链路：`BiliClient.fetchTvPlayUrlClip` 调 `GET /x/tv/playurl`
+  （`https` / `ts` 签名，type=1 UGC / type=2 PGC 参数），解析
+  `data.clip{switch,clip_list_info[]}` → `ClipPoint`；游客态已证实 PGC
+  下发（探针 note #1639：PGC sid 28000 前 3 集 `switch=true`，ep 276902
+  首段 `start=458`、`end=549`、toastText「即将跳过片头」；UGC 250 条
+  热门 `data.clip` 全 null）。
+- 纯逻辑 `ClipSkipLogic`：预警窗 `[start-5, start)` 弹
+  `tv_player_hint`「即将跳过片头，可在播放设置中取消」，进入区间后
+  seek 到 `end*1000` 并弹 done toast「已跳过片头」；开关关闭时不跳。
+- 持久化 / UI：`Prefs` 键 `skip_titles_endings`（默认 true）；
+  `PlayerSettingsPanel`「更多」二级面板 907 动态行（仅
+  `clipAvailable` 时展示，PGC 行序 906/902/903/**907**/908/911；
+  UGC 无 clip 时门控排除）。注意：907 行在播放器「更多」面板，不在
+  `SettingActivity` 播放设置 tab（§1.5 口径不变）。
+- 保位 / 代际 / 回退：`ClipFetchGate` per-key token 防过期回调串扰；
+  clip fetch 失败 / 缺失时回退正常播放，不阻塞 playurl 主链路。
+- 审查：reviewer-907 **REJECT** → fix → reviewer-907-2 **REJECT**
+  （Gate 全局单键）→ fix2 → reviewer-907-3 **APPROVE**。
+- 单测：**983/0/0/0**（较 round-034 的 949，+34 为 907 新增：
+  `ClipSkipLogicTest` / `TvPlayUrlClipParamsTest` 等）。
+
+### round-035 回归（26 步，2026-12-24 10:30:52→10:42:12，680s）
+
+- 步骤 **PASS 24 / FAIL 0 / UNVERIFIED 2**（step03 气泡、step07
+  「猜你想搜」数据态，与 round-034 一致），断言 **P162 / F0 / U2**
+  （164 条），`overall=UNVERIFIED`、exit_code=0，`defects.json=[]`
+  （App 缺陷 0、工具 / 环境问题 0，`NEW_DEFECT` 0）；step19–25 全部
+  保持 PASS（step25 `mine-cookie-data` P12/F0/U0，25s）。
+- APK 7,885,157 B，sha256
+  `948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b`
+  （设备安装件与本地一致）；登录态 `uname=lsCoco` 计数 1、
+  `firstInstallTime` 不变；dropbox 3→3。
+- 工具 selftest 504/504 为 `96c7784` 时记录的工具链状态；round-035
+  `evidence/` 未留 `run_round.py --selftest` 输出（REPORT §1 如实记
+  缺口），不作本轮自测宣称。
+- 907 补充实测（`evidence/clip-907-supplement.md`，fresh11）：PGC
+  ep 276902 / season 28000 COLD 直达、READY、duration=1415330ms、
+  episodes count=11；预警 toast「即将跳过片头，可在播放设置中取消」
+  两次捕获（`fresh11-poll-3.xml` 01:43、`fresh11-poll-5.xml`），证
+  clip 已落地、全量 logcat 无 `tv clip missing` / `tv clip fetch failed`；
+  「更多」907 行展示与 seek 到 `end*1000` + done toast 因 HUD 3s
+  自动隐藏 vs uiautomator dump ~5s 竞态 **UNVERIFIED**；UGC
+  `BV1wUUDzpEqh` 播放正常、clip 日志 0 行（907 行缺席 dump UNVERIFIED，
+  代码门控 + 探针佐证）。
+
+### 复现验证（`6205982`，`evidence/clip-907-verify.md`）
+
+复刻 `run_round.py` 的 `_open_menu_and_dump` /
+`_pause_playback_for_menu_capture` 时序（暂停 → 保活 <3s → 空闲窗口
+dump），已装 APK 与 `2e68f2e` 对应、无需重装：
+
+| 检查项 | 结论 | 关键证据 |
+|---|---|---|
+| ① 907 行展示 | **PASS** | `dumps/907v-row-more.xml`：`跳过片头片尾` `[905,310][1010,338]`、值 `开启` `[1010,310][1170,338]`；6 行序：进度显示 / 视频信息 / 问题反馈 / **跳过片头片尾** / 镜像播放 / 在线人数显示 |
+| ② seek 458→549 | **PASS** | 暂停态 DPAD_RIGHT×44 后 `tv_time_current=07:29`（449s）→ 轮询 `seek-poll-0` 预警 hint → `seek-poll-1` `tv_time_current=09:09`（549s）+ hint `已跳过片头` |
+| ③ 开关关闭不再跳 | **PASS** | 值 `开启`→`关闭`、Prefs `skip_titles_endings=false`；seek 到 454s 播放连续读数 08:54（534s）→ 09:06（546s）→ 09:17（557s），跨 458–549 无跳变、无 hint；恢复开启 PASS（Prefs 复查 `true`） |
+| UGC 对照播放正常 / clip 日志 0 行 | **PASS** | `BV1wUUDzpEqh` READY duration=1665340ms；`grep -i clip`（排除 clipboard）0 行 |
+| UGC 对照 907 行缺席（dump） | **UNVERIFIED** | 主设置面板已 dump 但未进入二级面板（丢键）；佐证：clip 命中 0 行 + 探针 note #1639（UGC `data.clip` 恒 null → `isAvailable` 为 false） |
+
+907 结论：**已实现、已复现**（PGC 行展示 / seek / 开关门控三项 PASS）；
+仅 UGC 行缺席的 dump 直接证据 UNVERIFIED（门控由代码 + 探针 + clip
+日志 0 行佐证）。910 仍阻塞，不展示入口。
+
 ## 2. reviewer-4 额外缺口（`docs/alignment` 仅 vectr note #1380 留档）
 
 | 缺口 | 状态 | 证据 / 原因 | 解锁条件 |
@@ -1141,6 +1217,18 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    `c8c8eabe…`（7,875,290 B）/ `d46f10d9…`（7,875,339 B）；收藏容器
    实测 folders=9 totalMedia=95 visible=true、点 → `FavActivity` 9 夹 →
    BACK 仍可见；dropbox 3→3（见 §1.12）。
+- **907「跳过片头片尾」（TRI-16，`2e68f2e` + `6205982`）**：`fetchTvPlayUrlClip`
+  （`https` / `ts` 签名、type1-type2 参数）+ `ClipSkipLogic` 纯逻辑 +
+  `Prefs` `skip_titles_endings`（默认 true）+ `PlayerSettingsPanel` 907
+  动态行（仅 `clipAvailable`）+ 保位 / 代际 / 回退（`ClipFetchGate`
+  per-key token）；reviewer-907 REJECT → fix → reviewer-907-2 REJECT
+  （Gate 全局单键）→ fix2 → reviewer-907-3 **APPROVE**。单测
+  **983/0/0/0**（+34 vs 949）；round-035 26 步 **PASS 24 / FAIL 0 /
+  UNVERIFIED 2**、断言 P162/F0/U2、`defects.json=[]`、APK
+  `948cfaa8…`（7,885,157 B）；补充实测 PGC 预警 toast 已捕获（907 行
+  / seek HUD 竞态 UNVERIFIED）；复现验证（`clip-907-verify.md`）907 行
+  展示 / 458→549 seek / 开关关闭不再跳 / 恢复开启 / UGC 播放正常
+  均 PASS，UGC 行缺席 dump UNVERIFIED（见 §1.13）。
 - **Phase 2b（903 + 通知中心 code 14）**：reviewer-39 / 41（play 903）REJECT →
   整改 → reviewer-41 REJECT（启动异常）→ fix2 → reviewer-43 **APPROVE**；
   reviewer-40 / 42 / 44（通知）REJECT → fix → reviewer-42 REJECT（code 小数）
@@ -1182,21 +1270,21 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    （Round 11，见 §1.10），TV `access_key` 态仍待实测；我的资产 / 权益中心的数据与 URL
    （H5 / WebView 宿主已随 Phase 2 首批具备，见 §1.2）。关于 / 用户协议 /
    权限信息 / 项目指引入口已实现，不再阻塞。
-2. **端点 / 数据未证实**：TRI-05（DSP 能力）、09、10、11、12、14、15、16。
+2. **端点 / 数据未证实**：TRI-05（DSP 能力）、09、10、11、12、14、15。
    TRI-18（903）已随 Phase 2b 实现（打开官方 `/faq` 页，见 §1.3）；
    TRI-06（举报 47）已随 reviewer-70 复查确认已实现（`/x/tv/live/feedback/list|add`，
-   需 `access_key`，见 §1.8）。其余阻塞项按 reviewer-73 取证（vectr
-   #1594，见 §1.9）拆为两条独立链路：39/42/53/59 数据源为
+   需 `access_key`，见 §1.8）；907（TRI-16）已随 `2e68f2e` 实现并经
+   `6205982` 复现验证（见 §1.13），不再阻塞。其余阻塞项按 reviewer-73
+   取证（vectr #1594，见 §1.9）为同一链路：39/42/53/59 数据源为
    `GET /x/tv/card/view_v2` 的 `AutoPlayCard`（`pgc_ext` /
    `ugc_ext.up_ext.live_room` / `ad_ext.blue_link_ad` /
    `purchase_entry`），本仓只用 web playurl、从不取该接口，且无 TV
    `access_key` 时服务端行为未证实（TV 族 Web Cookie 恒 -101）→
-   **阻塞**；907 数据源为 `GET /x/tv/playurl` 的 `data.clip`，**待
-   游客态探针判定**是否下发。下一步 P1 两个探针：`fetchTvCardView`
-   （必带 `access_key`，无则 `onError`，解锁 39/42/53/59，优先级
-   42 → 39 → 53 → 59）与 `fetchTvPlayUrlMeta`（游客态 `data.clip`
-   探针，解锁 907 clip seek）；15/12/05 维持阻塞，59 涉资金不做
-   假入口。
+   **阻塞**。下一步 P1 探针：`fetchTvCardView`（必带 `access_key`，
+   无则 `onError`，解锁 39/42/53/59，优先级 42 → 39 → 53 → 59）；
+   907 的原 `fetchTvPlayUrlMeta` 游客态 `data.clip` 探针已被
+   `fetchTvPlayUrlClip` 实现取代（见 §1.13）；15/12/05 维持阻塞，
+   59 涉资金不做假入口。
 3. **数据态（非缺陷）**：step03 气泡、step07「猜你想搜」随服务端数据变化而 UNVERIFIED。
 4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的模式（code 8，
    待 `access_key`、不实现）、播放器检测完整页（code 12 目前仅 uri
@@ -1230,10 +1318,11 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
    （`bg_feedback_category` selector / `WatchLaterLogic.hasMore`
    `page.num<=0` 守卫 / loading 显示 `R.string.loading` /
    `MineActivity` 注释，+2 测试 → 943 全绿，reviewer-75 APPROVE）
-   与 reviewer-73 两条链路取证（见 §1.9）；剩余阻塞项下一步 P1
+   与 reviewer-73 两条链路取证（见 §1.9）；当时剩余阻塞项下一步 P1
    为两个探针：`fetchTvCardView`（`card/view_v2`，必带 `access_key`，
    解锁 39/42/53/59）与 `fetchTvPlayUrlMeta` 游客态 `data.clip`
-   探针（解锁 907）。
+   探针（解锁 907）——后者已由 §1.13 的 `fetchTvPlayUrlClip` 取代，
+   907 已实现已复现，仅 `fetchTvCardView` 仍待派。
    剩余：change_mode（code 8）**不实现、待 `access_key`**（无
    `access_key` 时官方切换均为服务端 POST / 扫码，现态失败关闭 no-op）；
     Round 11 已完成：Mine Cookie 数据门控统一谓词 + `Prefs.init` 冷启修复
@@ -1291,6 +1380,11 @@ reviewer-23 / 24 REJECT → 整改 → reviewer-25 APPROVE；debugger-mine-nav
     （`docs/e2e/evidence/tv-deploy-round032.md`，2026-12-23 09:12–09:13，
     **BLOCKED**：跳板机 `weather` 离线，未安装，只读引用、本文未修改）；
     电视仍为 round-011 APK。
+    round-035 无 TV 部署记录；电视连通性探测
+    `docs/e2e/evidence/tv-connectivity-2026-12-24.md`（2026-12-24 09:51，
+    **BLOCKED**：跳板机 `weather` 离线约 9 小时、SSH 超时、零 UI 操作；
+    用户指示电视不可用、全部改在 `emulator-5556` 复现，907 已在虚拟机
+    复现验证，见 §1.13），只读引用、本文未修改。
 
 > 本表为对齐阶段收口文档；后续若解锁条件满足，应逐项补实现并以新一轮 E2E 复验，
 > 而非直接改写 `BACKLOG.md` / `triage.jsonl` 生成物。

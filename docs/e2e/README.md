@@ -117,6 +117,7 @@ python3 tools/emulator-e2e/run_round.py \
 | round-030 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（**最终验收**：最终工具 selftest 492/492；同款 APK `6640d5aa` 与 round-029 完全一致；step25 新判据 PASS（P8）：`vip_buy_btn='立即开通'` 非空、`tv_uid='UID 9261535'`、kind=list、下滚 2 次命中「已是最新版本」；944 tests；dropbox 3→3） | [REPORT.md](rounds/round-030/REPORT.md) |
 | round-031 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（Round 13：收藏容器门控验证，26 步；947 tests；APK `c8c8eabe` 7,875,290 B，commit `0ac52f2`；selftest 492/492；step25 PASS（P8），`container_watch_later` bounds 右移 `(471, 366, 791, 551)` 仍屏内；收藏容器补充实测 folders=9 totalMedia=95 visible=true、点 → FavActivity 9 夹 → BACK 仍可见；dropbox 3→3） | [REPORT.md](rounds/round-031/REPORT.md) |
 | round-032 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（**最终验收**：reviewer-81 APPROVE 后最终代码重跑；949 tests；APK `d46f10d9` 7,875,339 B；selftest 492/492、26 步、pngstat 12/12；收藏容器复核 COLD 447ms、folders=9 totalMedia=95、点 → FavActivity 9 夹 → BACK；dropbox 3→3） | [REPORT.md](rounds/round-032/REPORT.md) |
+| round-035 | 2026-12-24 | UNVERIFIED（P24/F0/U2，断言 P162/F0/U2，exit 0） | 0（907「跳过片头片尾」实现后回归：26 步，983 tests（+34 vs 949）；APK `948cfaa8` 7,885,157 B，commit `2e68f2e`；step19–25 全部保持 PASS；907 补充实测 PGC 预警 toast 已捕获，907 行 / seek 因 HUD 竞态 UNVERIFIED；复现验证（`6205982`）907 行 / 458→549 seek / 开关关闭不再跳 PASS，UGC 行缺席 dump UNVERIFIED；电视连通性 BLOCKED，改虚拟机复现） | [REPORT.md](rounds/round-035/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -419,3 +420,41 @@ BACK 回 Mine 仍可见；无 FATAL，dropbox 3→3。TV 部署：round-031 无
 记录；round-032 部署由另一成员尝试（`evidence/tv-deploy-round032.md`，
 2026-12-23 09:12–09:13，**BLOCKED**：跳板机 `weather` 离线，未安装，
 只读引用、本段未修改）；电视当前仍为 round-011 APK。
+
+
+**2026-12-24 Round 15（907「跳过片头片尾」）+ round-035（commit
+`2e68f2e`，复现验证 `6205982`）**：`BiliClient.fetchTvPlayUrlClip`
+（`GET /x/tv/playurl`，`https` / `ts` 签名，type=1 UGC / type=2 PGC
+参数）解析 `data.clip{switch,clip_list_info[]}` → `ClipPoint`；
+`ClipSkipLogic` 纯逻辑（预警窗 `[start-5, start)` 弹「即将跳过片头，
+可在播放设置中取消」/ seek 到 `end*1000` 弹「已跳过片头」/ 开关关闭
+不跳）；`Prefs` 键 `skip_titles_endings`（默认 true）；
+`PlayerSettingsPanel`「更多」907 动态行（仅 `clipAvailable` 时展示，
+PGC 行序 906/902/903/**907**/908/911）；`ClipFetchGate` per-key
+token 保位 / 代际 / 回退。审查 reviewer-907 **REJECT** → fix →
+reviewer-907-2 **REJECT**（Gate 全局单键）→ fix2 → reviewer-907-3
+**APPROVE**。全量单测 **983/0/0/0**（较 round-034 的 949，+34 为
+907 新增：`ClipSkipLogicTest` / `TvPlayUrlClipParamsTest` 等）；
+工具 selftest 504/504 为 `96c7784` 时记录的工具链状态，round-035
+`evidence/` 未留 selftest 输出（REPORT §1 如实记缺口），不作本轮自测
+宣称。round-035 26 步 **PASS 24 / FAIL 0 / UNVERIFIED 2**（step03 /
+step07 数据态），断言 P162/F0/U2，`defects.json=[]`，exit 0
+（10:30:52→10:42:12，680s）；APK 7,885,157 B，sha256
+`948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b`；
+step19–25 全部保持 PASS（step25 P12/F0/U0，25s）；登录态
+`uname=lsCoco` 计数 1、`firstInstallTime` 不变，dropbox 3→3。907
+补充实测（`rounds/round-035/evidence/clip-907-supplement.md`，fresh11）：
+PGC ep 276902 / season 28000 预警 toast 两次捕获、clip 日志无失败；
+907 行展示与 seek 因 HUD 3s 自动隐藏 vs uiautomator dump ~5s 竞态
+**UNVERIFIED**；UGC `BV1wUUDzpEqh` 播放正常、clip 日志 0 行。复现
+验证（`rounds/round-035/evidence/clip-907-verify.md`，`emulator-5556`，
+复刻 `run_round.py` `_open_menu_and_dump` 时序）：① 907 行展示
+**PASS**；② seek **PASS**（07:29/449s → 预警 hint → 09:09/549s +
+「已跳过片头」）；③ 开关关闭不再跳 **PASS**（534→546→557s 跨
+458–549 无跳变）；③b 恢复开启 **PASS**；UGC 对照播放正常、clip 日志
+0 行 **PASS**，UGC 907 行缺席 dump **UNVERIFIED**（门控由代码 +
+探针 note #1639 + clip 日志 0 行佐证）。TV 部署：round-035 无记录；
+电视连通性探测 `evidence/tv-connectivity-2026-12-24.md`（2026-12-24
+09:51，**BLOCKED**：跳板机 `weather` 离线约 9 小时、SSH 超时、零 UI
+操作；用户指示电视不可用、全部改在 `emulator-5556` 复现），只读引用、
+本段未修改；电视当前仍为 round-011 APK。

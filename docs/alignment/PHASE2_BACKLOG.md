@@ -107,10 +107,13 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
 > 服务端行为未证实 → **阻塞**；907 来自 `GET /x/tv/playurl` 的
 > `data.clip{switch,clip_list_info[]}`（`PlayUrlServiceApi`，仅
 > `TvAuthStore` 有 `access_key` 时携带，公共参数 + `LibBili.signQuery`），
-> **待游客态探针判定**是否下发。**下一步 P1 两个探针**：`fetchTvCardView`
-> （必带 `access_key`，无则 `onError`；优先级 42 → 39 → 53 → 59）与
-> `fetchTvPlayUrlMeta` 游客态 `data.clip` 探针（解锁 907 clip seek）；
-> 15/12/05/59 维持阻塞（59 涉资金不做假入口）。
+> 游客态探针已证实 PGC 下发。**907 已关闭（2026-12-24，`2e68f2e` +
+> `6205982`，见 §7.11）**：`fetchTvPlayUrlClip` + `ClipSkipLogic` +
+> `Prefs skip_titles_endings` + 907 动态行，round-035 回归 + 复现验证
+> PASS。**下一步 P1 探针**：`fetchTvCardView`（必带 `access_key`，
+> 无则 `onError`；优先级 42 → 39 → 53 → 59）；907 的原
+> `fetchTvPlayUrlMeta` 游客态 `data.clip` 探针已被 `fetchTvPlayUrlClip`
+> 取代；15/12/05/59 维持阻塞（59 涉资金不做假入口）。
 
 | ID | 标题 | 解锁条件 |
 |---|---|---|
@@ -122,7 +125,7 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
 | TRI-12 | 「听视频」(54=`0x36`) | 仅儿童模式 `BlockScreenListen` 遮罩；维持阻塞 |
 | TRI-14 | 「多视角切换」(15=`0xf`) | `RelatedLiveMenuData` 用 `PlayerDataSource` 多路列表，本仓直播单格式；维持阻塞 |
 | TRI-15 | 「为TA充电」(59=`0x3b`) | `AutoPlayCard.purchase_entry`（`button_style` / `jump_type` / `schema` 等）→ `cashier_desk` 原生收银台（非 WebView）；数据源为 `GET /x/tv/card/view_v2`，无 TV `access_key` 时阻塞；涉资金不做假入口，维持阻塞 |
-| TRI-16 | 「跳过片头片尾」(907) | `GET /x/tv/playurl` 响应 `data.clip{switch,clip_list_info[]}` → `ClipPoint{start,end,toastText,clipType,tv_toast,clip_type,tv_toast_done}`；web playurl 无 `clip` 字段、`Models.PlayurlData` 无 `clip`；**待游客态 `/x/tv/playurl` 是否下发 `data.clip` 探针判定**（`fetchTvPlayUrlMeta`）+ ExoPlayer seek |
+| TRI-16 | 「跳过片头片尾」(907) | **已关闭（2026-12-24，`2e68f2e` + `6205982`，见 §7.11）**：`BiliClient.fetchTvPlayUrlClip`（`https` / `ts` 签名，type=1 UGC / type=2 PGC）解析 `data.clip{switch,clip_list_info[]}` → `ClipPoint`；`ClipSkipLogic` 纯逻辑（预警窗 `[start-5, start)` / seek 到 `end*1000` / done toast）；`Prefs` `skip_titles_endings`（默认 true）；`PlayerSettingsPanel` 907 动态行（仅 `clipAvailable`，PGC 行序 906/902/903/907/908/911）；`ClipFetchGate` per-key token 保位 / 代际 / 回退。reviewer-907 REJECT → fix → reviewer-907-2 REJECT（Gate 全局单键）→ fix2 → reviewer-907-3 APPROVE；单测 983/0/0/0；round-035 26 步 PASS 24 / FAIL 0 / UNVERIFIED 2、APK `948cfaa8…`；复现验证 `clip-907-verify.md`：907 行展示 / 458→549 seek / 开关关闭不再跳 / 恢复开启 PASS，UGC 行缺席 dump UNVERIFIED（门控由代码 + 探针 + clip 日志 0 行佐证） |
 | TRI-18 | 「问题反馈」(903) | **已完成（Phase 2b）**：播放器 903 打开官方 `/faq` 页（`HelpFeedbackActivity`，与 §1 help_feedback 同源）；直播 46 更多面板 901→903、VOD/PGC「更多」行序 906→902→903→908→911；仅反馈提交端点 / 表单字段仍未证实（FEEDBACK / KEFU 延后） |
 
 ## 5. 部署待办
@@ -646,4 +649,61 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   help 提交（不可做）；已登录 `switch_account` 账号管理（不建议实现）；
   vip / coupon 与 `cl_my_asset` → `/coupon`；`his_favo_guide_model`；
   播放器检测完整页（code 12 仅 uri 门控）；myinfo / combine 的 TV
+  `access_key` 态仍待实测。
+
+
+## 7.11 验证状态（2026-12-24，907「跳过片头片尾」实现 + round-035 + 复现验证）
+
+- 代码：commit `2e68f2e`（907 实现）+ `6205982`（复现验证证据）；
+  `BiliClient.fetchTvPlayUrlClip`（`GET /x/tv/playurl`，`https` /
+  `ts` 签名，type=1 UGC / type=2 PGC 参数）解析
+  `data.clip{switch,clip_list_info[]}` → `ClipPoint`；`ClipSkipLogic`
+  纯逻辑（预警窗 `[start-5, start)` 弹「即将跳过片头，可在播放设置中
+  取消」/ seek 到 `end*1000` 弹「已跳过片头」/ 开关关闭不跳）；
+  `Prefs` 键 `skip_titles_endings`（默认 true）；`PlayerSettingsPanel`
+  「更多」907 动态行（仅 `clipAvailable` 时展示，PGC 行序
+  906/902/903/**907**/908/911；907 行在播放器「更多」面板，不在
+  `SettingActivity` 播放设置 tab，§1 行 0 口径不变）；`ClipFetchGate`
+  per-key token 保位 / 代际 / 回退（防过期回调串扰，失败回退正常
+  播放）。清单见 `docs/alignment/RESOLUTION.md` §1.13。
+- 审查：reviewer-907 **REJECT** → fix → reviewer-907-2 **REJECT**
+  （Gate 全局单键）→ fix2 → reviewer-907-3 **APPROVE**。
+- 单测：**983/0/0/0**（较 round-034 的 949，+34 为 907 新增：
+  `ClipSkipLogicTest` / `TvPlayUrlClipParamsTest` 等）；工具 selftest
+  504/504 为 `96c7784` 时记录的工具链状态，round-035 `evidence/`
+  未留 selftest 输出（REPORT §1 如实记缺口），不作本轮自测宣称。
+- E2E round-035（26 步，2026-12-24 10:30:52→10:42:12，680s）：
+  **PASS 24 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），断言
+  **P162 / F0 / U2**（164 条），`overall=UNVERIFIED`、exit_code=0，
+  `defects.json=[]`；APK 7,885,157 B，sha256
+  `948cfaa8c6b8b79b69344da1f73f037b888a52916ff900796456315de0d2e26b`；
+  step19–25 全部保持 PASS（step25 P12/F0/U0，25s）；登录态
+  `uname=lsCoco` 计数 1、`firstInstallTime` 不变，dropbox 3→3。
+- 907 补充实测（`docs/e2e/rounds/round-035/evidence/clip-907-supplement.md`，
+  fresh11）：PGC ep 276902 / season 28000 COLD 直达、READY、
+  duration=1415330ms、episodes count=11；预警 toast 两次捕获
+  （`fresh11-poll-3.xml` 01:43、`fresh11-poll-5.xml`），证 clip 已落地，
+  全量 logcat 无 `tv clip missing` / `tv clip fetch failed`；「更多」
+  907 行展示与 seek 到 `end*1000` + done toast 因 HUD 3s 自动隐藏 vs
+  uiautomator dump ~5s 竞态 **UNVERIFIED**；UGC `BV1wUUDzpEqh` 播放
+  正常、clip 日志 0 行（907 行缺席 dump UNVERIFIED）。
+- 907 复现验证（`docs/e2e/rounds/round-035/evidence/clip-907-verify.md`，
+  `emulator-5556`，复刻 `run_round.py` `_open_menu_and_dump` 时序）：
+  ① 907 行展示 **PASS**（`跳过片头片尾` `[905,310][1010,338]`、值
+  `开启`；6 行序含 907）；② seek **PASS**（07:29/449s → 预警 hint →
+  09:09/549s + `已跳过片头`）；③ 开关关闭 **PASS**（值 `关闭`、Prefs
+  `skip_titles_endings=false`；534→546→557s 跨 458–549 无跳变）；
+  ③b 恢复开启 **PASS**；UGC 对照播放正常、clip 日志 0 行 **PASS**，
+  UGC 907 行缺席 dump **UNVERIFIED**（未进入二级面板，门控由代码 +
+  探针 note #1639 + clip 日志 0 行佐证）。
+- 部署：round-035 无 TV 部署记录；电视连通性探测
+  `docs/e2e/evidence/tv-connectivity-2026-12-24.md`（2026-12-24 09:51，
+  **BLOCKED**：跳板机 `weather` 离线约 9 小时、SSH 超时、零 UI 操作；
+  用户指示电视不可用、全部改在 `emulator-5556` 复现），只读引用、
+  本节未修改；电视当前仍为 round-011 APK。剩余：TRI-05/09/10/11/12/
+  14/15 阻塞（`fetchTvCardView` 探针解锁 39/42/53/59）；`container_hot`
+  仍待 `access_key`；change_mode（code 8，待 `access_key`）；help 提交
+  （不可做）；已登录 `switch_account` 账号管理（不建议实现）；vip /
+  coupon 与 `cl_my_asset` → `/coupon`；`his_favo_guide_model`；播放器
+  检测完整页（code 12 仅 uri 门控）；myinfo / combine 的 TV
   `access_key` 态仍待实测。
