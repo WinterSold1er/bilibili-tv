@@ -1,0 +1,5 @@
+search_input_onscreen	PASS	keyword 'mv' 已上屏（08-input dump search_text/EditText 锚点；docs/e2e/rounds/round-042/dumps/08-input.xml）
+screen_not_blank	PASS	VERDICT=PASS mean=26.930 stddev=55.335（08-search-query.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.SearchActivity（期望 com.wintersold1er.bilitv/.SearchActivity）
+pixel_diff:搜索结果视觉变化	PASS	MEANDIFF=23.353 >= 1.5（{'meandiff': 23.353, 'maxdiff': 255, 'changedfrac': 0.2168}）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）

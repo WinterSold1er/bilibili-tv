@@ -1,0 +1,14 @@
+[17:05:46] dump 20-exitdlg OK (41554B -> docs/e2e/rounds/round-042/dumps/20-exitdlg.xml)
+[17:05:47] 通知中心页面级直启（am start -W，不清数据）；fallback 不含 code14，直启仅证页面本体，入口可达性不在本步判据内
+[17:05:48] screenshot 20-notification-center -> OK (docs/e2e/rounds/round-042/screenshots/20-notification-center.png)
+[17:05:48] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.NotificationCenterActivity
+[17:05:50] dump 20-notification-center OK (14793B -> docs/e2e/rounds/round-042/dumps/20-notification-center.xml)
+[17:05:50] key DPAD_UP(19)
+[17:05:53] dump 20-notification-center-focus-1 OK (14792B -> docs/e2e/rounds/round-042/dumps/20-notification-center-focus-1.xml)
+[17:05:53] key DPAD_RIGHT(22)
+[17:05:57] dump 20-notification-center-tab2 OK (14792B -> docs/e2e/rounds/round-042/dumps/20-notification-center-tab2.xml)
+[17:05:57] key DPAD_CENTER(23)
+[17:06:01] dump 20-notification-center-tab2-selected OK (6978B -> docs/e2e/rounds/round-042/dumps/20-notification-center-tab2-selected.xml)
+[17:06:01] 20 切 Tab 后选中留档: focused_tab=预约提醒 status_present=True list_present=False
+[17:06:01] key BACK(4)
+[17:06:02] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity

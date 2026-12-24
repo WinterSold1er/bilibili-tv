@@ -137,19 +137,86 @@ public class SettingPageTest {
 
     @Test
     public void visiblePlayRowsOnlyHaveConsumers() {
-        assertEquals(Arrays.asList("online_display", "quality"),
+        // 官方布局子序（decoded res/layout/APKTOOL_RENAMED_0x7f0c0054.xml）：
+        // 清晰度(rv_11) → 跳过片头片尾(rv_12) → 在线人数显示(rv_people_num_display)。
+        assertEquals(Arrays.asList("quality", "skip_titles_endings", "online_display"),
                 Arrays.asList(SettingPageLogic.VISIBLE_PLAY_ROWS));
         assertTrue(SettingPageLogic.shouldShowPlayRow("online_display", false));
         assertTrue(SettingPageLogic.shouldShowPlayRow("quality", false));
+        assertTrue(SettingPageLogic.shouldShowPlayRow("skip_titles_endings", false));
+        assertTrue(SettingPageLogic.shouldShowPlayRow("skip_titles_endings", true));
         // autoplay 默认 gating false → 隐藏；开启后才展示。
         assertFalse(SettingPageLogic.shouldShowPlayRow("autoplay", false));
         assertTrue(SettingPageLogic.shouldShowPlayRow("autoplay", true));
         assertFalse(SettingPageLogic.shouldShowAutoplayRow(false));
         assertTrue(SettingPageLogic.shouldShowAutoplayRow(true));
-        // 无 app 消费点的行恒不展示（不假）。
+        // 无 app 消费点的行恒不展示（不假）；未知/null 行也不展示。
         assertFalse(SettingPageLogic.shouldShowPlayRow("video_ratio", true));
         assertFalse(SettingPageLogic.shouldShowPlayRow("codec_format", true));
-        assertFalse(SettingPageLogic.shouldShowPlayRow("skip_titles", true));
+        assertFalse(SettingPageLogic.shouldShowPlayRow("unknown_row", true));
+        assertFalse(SettingPageLogic.shouldShowPlayRow(null, true));
+    }
+
+    @Test
+    public void skipTitlesEndingsIndexRoundTripsWithDefaultOn() {
+        assertEquals("skip_titles_endings", SettingPageLogic.ROW_SKIP_TITLES_ENDINGS);
+        assertEquals("skip_titles_endings", SettingPageLogic.SKIP_TITLES_ENDINGS_KEY);
+        assertTrue(SettingPageLogic.SKIP_TITLES_ENDINGS_DEFAULT);
+        assertEquals(0, SettingPageLogic.skipTitlesEndingsIndex(true));
+        assertEquals(1, SettingPageLogic.skipTitlesEndingsIndex(false));
+        assertTrue(SettingPageLogic.skipTitlesEndingsFromIndex(0));
+        assertFalse(SettingPageLogic.skipTitlesEndingsFromIndex(1));
+        // 缺省/非法下标回落默认开启（与 Prefs 默认 true 一致）。
+        assertTrue(SettingPageLogic.skipTitlesEndingsFromIndex(99));
+        assertTrue(SettingPageLogic.skipTitlesEndingsFromIndex(-1));
+    }
+
+    @Test
+    public void skipTitlesEndingsToggleFlipsAndDoubleToggleRestores() {
+        assertFalse(SettingPageLogic.skipTitlesEndingsToggled(true));
+        assertTrue(SettingPageLogic.skipTitlesEndingsToggled(false));
+        // 两次翻转复原；chip 点击语义：下标取反后经 fromIndex 落盘值翻转。
+        assertTrue(SettingPageLogic.skipTitlesEndingsToggled(
+                SettingPageLogic.skipTitlesEndingsToggled(true)));
+        assertFalse(SettingPageLogic.skipTitlesEndingsToggled(
+                SettingPageLogic.skipTitlesEndingsToggled(false)));
+        assertFalse(SettingPageLogic.skipTitlesEndingsFromIndex(
+                1 - SettingPageLogic.skipTitlesEndingsIndex(true)));
+        assertTrue(SettingPageLogic.skipTitlesEndingsFromIndex(
+                1 - SettingPageLogic.skipTitlesEndingsIndex(false)));
+    }
+
+    @Test
+    public void skipRowSharesPrefsKeyWithPlayer907AndDefaultsTrue() throws Exception {
+        // 读/写同源：Prefs 键 skip_titles_endings 默认 true，SettingActivity
+        // 与 PlayerSettingsPanel 907 共用同一 get/set 方法，播放器侧
+        // PlayerActivity checkClipSkip 消费同一键。
+        String prefs = readRepo("app/src/main/java/com/wintersold1er/bilitv/Prefs.java");
+        assertTrue(prefs.contains("public static boolean getSkipTitlesAndEndings()"));
+        assertTrue(prefs.contains("return prefs().getBoolean(\"skip_titles_endings\", true);"));
+        assertTrue(prefs.contains("public static void setSkipTitlesAndEndings(boolean on)"));
+        assertTrue(prefs.contains("prefs().edit().putBoolean(\"skip_titles_endings\", on).apply();"));
+        String panel = readRepo(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java");
+        assertTrue(panel.contains("skipOn = Prefs.getSkipTitlesAndEndings()"));
+        assertTrue(panel.contains("Prefs.setSkipTitlesAndEndings(skipOn)"));
+        String player = readRepo(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerActivity.java");
+        assertTrue(player.contains("Prefs.getSkipTitlesAndEndings()"));
+        String activity = readRepo(
+                "app/src/main/java/com/wintersold1er/bilitv/SettingActivity.java");
+        assertTrue(activity.contains("SettingPageLogic.ROW_SKIP_TITLES_ENDINGS"));
+        assertTrue(activity.contains("Prefs.getSkipTitlesAndEndings()"));
+        assertTrue(activity.contains("Prefs.setSkipTitlesAndEndings("));
+        assertTrue(activity.contains("skipTitlesEndingsIndex"));
+        assertTrue(activity.contains("skipTitlesEndingsFromIndex"));
+        assertTrue(activity.contains("R.string.player_more_skip_titles_endings"));
+        // 未初始化边界：Prefs.prefs() 在 sPrefs==null 时抛 IllegalStateException，
+        // SettingActivity.onCreate 须先 Prefs.init(this) 再 showPane 读 Prefs。
+        assertTrue(prefs.contains("throw new IllegalStateException(\"Prefs.init(Context) 未调用\")"));
+        int initIdx = activity.indexOf("Prefs.init(this)");
+        int paneIdx = activity.indexOf("showPane(selectedTab);");
+        assertTrue(initIdx >= 0 && paneIdx > initIdx);
     }
 
     @Test

@@ -1,0 +1,19 @@
+final-state 2026-12-24 17:09:52 +0800 (E2E 结束后立即复核) + supplement 结束复核
+adb: ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556
+--- shell id ---
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- foreground (E2E end) ---
+topResumedActivity=ActivityRecord{9a935c7 u0 com.wintersold1er.bilitv/.MainActivity t831}
+run.log 收尾前台: com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity (17:09:45)
+--- uname key only ---
+uname_count=1
+    <string name="uname">lsCoco</string>
+--- dropbox data_app_crash entries (still baseline 3, all 2026-12-22) ---
+2026-12-22 21:29:48 data_app_crash (text, 5568 bytes)
+2026-12-22 21:30:09 data_app_crash (text, 2422 bytes)
+2026-12-22 23:25:36 data_app_crash (text, 2434 bytes)
+--- local vs device APK ---
+12e12db44013159f18714161f0b912bc1e68fb7a20758bf6ee8e0c62d7c96917  app/build/outputs/apk/release/app-release.apk
+12e12db44013159f18714161f0b912bc1e68fb7a20758bf6ee8e0c62d7c96917  docs/e2e/rounds/round-042/evidence/app-base.apk
+--- supplement end (17:10) ---
+Setting skip 恢复后: skip_titles_endings=true (bilitv_prefs.xml); BACK 后 topResumedActivity=MainActivity; dropbox 仍 3 条; uname_count=1/lsCoco

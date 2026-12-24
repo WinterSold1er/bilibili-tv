@@ -30,8 +30,15 @@ import java.util.List;
  *       默认 true；关闭弹确认对话框「关闭个性化内容推荐」/「保持现状」/「关闭」。</li>
  *   <li>播放设置：在线人数显示键 {@code people_num_display}（app
  *       {@link Prefs#getOnlineDisplay()}，PlayerActivity 已消费）；清晰度复用
- *       app 既有 {@link Prefs#getQuality()}（PlayerActivity 起播消费）。
- *       画面比例/编码格式/跳过片头片尾/开机自动播放无 app 消费点
+ *       app 既有 {@link Prefs#getQuality()}（PlayerActivity 起播消费）；跳过
+ *       片头片尾键 {@code skip_titles_endings}（app
+ *       {@link Prefs#getSkipTitlesAndEndings()} 默认 true，PlayerActivity
+ *       checkClipSkip 与播放器「更多」907 同源消费）。官方布局
+ *       （decoded res/layout/APKTOOL_RENAMED_0x7f0c0054.xml，BaseSettingFragment
+ *       rv_11/rv_12/rv_people_num_display 绑定）：清晰度 → 延迟开机自动播放
+ *       → <b>跳过片头片尾</b> → 音量均衡/画面比例/播放解码/编码格式 →
+ *       在线人数显示；可见行按该官方子序排列（quality、skip、online）。
+ *       画面比例/编码格式/开机自动播放无 app 消费点
  *       （播放器栈未接线）→ 本层仅保留 gating 语义，不展示行（不假）。</li>
  * </ul>
  */
@@ -128,8 +135,17 @@ public final class SettingPageLogic {
 
     public static final String ROW_ONLINE_DISPLAY = "online_display";
     public static final String ROW_QUALITY = "quality";
-    /** 仅展示（有 app 消费点）的行 id，顺序即 UI 顺序。 */
-    public static final String[] VISIBLE_PLAY_ROWS = {ROW_ONLINE_DISPLAY, ROW_QUALITY};
+    /** 跳过片头片尾行 id，与 Prefs 键 {@code skip_titles_endings} 对齐。 */
+    public static final String ROW_SKIP_TITLES_ENDINGS = "skip_titles_endings";
+    /** Prefs 键（与播放器「更多」907 / PlayerActivity 消费同源，勿另建键）。 */
+    public static final String SKIP_TITLES_ENDINGS_KEY = "skip_titles_endings";
+    /** 官方 SkipTitlesAndEndings 默认 true（Prefs.getSkipTitlesAndEndings 缺省）。 */
+    public static final boolean SKIP_TITLES_ENDINGS_DEFAULT = true;
+    /** 仅展示（有 app 消费点）的行 id，顺序即 UI 顺序：官方布局子序
+     *  清晰度（rv_11）→ 跳过片头片尾（rv_12）→ 在线人数显示
+     *  （rv_people_num_display，位于画面比例/解码/编码之后）。 */
+    public static final String[] VISIBLE_PLAY_ROWS =
+            {ROW_QUALITY, ROW_SKIP_TITLES_ENDINGS, ROW_ONLINE_DISPLAY};
 
     /** 开机自动播放行 gating：官方 TvUtils.getEnablePlaySwitch /
      *  feed_cfg_auto_play_switch 默认 false → 默认隐藏。 */
@@ -137,13 +153,29 @@ public final class SettingPageLogic {
         return enablePlaySwitch;
     }
 
-    /** 行是否展示：在线人数/清晰度恒展示；autoplay 仅 gating 开启时；
-     *  ratio/codec/skip 等无消费点行恒不展示。 */
+    /** 行是否展示：在线人数/清晰度/跳过片头片尾恒展示（均有 Prefs 消费点）；
+     *  autoplay 仅 gating 开启时；ratio/codec 等无消费点行恒不展示。 */
     public static boolean shouldShowPlayRow(String rowId, boolean autoplayEnabled) {
-        if (ROW_ONLINE_DISPLAY.equals(rowId) || ROW_QUALITY.equals(rowId)) {
+        if (ROW_ONLINE_DISPLAY.equals(rowId) || ROW_QUALITY.equals(rowId)
+                || ROW_SKIP_TITLES_ENDINGS.equals(rowId)) {
             return true;
         }
         return "autoplay".equals(rowId) && autoplayEnabled;
+    }
+
+    /** 跳过片头片尾开关下标：0=开启（默认 true）/1=关闭。 */
+    public static int skipTitlesEndingsIndex(boolean on) {
+        return on ? 0 : 1;
+    }
+
+    /** 0→true、1→false；非法值回落默认开启（与 Prefs 默认 true 一致）。 */
+    public static boolean skipTitlesEndingsFromIndex(int index) {
+        return index != 1;
+    }
+
+    /** 点击切换：翻转当前开关态（chip 点击写同一 Prefs 键后重建行）。 */
+    public static boolean skipTitlesEndingsToggled(boolean current) {
+        return !current;
     }
 
     /** 在线人数显示：0=开启（默认 true）/1=关闭。 */

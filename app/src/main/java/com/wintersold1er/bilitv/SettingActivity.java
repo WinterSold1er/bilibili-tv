@@ -36,9 +36,12 @@ import java.util.List;
  * <p>实现范围（证据充分且 app 可真实消费/存储）：</p>
  * <ul>
  *   <li>播放设置：在线人数显示（{@link Prefs#getOnlineDisplay()}，PlayerActivity
- *       已消费）、清晰度（{@link Prefs#getQuality()}，PlayerActivity 起播消费）。
- *       画面比例/编码格式/跳过片头片尾/开机自动播放/其余行无 app 消费点
- *       （播放器栈未接线）→ 不展示（见 {@link SettingPageLogic} gating）。</li>
+ *       已消费）、清晰度（{@link Prefs#getQuality()}，PlayerActivity 起播消费）、
+ *       跳过片头片尾（{@link Prefs#getSkipTitlesAndEndings()}，默认 true，与
+ *       播放器「更多」907 / PlayerActivity checkClipSkip 同源消费；官方布局子序
+ *       清晰度 → 跳过片头片尾 → 在线人数显示）。画面比例/编码格式/开机自动
+ *       播放/其余行无 app 消费点（播放器栈未接线）→ 不展示
+ *       （见 {@link SettingPageLogic} gating）。</li>
  *   <li>隐私设置：GET /x/tv/setting/privacy 列表 + 点击立即提交
  *       （防重入、失败不更新本地值并 Toast）；无 access_key 照调（fallback ""）。
  *       本地 home_switch 追加（需 homeModeSwitch 配置，app 无 → 不追加）、
@@ -199,8 +202,14 @@ public class SettingActivity extends ScaledActivityBase {
             title.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             ((LinearLayout.LayoutParams) title.getLayoutParams()).bottomMargin = dp(10);
-            title.setText(SettingPageLogic.ROW_QUALITY.equals(rowId)
-                    ? R.string.setting_quality : R.string.setting_online_display);
+            if (SettingPageLogic.ROW_QUALITY.equals(rowId)) {
+                title.setText(R.string.setting_quality);
+            } else if (SettingPageLogic.ROW_SKIP_TITLES_ENDINGS.equals(rowId)) {
+                // 文案与播放器 907 行同源（strings_player.xml，官方文案）。
+                title.setText(R.string.player_more_skip_titles_endings);
+            } else {
+                title.setText(R.string.setting_online_display);
+            }
             title.setTextColor(getResources().getColor(R.color.white));
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             row.addView(title);
@@ -219,6 +228,21 @@ public class SettingActivity extends ScaledActivityBase {
                 });
                 addChip(chips, getString(R.string.setting_off), current == 1, () -> {
                     Prefs.setOnlineDisplay(SettingPageLogic.onlineDisplayFromIndex(1));
+                    rebuildPlayRows(rowsRoot);
+                });
+            } else if (SettingPageLogic.ROW_SKIP_TITLES_ENDINGS.equals(rowId)) {
+                // 与播放器「更多」907 同源：读/写 Prefs skip_titles_endings，
+                // 切换后 PlayerActivity checkClipSkip 自然按新值生效。
+                int current = SettingPageLogic.skipTitlesEndingsIndex(
+                        Prefs.getSkipTitlesAndEndings());
+                addChip(chips, getString(R.string.setting_on), current == 0, () -> {
+                    Prefs.setSkipTitlesAndEndings(
+                            SettingPageLogic.skipTitlesEndingsFromIndex(0));
+                    rebuildPlayRows(rowsRoot);
+                });
+                addChip(chips, getString(R.string.setting_off), current == 1, () -> {
+                    Prefs.setSkipTitlesAndEndings(
+                            SettingPageLogic.skipTitlesEndingsFromIndex(1));
                     rebuildPlayRows(rowsRoot);
                 });
             } else {

@@ -1,0 +1,64 @@
+[17:08:20] cold start: Status: ok | TotalTime: 709
+[17:08:30] key DPAD_CENTER(23)
+[17:08:33] dump 26-preview-check OK (9055B -> docs/e2e/rounds/round-042/dumps/26-preview-check.xml)
+[17:08:33] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-042/dumps/26-preview-check.xml）
+[17:08:33] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[17:08:33] tap 134,625
+[17:08:36] dump 26-preview-wait1 OK (7257B -> docs/e2e/rounds/round-042/dumps/26-preview-wait1.xml)
+[17:08:36] 封面预览起播: 预览锚点已消失但尚未确认起播（loading=True，未见 bottom_bar/进度或非加载播放面锚点）——继续等待播放界面
+[17:08:41] dump 26-preview-wait2 OK (5398B -> docs/e2e/rounds/round-042/dumps/26-preview-wait2.xml)
+[17:08:41] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 2 次；docs/e2e/rounds/round-042/dumps/26-preview-wait2.xml）
+[17:08:41] 封面预览适配: status=started（dump=docs/e2e/rounds/round-042/dumps/26-preview-wait2.xml; triggers=1; polls=2; anchors=root_player/player_view）
+[17:08:49] 菜单捕获前播放器状态（logcat 当前进程）：state=READY playWhenReady=True isPlaying=True menu=None（26）
+[17:08:49] key DPAD_CENTER(23)
+[17:08:49] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：26
+[17:08:49] key DPAD_DOWN(20)
+[17:08:50] screenshot 26-menu-shot -> OK (docs/e2e/rounds/round-042/screenshots/26-menu-shot.png)
+[17:08:50] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[17:08:53] dump 26-menu OK (29954B -> docs/e2e/rounds/round-042/dumps/26-menu.xml)
+[17:08:53] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[17:08:53] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 3.1s)
+[17:08:53] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[17:08:53] key DPAD_DOWN(20)
+[17:08:56] dump 26-focus-down0 OK (29954B -> docs/e2e/rounds/round-042/dumps/26-focus-down0.xml)
+[17:08:56] 26: DOWN#1 focused='player_seek_bar'
+[17:08:56] key DPAD_DOWN(20)
+[17:08:58] dump 26-focus-down1 OK (29954B -> docs/e2e/rounds/round-042/dumps/26-focus-down1.xml)
+[17:08:58] 26: DOWN#2 focused='btn_menu_danmaku'
+[17:08:58] key DPAD_DOWN(20)
+[17:09:01] dump 26-focus-down2 OK (29954B -> docs/e2e/rounds/round-042/dumps/26-focus-down2.xml)
+[17:09:01] 26: DOWN#3 focused='btn_menu_next'
+[17:09:01] key DPAD_RIGHT(22)
+[17:09:04] dump 26-focus-right0 OK (29954B -> docs/e2e/rounds/round-042/dumps/26-focus-right0.xml)
+[17:09:04] 26: RIGHT#1 focused='btn_menu_quality'
+[17:09:04] key DPAD_RIGHT(22)
+[17:09:07] dump 26-focus-right1 OK (29954B -> docs/e2e/rounds/round-042/dumps/26-focus-right1.xml)
+[17:09:07] 26: RIGHT#2 focused='btn_menu_speed'
+[17:09:07] key DPAD_RIGHT(22)
+[17:09:09] dump 26-focus-right2 OK (29954B -> docs/e2e/rounds/round-042/dumps/26-focus-right2.xml)
+[17:09:09] 26: RIGHT#3 focused='btn_menu_settings'
+[17:09:09] key DPAD_CENTER(23)
+[17:09:14] dump 26-panel OK (39342B -> docs/e2e/rounds/round-042/dumps/26-panel.xml)
+[17:09:14] key DPAD_DOWN(20)
+[17:09:14] key DPAD_DOWN(20)
+[17:09:15] key DPAD_DOWN(20)
+[17:09:15] key DPAD_DOWN(20)
+[17:09:16] key DPAD_CENTER(23)
+[17:09:19] dump 26-more-try1 OK (41004B -> docs/e2e/rounds/round-042/dumps/26-more-try1.xml)
+[17:09:20] screenshot 26-danmaku-more -> OK (docs/e2e/rounds/round-042/screenshots/26-danmaku-more.png)
+[17:09:20] key DPAD_DOWN(20)
+[17:09:21] key DPAD_CENTER(23)
+[17:09:21] screenshot 26-after-toggle -> OK (docs/e2e/rounds/round-042/screenshots/26-after-toggle.png)
+[17:09:25] dump 26-after-toggle OK (41004B -> docs/e2e/rounds/round-042/dumps/26-after-toggle.xml)
+[17:09:27] dump 26-after-toggle-poll1 OK (41004B -> docs/e2e/rounds/round-042/dumps/26-after-toggle-poll1.xml)
+[17:09:29] dump 26-after-toggle-poll2 OK (41004B -> docs/e2e/rounds/round-042/dumps/26-after-toggle-poll2.xml)
+[17:09:32] dump 26-after-toggle-poll3 OK (41004B -> docs/e2e/rounds/round-042/dumps/26-after-toggle-poll3.xml)
+[17:09:34] dump 26-after-toggle-poll4 OK (41004B -> docs/e2e/rounds/round-042/dumps/26-after-toggle-poll4.xml)
+[17:09:36] dump 26-after-toggle-poll5 OK (41004B -> docs/e2e/rounds/round-042/dumps/26-after-toggle-poll5.xml)
+[17:09:36] key DPAD_CENTER(23)
+[17:09:37] screenshot 26-after-restore -> OK (docs/e2e/rounds/round-042/screenshots/26-after-restore.png)
+[17:09:40] dump 26-after-restore OK (41004B -> docs/e2e/rounds/round-042/dumps/26-after-restore.xml)
+[17:09:40] key BACK(4)
+[17:09:41] key BACK(4)
+[17:09:41] key BACK(4)
+[17:09:42] key BACK(4)

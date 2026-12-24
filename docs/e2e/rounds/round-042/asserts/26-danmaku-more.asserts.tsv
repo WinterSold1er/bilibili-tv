@@ -1,0 +1,7 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+danmaku_more_row	PASS	901『弹幕开关』位于第 2 位（首行=进度显示），初始值='开启'，全行序=['进度显示', '弹幕开关', '视频信息', '问题反馈', '镜像播放', '在线人数显示']（唤出轮次 1；docs/e2e/rounds/round-042/dumps/26-more-try1.xml）
+danmaku_more_toggle	PASS	切换后 901 行值 '开启' -> '关闭'（dump docs/e2e/rounds/round-042/dumps/26-after-toggle.xml）
+danmaku_more_hint	UNVERIFIED	切换后 1600ms 窗口内 6 次 dump 均无 tv_player_hint（hint 仅 1600ms 淡出，dump 时序敏感；行值已翻转=True；dump docs/e2e/rounds/round-042/dumps/26-after-toggle.xml 已留档）
+danmaku_more_restore	PASS	切回后 901 行值 '开启'（恢复为初始 '开启'；dump docs/e2e/rounds/round-042/dumps/26-after-restore.xml）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）
+danmaku_more_back	PASS	四发 BACK 后 ≤3s 回 MainActivity
