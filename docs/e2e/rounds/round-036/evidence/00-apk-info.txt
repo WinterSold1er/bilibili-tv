@@ -1,0 +1,7 @@
+pm_path=/data/app/~~8yXnq6q8jCsfFvWwSbkZ5w==/com.wintersold1er.bilitv-1tRRX50x2EIO5mulflONEQ==/base.apk
+sha256=c7a3651219af468fa88f120773c193ced27cf3d6432d9d8f0c7a8db6528d9a1e
+size=7886429
+versionName=0.10.0-beta
+versionCode=10010
+dirty_keywords=INSTRUMENT|instrLog|instrument4003|FAULT-INJECT
+scan=CLEAN: 扫描 3 个 dex + 0 个 so + resources.arsc（成功读取 4 个目标），关键字 [INSTRUMENT|instrLog|instrument4003|FAULT-INJECT] 无命中

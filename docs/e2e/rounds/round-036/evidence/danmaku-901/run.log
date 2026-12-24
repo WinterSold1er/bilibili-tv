@@ -1,0 +1,31 @@
+[emu-e2e 13:27:07] ▶ [901] 901 弹幕开关补充实测
+[emu-e2e 13:27:08] cold start: Status: ok | TotalTime: 597
+[emu-e2e 13:27:17] key DPAD_CENTER(23)
+[emu-e2e 13:27:20] dump 901-preview-check OK (9056B -> docs/e2e/rounds/round-036/evidence/danmaku-901/dumps/901-preview-check.xml)
+[emu-e2e 13:27:20] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-036/evidence/danmaku-901/dumps/901-preview-check.xml）
+[emu-e2e 13:27:20] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[emu-e2e 13:27:20] tap 134,625
+[emu-e2e 13:27:27] dump 901-preview-wait1 OK (5398B -> docs/e2e/rounds/round-036/evidence/danmaku-901/dumps/901-preview-wait1.xml)
+[emu-e2e 13:27:27] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-036/evidence/danmaku-901/dumps/901-preview-wait1.xml）
+[emu-e2e 13:27:27] 封面预览适配: status=started（dump=docs/e2e/rounds/round-036/evidence/danmaku-901/dumps/901-preview-wait1.xml; triggers=1; polls=1; anchors=root_player/player_view）
+[emu-e2e 13:27:35] 菜单捕获前播放器状态（logcat 当前进程）：state=READY playWhenReady=True isPlaying=True menu=None（901）
+[emu-e2e 13:27:35] key DPAD_CENTER(23)
+[emu-e2e 13:27:35] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：901
+[emu-e2e 13:27:35] key DPAD_DOWN(20)
+[emu-e2e 13:27:36] screenshot 901-menu-shot -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901/screenshots/901-menu-shot.png)
+[emu-e2e 13:27:36] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[emu-e2e 13:27:38] dump 901-menu OK (29932B -> docs/e2e/rounds/round-036/evidence/danmaku-901/dumps/901-menu.xml)
+[emu-e2e 13:27:38] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[emu-e2e 13:27:38] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.7s)
+[emu-e2e 13:27:38] tap 569,636
+[emu-e2e 13:27:41] screenshot 901-settings-primary -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901/screenshots/901-settings-primary.png)
+[emu-e2e 13:27:43] dump 901-settings-primary OK (39321B -> docs/e2e/rounds/round-036/evidence/danmaku-901/dumps/901-settings-primary.xml)
+[emu-e2e 13:27:43] key DPAD_DOWN(20)
+[emu-e2e 13:27:43] key DPAD_DOWN(20)
+[emu-e2e 13:27:44] key DPAD_DOWN(20)
+[emu-e2e 13:27:44] key DPAD_DOWN(20)
+[emu-e2e 13:27:45] key DPAD_CENTER(23)
+[emu-e2e 13:27:47] screenshot 901-more-before -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901/screenshots/901-more-before.png)
+[emu-e2e 13:27:49] dump 901-more-before OK (39320B -> docs/e2e/rounds/round-036/evidence/danmaku-901/dumps/901-more-before.xml)
+[emu-e2e 13:27:49]   [901] more_panel UNVERIFIED — 「更多」二级面板未捕获弹幕开关行 rows=[{'label': '00:17', 'value': '/01:56', 'bounds': '[1103,623][1220,649]'}, {'label': '按', 'value': '键选集', 'bounds': '[584,675][695,704]'}, 
+[emu-e2e 13:27:49] ◀ [901] UNVERIFIED（42s，断言 P0/F0/U1）

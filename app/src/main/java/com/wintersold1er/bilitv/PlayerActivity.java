@@ -7665,8 +7665,25 @@ public class PlayerActivity extends ScaledActivityBase {
                 }
 
                 @Override
+                public void onBeforeOpenMore() {
+                    // 进「更多」rebuildRows 前同步 901 态：overlay 总开关
+                    // (DM_SET_SWITCH) 期间已翻转 danmakuEnabled，面板
+                    // danmakuOn 陈旧——以运行时态回填，幂等。
+                    if (settingsPanel != null) {
+                        settingsPanel.setDanmakuVisible(danmakuEnabled);
+                    }
+                }
+
+                @Override
                 public void onMoreProgressChanged(boolean show) {
                     applyProgressDisplay();
+                }
+
+                @Override
+                public void onMoreDanmakuChanged(boolean on) {
+                    // 面板已翻转内部态，on 即目标态（== !danmakuEnabled）：
+                    // 走统一 setDanmakuEnabled（显隐 + 直播清理 + hint + 5205 记忆落盘）。
+                    setDanmakuEnabled(on);
                 }
 
                 @Override
@@ -8244,6 +8261,9 @@ public class PlayerActivity extends ScaledActivityBase {
         }
         if (settingsPanel != null) {
             settingsPanel.setVisibility(View.VISIBLE);
+            // overlay 总开关已翻转 danmakuEnabled：关闭时同步面板 901 态
+            // （与进「更多」前 onBeforeOpenMore 双保险，幂等）。
+            settingsPanel.setDanmakuVisible(danmakuEnabled);
             settingsPanel.focusDanmakuSettingsRow(); // 焦点回「弹幕设置」行（index 1）
         }
         clearActivityFocus();
@@ -8445,6 +8465,8 @@ public class PlayerActivity extends ScaledActivityBase {
                 ? (currentLivePlayInfo != null && currentLivePlayInfo.lineUrls != null
                         ? currentLivePlayInfo.lineUrls.size() : 0)
                 : currentLineCount);
+        // 901 弹幕开关行值取运行时当前态（勿用 Prefs 缺省），须在 open() 前同步。
+        settingsPanel.setDanmakuVisible(danmakuEnabled);
         settingsPanel.open();
         android.util.Log.i(TAG, "settings panel opened (menu kept visible for layered BACK)");
     }
@@ -13207,6 +13229,8 @@ public class PlayerActivity extends ScaledActivityBase {
         feedbackLaunchFromSettings = false;
         feedbackLaunchReturnFocus = null;
         if (fromSettings && settingsPanel != null) {
+            // 901 行值重开时亦须取运行时当前态（restoreAtMoreRow 内部 open()）。
+            settingsPanel.setDanmakuVisible(danmakuEnabled);
             settingsPanel.restoreAtMoreRow();
             if (settingsPanel.isOpen()) {
                 android.util.Log.i(TAG, "903 feedback return: settings panel restored at more row");

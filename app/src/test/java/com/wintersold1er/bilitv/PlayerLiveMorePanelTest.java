@@ -35,7 +35,7 @@ import org.w3c.dom.NodeList;
  * {@code MoreMenuData$b.V()} 903 经 BLRouter 跳官方内嵌 {@code /faq}
  * （requestCode 0x3040）后暂停播放——本 app 已有 HelpFeedbackActivity，
  * 903 落地为暂停后 startActivityForResult。
- * 本面板与 VOD/PGC type=9「更多」（PlayerSettingsPanel 906/902/903/908/911）
+ * 本面板与 VOD/PGC type=9「更多」（PlayerSettingsPanel 906/901/902/903/908/911）
  * 互斥独立，901 复用 {@code toggleDanmaku()} 与 35 同一状态/文案。
  */
 public class PlayerLiveMorePanelTest {
@@ -115,9 +115,11 @@ public class PlayerLiveMorePanelTest {
 
     @Test
     public void vodMorePanelContains903InOfficialOrder() {
-        // VOD/PGC type=9 面板含 903（906/902/903/908/911，官方 v159 相对序）
-        assertArrayEquals(new int[]{906, 902, 903, 908, 911},
+        // VOD/PGC type=9 面板含 903（906/901/902/903/908/911，官方 v159 相对序；
+        // 901 弹幕开关在 906 之后第二位）
+        assertArrayEquals(new int[]{906, 901, 902, 903, 908, 911},
                 PlayerSettingsPanel.moreRowIds());
+        assertEquals(901, PlayerSettingsPanel.moreRowIds()[1]);
     }
 
     @Test

@@ -1,0 +1,8 @@
+screen_not_blank	PASS	VERDICT=PASS mean=65.937 stddev=39.527（18-login-page-modes.png）
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.LoginActivity（期望 com.wintersold1er.bilitv/.LoginActivity）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）
+deep_text:login_modes	PASS	全部命中: 扫码登录|手机号验证|账号密码登录
+login_panel:qr	PASS	默认 QR 面板：可见 ('panel_qr', 'iv_tv_qrcode') 全在、隐藏 ('panel_sms', 'panel_account', 'et_sms_phone', 'et_account_username') 均缺席
+login_panel:sms	PASS	手机号验证面板：可见 ('panel_sms', 'et_sms_phone', 'et_sms_code') 全在、隐藏 ('panel_qr', 'panel_account', 'et_account_username') 均缺席
+login_panel:account	PASS	账号密码面板：可见 ('panel_account', 'et_account_username', 'et_account_password') 全在、隐藏 ('panel_qr', 'panel_sms', 'et_sms_phone') 均缺席
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 BACK 回首页）

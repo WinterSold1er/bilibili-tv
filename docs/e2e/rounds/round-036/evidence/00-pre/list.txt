@@ -1,0 +1,28 @@
+步骤计划（共 26 步；serial 唯一允许 emulator-5556）:
+ID   风险     名称                                       期望 Activity                       
+00   -      轮次准备：冷启动+体检+构建洁净+通道基线+崩溃基线               -                                 
+01   -      首页默认页（推荐）                                com.wintersold1er.bilitv/.MainActivity
+02   -      首页 tab 遍历（推荐→影视→动画）                      com.wintersold1er.bilitv/.MainActivity
+03   -      气泡行「历史/收藏」入口                             com.wintersold1er.bilitv/.HistoryActivity
+04   high   气泡「个人中心」→MineActivity 个人中心页              com.wintersold1er.bilitv/.MineActivity
+05   -      在追→我的常看→历史收藏页                            com.wintersold1er.bilitv/.HistoryActivity
+06   -      收藏页（收藏模式 rail 切换）                        com.wintersold1er.bilitv/.HistoryActivity
+07   -      搜索页初始态                                   com.wintersold1er.bilitv/.SearchActivity
+08   -      搜索关键词结果                                  com.wintersold1er.bilitv/.SearchActivity
+09   high   分区管理页（只读）                                com.wintersold1er.bilitv/.RegionManageActivity
+10   -      直播广场页                                    com.wintersold1er.bilitv/.LiveSquareActivity
+11   high   直播广场→直播间播放                               com.wintersold1er.bilitv/.PlayerActivity
+12   high   VOD 播放（首页首卡）                             com.wintersold1er.bilitv/.PlayerActivity
+13   high   播放器控制条唤出                                 com.wintersold1er.bilitv/.PlayerActivity
+14   high   播放器设置面板                                  com.wintersold1er.bilitv/.PlayerActivity
+15   -      关于页                                      com.wintersold1er.bilitv/.AboutActivity
+16   -      用户协议页                                    com.wintersold1er.bilitv/.LegalTextActivity
+17   -      首页两段 BACK（go2Top→退出确认弹窗）                 com.wintersold1er.bilitv/.MainActivity
+18   -      登录页三模式（扫码/手机号/账号密码）                      com.wintersold1er.bilitv/.LoginActivity
+19   -      个人中心 Phase 2 四入口（网络诊断/帮助与反馈/协议&隐私保护/扫码投屏） com.wintersold1er.bilitv/.MineActivity
+20   -      通知中心直启页面（code14 仅页面级）                    com.wintersold1er.bilitv/.NotificationCenterActivity
+21   -      设置页四 tab（播放/隐私/高级/分区管理）                  com.wintersold1er.bilitv/.SettingActivity
+22   -      播放实验室页（code6：倍速/4K chip + 脏检查对话框 + 恢复默认） com.wintersold1er.bilitv/.PlayerLabActivity
+23   -      稍后再看页直启（WatchLaterActivity：标题 + 列表/空/错误终态） com.wintersold1er.bilitv/.WatchLaterActivity
+24   -      帮助与反馈 type1 快捷反馈 6 分类 + type3 联系客服面板     com.wintersold1er.bilitv/.HelpFeedbackActivity
+25   -      Mine Cookie 登录态数据（info_bar/vip_bar/收藏容器→FavActivity/稍后再看容器→WatchLaterActivity） com.wintersold1er.bilitv/.MineActivity

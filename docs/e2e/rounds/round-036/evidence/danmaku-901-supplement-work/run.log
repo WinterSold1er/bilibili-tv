@@ -1,0 +1,178 @@
+[emu-e2e 13:30:32] 901[exception] UNVERIFIED — AttributeError("'NoneType' object has no attribute 'screenshot' and no __dict__ for setting new attributes")
+[emu-e2e 13:30:38] [901] 检测到残留退出弹窗——tap「取消」关闭（红线：绝不 tap「确定」）
+[emu-e2e 13:30:42] [901] 检测到残留退出弹窗——tap「取消」关闭（红线：绝不 tap「确定」）
+[emu-e2e 13:30:45] [901] 取消后复验：弹窗已关闭（第 2 轮）
+[emu-e2e 13:30:52] ▶ [901] 901 弹幕开关补充实测
+[emu-e2e 13:30:54] cold start: Status: ok | TotalTime: 695
+[emu-e2e 13:31:03] key DPAD_CENTER(23)
+[emu-e2e 13:31:06] dump 901a1-preview-check OK (8706B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-check.xml)
+[emu-e2e 13:31:06] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-check.xml）
+[emu-e2e 13:31:06] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[emu-e2e 13:31:06] tap 134,625
+[emu-e2e 13:31:14] dump 901a1-preview-wait1 OK (5402B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait1.xml)
+[emu-e2e 13:31:14] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait1.xml）
+[emu-e2e 13:31:14] 封面预览适配: status=started（dump=docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait1.xml; triggers=1; polls=1; anchors=root_player/player_view）
+[emu-e2e 13:31:22] key DPAD_CENTER(23)
+[emu-e2e 13:31:22] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu；日志通道未启用，沿用单次切换）：901a1
+[emu-e2e 13:31:22] key DPAD_DOWN(20)
+[emu-e2e 13:31:23] screenshot 901-menu-a1-shot -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-menu-a1-shot.png)
+[emu-e2e 13:31:23] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[emu-e2e 13:31:25] dump 901-menu-a1 OK (29981B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-menu-a1.xml)
+[emu-e2e 13:31:25] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[emu-e2e 13:31:25] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.6s)
+[emu-e2e 13:31:25] 901 menu attempt1: ok=True used=1 vod=['btn_menu_next', 'btn_menu_speed'] live=[] p=docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-menu-a1.xml
+[emu-e2e 13:31:25] 901[enter_vod] PASS — VOD 形态菜单命中 ['btn_menu_next', 'btn_menu_speed']（attempt 1，1 轮）
+[emu-e2e 13:31:25] tap 569,636
+[emu-e2e 13:31:29] dump 901-settings OK (39370B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-settings.xml)
+[emu-e2e 13:31:29] 901 settings rows: [{'top': 50, 'label': '设置', 'value': ''}, {'top': 108, 'label': '播放方式', 'value': '单集播放'}, {'top': 175, 'label': '弹幕设置', 'value': ''}, {'top': 243, 'label': '线路', 'value': '主线路'}, {'top': 310, 'label': '全屏长按【OK】效果', 'value': '一键三连'}, {'top': 378, 'label': '更多', 'value': ''}]
+[emu-e2e 13:31:29] 901[settings_panel] PASS — 一级面板 5 行在场: ['设置', '播放方式', '弹幕设置', '线路', '全屏长按【OK】效果', '更多']
+[emu-e2e 13:31:29] key DPAD_DOWN(20)
+[emu-e2e 13:31:30] key DPAD_DOWN(20)
+[emu-e2e 13:31:30] key DPAD_DOWN(20)
+[emu-e2e 13:31:31] key DPAD_DOWN(20)
+[emu-e2e 13:31:31] key DPAD_CENTER(23)
+[emu-e2e 13:31:35] dump 901-more OK (39369B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-more.xml)
+[emu-e2e 13:31:35] 901 more rows: [{'top': 50, 'label': '设置', 'value': ''}, {'top': 108, 'label': '播放方式', 'value': '单集播放'}, {'top': 175, 'label': '弹幕设置', 'value': ''}, {'top': 243, 'label': '线路', 'value': '主线路'}, {'top': 310, 'label': '全屏长按【OK】效果', 'value': '一键三连'}, {'top': 378, 'label': '更多', 'value': ''}]
+[emu-e2e 13:31:35] 901[more_901_row] UNVERIFIED — 二级面板 dump 无『弹幕开关』行 rows=[{'top': 50, 'label': '设置', 'value': ''}, {'top': 108, 'label': '播放方式', 'value': '单集播放'}, {'top': 175, 'label': '弹幕设置', 'value': ''}, {'top': 243, 'label': '线路', 'value': '主线路'}, {'top': 310, 'label': '全屏长按【OK】效果', 'value': '一键三连'}, {'top': 378, 'label': '更多', 'value': ''}]
+[emu-e2e 13:31:35] key BACK(4)
+[emu-e2e 13:31:36] key BACK(4)
+[emu-e2e 13:31:36] key BACK(4)
+[emu-e2e 13:31:37] key BACK(4)
+[emu-e2e 13:31:41] dump 901-exitdlg OK (41499B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-exitdlg.xml)
+[emu-e2e 13:31:41] ◀ [901] UNVERIFIED（49s，断言 P0/F0/U0）
+[emu-e2e 13:32:38] ▶ [901] 901 弹幕开关补充实测
+[emu-e2e 13:32:40] cold start: Status: ok | TotalTime: 731
+[emu-e2e 13:32:49] key DPAD_CENTER(23)
+[emu-e2e 13:32:52] dump 901a1-preview-check OK (8716B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-check.xml)
+[emu-e2e 13:32:52] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-check.xml）
+[emu-e2e 13:32:52] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[emu-e2e 13:32:52] tap 134,625
+[emu-e2e 13:32:55] dump 901a1-preview-wait1 OK (7257B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait1.xml)
+[emu-e2e 13:32:55] 封面预览起播: 预览锚点已消失但尚未确认起播（loading=True，未见 bottom_bar/进度或非加载播放面锚点）——继续等待播放界面
+[emu-e2e 13:33:00] dump 901a1-preview-wait2 OK (5398B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait2.xml)
+[emu-e2e 13:33:00] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 2 次；docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait2.xml）
+[emu-e2e 13:33:00] 封面预览适配: status=started（dump=docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait2.xml; triggers=1; polls=2; anchors=root_player/player_view）
+[emu-e2e 13:33:08] key DPAD_CENTER(23)
+[emu-e2e 13:33:08] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu；日志通道未启用，沿用单次切换）：901a1
+[emu-e2e 13:33:08] key DPAD_DOWN(20)
+[emu-e2e 13:33:09] screenshot 901-menu-a1-shot -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-menu-a1-shot.png)
+[emu-e2e 13:33:09] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[emu-e2e 13:33:11] dump 901-menu-a1 OK (29987B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-menu-a1.xml)
+[emu-e2e 13:33:11] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[emu-e2e 13:33:11] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.6s)
+[emu-e2e 13:33:11] 901 menu attempt1: ok=True used=1 vod=['btn_menu_next', 'btn_menu_speed'] live=[] p=docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-menu-a1.xml
+[emu-e2e 13:33:11] 901[enter_vod] PASS — VOD 形态菜单命中 ['btn_menu_next', 'btn_menu_speed']（attempt 1，1 轮）
+[emu-e2e 13:33:11] key DPAD_DOWN(20)
+[emu-e2e 13:33:14] dump 901-focus-down0 OK (29987B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-down0.xml)
+[emu-e2e 13:33:14] 901 focus after DOWN0: player_seek_bar
+[emu-e2e 13:33:14] key DPAD_DOWN(20)
+[emu-e2e 13:33:17] dump 901-focus-down1 OK (29987B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-down1.xml)
+[emu-e2e 13:33:17] 901 focus after DOWN1: btn_menu_danmaku
+[emu-e2e 13:33:17] key DPAD_DOWN(20)
+[emu-e2e 13:33:20] dump 901-focus-down2 OK (29987B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-down2.xml)
+[emu-e2e 13:33:20] 901 focus after DOWN2: btn_menu_next
+[emu-e2e 13:33:20] key DPAD_RIGHT(22)
+[emu-e2e 13:33:22] dump 901-focus-right0 OK (29987B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-right0.xml)
+[emu-e2e 13:33:22] 901 focus after RIGHT0: btn_menu_quality
+[emu-e2e 13:33:22] key DPAD_RIGHT(22)
+[emu-e2e 13:33:25] dump 901-focus-right1 OK (29987B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-right1.xml)
+[emu-e2e 13:33:25] 901 focus after RIGHT1: btn_menu_speed
+[emu-e2e 13:33:25] key DPAD_RIGHT(22)
+[emu-e2e 13:33:28] dump 901-focus-right2 OK (29987B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-right2.xml)
+[emu-e2e 13:33:28] 901 focus after RIGHT2: btn_menu_settings
+[emu-e2e 13:33:28] key DPAD_CENTER(23)
+[emu-e2e 13:33:32] dump 901-settings OK (39375B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-settings.xml)
+[emu-e2e 13:33:32] 901 settings rows: [{'top': 50, 'label': '设置', 'value': ''}, {'top': 108, 'label': '播放方式', 'value': '单集播放'}, {'top': 175, 'label': '弹幕设置', 'value': ''}, {'top': 243, 'label': '线路', 'value': '主线路'}, {'top': 310, 'label': '全屏长按【OK】效果', 'value': '一键三连'}, {'top': 378, 'label': '更多', 'value': ''}]
+[emu-e2e 13:33:32] 901[settings_panel] PASS — 一级面板 5 行在场: ['设置', '播放方式', '弹幕设置', '线路', '全屏长按【OK】效果', '更多']
+[emu-e2e 13:33:32] key DPAD_DOWN(20)
+[emu-e2e 13:33:33] key DPAD_DOWN(20)
+[emu-e2e 13:33:33] key DPAD_DOWN(20)
+[emu-e2e 13:33:34] key DPAD_DOWN(20)
+[emu-e2e 13:33:34] key DPAD_CENTER(23)
+[emu-e2e 13:33:38] dump 901-more-try1 OK (41037B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-more-try1.xml)
+[emu-e2e 13:33:38] 901 more rows: [{'top': 50, 'label': '更多', 'value': ''}, {'top': 108, 'label': '进度显示', 'value': '开启'}, {'top': 175, 'label': '弹幕开关', 'value': '开启'}, {'top': 243, 'label': '视频信息', 'value': ''}, {'top': 310, 'label': '问题反馈', 'value': ''}, {'top': 378, 'label': '镜像播放', 'value': '关闭'}]
+[emu-e2e 13:33:38] 901[more_901_row] UNVERIFIED — 901『弹幕开关』位于第 3 位（首行=更多），初始值='开启'，全行序=['更多', '进度显示', '弹幕开关', '视频信息', '问题反馈', '镜像播放']
+[emu-e2e 13:33:38] key DPAD_DOWN(20)
+[emu-e2e 13:33:39] key DPAD_DOWN(20)
+[emu-e2e 13:33:39] key DPAD_CENTER(23)
+[emu-e2e 13:33:40] screenshot 901-after-toggle -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-after-toggle.png)
+[emu-e2e 13:33:42] dump 901-after-toggle OK (38523B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-toggle.xml)
+[emu-e2e 13:33:42] 901[toggle_flips_row] UNVERIFIED — 切换后 901 行值 '开启' -> '?'（dump docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-toggle.xml）
+[emu-e2e 13:33:42] 901[toggle_logcat] UNVERIFIED — logcat 末条: []
+[emu-e2e 13:33:42] key DPAD_CENTER(23)
+[emu-e2e 13:33:42] screenshot 901-after-restore -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-after-restore.png)
+[emu-e2e 13:33:44] dump 901-after-restore OK (38523B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-restore.xml)
+[emu-e2e 13:33:44] 901[toggle_restore] UNVERIFIED — 切回后 901 行值 '?'（期望恢复为 '开启'）
+[emu-e2e 13:33:44] key BACK(4)
+[emu-e2e 13:33:45] key BACK(4)
+[emu-e2e 13:33:45] key BACK(4)
+[emu-e2e 13:33:46] key BACK(4)
+[emu-e2e 13:33:48] ensure_home: 前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity → 冷启动回首页
+[emu-e2e 13:33:50] cold start: Status: ok | TotalTime: 676
+[emu-e2e 13:33:56] ◀ [901] UNVERIFIED（78s，断言 P0/F0/U0）
+[emu-e2e 13:34:08] ▶ [901] 901 弹幕开关补充实测
+[emu-e2e 13:34:10] cold start: Status: ok | TotalTime: 669
+[emu-e2e 13:34:19] key DPAD_CENTER(23)
+[emu-e2e 13:34:22] dump 901a1-preview-check OK (9099B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-check.xml)
+[emu-e2e 13:34:22] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-check.xml）
+[emu-e2e 13:34:22] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[emu-e2e 13:34:22] tap 134,625
+[emu-e2e 13:34:29] dump 901a1-preview-wait1 OK (5398B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait1.xml)
+[emu-e2e 13:34:29] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait1.xml）
+[emu-e2e 13:34:29] 封面预览适配: status=started（dump=docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901a1-preview-wait1.xml; triggers=1; polls=1; anchors=root_player/player_view）
+[emu-e2e 13:34:37] key DPAD_CENTER(23)
+[emu-e2e 13:34:38] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu；日志通道未启用，沿用单次切换）：901a1
+[emu-e2e 13:34:38] key DPAD_DOWN(20)
+[emu-e2e 13:34:38] screenshot 901-menu-a1-shot -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-menu-a1-shot.png)
+[emu-e2e 13:34:38] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[emu-e2e 13:34:41] dump 901-menu-a1 OK (29998B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-menu-a1.xml)
+[emu-e2e 13:34:41] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[emu-e2e 13:34:41] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.9s)
+[emu-e2e 13:34:41] 901 menu attempt1: ok=True used=1 vod=['btn_menu_next', 'btn_menu_speed'] live=[] p=docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-menu-a1.xml
+[emu-e2e 13:34:41] 901[enter_vod] PASS — VOD 形态菜单命中 ['btn_menu_next', 'btn_menu_speed']（attempt 1，1 轮）
+[emu-e2e 13:34:41] key DPAD_DOWN(20)
+[emu-e2e 13:34:44] dump 901-focus-down0 OK (29998B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-down0.xml)
+[emu-e2e 13:34:44] 901 focus after DOWN0: player_seek_bar
+[emu-e2e 13:34:44] key DPAD_DOWN(20)
+[emu-e2e 13:34:46] dump 901-focus-down1 OK (29998B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-down1.xml)
+[emu-e2e 13:34:46] 901 focus after DOWN1: btn_menu_danmaku
+[emu-e2e 13:34:46] key DPAD_DOWN(20)
+[emu-e2e 13:34:49] dump 901-focus-down2 OK (29998B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-down2.xml)
+[emu-e2e 13:34:49] 901 focus after DOWN2: btn_menu_next
+[emu-e2e 13:34:49] key DPAD_RIGHT(22)
+[emu-e2e 13:34:52] dump 901-focus-right0 OK (29998B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-right0.xml)
+[emu-e2e 13:34:52] 901 focus after RIGHT0: btn_menu_quality
+[emu-e2e 13:34:52] key DPAD_RIGHT(22)
+[emu-e2e 13:34:55] dump 901-focus-right1 OK (29998B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-right1.xml)
+[emu-e2e 13:34:55] 901 focus after RIGHT1: btn_menu_speed
+[emu-e2e 13:34:55] key DPAD_RIGHT(22)
+[emu-e2e 13:34:57] dump 901-focus-right2 OK (29998B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-focus-right2.xml)
+[emu-e2e 13:34:57] 901 focus after RIGHT2: btn_menu_settings
+[emu-e2e 13:34:57] key DPAD_CENTER(23)
+[emu-e2e 13:35:02] dump 901-settings OK (39386B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-settings.xml)
+[emu-e2e 13:35:02] 901 settings rows: [{'top': 108, 'label': '播放方式', 'value': '单集播放'}, {'top': 175, 'label': '弹幕设置', 'value': ''}, {'top': 243, 'label': '线路', 'value': '主线路'}, {'top': 310, 'label': '全屏长按【OK】效果', 'value': '一键三连'}, {'top': 378, 'label': '更多', 'value': ''}]
+[emu-e2e 13:35:02] 901[settings_panel] PASS — 一级面板 5 行在场: ['播放方式', '弹幕设置', '线路', '全屏长按【OK】效果', '更多']
+[emu-e2e 13:35:02] key DPAD_DOWN(20)
+[emu-e2e 13:35:02] key DPAD_DOWN(20)
+[emu-e2e 13:35:03] key DPAD_DOWN(20)
+[emu-e2e 13:35:03] key DPAD_DOWN(20)
+[emu-e2e 13:35:04] key DPAD_CENTER(23)
+[emu-e2e 13:35:07] dump 901-more-try1 OK (41048B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-more-try1.xml)
+[emu-e2e 13:35:07] 901 more rows: [{'top': 108, 'label': '进度显示', 'value': '开启'}, {'top': 175, 'label': '弹幕开关', 'value': '开启'}, {'top': 243, 'label': '视频信息', 'value': ''}, {'top': 310, 'label': '问题反馈', 'value': ''}, {'top': 378, 'label': '镜像播放', 'value': '关闭'}, {'top': 445, 'label': '在线人数显示', 'value': '开启'}]
+[emu-e2e 13:35:07] 901[more_901_row] PASS — 901『弹幕开关』位于第 2 位（首行=进度显示），初始值='开启'，全行序=['进度显示', '弹幕开关', '视频信息', '问题反馈', '镜像播放', '在线人数显示']
+[emu-e2e 13:35:07] key DPAD_DOWN(20)
+[emu-e2e 13:35:08] key DPAD_CENTER(23)
+[emu-e2e 13:35:08] screenshot 901-after-toggle -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-after-toggle.png)
+[emu-e2e 13:35:11] dump 901-after-toggle OK (41431B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-toggle.xml)
+[emu-e2e 13:35:11] 901[toggle_flips_row] PASS — 切换后 901 行值 '开启' -> '关闭'（dump docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-toggle.xml）
+[emu-e2e 13:35:11] 901[toggle_logcat] PASS — logcat 末条: ['12-24 05:35:08.400  2822  2822 I BiliTV.Player: danmaku toggled: off']
+[emu-e2e 13:35:11] key DPAD_CENTER(23)
+[emu-e2e 13:35:11] screenshot 901-after-restore -> OK (docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-after-restore.png)
+[emu-e2e 13:35:15] dump 901-after-restore OK (41048B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-restore.xml)
+[emu-e2e 13:35:15] 901[toggle_restore] PASS — 切回后 901 行值 '开启'（期望恢复为 '开启'）
+[emu-e2e 13:35:15] key BACK(4)
+[emu-e2e 13:35:15] key BACK(4)
+[emu-e2e 13:35:16] key BACK(4)
+[emu-e2e 13:35:16] key BACK(4)
+[emu-e2e 13:35:21] dump 901-exitdlg OK (42049B -> docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-exitdlg.xml)
+[emu-e2e 13:35:21] ◀ [901] UNVERIFIED（73s，断言 P0/F0/U0）

@@ -29,18 +29,23 @@ import java.util.Locale;
  *     「更多」行 OK → 打开官方 type=9「更多」二级面板（TRI-04/TRI-34，见下）。
  *
  *  「更多」二级面板（官方 menu_v2_default.json type=9 button 组，v159 序
- *  906 进度显示 / 902 视频信息 / 903 问题反馈 / 907 跳过片头片尾 / 908 镜像播放 /
- *  910 音量均衡 / 911 在线人数显示；非 v159 页序略有差异，取 v159 序为唯一口径）：
- *  本仓库展示有真实数据/渲染能力落地的 5 项，保持官方相对序：
+ *  906 进度显示 / 901 弹幕开关 / 902 视频信息 / 903 问题反馈 / 907 跳过片头片尾 /
+ *  908 镜像播放 / 910 音量均衡 / 911 在线人数显示；非 v159 页序略有差异，
+ *  取 v159 序为唯一口径）：
+ *  本仓库展示有真实数据/渲染能力落地的 6 项（907 仅 clip 可用时展示），
+ *  保持官方相对序：
  *     906 进度显示（开关 → PlayerActivity.applyProgressDisplay，Prefs 持久化）
+ *     901 弹幕开关（第二位；开关 → Listener.onMoreDanmakuChanged →
+ *         PlayerActivity.setDanmakuEnabled，行值 player_menu_dm_state_on/off，
+ *         当前态由 Activity 在 open 前 setDanmakuVisible 同步，不读 Prefs 缺省）
  *     902 视频信息（OK → Listener.onOpenVideoInfo，复用顶栏真实字段浮层）
  *     903 问题反馈（OK → Listener.onOpenFeedback：暂停播放后开
  *         HelpFeedbackActivity，官方 MoreMenuData$b.V() 跳 /faq 后暂停）
  *     908 镜像播放（开关 → PlayerView scaleX 翻转，Prefs 持久化）
  *     911 在线人数显示（开关 → 顶栏/直播人气行显隐，Prefs 持久化）
- *  缺口登记（不展示、不造假入口）：907 跳过片头片尾——playurl/view 数据无
- *  片头/片尾分段；910 音量均衡——ExoPlayer 栈无均衡器能力（官方 49 组
- *  490/491/492 同缺）。BACK 返回主面板
+ *  缺口登记（不展示、不造假入口）：910 音量均衡——ExoPlayer 栈无均衡器
+ *  能力（官方 49 组 490/491/492 同缺）；907 跳过片头片尾仅 clip 可用时
+ *  展示（见 setClipAvailable）。BACK 返回主面板
  *  并回焦「更多」行（selectedRow=4）；MENU/ESCAPE 直接关闭整面板。
  *
  *  「弹幕设置」行 OK → {@link Listener#onOpenDanmakuSettings()}：由 PlayerActivity 打开
@@ -56,7 +61,8 @@ import java.util.Locale;
  *
  *  持久化：播放键（倍速/播放方式/线路/长按OK效果）存独立 SP「player_settings」；
  *  「更多」二级面板 906/908/911 复用 Prefs（progress_display/mirror_playback/
- *  people_num_display，官方 911 键名同源）；弹幕各项复用 Prefs
+ *  people_num_display，官方 911 键名同源）；901 弹幕开关不落盘于面板，
+ *  由 Activity setDanmakuEnabled 按 5205 记忆收口；弹幕各项复用 Prefs
  *  （dm_opacity/dm_font_step/dm_area/dm_speed_step/dm_type_mask，由 overlay
  *  直接读写，本面板不再触碰）。
  */
@@ -91,6 +97,11 @@ public class PlayerSettingsPanel extends FrameLayout {
         /** 「更多」二级面板 906：进度显示开关变更（PlayerActivity 即时应用显隐）。 */
         default void onMoreProgressChanged(boolean show) {
         }
+        /** 「更多」二级面板 901：弹幕开关变更（on 为翻转后的目标态，
+         *  PlayerActivity 调 setDanmakuEnabled(on)；面板不写 Prefs，5205
+         *  记忆持久化由 setDanmakuEnabled 收口）。 */
+        default void onMoreDanmakuChanged(boolean on) {
+        }
         /** 「更多」二级面板 911：在线人数显示开关变更（PlayerActivity 即时应用显隐）。 */
         default void onMoreOnlineChanged(boolean show) {
         }
@@ -103,6 +114,12 @@ public class PlayerSettingsPanel extends FrameLayout {
         /** 「更多」二级面板 903：暂停播放后打开问题反馈页（PlayerActivity
          *  startActivity HelpFeedbackActivity，官方 /faq + 随后暂停语义）。 */
         default void onOpenFeedback() {
+        }
+        /** 「更多」行 OK、进二级面板 rebuildRows 前同步当前值：Activity 以其
+         *  运行时 danmakuEnabled 回填 901 态（overlay 期间总开关已翻转
+         *  Activity 态而面板 danmakuOn 陈旧，进「更多」前须同步，否则
+         *  refreshRows 渲染陈旧值、首次切换无响应）。幂等。 */
+        default void onBeforeOpenMore() {
         }
     }
 
@@ -119,12 +136,14 @@ public class PlayerSettingsPanel extends FrameLayout {
             R.string.player_longpress_ok,
             R.string.player_settings_more};
 
-    // 「更多」二级面板（官方 type=9 button 组 v159 序 906/902/903/907/908/910/911）：
-    // 落地 906/902/903/908/911 + 907（仅 clip 可用时展示，见 setClipAvailable）；
+    // 「更多」二级面板（官方 type=9 button 组 v159 序 906/901/902/903/907/908/910/911）：
+    // 落地 906/901/902/903/908/911 + 907（仅 clip 可用时展示，见 setClipAvailable）；
     // 910 音量均衡无能力不展示。907 门控镜像官方：仅 currentClip 非空且服务端
     // switch 开且 clip_list_info 非空时展示（ClipSkipLogic.isAvailable）。
     /** 官方 906 进度显示。 */
     static final int MORE_PROGRESS = 906;
+    /** 官方 901 弹幕开关（906 之后第二位；仅翻转 isDanmakuVisible，无服务端调用）。 */
+    static final int MORE_DANMAKU = 901;
     /** 官方 902 视频信息。 */
     static final int MORE_VIDEO_INFO = 902;
     /** 官方 903 问题反馈。 */
@@ -136,13 +155,14 @@ public class PlayerSettingsPanel extends FrameLayout {
     /** 官方 911 在线人数显示。 */
     static final int MORE_ONLINE = 911;
 
-    /** 全部落地行 id（官方相对序，含 907）；实际展示经 clipAvailable 过滤。 */
+    /** 全部落地行 id（官方相对序，含 907；901 在 906 之后第二位）；实际展示经 clipAvailable 过滤。 */
     private static final int[] ALL_MORE_ROW_IDS = new int[]{
-            MORE_PROGRESS, MORE_VIDEO_INFO, MORE_FEEDBACK, MORE_SKIP, MORE_MIRROR, MORE_ONLINE};
+            MORE_PROGRESS, MORE_DANMAKU, MORE_VIDEO_INFO, MORE_FEEDBACK, MORE_SKIP, MORE_MIRROR, MORE_ONLINE};
 
     /** 全部落地行 label 资源 ID（与 ALL_MORE_ROW_IDS 同序）。 */
     private static final int[] ALL_MORE_ROW_LABEL_RES = new int[]{
             R.string.player_more_progress_display,
+            R.string.player_more_danmaku_switch,
             R.string.player_more_video_info,
             R.string.player_more_feedback,
             R.string.player_more_skip_titles_endings,
@@ -176,6 +196,9 @@ public class PlayerSettingsPanel extends FrameLayout {
     private boolean onlineShow = true;    // 官方 911，默认开
     private boolean mirrorOn;             // 官方 908，默认关
     private boolean skipOn = true;        // 官方 907，默认开（Prefs skip_titles_endings）
+    /** 官方 901 弹幕开关当前态（Activity 经 setDanmakuVisible 同步；未知/初始默认开，
+     *  loadValues 不以 Prefs 缺省覆盖——弹幕态以 Activity 运行时状态为准）。 */
+    private boolean danmakuOn = true;
     /** 当前内容 clip 是否可用（PlayerActivity 经 setClipAvailable 回填；907 行显隐门控）。 */
     private boolean clipAvailable;
 
@@ -232,6 +255,20 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     public int getLineCount() {
         return lineCount;
+    }
+
+    /**
+     * 回填 901 弹幕开关当前态（PlayerActivity 在 open() 前调用，传入其
+     * 运行时 danmakuEnabled；loadValues 不读 Prefs 缺省覆盖本值）。未同步
+     * 时 danmakuOn 保持初始默认开。
+     */
+    public void setDanmakuVisible(boolean visible) {
+        danmakuOn = visible;
+    }
+
+    /** 901 弹幕开关当前态（单测/诊断用）。 */
+    public boolean isDanmakuOn() {
+        return danmakuOn;
     }
 
     /**
@@ -350,6 +387,8 @@ public class PlayerSettingsPanel extends FrameLayout {
         onlineShow = Prefs.getOnlineDisplay();
         mirrorOn = Prefs.getMirrorPlayback();
         skipOn = Prefs.getSkipTitlesAndEndings();
+        // 901 弹幕态不从 Prefs 读：以 Activity 经 setDanmakuVisible 同步的
+        // 运行时态为准（未同步时保持默认开），避免 Prefs 缺省掩盖真实状态。
         selectedRow = 0;
     }
 
@@ -406,6 +445,12 @@ public class PlayerSettingsPanel extends FrameLayout {
             }
         } else if (selectedRow == 4) {
             // TRI-34：打开官方 type=9「更多」二级面板，首行（906）默认焦点。
+            // 进二级面板前先同步 901 弹幕态：弹幕设置 overlay 期间总开关
+            // 已翻转 Activity.danmakuEnabled 而本面板 danmakuOn 陈旧，
+            // rebuildRows/refreshRows 须渲染同步后的当前态（D1 修复）。
+            if (listener != null) {
+                listener.onBeforeOpenMore();
+            }
             moreOpen = true;
             moreSelectedRow = 0;
             rebuildRows();
@@ -476,15 +521,16 @@ public class PlayerSettingsPanel extends FrameLayout {
 
     /** 切换当前二级面板行（方向不影响布尔开关：LEFT/RIGHT 均翻转，与主面板 LEFT 反向语义区分——官方 button 为开关型）。
      *  持久化与回调只针对实际翻转的槽位（906→Prefs.setProgressDisplay、
-     *  908→setMirrorPlayback、911→setOnlineDisplay、907→setSkipTitlesAndEndings），
-     *  902/903 无开关不写不回调。 */
+     *  908→setMirrorPlayback、911→setOnlineDisplay、907→setSkipTitlesAndEndings、
+     *  901→Listener.onMoreDanmakuChanged（不写 Prefs，Activity 的
+     *  setDanmakuEnabled 收口 5205 记忆）），902/903 无开关不写不回调。 */
     private void toggleMoreRow(int direction) {
         int[] rowIds = currentMoreRowIds();
         if (moreSelectedRow < 0 || moreSelectedRow >= rowIds.length) {
             return;
         }
         boolean[] next = toggleMoreState(rowIds[moreSelectedRow],
-                progressShow, mirrorOn, onlineShow, skipOn);
+                progressShow, mirrorOn, onlineShow, skipOn, danmakuOn);
         if (next[0] != progressShow) {
             progressShow = next[0];
             Prefs.setProgressDisplay(progressShow);
@@ -510,26 +556,41 @@ public class PlayerSettingsPanel extends FrameLayout {
             skipOn = next[3];
             Prefs.setSkipTitlesAndEndings(skipOn);
         }
+        if (next[4] != danmakuOn) {
+            danmakuOn = next[4];
+            if (listener != null) {
+                listener.onMoreDanmakuChanged(danmakuOn);
+            }
+        }
         refreshRows();
     }
 
     /** 纯逻辑（JVM 单测）：「更多」切换状态转移，返回 {progressShow, mirrorOn,
      *  onlineShow, skipOn} 新四元组——仅命中行翻转、其余原样；902 视频信息与 903
-     *  问题反馈无开关原样返回。toggleMoreRow 据变化槽位写 Prefs 并回调，loadValues 打开时
-     *  从 Prefs 读回同一四槽位。 */
+     *  问题反馈无开关原样返回。901 弹幕槽默认开（与 danmakuOn 初始值一致）。
+     *  toggleMoreRow 据变化槽位写 Prefs 并回调，loadValues 打开时从 Prefs
+     *  读回前四槽位，901 槽由 Activity 同步。 */
     static boolean[] toggleMoreState(int rowId, boolean progressShow, boolean mirrorOn,
                                      boolean onlineShow, boolean skipOn) {
+        return toggleMoreState(rowId, progressShow, mirrorOn, onlineShow, skipOn, true);
+    }
+
+    /** 五槽位版（901 弹幕槽）：仅命中行翻转、其余原样；902/903 及未知行原样。 */
+    static boolean[] toggleMoreState(int rowId, boolean progressShow, boolean mirrorOn,
+                                     boolean onlineShow, boolean skipOn, boolean danmakuOn) {
         switch (rowId) {
             case MORE_PROGRESS:
-                return new boolean[]{!progressShow, mirrorOn, onlineShow, skipOn};
+                return new boolean[]{!progressShow, mirrorOn, onlineShow, skipOn, danmakuOn};
+            case MORE_DANMAKU:
+                return new boolean[]{progressShow, mirrorOn, onlineShow, skipOn, !danmakuOn};
             case MORE_MIRROR:
-                return new boolean[]{progressShow, !mirrorOn, onlineShow, skipOn};
+                return new boolean[]{progressShow, !mirrorOn, onlineShow, skipOn, danmakuOn};
             case MORE_ONLINE:
-                return new boolean[]{progressShow, mirrorOn, !onlineShow, skipOn};
+                return new boolean[]{progressShow, mirrorOn, !onlineShow, skipOn, danmakuOn};
             case MORE_SKIP:
-                return new boolean[]{progressShow, mirrorOn, onlineShow, !skipOn};
+                return new boolean[]{progressShow, mirrorOn, onlineShow, !skipOn, danmakuOn};
             default: // 902 视频信息 / 903 问题反馈（及未知行）：无开关状态
-                return new boolean[]{progressShow, mirrorOn, onlineShow, skipOn};
+                return new boolean[]{progressShow, mirrorOn, onlineShow, skipOn, danmakuOn};
         }
     }
 
@@ -640,7 +701,7 @@ public class PlayerSettingsPanel extends FrameLayout {
         Context ctx = getContext();
         if (moreOpen) {
             int[] rowIds = currentMoreRowIds();
-            int[] valueRes = moreRowValueRes(progressShow, onlineShow, mirrorOn, skipOn, clipAvailable);
+            int[] valueRes = moreRowValueRes(progressShow, onlineShow, mirrorOn, skipOn, danmakuOn, clipAvailable);
             for (int i = 0; i < rowIds.length; i++) {
                 if (rowViews[i] == null) {
                     continue;
@@ -703,7 +764,7 @@ public class PlayerSettingsPanel extends FrameLayout {
         return ROW_LABEL_RES.clone();
     }
 
-    /** 「更多」二级面板行数（clipAvailable=false 时 5 项，true 时含 907 共 6 项）。 */
+    /** 「更多」二级面板行数（clipAvailable=false 时 6 项，true 时含 907 共 7 项）。 */
     static int moreRowCount(boolean clipAvailable) {
         return moreRowIds(clipAvailable).length;
     }
@@ -713,7 +774,7 @@ public class PlayerSettingsPanel extends FrameLayout {
         return moreRowCount(false);
     }
 
-    /** 「更多」二级面板行 id（官方 type=9 v159 相对序 906/902/903/907/908/911，
+    /** 「更多」二级面板行 id（官方 type=9 v159 相对序 906/901/902/903/907/908/911，
      *  910 不落；clipAvailable=false 时排除 907）。 */
     static int[] moreRowIds(boolean clipAvailable) {
         if (clipAvailable) {
@@ -754,13 +815,21 @@ public class PlayerSettingsPanel extends FrameLayout {
         return moreRowLabelRes(false);
     }
 
-    /** 二级面板行值：开关行 → 开启/关闭；902/903 无值 0；与 refreshRows 同源。 */
+    /** 二级面板行值：开关行 → 开启/关闭（901 复用 player_menu_dm_state_on/off）；
+     *  902/903 无值 0；与 refreshRows 同源。缺省 skipOn/弹幕默认开、clip 不可用。 */
     static int[] moreRowValueRes(boolean progressShow, boolean onlineShow, boolean mirrorOn) {
-        return moreRowValueRes(progressShow, onlineShow, mirrorOn, true, false);
+        return moreRowValueRes(progressShow, onlineShow, mirrorOn, true, true, false);
+    }
+
+    /** 五参兼容版（弹幕默认开）。 */
+    static int[] moreRowValueRes(boolean progressShow, boolean onlineShow,
+                                 boolean mirrorOn, boolean skipOn, boolean clipAvailable) {
+        return moreRowValueRes(progressShow, onlineShow, mirrorOn, skipOn, true, clipAvailable);
     }
 
     static int[] moreRowValueRes(boolean progressShow, boolean onlineShow,
-                                 boolean mirrorOn, boolean skipOn, boolean clipAvailable) {
+                                 boolean mirrorOn, boolean skipOn, boolean danmakuOn,
+                                 boolean clipAvailable) {
         int on = R.string.player_menu_dm_state_on;
         int off = R.string.player_menu_dm_state_off;
         int[] ids = moreRowIds(clipAvailable);
@@ -769,6 +838,9 @@ public class PlayerSettingsPanel extends FrameLayout {
             switch (ids[i]) {
                 case MORE_PROGRESS:
                     out[i] = progressShow ? on : off;
+                    break;
+                case MORE_DANMAKU:
+                    out[i] = danmakuOn ? on : off;
                     break;
                 case MORE_MIRROR:
                     out[i] = mirrorOn ? on : off;

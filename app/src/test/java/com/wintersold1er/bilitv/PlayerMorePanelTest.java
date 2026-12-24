@@ -18,53 +18,64 @@ import java.util.List;
 /**
  * TRI-04/TRI-34「更多」二级面板单测（JVM，零 Android 依赖）：
  * 官方 menu_v2_default.json type=9 button 组 v159 序
- * 906/902/903/907/908/910/911；本仓库落地 906/902/903/908/911（官方相对序），
- * 907/910 无数据/能力不展示。断言行序、开关值映射、环形选行、902/903 分流
+ * 906/901/902/903/907/908/910/911；本仓库落地 906/901/902/903/908/911
+ * （官方相对序，901 在 906 之后第二位），907 仅 clip 可用时展示、910
+ * 无能力不展示。断言行序、开关值映射、环形选行、902/903 分流
  * 与按键层序（videoInfoOpen 压制设置面板）。
  */
 public class PlayerMorePanelTest {
 
     @Test
     public void moreRowsKeepOfficialV159RelativeOrder() {
-        assertEquals(5, PlayerSettingsPanel.moreRowCount(false));
+        // 901 在 906 之后第二位（官方序 906/901/902/903/908/911，clip 不可用）
+        assertEquals(901, PlayerSettingsPanel.MORE_DANMAKU);
+        assertEquals(6, PlayerSettingsPanel.moreRowCount(false));
         assertArrayEquals(new int[]{
                         PlayerSettingsPanel.MORE_PROGRESS,
+                        PlayerSettingsPanel.MORE_DANMAKU,
                         PlayerSettingsPanel.MORE_VIDEO_INFO,
                         PlayerSettingsPanel.MORE_FEEDBACK,
                         PlayerSettingsPanel.MORE_MIRROR,
                         PlayerSettingsPanel.MORE_ONLINE},
                 PlayerSettingsPanel.moreRowIds(false));
-        assertArrayEquals(new int[]{906, 902, 903, 908, 911},
+        assertArrayEquals(new int[]{906, 901, 902, 903, 908, 911},
                 PlayerSettingsPanel.moreRowIds(false));
+        assertEquals(901, PlayerSettingsPanel.moreRowIds(false)[1]);
         assertArrayEquals(new int[]{
                         R.string.player_more_progress_display,
+                        R.string.player_more_danmaku_switch,
                         R.string.player_more_video_info,
                         R.string.player_more_feedback,
                         R.string.player_more_mirror,
                         R.string.player_more_online_display},
                 PlayerSettingsPanel.moreRowLabelRes(false));
-        // clip 可用时 907 插在 903 与 908 之间（官方序 906/902/903/907/908/910/911，910 不落）
-        assertEquals(6, PlayerSettingsPanel.moreRowCount(true));
-        assertArrayEquals(new int[]{906, 902, 903, 907, 908, 911},
+        // clip 可用时 907 插在 903 与 908 之间（官方序 906/901/902/903/907/908/911，910 不落）
+        assertEquals(7, PlayerSettingsPanel.moreRowCount(true));
+        assertArrayEquals(new int[]{906, 901, 902, 903, 907, 908, 911},
                 PlayerSettingsPanel.moreRowIds(true));
+        assertEquals(R.string.player_more_danmaku_switch,
+                PlayerSettingsPanel.moreRowLabelRes(true)[1]);
         assertEquals(R.string.player_more_skip_titles_endings,
-                PlayerSettingsPanel.moreRowLabelRes(true)[3]);
+                PlayerSettingsPanel.moreRowLabelRes(true)[4]);
         // 每次返回新数组：调用方改动不污染后续构建
         assertNotSame(PlayerSettingsPanel.moreRowIds(true), PlayerSettingsPanel.moreRowIds(true));
     }
 
     @Test
     public void restoreMoreSelectionKeepsRowIdAcross907InsertAndRemove() {
-        // D4：907 插入后焦点 id 不变，索引随之平移（908: 3→4）
+        // D4：907 插入后焦点 id 不变，索引随之平移（908: 4→5；901 静态第二位不参与平移）
         int[] noClip = PlayerSettingsPanel.moreRowIds(false);
         int[] withClip = PlayerSettingsPanel.moreRowIds(true);
-        assertEquals(4, PlayerSettingsPanel.restoreMoreSelection(noClip, 3, withClip));
-        assertEquals(3, PlayerSettingsPanel.restoreMoreSelection(withClip, 4, noClip));
+        assertEquals(5, PlayerSettingsPanel.restoreMoreSelection(noClip, 4, withClip));
+        assertEquals(4, PlayerSettingsPanel.restoreMoreSelection(withClip, 5, noClip));
+        // 901 插入/移除 907 时索引不变
+        assertEquals(1, PlayerSettingsPanel.restoreMoreSelection(noClip, 1, withClip));
+        assertEquals(1, PlayerSettingsPanel.restoreMoreSelection(withClip, 1, noClip));
         // 首行/末行 id 保留
         assertEquals(0, PlayerSettingsPanel.restoreMoreSelection(noClip, 0, withClip));
-        assertEquals(5, PlayerSettingsPanel.restoreMoreSelection(withClip, 5, withClip));
+        assertEquals(6, PlayerSettingsPanel.restoreMoreSelection(withClip, 6, withClip));
         // 选中 907 后 clip 复位：id 消失，钳制到同索引相邻行（908）
-        assertEquals(3, PlayerSettingsPanel.restoreMoreSelection(withClip, 3, noClip));
+        assertEquals(4, PlayerSettingsPanel.restoreMoreSelection(withClip, 4, noClip));
         // 旧索引越界/非法或新行集为空 → 0
         assertEquals(0, PlayerSettingsPanel.restoreMoreSelection(noClip, 99, withClip));
         assertEquals(0, PlayerSettingsPanel.restoreMoreSelection(noClip, -1, withClip));
@@ -95,11 +106,13 @@ public class PlayerMorePanelTest {
         for (int id : PlayerSettingsPanel.moreRowIds(false)) {
             ids.add(id);
         }
+        assertTrue(ids.contains(901));
         assertTrue(ids.contains(903));
         assertFalse(ids.contains(907));
         assertFalse(ids.contains(910));
-        // 官方 v159 相对序：906 < 902 < 903 < 908 < 911
-        assertTrue(ids.indexOf(906) < ids.indexOf(902));
+        // 官方 v159 相对序：906 < 901 < 902 < 903 < 908 < 911
+        assertTrue(ids.indexOf(906) < ids.indexOf(901));
+        assertTrue(ids.indexOf(901) < ids.indexOf(902));
         assertTrue(ids.indexOf(902) < ids.indexOf(903));
         assertTrue(ids.indexOf(903) < ids.indexOf(908));
         assertTrue(ids.indexOf(908) < ids.indexOf(911));
@@ -117,31 +130,43 @@ public class PlayerMorePanelTest {
     public void moreRowValueResMapsSwitchesAndNonSwitchRowsEmpty() {
         int on = R.string.player_menu_dm_state_on;
         int off = R.string.player_menu_dm_state_off;
-        // 902/903 无值 0（index 1/2）；906/908/911 开关
-        assertArrayEquals(new int[]{on, 0, 0, off, on},
+        // 行序 [906, 901, 902, 903, 908, 911]：902/903 无值 0（index 2/3）；
+        // 901 复用 player_menu_dm_state_on/off，缺省（3 参）默认开
+        assertArrayEquals(new int[]{on, on, 0, 0, off, on},
                 PlayerSettingsPanel.moreRowValueRes(true, true, false));
-        assertArrayEquals(new int[]{off, 0, 0, on, off},
+        assertArrayEquals(new int[]{off, on, 0, 0, on, off},
                 PlayerSettingsPanel.moreRowValueRes(false, false, true));
-        assertArrayEquals(new int[]{off, 0, 0, off, off},
+        assertArrayEquals(new int[]{off, on, 0, 0, off, off},
                 PlayerSettingsPanel.moreRowValueRes(false, false, false));
-        assertArrayEquals(new int[]{on, 0, 0, on, on},
+        assertArrayEquals(new int[]{on, on, 0, 0, on, on},
                 PlayerSettingsPanel.moreRowValueRes(true, true, true));
-        // clip 可用时 907（index 3）按 skipOn 显示开启/关闭
-        // (progress, online, mirror, skip, clipAvailable)
-        assertArrayEquals(new int[]{on, 0, 0, off, off, on},
-                PlayerSettingsPanel.moreRowValueRes(true, true, false, false, true));
-        assertArrayEquals(new int[]{off, 0, 0, on, on, off},
-                PlayerSettingsPanel.moreRowValueRes(false, false, true, true, true));
+        // 六参显式：(progress, online, mirror, skip, danmaku, clipAvailable)
+        // 901 关 → 第二位 off；其余槽按各自入参
+        assertArrayEquals(new int[]{on, off, 0, 0, off, on},
+                PlayerSettingsPanel.moreRowValueRes(true, true, false, true, false, false));
+        assertArrayEquals(new int[]{off, on, 0, 0, on, off},
+                PlayerSettingsPanel.moreRowValueRes(false, false, true, false, true, false));
+        // 五参兼容版弹幕默认开
+        assertArrayEquals(new int[]{on, on, 0, 0, off, on},
+                PlayerSettingsPanel.moreRowValueRes(true, true, false, true, false));
+        // clip 可用时 907（index 4）按 skipOn 显示开启/关闭
+        assertArrayEquals(new int[]{on, on, 0, 0, off, off, on},
+                PlayerSettingsPanel.moreRowValueRes(true, true, false, false, true, true));
+        assertArrayEquals(new int[]{off, off, 0, 0, on, on, off},
+                PlayerSettingsPanel.moreRowValueRes(false, false, true, true, false, true));
     }
 
     @Test
-    public void moreSelectionWrapsWithinFiveRows() {
-        assertEquals(1, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_DOWN, 5));
-        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(4, KeyEvent.KEYCODE_DPAD_DOWN, 5));
-        assertEquals(4, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_UP, 5));
-        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(1, KeyEvent.KEYCODE_DPAD_UP, 5));
-        assertEquals(2, PlayerSettingsPanel.nextMoreSelection(2, KeyEvent.KEYCODE_DPAD_LEFT, 5));
-        assertEquals(2, PlayerSettingsPanel.nextMoreSelection(2, KeyEvent.KEYCODE_DPAD_CENTER, 5));
+    public void moreSelectionWrapsWithinSixRows() {
+        // clip 不可用 6 行（906/901/902/903/908/911）；clip 可用 7 行同环形
+        assertEquals(1, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_DOWN, 6));
+        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(5, KeyEvent.KEYCODE_DPAD_DOWN, 6));
+        assertEquals(5, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_UP, 6));
+        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(1, KeyEvent.KEYCODE_DPAD_UP, 6));
+        assertEquals(2, PlayerSettingsPanel.nextMoreSelection(2, KeyEvent.KEYCODE_DPAD_LEFT, 6));
+        assertEquals(2, PlayerSettingsPanel.nextMoreSelection(2, KeyEvent.KEYCODE_DPAD_CENTER, 6));
+        assertEquals(0, PlayerSettingsPanel.nextMoreSelection(6, KeyEvent.KEYCODE_DPAD_DOWN, 7));
+        assertEquals(6, PlayerSettingsPanel.nextMoreSelection(0, KeyEvent.KEYCODE_DPAD_UP, 7));
     }
 
     @Test
@@ -368,25 +393,40 @@ public class PlayerMorePanelTest {
 
     @Test
     public void moreToggleStateFlipsOnlyTargetSlotAndIsInvolutive() {
-        // 四元组 {progress, mirror, online, skip}：906 只翻进度槽；908 只翻镜像槽；
-        // 911 只翻在线槽；907 只翻 skip 槽；其余槽原样
-        assertArrayEquals(new boolean[]{false, true, false, true},
-                PlayerSettingsPanel.toggleMoreState(906, true, true, false, true));
-        assertArrayEquals(new boolean[]{true, false, false, true},
-                PlayerSettingsPanel.toggleMoreState(908, true, true, false, true));
-        assertArrayEquals(new boolean[]{true, true, true, true},
-                PlayerSettingsPanel.toggleMoreState(911, true, true, false, true));
-        assertArrayEquals(new boolean[]{true, true, false, false},
-                PlayerSettingsPanel.toggleMoreState(907, true, true, false, true));
+        // 五元组 {progress, mirror, online, skip, danmaku}：906 只翻进度槽；
+        // 901 只翻弹幕槽；908 只翻镜像槽；911 只翻在线槽；907 只翻 skip 槽；其余原样
+        assertArrayEquals(new boolean[]{false, true, false, true, true},
+                PlayerSettingsPanel.toggleMoreState(906, true, true, false, true, true));
+        assertArrayEquals(new boolean[]{true, true, false, true, false},
+                PlayerSettingsPanel.toggleMoreState(901, true, true, false, true, true));
+        assertArrayEquals(new boolean[]{true, true, false, true, true},
+                PlayerSettingsPanel.toggleMoreState(901, true, true, false, true, false));
+        assertArrayEquals(new boolean[]{true, false, false, true, true},
+                PlayerSettingsPanel.toggleMoreState(908, true, true, false, true, true));
+        assertArrayEquals(new boolean[]{true, true, true, true, true},
+                PlayerSettingsPanel.toggleMoreState(911, true, true, false, true, true));
+        assertArrayEquals(new boolean[]{true, true, false, false, true},
+                PlayerSettingsPanel.toggleMoreState(907, true, true, false, true, true));
         // 902 视频信息 / 903 问题反馈无开关：原样（LEFT/RIGHT 亦不写盘）
-        assertArrayEquals(new boolean[]{true, true, false, true},
+        assertArrayEquals(new boolean[]{true, true, false, true, true},
+                PlayerSettingsPanel.toggleMoreState(902, true, true, false, true, true));
+        assertArrayEquals(new boolean[]{true, true, false, true, false},
+                PlayerSettingsPanel.toggleMoreState(903, true, true, false, true, false));
+        // 未知行原样
+        assertArrayEquals(new boolean[]{true, true, false, true, false},
+                PlayerSettingsPanel.toggleMoreState(999, true, true, false, true, false));
+        // 四参兼容版弹幕默认开（不翻动时原样 true）
+        assertArrayEquals(new boolean[]{true, true, false, true, true},
                 PlayerSettingsPanel.toggleMoreState(902, true, true, false, true));
-        assertArrayEquals(new boolean[]{true, true, false, true},
-                PlayerSettingsPanel.toggleMoreState(903, true, true, false, true));
         // 二次切换复原（持久化往返一致）
-        boolean[] once = PlayerSettingsPanel.toggleMoreState(907, true, false, true, true);
-        assertArrayEquals(new boolean[]{true, false, true, true},
-                PlayerSettingsPanel.toggleMoreState(907, once[0], once[1], once[2], once[3]));
+        boolean[] once = PlayerSettingsPanel.toggleMoreState(907, true, false, true, true, false);
+        assertArrayEquals(new boolean[]{true, false, true, true, false},
+                PlayerSettingsPanel.toggleMoreState(907, once[0], once[1], once[2], once[3], once[4]));
+        boolean[] dmOnce = PlayerSettingsPanel.toggleMoreState(901, true, false, true, true, true);
+        assertArrayEquals(new boolean[]{true, false, true, true, false},
+                dmOnce);
+        assertArrayEquals(new boolean[]{true, false, true, true, true},
+                PlayerSettingsPanel.toggleMoreState(901, dmOnce[0], dmOnce[1], dmOnce[2], dmOnce[3], dmOnce[4]));
     }
 
     @Test
@@ -404,9 +444,14 @@ public class PlayerMorePanelTest {
                 body.contains("Prefs.setOnlineDisplay(onlineShow)"));
         assertTrue("907 toggle must persist skip_titles_endings",
                 body.contains("Prefs.setSkipTitlesAndEndings(skipOn)"));
-        assertTrue("toggle must delegate to pure toggleMoreState",
-                body.contains("toggleMoreState(rowIds[moreSelectedRow]"));
-        // 打开时从同一四槽位读回
+        assertTrue("901 toggle must callback with flipped danmaku state",
+                body.contains("listener.onMoreDanmakuChanged(danmakuOn)"));
+        assertFalse("901 must not write danmaku Prefs from the panel (Activity owns 5205 memory)",
+                body.contains("Prefs.setDanmaku"));
+        assertTrue("toggle must delegate to pure five-slot toggleMoreState",
+                body.contains("toggleMoreState(rowIds[moreSelectedRow]")
+                        && body.contains("skipOn, danmakuOn)"));
+        // 打开时从同一四槽位读回；901 弹幕态不读 Prefs（Activity 同步）
         assertTrue(java.contains("progressShow = Prefs.getProgressDisplay()")
                 && java.contains("onlineShow = Prefs.getOnlineDisplay()")
                 && java.contains("mirrorOn = Prefs.getMirrorPlayback()")
@@ -442,6 +487,8 @@ public class PlayerMorePanelTest {
         assertTrue(xml.contains("player_more_feedback"));
         assertTrue(xml.contains("player_more_mirror"));
         assertTrue(xml.contains("player_more_online_display"));
+        assertTrue(xml.contains("player_more_danmaku_switch"));
+        assertTrue(xml.contains("弹幕开关"));
     }
 
     @Test
@@ -488,5 +535,167 @@ public class PlayerMorePanelTest {
                                 < restoreBody.indexOf("selectedRow = 4;")
                         && restoreBody.indexOf("selectedRow = 4;")
                                 < restoreBody.indexOf("rebuildRows();"));
+    }
+
+    // ---------------------------------------------------------- 901 弹幕开关
+
+    @Test
+    public void moreDanmakuRowIsSecondSlotWithSwitchLabel() {
+        // 官方序第二位：906 之后、902 之前；label 为新增 player_more_danmaku_switch
+        assertEquals(901, PlayerSettingsPanel.moreRowIds(false)[1]);
+        assertEquals(901, PlayerSettingsPanel.moreRowIds(true)[1]);
+        assertEquals(R.string.player_more_danmaku_switch,
+                PlayerSettingsPanel.moreRowLabelRes(false)[1]);
+        assertEquals(R.string.player_more_danmaku_switch,
+                PlayerSettingsPanel.moreRowLabelRes(true)[1]);
+        assertTrue("901 row value must reuse dm_state on/off",
+                PlayerSettingsPanel.moreRowValueRes(true, true, false, true, false, false)[1]
+                        == R.string.player_menu_dm_state_off);
+        assertTrue("901 row value must reuse dm_state on/off",
+                PlayerSettingsPanel.moreRowValueRes(true, true, false, true, true, false)[1]
+                        == R.string.player_menu_dm_state_on);
+    }
+
+    @Test
+    public void loadValuesSyncsDanmakuFromActivityNotPrefsDefault() throws Exception {
+        String java = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java");
+        int start = java.indexOf("private void loadValues()");
+        String body = java.substring(start, java.indexOf("    // ---------------------------------------------------------------- 按键路由", start));
+        // loadValues 不以 Prefs 缺省覆盖弹幕态（开/关均以 Activity 同步为准）
+        assertFalse("loadValues must not assign danmakuOn", body.contains("danmakuOn ="));
+        assertFalse("loadValues must not read danmaku Prefs",
+                body.contains("getDanmaku") || body.contains("danmaku_switch"));
+        // 初始默认开（未知/未同步边界）
+        assertTrue(java.contains("private boolean danmakuOn = true;"));
+        assertTrue(java.contains("public void setDanmakuVisible(boolean visible)"));
+        assertTrue(java.contains("public boolean isDanmakuOn()"));
+        // Activity 在 open() 前同步运行时态（打开设置面板入口）
+        String activity = playerActivitySource();
+        int sync = activity.indexOf("settingsPanel.setDanmakuVisible(danmakuEnabled);");
+        assertTrue("Activity must sync danmaku state before open", sync >= 0);
+        int open = activity.indexOf("settingsPanel.open();", sync);
+        assertTrue("sync must precede settingsPanel.open()", open > sync);
+        // 反馈返回重开亦同步
+        int restoreSync = activity.indexOf("settingsPanel.setDanmakuVisible(danmakuEnabled);",
+                activity.indexOf("private void restoreFeedbackReturnFocus()"));
+        assertTrue(restoreSync >= 0);
+        assertTrue(restoreSync < activity.indexOf("settingsPanel.restoreAtMoreRow();", restoreSync));
+    }
+
+    @Test
+    public void activityWiringOnMoreDanmakuChangedTogglesViaSetDanmakuEnabled() throws Exception {
+        String java = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java");
+        // Listener 默认回调存在
+        assertTrue(java.contains("default void onMoreDanmakuChanged(boolean on)"));
+        String activity = playerActivitySource();
+        int start = activity.indexOf("public void onMoreDanmakuChanged(boolean on)");
+        assertTrue("Activity must override onMoreDanmakuChanged", start >= 0);
+        String body = activity.substring(start, start + 400);
+        assertTrue("901 callback must apply flipped state via setDanmakuEnabled",
+                body.contains("setDanmakuEnabled(on);"));
+        // 不得走 toggleDanmaku() 双翻转路径（面板已翻转，on 即目标态）
+        assertFalse(body.contains("toggleDanmaku()"));
+    }
+
+    @Test
+    public void overlayToggleThenEnterMoreSyncsDanmakuStateBeforeRebuild() throws Exception {
+        // D1 回归：overlay 总开关翻转 Activity.danmakuEnabled 后，面板
+        // danmakuOn 陈旧；进「更多」须先同步再 rebuildRows，否则
+        // refreshRows 渲染陈旧值、首次切换把陈旧 true 翻为 false
+        // 调 setDanmakuEnabled(false) 无效（行看似无响应）。
+        String panel = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java");
+        int confirm = panel.indexOf("private void onConfirm()");
+        assertTrue("onConfirm missing", confirm >= 0);
+        String onConfirm = panel.substring(confirm,
+                panel.indexOf("\n    /**", confirm));
+        int syncCall = onConfirm.indexOf("listener.onBeforeOpenMore()");
+        assertTrue("onConfirm must sync danmaku state before entering more",
+                syncCall >= 0);
+        assertTrue("sync must precede moreOpen = true",
+                syncCall < onConfirm.indexOf("moreOpen = true"));
+        assertTrue("sync must precede rebuildRows()",
+                syncCall < onConfirm.indexOf("rebuildRows()"));
+        assertTrue("Listener must declare onBeforeOpenMore sync hook",
+                panel.contains("default void onBeforeOpenMore()"));
+
+        String activity = playerActivitySource();
+        int override = activity.indexOf("public void onBeforeOpenMore()");
+        assertTrue("Activity must override onBeforeOpenMore", override >= 0);
+        String hook = activity.substring(override, override + 500);
+        assertTrue("onBeforeOpenMore must sync runtime danmakuEnabled",
+                hook.contains("settingsPanel.setDanmakuVisible(danmakuEnabled);"));
+
+        // 双保险：closeDanmakuSettingsOverlay 关闭时同步，且在回焦之前。
+        int close = activity.indexOf("private void closeDanmakuSettingsOverlay()");
+        assertTrue("closeDanmakuSettingsOverlay missing", close >= 0);
+        String closeBody = activity.substring(close,
+                activity.indexOf("\n    /**", close));
+        int closeSync = closeBody.indexOf("settingsPanel.setDanmakuVisible(danmakuEnabled);");
+        assertTrue("closeDanmakuSettingsOverlay must sync danmaku state",
+                closeSync >= 0);
+        assertTrue("close sync must precede focusDanmakuSettingsRow()",
+                closeSync < closeBody.indexOf("settingsPanel.focusDanmakuSettingsRow()"));
+
+        // 前提：overlay 总开关确以 setDanmakuEnabled(!danmakuEnabled) 翻转。
+        int switchBlock = activity.indexOf("if (settingId == DM_SET_SWITCH)");
+        assertTrue("DM_SET_SWITCH branch missing", switchBlock >= 0);
+        assertTrue("DM_SET_SWITCH must flip via setDanmakuEnabled",
+                activity.substring(switchBlock, switchBlock + 200)
+                        .contains("setDanmakuEnabled(!danmakuEnabled)"));
+
+        // 纯逻辑佐证：陈旧 true 时切换得 false（与 Activity 已关态相同=无响应）；
+        // 同步为 false 后切换得 true（目标态正确翻转）。
+        assertFalse(PlayerSettingsPanel.toggleMoreState(PlayerSettingsPanel.MORE_DANMAKU,
+                true, false, true, true, true)[4]);
+        assertTrue(PlayerSettingsPanel.toggleMoreState(PlayerSettingsPanel.MORE_DANMAKU,
+                true, false, true, true, false)[4]);
+    }
+
+    @Test
+    public void danmakuSyncHooksAreIdempotentAndPreserve907AndFiveSlots() throws Exception {
+        String panel = readRepoFile(
+                "app/src/main/java/com/wintersold1er/bilitv/PlayerSettingsPanel.java");
+        // setDanmakuVisible 仅赋值（幂等，不翻转、不回调、不写盘）。
+        int sync = panel.indexOf("public void setDanmakuVisible(boolean visible)");
+        String body = panel.substring(sync, panel.indexOf("\n    }", sync) + 6);
+        assertTrue(body.contains("danmakuOn = visible;"));
+        assertFalse(body.contains("listener"));
+        assertFalse(body.contains("Prefs."));
+        // 同步钩子不得触碰 907 门控：进「更多」/关闭同步不重建行集。
+        String activity = playerActivitySource();
+        int hook = activity.indexOf("public void onBeforeOpenMore()");
+        String hookBody = activity.substring(hook,
+                activity.indexOf("\n                }", hook) + 18);
+        // 只查代码行（注释提及 rebuildRows 不算调用）
+        String hookCode = hookBody.replaceAll("(?m)^\\s*//.*$", "");
+        assertFalse(hookCode.contains("clipAvailable"));
+        assertFalse(hookCode.contains("rebuildRows"));
+        assertTrue(hookCode.contains("settingsPanel.setDanmakuVisible(danmakuEnabled);"));
+        // 901 五槽位语义不变：仅命中行翻转、其余原样（含 907 槽）。
+        assertArrayEquals(new boolean[]{true, false, true, true, false},
+                PlayerSettingsPanel.toggleMoreState(PlayerSettingsPanel.MORE_DANMAKU,
+                        true, false, true, true, true));
+        assertArrayEquals(new boolean[]{true, false, true, false, false},
+                PlayerSettingsPanel.toggleMoreState(PlayerSettingsPanel.MORE_SKIP,
+                        true, false, true, true, false));
+    }
+
+    @Test
+    public void clipAvailableInsertionDoesNotDisturbDanmakuSecondSlot() {
+        // 907 动态插拔只在 903/908 之间；901 恒为第二位、906 恒首位
+        assertArrayEquals(new int[]{906, 901, 902, 903, 908, 911},
+                PlayerSettingsPanel.moreRowIds(false));
+        assertArrayEquals(new int[]{906, 901, 902, 903, 907, 908, 911},
+                PlayerSettingsPanel.moreRowIds(true));
+        // 选中 901 时 907 插拔焦点 id 保留（索引不变）
+        assertEquals(1, PlayerSettingsPanel.restoreMoreSelection(
+                PlayerSettingsPanel.moreRowIds(false), 1,
+                PlayerSettingsPanel.moreRowIds(true)));
+        assertEquals(1, PlayerSettingsPanel.restoreMoreSelection(
+                PlayerSettingsPanel.moreRowIds(true), 1,
+                PlayerSettingsPanel.moreRowIds(false)));
     }
 }

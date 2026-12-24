@@ -1,0 +1,151 @@
+{
+ "started": "2026-12-24T13:34:08",
+ "checks": [
+  {
+   "id": "enter_vod",
+   "verdict": "PASS",
+   "detail": "VOD 形态菜单命中 ['btn_menu_next', 'btn_menu_speed']（attempt 1，1 轮）"
+  },
+  {
+   "id": "settings_panel",
+   "verdict": "PASS",
+   "detail": "一级面板 5 行在场: ['播放方式', '弹幕设置', '线路', '全屏长按【OK】效果', '更多']"
+  },
+  {
+   "id": "more_901_row",
+   "verdict": "PASS",
+   "detail": "901『弹幕开关』位于第 2 位（首行=进度显示），初始值='开启'，全行序=['进度显示', '弹幕开关', '视频信息', '问题反馈', '镜像播放', '在线人数显示']"
+  },
+  {
+   "id": "toggle_flips_row",
+   "verdict": "PASS",
+   "detail": "切换后 901 行值 '开启' -> '关闭'（dump docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-toggle.xml）"
+  },
+  {
+   "id": "toggle_logcat",
+   "verdict": "PASS",
+   "detail": "logcat 末条: ['12-24 05:35:08.400  2822  2822 I BiliTV.Player: danmaku toggled: off']"
+  },
+  {
+   "id": "toggle_restore",
+   "verdict": "PASS",
+   "detail": "切回后 901 行值 '开启'（期望恢复为 '开启'）"
+  }
+ ],
+ "menu_dump": "docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-menu-a1.xml",
+ "menu_attempt": 1,
+ "more_dump": "docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-more-try1.xml",
+ "more_rows": [
+  {
+   "top": 108,
+   "label": "进度显示",
+   "value": "开启"
+  },
+  {
+   "top": 175,
+   "label": "弹幕开关",
+   "value": "开启"
+  },
+  {
+   "top": 243,
+   "label": "视频信息",
+   "value": ""
+  },
+  {
+   "top": 310,
+   "label": "问题反馈",
+   "value": ""
+  },
+  {
+   "top": 378,
+   "label": "镜像播放",
+   "value": "关闭"
+  },
+  {
+   "top": 445,
+   "label": "在线人数显示",
+   "value": "开启"
+  }
+ ],
+ "idx901": 1,
+ "after_toggle_dump": "docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-toggle.xml",
+ "after_toggle_rows": [
+  {
+   "top": 108,
+   "label": "进度显示",
+   "value": "开启"
+  },
+  {
+   "top": 175,
+   "label": "弹幕开关",
+   "value": "关闭"
+  },
+  {
+   "top": 243,
+   "label": "视频信息",
+   "value": ""
+  },
+  {
+   "top": 310,
+   "label": "问题反馈",
+   "value": ""
+  },
+  {
+   "top": 378,
+   "label": "镜像播放",
+   "value": "关闭"
+  },
+  {
+   "top": 445,
+   "label": "在线人数显示",
+   "value": "开启"
+  }
+ ],
+ "after_toggle_hint_dump": "弹幕已关",
+ "after_toggle_shot": "docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-after-toggle.png",
+ "logcat_toggled": [
+  "12-24 05:35:08.400  2822  2822 I BiliTV.Player: danmaku toggled: off"
+ ],
+ "after_restore_dump": "docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/dumps/901-after-restore.xml",
+ "after_restore_rows": [
+  {
+   "top": 108,
+   "label": "进度显示",
+   "value": "开启"
+  },
+  {
+   "top": 175,
+   "label": "弹幕开关",
+   "value": "开启"
+  },
+  {
+   "top": 243,
+   "label": "视频信息",
+   "value": ""
+  },
+  {
+   "top": 310,
+   "label": "问题反馈",
+   "value": ""
+  },
+  {
+   "top": 378,
+   "label": "镜像播放",
+   "value": "关闭"
+  },
+  {
+   "top": 445,
+   "label": "在线人数显示",
+   "value": "开启"
+  }
+ ],
+ "after_restore_hint_dump": null,
+ "after_restore_shot": "docs/e2e/rounds/round-036/evidence/danmaku-901-supplement-work/screenshots/901-after-restore.png",
+ "logcat_toggled_all": [
+  "12-24 05:35:08.400  2822  2822 I BiliTV.Player: danmaku toggled: off",
+  "12-24 05:35:11.168  2822  2822 I BiliTV.Player: danmaku toggled: on"
+ ],
+ "conclusion": "PASS",
+ "finished": "2026-12-24T13:35:21",
+ "fg_after": "com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity"
+}
