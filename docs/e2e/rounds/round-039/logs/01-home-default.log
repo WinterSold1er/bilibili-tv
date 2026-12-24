@@ -1,0 +1,3 @@
+[15:29:17] screenshot 01-home-default -> OK (docs/e2e/rounds/round-039/screenshots/01-home-default.png)
+[15:29:17] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[15:29:20] dump 01-home OK (41819B -> docs/e2e/rounds/round-039/dumps/01-home.xml)

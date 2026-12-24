@@ -1,0 +1,30 @@
+{
+ "generated_at": "2026-12-24T14:23:33",
+ "serial": "emulator-5556",
+ "app_version": "0.10.0-beta",
+ "defects": [
+  {
+   "id": "EMU-26-danmaku-more-row",
+   "step": "26",
+   "slug": "danmaku-more",
+   "page": "PlayerActivity 更多二级面板",
+   "assert_id": "danmaku_more_row",
+   "expected": "二级面板第二位『弹幕开关』",
+   "actual": "labels=播放方式|弹幕设置|线路|全屏长按【OK】效果|更多",
+   "severity": "medium",
+   "category": "app",
+   "evidence": [
+    "screenshots/26-menu-shot.png",
+    "dumps/26-exitdlg.xml",
+    "dumps/26-menu.xml",
+    "dumps/26-more-try1.xml",
+    "dumps/26-more-try2.xml",
+    "dumps/26-panel.xml",
+    "dumps/26-preview-check.xml",
+    "dumps/26-preview-wait1.xml",
+    "asserts/26-danmaku-more.asserts.tsv"
+   ],
+   "is_new": true
+  }
+ ]
+}

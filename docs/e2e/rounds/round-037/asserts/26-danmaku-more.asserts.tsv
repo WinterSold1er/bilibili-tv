@@ -1,0 +1,7 @@
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity（期望 com.wintersold1er.bilitv/.PlayerActivity）
+danmaku_more_row	FAIL	二级面板 dump 可用但无『弹幕开关』行（行序=['播放方式', '弹幕设置', '线路', '全屏长按【OK】效果', '更多']；docs/e2e/rounds/round-037/dumps/26-more-try2.xml）——901 已实测存在，二级面板未进或 901 行缺失
+danmaku_more_toggle	UNVERIFIED	二级面板无 901 行，切换未执行
+danmaku_more_hint	UNVERIFIED	二级面板无 901 行，切换未执行
+danmaku_more_restore	UNVERIFIED	二级面板无 901 行，切换未执行
+danmaku_more_back	UNVERIFIED	二级面板无 901 行，切换未执行
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）

@@ -1,0 +1,6 @@
+helpfeedback_open	PASS	「帮助与反馈」入口达 HelpFeedbackActivity（fg=com.wintersold1er.bilitv/com.wintersold1er.bilitv.HelpFeedbackActivity）
+helpfeedback_tabs	PASS	HelpFeedback 轮询命中至少一个屏内 help_tab_title
+helpfeedback_type1	PASS	6 分类全在场且宽>0；doc='可能由设备性能和进程占用等原因导致，您可以尝试以下方式解决：\n1.请至【个人中心-设置-播放设置】切换播放器，系统播放器和自研播放器都试一下\n2.请至【个人中心'…
+helpfeedback_type1_switch	PASS	切「音画不同步」后 doc 已变化：'后台进程占用等原因可能导致此问题，可尝试以下解决方案：\n1.快进或快退再回到当前播放的位置\n2.退出播放，再打开视频\n3'
+helpfeedback_type3	PASS	「扫码反馈问题」+ help_kefu_qr + 设备信息 4 行齐备（首屏折叠，swipe 上滚 1 次后屏内可见）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）

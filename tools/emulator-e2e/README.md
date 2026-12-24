@@ -8,7 +8,7 @@
 ## 用法
 
 ```bash
-# 全量 26 步（00 准备 + 01–25 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
+# 全量 27 步（00 准备 + 01–26 功能面），轮次目录自动 /tmp/emulator-e2e/round-<时间戳>
 python3 tools/emulator-e2e/run_round.py
 
 # 指定步骤（逗号分隔；NN / NN-slug / slug 均可；--only 不含 00 时自动补跑 00 基线）
@@ -28,7 +28,7 @@ python3 tools/emulator-e2e/run_round.py --known-defects /tmp/.../round-1/defects
 # 不碰设备的模式
 python3 tools/emulator-e2e/run_round.py --list        # 步骤计划表
 python3 tools/emulator-e2e/run_round.py --dry-run     # 校验参数与计划（不建目录）
-python3 tools/emulator-e2e/run_round.py --selftest    # 合成夹具自测（解析/几何/聚合/守卫；当前 504/504）
+python3 tools/emulator-e2e/run_round.py --selftest    # 合成夹具自测（解析/几何/聚合/守卫；当前 526/526）
 python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
 ```
 
@@ -57,7 +57,7 @@ python3 tools/emulator-e2e/pngstat.py --selftest      # 像素断言栈自测
 写入与返回同一变量）；有 FAIL / round_failed 的轮次必为 1，不再出现「overall=FAIL 但
 exit_code=0」的自相矛盾产物。
 
-## 步骤计划（26 步）
+## 步骤计划（27 步）
 
 | ID | 功能面 | 期望前台 | 导航/断言要点 | 风险 |
 |---|---|---|---|---|
@@ -87,6 +87,8 @@ exit_code=0」的自相矛盾产物。
 | 23 | 稍后再看页直启（WatchLaterActivity） | WatchLaterActivity | **页面级直启**：`am start -W -n PKG/.WatchLaterActivity`（**不带 `-S`**）——Mine 容器 `container_watch_later` 遵循 `MineActivity.loadData` 统一登录谓词（`AuthSession.isLogin()` 或 `TvAuthStore.isValid()` 任一），Cookie 态亦拉 `fetchWatchLater`、count>0 时容器可见（round-028 Cookie 实测 uname=lsCoco 容器屏内可 tap），未登录/拉取失败时 `onError` 隐藏容器；无直接入口，故直启仅证页面本体、不证入口可达性；≤5s 轮询前台 → **标题有界轮询（默认 ≤`E2E_WATCHLATER_TITLE_WAIT`=3s，每 `E2E_WATCHLATER_TITLE_POLL`=0.5s）** dump 断言 `watch_later_title`「稍后再看」（首 dump 缺失重 dump 复核，耗尽仍缺失才 FAIL）→ 有界轮询（默认 ≤`E2E_WATCHLATER_WAIT`=10s，每 `E2E_WATCHLATER_POLL`=1s）页级状态终态：列表（`card_root` + 非空 `tv_title`）/ 空（`state_text` 命中 `no_watch_later_data`「什么都没有哦~可在手机上添加」或 `not_login_watch_later`「登录后查看你的稍后再看内容」）/ 错误+重试（`retry_button` 在场且 `state_text` 含「加载失败」）三者任一 → PASS 记 `kind`；超时仍 loading/未知 → **UNVERIFIED 不假 PASS**，dump 不可用 → UNVERIFIED；截图 → BACK ≤3s 回 `MainActivity`（未达则 `ensure_home` 冷启动归位，仍未回 → FAIL）。不点卡片、不点重试 | -（禁 OK/CENTER 盲激活；直启仅页面级） |
 | 24 | 帮助与反馈 type1 快捷反馈 + type3 联系客服 | HelpFeedbackActivity | 真实导航：气泡「个人中心」→ MineActivity → `setting_rv`「帮助与反馈」(code11，`_open_phase2_entry` 两级 tap/滚动判据）→ 有界轮询（`E2E_HELP_WAIT`=10s）至少一个屏内 `help_tab_title`；**type1**：屏内 `help_tab_title`「快捷反馈」tap → **doc 异步有界轮询（默认 ≤`E2E_HELP_DOC_WAIT`=10s，每 `E2E_HELP_DOC_POLL`=1s）**：`renderFeedback` 先选分类后才 `fetchFeedbackDocs()`，首 dump 常为占位 `help_feedback_doc_empty`「暂无该分类的引导说明」，轮询至 doc 非占位/非空才断言 `HelpPageLogic` 6 分类全在场（播放卡顿/音画不同步/黑屏 花屏/频繁加载失败/闪退、设备响应慢/无法播放，逐项 bounds 宽 >0 且屏内，防 round-024 零宽回退）+ doc 文本（超时仍占位/空 → **UNVERIFIED，绝不把占位当 PASS**；doc 区域缺失/分类缺失/零宽 → FAIL）→ tap「音画不同步」→ 同口径轮询至 doc 变化或超时（未变时复 dump 重定位重试 tap 一次再轮询；仍未变 → FAIL；轮询超时仍占位/空 → UNVERIFIED；doc 区域缺失 → FAIL）；**type3**：屏内「联系客服」tab tap → dump 后 **有界 swipe 上滚复 dump（至多 `E2E_KEFU_SCROLL_MAX`=6 次）** 直到 `help_kefu_qr_text`「扫码反馈问题」+ `help_kefu_qr` + `help_kefu_device_info` 4 行（设备型号：/设备ID：/MID：/当前版本：）**均 bounds 完全屏内且宽高 ≥16px**（首屏 QR 占满、qr_text 仅露 4px、设备信息在 ScrollView 折叠线下，round-024 实证——不滚动必假 FAIL；设备节点已屏内但标签文案不全时滚动无用直接 FAIL）；tabs/分类/doc/客服段均截图；两段 BACK 回 `MainActivity`（未达 `ensure_home`）。tab 文案服务端驱动：缺失/不同 → 该子段 **UNVERIFIED 跳过**（不假 FAIL） | -（禁 OK/CENTER 盲激活；全程屏内 bounds 门控 tap；不触登录/退出/提交——type1/type3 均为纯展示页） |
 | 25 | Mine Cookie 登录态数据（info_bar/vip_bar/收藏容器→FavActivity/稍后再看容器→WatchLaterActivity） | MineActivity→FavActivity→WatchLaterActivity | 真实导航：气泡「个人中心」→ MineActivity → **有界轮询（默认 ≤`E2E_MINE_COOKIE_WAIT`=6s，每 `E2E_MINE_COOKIE_POLL`=1s）** 至 `info_bar` 屏内 + `tv_uid` 匹配 `UID\s*\d+`（服务端 myinfo，裸「UID」=mid≤0 兜底）+ `vip_bar` 可见（屏内且 `vip_buy_btn` 文案非空，见下表 `mine_cookie_vip`）+ `container_watch_later` 屏内 → **收藏容器单独有界复 dump（默认 ≤`E2E_MINE_FAVORITE_WAIT`=6s）** 至 `container_favorite_v2` 屏内 + `favorite_title_v2`「我的收藏」屏内（缺席（可能无收藏/加载失败/未完成）→ UNVERIFIED，见下表）→ 断言 info/vip/收藏容器/稍后再看容器 + 截图 → 收藏容器在场时**屏内中心 tap** → ≤5s 前台 `FavActivity` → **有界轮询 dump（默认 ≤`E2E_FAV_PAGE_WAIT`=9s，每 `E2E_FAV_PAGE_POLL`=1s）至 `_mine_fav_page_ok`** 收藏页锚点（见下表 `mine_cookie_favorite_page`）+ 截图 → BACK 回 `MineActivity` → **复 dump 取 `container_watch_later` 新 bounds（复 dump 失败时 slog 显式回退旧 `wl_root` bounds，不静默）** → **屏内中心 tap**（禁盲 OK/CENTER）→ ≤5s 前台 `WatchLaterActivity` → 复用 step 23 `_watchlater_state` 有界轮询（≤`E2E_WATCHLATER_WAIT`=10s）终态（list/empty/error）→ 截图 → BACK 回 `MineActivity` → `tv_prompt`「已是最新版本」/「有新版本」（屏外逐发 DPAD_DOWN+复 dump 至多 12 次）→ 清理回 `MainActivity`。前提为已登录 Cookie/TV 态（统一登录谓词，容器可见）；Cookie 态（uname=lsCoco、无 TV access_key）数据实测见 round-028 `mine-data-supplement.md`；收藏容器 round-032 `fav-container-recheck.md` 实测（bounds `[128,366][448,551]`、folders=9/totalMedia=95） | -（禁 OK/CENTER 盲激活；两容器 tap 均屏内 bounds 门控；不触登录/退出/危险操作） |
+
+| 26 | 播放器「更多」二级面板 901 弹幕开关 | PlayerActivity | 复用 `_enter_player_menu` 进 VOD 播放器 → `_open_menu_and_dump` 保活期捕获菜单 → **纯 D-pad 导航开一级设置面板（round-037 诊断：tap 开面板后首个 DPAD_DOWN 被焦点层夺焦、selectedRow 保持 0，其余 DOWN 被预路由消费致进二级计数偏移；`DPAD_DOWN` settle=0.6 至多 6 次、每发 dump 查 `focused_rid` 落播控行 ROW2（btn_menu_next/quality/speed/follow/settings/line/playlist）→ `DPAD_RIGHT` settle=0.6 至多 8 次、每发 dump 查 `focused_rid==btn_menu_settings` → `DPAD_CENTER` settle=1.0 + sleep 1.0 后 dump；焦点未达设置项 → 五项 UNVERIFIED 不盲发 CENTER）** → 先取 `_panel_rows` 判面板打开（面板打开时菜单 rid 仍在场，不以 `_menu_visible` 单独判未打开；仅无面板行且菜单 rid 在场才 UNVERIFIED）→ 「更多」行屏内 bounds 门控 `DPAD_DOWN×idx` + `DPAD_CENTER` 进二级面板，首 dump 仍一级时重发整组 `DPAD_DOWN×idx` + `DPAD_CENTER` 重试一次（面板行程序化无 rid、仅键驱动，行序由 dump 定位、DOWN 步数由 dump idx 推导）→ `danmaku_more_row`：901「弹幕开关」在 906「进度显示」之后第二位、行值「开启」/「关闭」之一（初始态不硬编码，5205 记忆开关可恢复关闭）→ `DPAD_DOWN×idx` + `DPAD_CENTER` 切换，短 settle 立即截图+复 dump → `danmaku_more_toggle`：行值翻转；`danmaku_more_hint`：行值已翻转且 `tv_player_hint`「弹幕已关」/「弹幕已开」与翻转方向一致（首 dump 未命中方向一致 hint 时在 1600ms 窗口内以 ~200ms 间隔至多再 dump 5 次、共 6 次轮询抓取，任一次命中即 PASS；全部未命中/未翻转 → UNVERIFIED，不假 PASS）→ 再 `DPAD_CENTER` 切回（切回段单次 dump 判行值恢复，无 hint 判定） → `danmaku_more_restore`：行值恢复原值 → 四发 BACK ≤3s 回 `MainActivity`（`danmaku_more_back`）。二级面板未进/无 901 行 → **FAIL**（round-036 已实测存在）；切换无翻转 → **FAIL**；dump 通道不可用/入口未达 → UNVERIFIED | high（禁无门控 OK/CENTER；不触退出登录/危险操作） |
 
 `--only` 不含 00 时自动补跑 00（基线/冷启动是后续步骤前提）。
 
@@ -137,6 +139,7 @@ exit_code=0」的自相矛盾产物。
 | mine_cookie_favorite_back（step 25） | FavActivity BACK ≤3s 回 `MineActivity` → PASS，并复 dump 取 `container_watch_later` 新 bounds 再 tap；复 dump 失败时 `slog` 显式记录**回退旧 `wl_root` bounds**（不静默），watchlater 段仍按旧 bounds 屏内门控；未回 → **FAIL**，稍后再看 nav/state/back 与升级副文案成对 UNVERIFIED（清理回 Main）；导航未执行时亦记 UNVERIFIED（断言集不缺项） |
 | mine_cookie_watchlater_nav / mine_cookie_watchlater_state（step 25） | 屏内 `container_watch_later` 中心 tap 后 ≤5s 前台 `WatchLaterActivity` → PASS；tap 已发生未达 → **FAIL**；容器不在场/屏外不 tap → nav UNVERIFIED。状态复用 step 23 `_watchlater_state` 有界轮询（≤10s）终态 list/empty/error → PASS 记 `kind`；超时仍 loading/未知 → **UNVERIFIED**；dump 不可用 → UNVERIFIED |
 | mine_cookie_watchlater_back / mine_cookie_upgrade_prompt（step 25） | BACK ≤3s 回 `MineActivity` → PASS；未回 → **FAIL**。回 Mine 后 `tv_prompt` 命中「已是最新版本」/「有新版本」→ PASS；屏外时逐发 DPAD_DOWN+复 dump 至多 12 次（命中或 `tv_prompt` 已屏内即停）仍缺失 → **UNVERIFIED**（可选断言，不假 FAIL）；未回 Mine / dump 不可用 → UNVERIFIED |
+| danmaku_more_row / danmaku_more_toggle / danmaku_more_hint / danmaku_more_restore / danmaku_more_back（step 26） | 二级面板行文案口径（`_panel_rows`：右缘锚定 `left >= 880/1280*w` 且 `80/720*h <= top <= 500/720*h`（按分辨率缩放，排除屏下 HUD「分享」/时间等污染行）文本节点按 top 聚类、标题行排除，面板行程序化无 rid）：901「弹幕开关」**第二位**（首行 906「进度显示」）且行值「开启」/「关闭」之一、bounds 完全屏内 → `danmaku_more_row` PASS；dump 可用但无 901 行/位置或值不符 → **FAIL**（round-036 `danmaku-901-supplement.md` 6/6 实测存在，非 UNVERIFIED）；901 行屏外 → UNVERIFIED 不切换。切换（DOWN×dump idx + DPAD_CENTER，短 settle 立即截图+复 dump）：行值翻转 → `danmaku_more_toggle` PASS，未翻转 → **FAIL**（不再盲发切回键，`danmaku_more_restore` 成对 UNVERIFIED）；行值已翻转且 `tv_player_hint` 含与翻转方向一致的「弹幕已关」（初始开启）/「弹幕已开」（初始关闭）→ `danmaku_more_hint` PASS；首 dump 未命中时在 1600ms 窗口内 ~200ms 间隔轮询至多 5 次（共 6 次 dump）、任一次命中即 PASS，**全部未命中或未翻转 → UNVERIFIED**（1600ms 淡出、dump 时序敏感；hint 不与翻转脱钩，轮询命中亦要求 901 行值仍为翻转后值）。切回后行值恢复原值 → `danmaku_more_restore` PASS，否则 FAIL；四发 BACK ≤3s 回 `MainActivity` → `danmaku_more_back` PASS，否则 FAIL。入口未达/菜单未唤出/dump 不可用/开面板 D-pad 导航焦点未落 `btn_menu_settings` → 五项 UNVERIFIED（不盲发 CENTER） |
 | region:软键盘 | 键区 stddev ≥ 1.5（dump 键位包围盒优先，回退设计区×scale） |
 | logcat_probe | 注入唯一 tag → 读回成功（阳性对照；失败 → 日志类断言降级，不构成「无 FATAL」证据） |
 | search_input_onscreen | ENTER 前 dump 验证 keyword 上屏：**只认 search_text（R.id.search_text）/EditText 输入节点**含关键词——任意节点兜底已废（历史/热搜/联想等页面文案含 'mv' 会对空输入框假 PASS）；输入节点存在但无关键词 → FAIL（输入链路未生效）；dump 无输入节点锚点 → UNVERIFIED（不可证，不拿页面其它文本作证据）；dump 不可用 → UNVERIFIED |
@@ -270,7 +273,7 @@ ValueError fail-fast；0 < 值 < 0.1 软下限仅 WARN 不拒绝）
 ```bash
 python3 -m py_compile tools/emulator-e2e/run_round.py tools/emulator-e2e/pngstat.py
 python3 tools/emulator-e2e/pngstat.py --selftest    # 12/12（合成 PNG 断言栈）
-python3 tools/emulator-e2e/run_round.py --selftest  # 504/504（几何/锚点/聚合/守卫/洁净扫描严格判据/
+python3 tools/emulator-e2e/run_round.py --selftest  # 526/526（几何/锚点/聚合/守卫/洁净扫描严格判据/
                                                    #  metrics 双形态解析与证据分级（含时间戳指纹/
                                                    #  无损 kv 往返）/命令通道语义/exit_code 同源/
                                                    #  known-defects 非空分支/

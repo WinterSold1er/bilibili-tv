@@ -1,0 +1,5 @@
+[15:39:14] dump 23-exitdlg OK (41455B -> docs/e2e/rounds/round-039/dumps/23-exitdlg.xml)
+[15:39:15] 稍后再看页面级直启（am start -W，不清数据）；Mine 容器需 access_key 数据才渲染，直启仅证页面本体
+[15:39:18] dump 23-watch-later-open OK (9534B -> docs/e2e/rounds/round-039/dumps/23-watch-later-open.xml)
+[15:39:18] screenshot 23-watch-later -> OK (docs/e2e/rounds/round-039/screenshots/23-watch-later.png)
+[15:39:18] key BACK(4)

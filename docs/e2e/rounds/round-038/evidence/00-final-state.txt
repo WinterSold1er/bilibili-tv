@@ -1,0 +1,18 @@
+final-state 2026-12-24 15:21:48 +0800
+--- shell id ---
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- foreground ---
+  mCurrentFocus=Window{899704c u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+--- uname key only ---
+1
+    <string name="uname">lsCoco</string>
+--- dropbox data_app_crash entries ---
+2026-12-22 21:29:48 data_app_crash (text, 5568 bytes)
+2026-12-22 21:30:09 data_app_crash (text, 2422 bytes)
+2026-12-22 23:25:36 data_app_crash (text, 2434 bytes)
+dropbox_entry_count=3
+--- device base.apk sha256 ---
+pm_path=/data/app/~~4ZTAhEAEWf092dZwQ33G1Q==/com.wintersold1er.bilitv-GVBQnYxcNGSURgNPkSZpIA==/base.apk
+9001603d369bfd715a56de99cb2d616aa14eadc071761f29b86559adab4ec408  /data/app/~~4ZTAhEAEWf092dZwQ33G1Q==/com.wintersold1er.bilitv-GVBQnYxcNGSURgNPkSZpIA==/base.apk
+--- local apk ---
+9001603d369bfd715a56de99cb2d616aa14eadc071761f29b86559adab4ec408  app/build/outputs/apk/release/app-release.apk

@@ -1,0 +1,4 @@
+watchlater_open	PASS	前台 WatchLaterActivity + watch_later_title「稍后再看」在场
+watchlater_state	PASS	终态 kind=list：card_root + tv_title 在场
+watchlater_back	PASS	BACK 后 ≤3s 回 MainActivity
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）

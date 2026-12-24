@@ -1,0 +1,24 @@
+pre-install 2026-12-24 14:07:36 +0800
+adb: ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556
+--- shell id ---
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- dumpsys package (version/firstInstall/lastUpdate only) ---
+    versionCode=10010 minSdk=21 targetSdk=34
+    versionName=0.10.0-beta
+    lastUpdateTime=2026-12-24 05:14:06
+      firstInstallTime=2026-12-18 04:02:31
+--- uname key only ---
+-rw-rw---- 1 u0_a87 u0_a87 1518 2026-12-11 20:49 /data/data/com.wintersold1er.bilitv/shared_prefs/bilitv_auth.xml
+uname_count=1
+uname_line=<string name="uname">lsCoco</string>
+uname_value=lsCoco
+--- local APK ---
+6c2542b5412eb12a128829073e2ba3196fc5131078770a5ad5b9e477914d5130  app/build/outputs/apk/release/app-release.apk
+app/build/outputs/apk/release/app-release.apk size=7886433
+--- device base.apk sha256 ---
+pm_path=/data/app/~~8yXnq6q8jCsfFvWwSbkZ5w==/com.wintersold1er.bilitv-1tRRX50x2EIO5mulflONEQ==/base.apk
+-rw-r--r-- 1 system system 7886429 2026-12-24 05:14 /data/app/~~8yXnq6q8jCsfFvWwSbkZ5w==/com.wintersold1er.bilitv-1tRRX50x2EIO5mulflONEQ==/base.apk
+c7a3651219af468fa88f120773c193ced27cf3d6432d9d8f0c7a8db6528d9a1e  /data/app/~~8yXnq6q8jCsfFvWwSbkZ5w==/com.wintersold1er.bilitv-1tRRX50x2EIO5mulflONEQ==/base.apk
+--- foreground ---
+Failed to write while dumping service window: Broken pipe
+  mCurrentFocus=Window{7913674 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}

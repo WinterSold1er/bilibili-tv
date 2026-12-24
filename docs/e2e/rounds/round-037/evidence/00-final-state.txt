@@ -1,0 +1,30 @@
+final-state 2026-12-24 14:28:44 +0800
+--- foreground ---
+  mCurrentFocus=Window{ad6bdb0 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+--- uname key only ---
+1
+<string name="uname">lsCoco</string>
+--- dropbox data_app_crash entries (tag count, run baseline 00-dropbox-list.txt) ---
+3 (all 2026-12-22: 21:29:48 / 21:30:09 / 23:25:36; no new entries after run start 14:11:24)
+note: first ad-hoc grep -c com.wintersold1er.bilitv counted 28 body lines inside those 3 entries, not entry count; tool no_new_crash asserts all PASS 3->3
+--- evidence/00-dropbox-list.txt head (run baseline) ---
+Drop box contents: 126 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+
+2026-12-22 09:55:07 system_server_strictmode (text, 1324 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2238 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2146 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2169 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2251 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2251 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2249 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2154 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2154 bytes)
+2026-12-22 09:55:07 system_server_strictmode (text, 2161 bytes)
+2026-12-22 09:55:08 system_app_strictmode (text, 1871 bytes)
+2026-12-22 09:55:08 system_app_strictmode (text, 1972 bytes)
+2026-12-22 09:55:09 system_app_strictmode (text, 1908 bytes)
+2026-12-22 09:55:09 system_app_strictmode (text, 2009 bytes)
+2026-12-22 09:55:09 system_server_lowmem (compressed text, 7099 bytes)

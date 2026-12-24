@@ -1,0 +1,133 @@
+=== round-037 fresh build-and-tests (worker-e2e-round37) ===
+started 2026-12-24 14:02:13 +0800
+git HEAD: b2d2753
+git status:
+ M tools/emulator-e2e/README.md
+ M tools/emulator-e2e/run_round.py
+?? docs/e2e/rounds/round-037/
+
+=== unit tests ===
+$ ./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:mergeDebugResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugBuildConfig
+> Task :app:javaPreCompileDebug
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:processDebugResources
+
+> Task :app:compileDebugJavaWithJavac
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: /home/csy/Code/Github/bilibili-tv/app/src/main/java/com/wintersold1er/bilitv/DanmakuView.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+
+> Task :app:compileDebugUnitTestJavaWithJavac
+注: /home/csy/Code/Github/bilibili-tv/app/src/test/java/com/wintersold1er/bilitv/PopularRankSectionTest.java使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 7s
+22 actionable tasks: 22 executed
+unit_exit=0
+xml_files=67 tests=989 failures=0 errors=0 skipped=0
+
+=== assembleRelease ===
+$ ./gradlew :app:assembleRelease --offline --no-build-cache --rerun-tasks
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig
+> Task :app:javaPreCompileRelease
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseManifest
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:compressReleaseAssets
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseJavaResource
+> Task :app:processReleaseResources
+> Task :app:mergeExtDexRelease
+
+> Task :app:compileReleaseJavaWithJavac
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: /home/csy/Code/Github/bilibili-tv/app/src/main/java/com/wintersold1er/bilitv/DanmakuView.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:optimizeReleaseResources
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 9s
+44 actionable tasks: 44 executed
+assemble_exit=0
+
+=== APK ===
+6c2542b5412eb12a128829073e2ba3196fc5131078770a5ad5b9e477914d5130  app/build/outputs/apk/release/app-release.apk
+size=7886433 mtime=2026-12-24 14:02:30.431919965 +0800
+finished 2026-12-24 14:02:30 +0800
+
+=== install (preserving data, install -r) ===
+$ ANDROID_ADB_SERVER_PORT=5041 adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk
+Performing Streamed Install
+Success
+install_exit=0 (2026-12-24 14:07:55 +0800)
+pre-install: device base.apk c7a3651219af468f... (7886429), firstInstallTime=2026-12-18 04:02:31, uname_count=1 uname_value=lsCoco
+post-install: device base.apk 6c2542b5412eb12a... (7886433) == local, lastUpdateTime=2026-12-24 06:07:54 (device tz), firstInstallTime=2026-12-18 04:02:31 (unchanged), uname_count=1 uname_value=lsCoco
+see evidence/00-pre/pre-install-login.txt and evidence/00-pre/post-install-login.txt (uname key only, no credentials)

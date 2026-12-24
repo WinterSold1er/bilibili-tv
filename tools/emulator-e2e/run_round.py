@@ -296,6 +296,7 @@ STEPS = [
     ("23", "watch-later-page", "稍后再看页直启（WatchLaterActivity：标题 + 列表/空/错误终态）", "WatchLaterActivity", PKG + "/.WatchLaterActivity", ""),
     ("24", "help-feedback-panels", "帮助与反馈 type1 快捷反馈 6 分类 + type3 联系客服面板", "HelpFeedbackActivity", PKG + "/.HelpFeedbackActivity", ""),
     ("25", "mine-cookie-data", "Mine Cookie 登录态数据（info_bar/vip_bar/收藏容器→FavActivity/稍后再看容器→WatchLaterActivity）", "MineActivity→FavActivity→WatchLaterActivity", PKG + "/.MineActivity", ""),
+    ("26", "danmaku-more", "播放器「更多」二级面板 901 弹幕开关（906 后第二位：行值/切换翻转/hint/切回恢复）", "PlayerActivity 更多二级面板", PKG + "/.PlayerActivity", "high"),
 ]
 
 # 播放器设置面板官方 5 行（G-07：官方 off_setting2 rv_first_menu 一级菜单；
@@ -311,6 +312,12 @@ SETTINGS_PANEL_OFFICIAL_ROWS = (
 )
 # P0 已移除的自研多余行：面板 dump 出现该精确行节点即判 FAIL。
 SETTINGS_PANEL_REMOVED_ROWS = ("自动播放",)
+# 「更多」二级面板（PlayerSettingsPanel ALL_MORE_ROW_IDS 官方序）首两行：
+# 906 进度显示 → 901 弹幕开关（第二位）。901 行值只有 开启/关闭（当前态，
+# 初始态不硬编码——记忆开关 5205 恢复上次态时可为 关闭）。
+MORE_PANEL_FIRST_ROW = "进度显示"
+MORE_PANEL_DANMAKU_LABEL = "弹幕开关"
+DANMAKU_ROW_VALUES = ("开启", "关闭")
 
 # 断言 id 前缀 → 缺陷归类（tool/environment 与 app 分开）
 ASSERT_CATEGORY = {
@@ -7033,6 +7040,415 @@ def step_25(rnd):
     rnd.end()
 
 
+def _panel_rows(root, w, h):
+    """设置一级/「更多」二级面板行提取（PlayerSettingsPanel 程序化构建行、无
+    resource-id：行文案是面板内容的唯一口径，见 step_14）。右缘锚定：取
+    面板 label 左缘 x >= 880/1280*w 的文本节点（run_901.py:23 实测口径，
+    按分辨率比例缩放而非写死像素）且 80/720*h <= top <= 500/720*h（行体
+    top 108..445，标题 top~50 排除），按 top 聚类（行内 label 左、value
+    右）——屏下 HUD（「分享」[713,554]、时间 [1099,623]、菜单项文案）
+    落在左缘/top 上界之外，不得聚成伪行污染行序；→ [{top, label, value,
+    bounds（行内节点并集）, label_bounds, value_bounds}]，按 top 升序。"""
+    if root is None or not w or not h:
+        return []
+    nodes = []
+    for n in iter_nodes(root):
+        t = (n.get("text") or "").strip()
+        b = parse_bounds(n.get("bounds"))
+        if not t or not b:
+            continue
+        if b[0] < 880 / 1280 * w or b[1] < 80 / 720 * h or b[1] > 500 / 720 * h:
+            continue
+        nodes.append((b[1], b[0], t, b))
+    nodes.sort()
+    clusters = []
+    tol = max(12, int(h * 0.02))
+    for top, left, t, b in nodes:
+        if clusters and abs(top - clusters[-1][0]) <= tol:
+            clusters[-1][1].append((left, t, b))
+        else:
+            clusters.append([top, [(left, t, b)]])
+    rows = []
+    for top, items in clusters:
+        items.sort()
+        label = items[0][1]
+        value = items[-1][1] if len(items) > 1 and items[-1][1] != label else ""
+        union = (min(it[2][0] for it in items), min(it[2][1] for it in items),
+                 max(it[2][2] for it in items), max(it[2][3] for it in items))
+        rows.append({"top": top, "label": label, "value": value, "bounds": union,
+                     "label_bounds": items[0][2],
+                     "value_bounds": items[-1][2] if len(items) > 1 else None})
+    return rows
+
+
+def _hint_text(root):
+    """tv_player_hint 当前文案（弹幕切换提示「弹幕已关」/「弹幕已开」，
+    hint 仅 1600ms 淡出——dump 时序敏感，缺失交调用方记 UNVERIFIED）；
+    无节点 → None。"""
+    if root is None:
+        return None
+    for n in iter_nodes(root):
+        if (n.get("resource-id") or "").endswith("/tv_player_hint"):
+            return (n.get("text") or "").strip()
+    return None
+
+
+def _poll_danmaku_hint(rnd, expected_hint, flipped_value, w, h):
+    """切换后 1600ms 淡出窗口内快速轮询 dump 抓 tv_player_hint：首 dump 已
+    由调用方判定未命中方向一致 hint（行值已翻转）时调用，至多再 dump 5 次
+    （含首 dump 共 6 次），间隔 0.2s；任一次含 expected_hint 且 901 行值
+    仍为 flipped_value（防 hint 与行值脱钩误 PASS）即命中，返回
+    (hint, True)；dump 不可用立即停（Round.dump 内部已重试一次、退避 2s
+    已超出淡出窗口）。全部未命中返回 (last_hint, False)，last_hint 为轮询
+    期间见到的最后 hint 文案（None/方向不符），供调用方记 UNVERIFIED——
+    绝不假 PASS。"""
+    last_hint = None
+    for i in range(5):
+        time.sleep(0.2)
+        ok_p, root_p, _p = rnd.dump(f"26-after-toggle-poll{i + 1}")
+        if not ok_p or root_p is None:
+            break
+        hint_p = _hint_text(root_p)
+        if hint_p:
+            last_hint = hint_p
+        if hint_p and expected_hint in hint_p:
+            rows_p = _panel_rows(root_p, w, h)
+            idx_p = next((j for j, r in enumerate(rows_p)
+                          if r["label"] == MORE_PANEL_DANMAKU_LABEL), -1)
+            if idx_p >= 0 and rows_p[idx_p]["value"] == flipped_value:
+                return hint_p, True
+    return last_hint, False
+
+
+def _danmaku_more_cleanup(rnd):
+    """早期失败/中止清理：四发 BACK（二级→一级→关面板→退出播放器）+ 回首页。
+    不记 danmaku_more_back——成功路径的 BACK 断言在 _danmaku_more_exit 单独核验。"""
+    for _ in range(4):
+        rnd.key("BACK", settle=0.5)
+    rnd.ensure_home("26")
+
+
+def _danmaku_more_exit(rnd):
+    """成功路径退出：四发 BACK 后有界轮询 MainActivity → danmaku_more_back。"""
+    for _ in range(4):
+        rnd.key("BACK", settle=0.5)
+    if _wait_fg(rnd, PKG + "/.MainActivity", timeout_s=3.0):
+        rnd.record("danmaku_more_back", "PASS", "四发 BACK 后 ≤3s 回 MainActivity")
+    else:
+        rnd.record("danmaku_more_back", "FAIL",
+                   f"四发 BACK 后 3s 内未回 MainActivity: fg={rnd.fg_activity() or '<未知>'}",
+                   expected=PKG + "/.MainActivity",
+                   actual=rnd.fg_activity() or "<未知>")
+        rnd.ensure_home("26")
+
+
+def step_26(rnd):
+    """播放器「更多」二级面板 901 弹幕开关：复用 _enter_player_menu 进 VOD
+    播放器（同 13/14：冷启动→首卡 CENTER→预览适配）→ _open_menu_and_dump
+    保活期捕获菜单 → 纯 D-pad 导航进一级设置面板（round-037 诊断：tap 开面板
+    后首个 DPAD_DOWN 被焦点层夺焦、selectedRow 保持 0，其余 DOWN 被预路由
+    消费致计数偏移；故 DPAD_DOWN≤6 每发 dump 查 focused 落 ROW2 →
+    DPAD_RIGHT≤8 每发 dump 查 focused==btn_menu_settings → DPAD_CENTER 开
+    面板，焦点未达设置项则 UNVERIFIED 不盲发 CENTER）
+    → 「更多」行 bounds 门控 DPAD_DOWN×idx + DPAD_CENTER 进二级面板（面板行
+    程序化无 rid、不可点击——PlayerSettingsPanel.onMoreKeyDown 仅键驱动，
+    故行序由 dump 定位、DOWN 步数由 dump idx 推导，非盲键）→ 断言 901
+    「弹幕开关」在 906「进度显示」之后第二位、行值 开启/关闭 之一（初始态
+    不硬编码，5205 记忆开关可恢复关闭）→ DOWN×idx + DPAD_CENTER 切换（短
+    settle 立即截图+复 dump，hint 仅 1600ms）→ 行值翻转且 tv_player_hint
+    「弹幕已关」/「弹幕已开」与翻转方向一致（未翻转则 hint 不作 PASS 证据；
+    首 dump 未命中方向一致 hint 时在 1600ms 窗口内以 ~200ms 间隔至多再
+    dump 5 次、共 6 次轮询抓 hint，任一次命中即 PASS、全部未命中仍
+    UNVERIFIED）→ DPAD_CENTER 切回恢复原值（切回段沿用单次 dump 判行值
+    恢复，不设 hint 判定）→
+    四发 BACK 回 Main。⚠️ 全程屏内 bounds 门控、禁无门控 OK/CENTER，不触
+    退出登录/危险操作。失败分流：二级面板未进/无 901 行 → FAIL（901 已在
+    round-036 实测存在，非 UNVERIFIED）；切换无翻转 → FAIL；hint 缺失 →
+    UNVERIFIED（时序敏感）；dump 通道不可用/入口未达 → UNVERIFIED。"""
+    rnd.begin(STEPS[26])
+    _ids26 = ("danmaku_more_row", "danmaku_more_toggle", "danmaku_more_hint",
+              "danmaku_more_restore", "danmaku_more_back")
+    w, h = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+    ok_enter, why_enter = _enter_player_menu(rnd, "26")
+    if not ok_enter:
+        for aid in _ids26:
+            rnd.unverified(aid, f"{why_enter}——901 断言未执行")
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.ensure_home("26")
+        rnd.end()
+        return
+    ok, root, p, used = _open_menu_and_dump(rnd, "26-menu")
+    _assert_activity(rnd, PKG + "/.PlayerActivity")
+    if not ok or root is None or not _menu_visible(root):
+        for aid in _ids26:
+            rnd.unverified(aid, "菜单 dump 通道不可用或菜单未唤出——901 断言未执行")
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.key("BACK"); rnd.key("BACK")
+        rnd.ensure_home("26")
+        rnd.end()
+        return
+    vod_hit, live_hit = _menu_form_hits(root)
+    if live_hit and not vod_hit:
+        for aid in _ids26:
+            rnd.unverified(aid, f"直播形态菜单命中（rid 口径 {'/'.join(live_hit)}）——"
+                            "本步前提为 VOD 语境，不得拿直播页当 VOD 测")
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.key("BACK"); rnd.key("BACK")
+        rnd.ensure_home("26")
+        rnd.end()
+        return
+    # 纯 D-pad 开一级面板（round-037 诊断 §4，901 成功路径口径）：菜单焦点
+    # 自适应 DOWN 至播控行（ROW2）→ RIGHT 至 btn_menu_settings，每发 dump
+    # 查 focused_rid；tap 开面板后首键会被焦点层夺焦（focus→btn_icon_next，
+    # selectedRow 保持 0），故禁 tap 引导。焦点未达设置项 → UNVERIFIED，
+    # 不盲发 CENTER（CENTER 落在非设置项会误触其它菜单动作）。
+    _row2_rids26 = ("btn_menu_next", "btn_menu_quality", "btn_menu_speed",
+                    "btn_menu_follow", "btn_menu_settings", "btn_menu_line",
+                    "btn_menu_playlist")
+    _ft26 = None
+    for _i in range(6):
+        rnd.key("DPAD_DOWN", settle=0.6)
+        _ok_f, _root_f, _ = rnd.dump(f"26-focus-down{_i}")
+        _ft26 = focused_rid(_root_f) if _ok_f and _root_f is not None else None
+        rnd.slog(f"26: DOWN#{_i + 1} focused={_ft26!r}")
+        if _ft26 in _row2_rids26:
+            break
+    for _i in range(8):
+        if _ft26 == "btn_menu_settings":
+            break
+        rnd.key("DPAD_RIGHT", settle=0.6)
+        _ok_f, _root_f, _ = rnd.dump(f"26-focus-right{_i}")
+        _ft26 = focused_rid(_root_f) if _ok_f and _root_f is not None else None
+        rnd.slog(f"26: RIGHT#{_i + 1} focused={_ft26!r}")
+        if _ft26 not in _row2_rids26:
+            break
+    if _ft26 != "btn_menu_settings":
+        for aid in _ids26:
+            rnd.unverified(aid, f"焦点导航未落 btn_menu_settings"
+                            f"（最后 focused={_ft26!r}）——不盲发 CENTER，"
+                            "一级面板未执行")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    rnd.key("DPAD_CENTER", settle=1.0)
+    time.sleep(1.0)
+    ok2, root2, p2 = rnd.dump("26-panel")
+    if not ok2 or root2 is None:
+        for aid in _ids26:
+            rnd.unverified(aid, "一级设置面板 dump 通道不可用")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    # 面板打开判别先取 _panel_rows（对照 step_14:4216-4228 顺序）：真实 dump
+    # 中面板打开时 bottom_bar/btn_menu_* 仍在场（round-036 901-settings.xml），
+    # 故 _menu_visible(root2) 恒真——只凭它判「面板未打开」会使一级面板 dump
+    # 后即全量 UNVERIFIED、二级逻辑永不执行。仅当无任何面板行（无「更多」）
+    # 且菜单 rid 在场时才走未打开分支；有面板行但无「更多」属面板已开缺行 → FAIL。
+    rows1 = _panel_rows(root2, w, h)
+    idx_more = next((i for i, r in enumerate(rows1) if r["label"] == "更多"), -1)
+    if idx_more < 0:
+        if not rows1 and _menu_visible(root2):
+            for aid in _ids26:
+                rnd.unverified(aid, "CENTER 开面板后 dump 仍为菜单形态——面板未打开，"
+                                "CENTER 可能未生效（dump 已留档）")
+            _danmaku_more_cleanup(rnd)
+            _no_new_crash(rnd, "26-danmaku-more")
+            rnd.end()
+            return
+        rnd.record("danmaku_more_row", "FAIL",
+                   f"一级面板 dump 可用但无「更多」行（行序={[r['label'] for r in rows1]}；{p2}）"
+                   "——二级面板入口缺失（dump 已留档）",
+                   expected="一级面板含「更多」行",
+                   actual="labels=" + "|".join(r["label"] for r in rows1))
+        for aid in _ids26[1:]:
+            rnd.unverified(aid, "一级面板无「更多」行，二级面板未执行")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    if not _bounds_on_screen(rows1[idx_more]["bounds"], w, h):
+        for aid in _ids26:
+            rnd.unverified(aid, "「更多」行 bounds 屏外——不导航，二级面板未执行")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    # 进二级面板：DOWN×idx_more 落「更多」行（selectedRow 初始 0），DPAD_CENTER
+    # 打开；首 dump 仍为一级面板时重发整组 DOWN×idx_more + DPAD_CENTER 重试
+    # 一次（首轮 DOWN×4+CENTER 仍停一级时 selectedRow 状态不可
+    # 假设——只补发 CENTER 在 selectedRow=1 时会误开弹幕设置 overlay；整组
+    # 重发对齐 run_901.py:122-131 最终 PASS 路径：每轮 DOWN×idx + CENTER）。
+    ok_2, root_2, p_2 = False, None, ""
+    rows_2 = []
+    for _try in (1, 2):
+        for _ in range(idx_more):
+            rnd.key("DPAD_DOWN", settle=0.5)
+        rnd.key("DPAD_CENTER", settle=0.5)
+        time.sleep(1.0)
+        ok_2, root_2, p_2 = rnd.dump(f"26-more-try{_try}")
+        rows_2 = _panel_rows(root_2, w, h) if ok_2 and root_2 is not None else []
+        if any(r["label"] == MORE_PANEL_DANMAKU_LABEL for r in rows_2):
+            break
+        if _try == 2 or not (any(r["label"] == "更多" for r in rows_2)
+                             and not any(r["label"] == MORE_PANEL_FIRST_ROW
+                                         for r in rows_2)):
+            break
+        rnd.slog("26: 首发后仍为一级面板——重发整组 DOWN×idx + CENTER 重试进二级面板")
+    if not ok_2 or root_2 is None:
+        for aid in _ids26:
+            rnd.unverified(aid, "二级面板 dump 通道不可用")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    idx901 = next((i for i, r in enumerate(rows_2)
+                   if r["label"] == MORE_PANEL_DANMAKU_LABEL), -1)
+    if idx901 < 0:
+        rnd.record("danmaku_more_row", "FAIL",
+                   f"二级面板 dump 可用但无『{MORE_PANEL_DANMAKU_LABEL}』行"
+                   f"（行序={[r['label'] for r in rows_2]}；{p_2}）——901 已实测存在，"
+                   "二级面板未进或 901 行缺失",
+                   expected=f"二级面板第二位『{MORE_PANEL_DANMAKU_LABEL}』",
+                   actual="labels=" + "|".join(r["label"] for r in rows_2))
+        for aid in _ids26[1:]:
+            rnd.unverified(aid, "二级面板无 901 行，切换未执行")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    row901 = rows_2[idx901]
+    if not _bounds_on_screen(row901["bounds"], w, h):
+        for aid in _ids26:
+            rnd.unverified(aid, f"901 行在场但 bounds={row901['bounds']} 屏外"
+                            "——不切换，行值不可证可见")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    initial = row901["value"]
+    second_ok = (idx901 == 1 and len(rows_2) >= 2
+                 and rows_2[0]["label"] == MORE_PANEL_FIRST_ROW)
+    if not second_ok or initial not in DANMAKU_ROW_VALUES:
+        rnd.record("danmaku_more_row", "FAIL",
+                   f"901『{MORE_PANEL_DANMAKU_LABEL}』位于第 {idx901 + 1} 位"
+                   f"（首行={rows_2[0]['label'] if rows_2 else '?'}，期望第二位且首行"
+                   f"『{MORE_PANEL_FIRST_ROW}』），初始值={initial!r}"
+                   f"（期望 开启/关闭 之一；{p_2}）",
+                   expected=f"901 第 2 位 + 首行『{MORE_PANEL_FIRST_ROW}』+ 值 开启/关闭",
+                   actual=f"idx={idx901} value={initial!r}")
+        for aid in _ids26[1:]:
+            rnd.unverified(aid, "901 行位置/值不符，切换未执行（避免切错行）")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    rnd.record("danmaku_more_row", "PASS",
+               f"901『{MORE_PANEL_DANMAKU_LABEL}』位于第 2 位（首行="
+               f"{MORE_PANEL_FIRST_ROW}），初始值={initial!r}，"
+               f"全行序={[r['label'] for r in rows_2]}（唤出轮次 {used}；{p_2}）")
+    rnd.shot("26-danmaku-more")
+    # 切换：DOWN×idx901 落 901 行（moreSelectedRow 初始 0），DPAD_CENTER 切换；
+    # 短 settle 立即截图+复 dump——tv_player_hint 仅 1600ms 淡出，首 dump
+    # 未命中方向一致 hint 时由 _poll_danmaku_hint 在窗口内快速轮询抓取。
+    for _ in range(idx901):
+        rnd.key("DPAD_DOWN", settle=0.5)
+    rnd.key("DPAD_CENTER", settle=0.15)
+    shot_off = rnd.shot("26-after-toggle")
+    if shot_off is not None:
+        rnd.cur.screenshot = shot_off
+    ok_a, root_a, p_a = rnd.dump("26-after-toggle")
+    if not ok_a or root_a is None:
+        rnd.unverified("danmaku_more_toggle", "切换后 dump 通道不可用，行值翻转未执行")
+        rnd.unverified("danmaku_more_hint", "切换后 dump 通道不可用，hint 未执行")
+        rnd.unverified("danmaku_more_restore", "切换后 dump 不可用，切回未执行")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    rows_a = _panel_rows(root_a, w, h)
+    idx_a = next((i for i, r in enumerate(rows_a)
+                  if r["label"] == MORE_PANEL_DANMAKU_LABEL), -1)
+    val_a = rows_a[idx_a]["value"] if idx_a >= 0 else "?"
+    flipped = idx_a >= 0 and val_a in DANMAKU_ROW_VALUES and val_a != initial
+    if flipped:
+        rnd.record("danmaku_more_toggle", "PASS",
+                   f"切换后 901 行值 {initial!r} -> {val_a!r}（dump {p_a}）")
+    else:
+        rnd.record("danmaku_more_toggle", "FAIL",
+                   f"切换后 901 行值 {initial!r} -> {val_a!r}（未翻转；dump {p_a}）",
+                   expected=f"行值翻转为 {'关闭' if initial == '开启' else '开启'}",
+                   actual=f"value={val_a!r}")
+    expected_hint = "弹幕已关" if initial == "开启" else "弹幕已开"
+    hint = _hint_text(root_a)
+    # hint 判据与翻转脱钩整改：expected_hint 仅由 initial 推导，未要求行值
+    # 实际翻转——无翻转时残留/误触 hint 亦可误 PASS。仅 flipped 且
+    # val_a != initial 时 hint 才作 PASS 证据；未翻转但有 hint → UNVERIFIED。
+    if flipped and val_a != initial and hint and expected_hint in hint:
+        rnd.record("danmaku_more_hint", "PASS",
+                   f"tv_player_hint={hint!r} 与翻转方向一致（{initial!r} -> {val_a!r}）")
+    elif flipped and val_a != initial:
+        # 首 dump 未捕获方向一致 hint：1600ms 淡出窗口内快速轮询复 dump
+        # （_poll_danmaku_hint：~200ms 间隔、含首 dump 共 6 次），任一次
+        # 命中即 PASS；全部未命中仍 UNVERIFIED，不假 PASS。
+        polled_hint, matched = _poll_danmaku_hint(rnd, expected_hint, val_a, w, h)
+        if matched:
+            rnd.record("danmaku_more_hint", "PASS",
+                       f"tv_player_hint={polled_hint!r} 轮询捕获且与翻转方向一致"
+                       f"（{initial!r} -> {val_a!r}）")
+        elif polled_hint:
+            rnd.unverified("danmaku_more_hint",
+                           f"轮询期间 tv_player_hint={polled_hint!r} 未命中方向一致"
+                           f"hint（期望『{expected_hint}』，{initial!r} -> {val_a!r}）"
+                           "（1600ms 淡出窗口内 6 次 dump 均未捕获方向一致 hint，"
+                           "方向/时序不可证，不假 FAIL；dump 已留档）")
+        else:
+            rnd.unverified("danmaku_more_hint",
+                           f"切换后 1600ms 窗口内 6 次 dump 均无 tv_player_hint"
+                           f"（hint 仅 1600ms 淡出，dump 时序敏感；行值已翻转"
+                           f"={flipped}；dump {p_a} 已留档）")
+    elif hint:
+        rnd.unverified("danmaku_more_hint",
+                       f"tv_player_hint={hint!r} 未获翻转佐证"
+                       f"（flipped={flipped}，{initial!r} -> {val_a!r}，期望『{expected_hint}』）"
+                       "（方向/时序不可证，不假 FAIL；dump 已留档）")
+    else:
+        rnd.unverified("danmaku_more_hint",
+                       f"切换后 dump 无 tv_player_hint（hint 仅 1600ms 淡出，dump 时序"
+                       f"敏感；行值已翻转={flipped}；dump {p_a} 已留档）")
+    if not flipped:
+        # 未翻转即不再盲发切回键（再 CENTER 会把未切换态切走，恢复判据失真）。
+        rnd.unverified("danmaku_more_restore", "切换未翻转，切回语义未成立，不再发切回键")
+        _danmaku_more_cleanup(rnd)
+        _no_new_crash(rnd, "26-danmaku-more")
+        rnd.end()
+        return
+    # 切回恢复：焦点仍在 901 行，直接 DPAD_CENTER；短 settle 后截图+复 dump。
+    rnd.key("DPAD_CENTER", settle=0.15)
+    shot_b = rnd.shot("26-after-restore")
+    if shot_b is not None:
+        rnd.cur.screenshot = shot_b
+    ok_b, root_b, p_b = rnd.dump("26-after-restore")
+    if not ok_b or root_b is None:
+        rnd.unverified("danmaku_more_restore", "切回后 dump 通道不可用，恢复未执行")
+    else:
+        rows_b = _panel_rows(root_b, w, h)
+        idx_b = next((i for i, r in enumerate(rows_b)
+                      if r["label"] == MORE_PANEL_DANMAKU_LABEL), -1)
+        val_b = rows_b[idx_b]["value"] if idx_b >= 0 else "?"
+        if idx_b >= 0 and val_b == initial:
+            rnd.record("danmaku_more_restore", "PASS",
+                       f"切回后 901 行值 {val_b!r}（恢复为初始 {initial!r}；dump {p_b}）")
+        else:
+            rnd.record("danmaku_more_restore", "FAIL",
+                       f"切回后 901 行值 {val_b!r}（期望恢复为 {initial!r}；dump {p_b}）",
+                       expected=f"value={initial}", actual=f"value={val_b!r}")
+    _no_new_crash(rnd, "26-danmaku-more")
+    _danmaku_more_exit(rnd)
+    rnd.end()
+
+
 def step_24(rnd):
     """帮助与反馈面板：home→气泡个人中心→Mine→setting_rv「帮助与反馈」
     （code11，`_open_phase2_entry` 两级 tap/滚动判据）→ HelpFeedbackActivity
@@ -7335,7 +7751,7 @@ STEP_FUNCS = {
     "10": step_10, "11": step_11, "12": step_12, "13": step_13, "14": step_14,
     "15": step_15, "16": step_16, "17": step_17, "18": step_18,
     "19": step_19, "20": step_20, "21": step_21, "22": step_22,
-    "23": step_23, "24": step_24, "25": step_25,
+    "23": step_23, "24": step_24, "25": step_25, "26": step_26,
 }
 
 
@@ -12221,6 +12637,276 @@ def selftest():
                    aids.get("nav_player_menu") == "UNVERIFIED"
                    and "menu_items" not in aids, str(sorted(aids)))
             rnd.close()
+
+        # ---- step_26 danmaku-more：901「弹幕开关」二级面板 ----
+        # 面板行 helper 直接判别（标题排除/行序/值/hint 提取）
+        _more_unit_x = ("<hierarchy>"
+                        "<node text='更多' bounds='[905,50][975,78]'/>"
+                        "<node text='进度显示' bounds='[905,108][975,136]'/>"
+                        "<node text='开启' bounds='[975,108][1170,136]'/>"
+                        "<node text='弹幕开关' bounds='[905,175][975,203]'/>"
+                        "<node text='开启' bounds='[975,175][1170,203]'/>"
+                        "<node text='视频信息' bounds='[905,243][975,271]'/>"
+                        "</hierarchy>")
+        _rows_u = _panel_rows(ET.fromstring(_more_unit_x), 1280, 720)
+        expect("step26 _panel_rows: 标题排除 + 901 第二位/首行 906 + 值提取",
+               [r["label"] for r in _rows_u] == ["进度显示", "弹幕开关", "视频信息"]
+               and _rows_u[1]["value"] == "开启"
+               and _rows_u[1]["bounds"] == (905, 175, 1170, 203), str(_rows_u))
+        expect("step26 _hint_text: 无 hint 节点 → None；有节点 → 文案",
+               _hint_text(ET.fromstring(_more_unit_x)) is None
+               and _hint_text(ET.fromstring(
+                   "<hierarchy><node text='弹幕已关' resource-id='p:id/tv_player_hint' "
+                   "bounds='[500,600][780,640]'/></hierarchy>")) == "弹幕已关")
+
+        def _row26(label, top, value=""):
+            v = (f"<node text='{value}' bounds='[975,{top}][1170,{top + 28}]'/>" if value else "")
+            return (f"<node text='{label}' bounds='[905,{top}][975,{top + 28}]'/>{v}")
+
+        # 真实结构夹具（round-036 901-settings.xml / 901-more-try1.xml 等价）：
+        # 面板打开时 bottom_bar/btn_menu_* 菜单 rid 仍在场（_menu_visible 恒真），
+        # 屏下 HUD 污染行「分享」[713,554]、时间 [1099,623]/[1156,623] 亦在场。
+        # 旧纯手写节点无菜单 rid 的夹具掩盖了「tap 后 _menu_visible 门控恒真」
+        # 与 _panel_rows 阈值过宽两缺陷——现全部 step_26 夹具带此 HUD，回归
+        # 证明：含菜单 rid 时仍凭 _panel_rows 进二级、污染行不聚成伪行。
+        _hud26 = ("<node resource-id='com.wintersold1er.bilitv:id/bottom_bar' bounds='[0,0][1280,720]'>"
+                  "<node resource-id='com.wintersold1er.bilitv:id/player_icon_row' bounds='[60,410][398,458]'/>"
+                  "<node resource-id='com.wintersold1er.bilitv:id/player_menu_row' bounds='[60,545][778,593]'>"
+                  "<node resource-id='com.wintersold1er.bilitv:id/btn_menu_danmaku' bounds='[60,545][178,593]'>"
+                  "<node text='开启' resource-id='com.wintersold1er.bilitv:id/tv_menu_dm_label' "
+                  "bounds='[113,554][150,583]'/></node>"
+                  "<node resource-id='com.wintersold1er.bilitv:id/btn_menu_share' bounds='[685,545][778,593]'>"
+                  "<node text='分享' bounds='[713,554][750,583]'/></node></node>"
+                  "<node resource-id='com.wintersold1er.bilitv:id/player_menu_row2' bounds='[60,613][649,660]'>"
+                  "<node resource-id='com.wintersold1er.bilitv:id/btn_menu_settings' bounds='[510,613][629,660]'>"
+                  "<node text='设置' bounds='[564,621][601,650]'/></node></node>"
+                  "<node text='00:16' resource-id='com.wintersold1er.bilitv:id/tv_time_current' "
+                  "bounds='[1099,623][1151,649]'/>"
+                  "<node text='/02:03' resource-id='com.wintersold1er.bilitv:id/tv_time_total' "
+                  "bounds='[1156,623][1220,649]'/>"
+                  "<node text='幼年糖果vs幼年头鸽，2016奥地利公开赛男单1/64决赛，雨果4:2王楚钦。' "
+                  "resource-id='com.wintersold1er.bilitv:id/tv_player_title' bounds='[48,29][628,66]'/>"
+                  "</node>")
+
+        def _more_x26(danmaku_value, hint=None, omit_danmaku=False):
+            rows = _row26("进度显示", 108, "开启")
+            if not omit_danmaku:
+                rows += _row26("弹幕开关", 175, danmaku_value)
+            rows += (_row26("视频信息", 243) + _row26("问题反馈", 310)
+                     + _row26("镜像播放", 378, "关闭")
+                     + _row26("在线人数显示", 445, "开启"))
+            hint_n = (f"<node text='{hint}' resource-id='com.wintersold1er.bilitv:id/tv_player_hint' "
+                      f"bounds='[500,600][780,640]'/>" if hint else "")
+            return ("<hierarchy>" + _hud26 + "<node text='更多' bounds='[885,50][930,88]'/>"
+                    + rows + hint_n + "</hierarchy>")
+
+        _primary26 = ("<hierarchy>" + _hud26 + "<node text='设置' bounds='[885,50][930,88]'/>"
+                      + _row26("播放方式", 108, "单集播放") + _row26("弹幕设置", 175)
+                      + _row26("线路", 243, "主线路") + _row26("全屏长按【OK】效果", 310, "一键三连")
+                      + _row26("更多", 378) + "</hierarchy>")
+        # _panel_rows 污染回归：含菜单 rid + HUD 污染行时，一级/二级行序干净
+        _rows_p26 = _panel_rows(ET.fromstring(_primary26), 1280, 720)
+        expect("step26 _panel_rows(真实 HUD 夹具): 菜单 rid/HUD 污染行排除 + 一级行序",
+               [r["label"] for r in _rows_p26]
+               == ["播放方式", "弹幕设置", "线路", "全屏长按【OK】效果", "更多"]
+               and _menu_visible(ET.fromstring(_primary26)), str(_rows_p26))
+        _rows_m26 = _panel_rows(ET.fromstring(_more_x26("开启")), 1280, 720)
+        expect("step26 _panel_rows(真实 HUD 夹具): 二级行序 + 901 第二位 + 菜单 rid 在场",
+               [r["label"] for r in _rows_m26]
+               == ["进度显示", "弹幕开关", "视频信息", "问题反馈", "镜像播放", "在线人数显示"]
+               and _rows_m26[1]["value"] == "开启"
+               and _menu_visible(ET.fromstring(_more_x26("开启"))), str(_rows_m26))
+
+        def _run_step26(uidumps):
+            with tempfile.TemporaryDirectory() as td:
+                dev = FakeDev()
+                dev.fg = PKG + "/.PlayerActivity"
+                dev.uidump_responses = [u.encode() for u in uidumps]
+                _backs = {"n": 0}
+
+                def _on_key26(code, count):
+                    if code == 4:
+                        _backs["n"] += 1
+                        if _backs["n"] >= 4:
+                            dev.fg = PKG + "/.MainActivity"
+
+                dev.on_key = _on_key26
+                rnd = Round(td, dev)
+                rnd.geometry = (1280, 720, 1.25)
+                rnd.crash_channel_ok = False
+                step_26(rnd)
+                aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+                verdict = rnd.steps[0]["verdict"]
+                rnd.close()
+                return aids, verdict, dev
+
+        # D-pad 开面板导航夹具（round-037 诊断 §4）：focused="true" 落在给定
+        # rid 上——DOWN 序列：首行 btn_menu_danmaku（非 ROW2）→ ROW2
+        # btn_menu_next；RIGHT 序列：quality → speed → btn_menu_settings。
+        def _focus26(rid):
+            return ("<hierarchy>"
+                    "<node resource-id='com.wintersold1er.bilitv:id/bottom_bar' "
+                    "bounds='[0,500][1280,720]'>"
+                    f"<node resource-id='com.wintersold1er.bilitv:id/{rid}' "
+                    f"bounds='[60,600][180,640]' focused='true'>"
+                    f"<node text='{rid}' bounds='[70,605][170,635]'/></node>"
+                    "</node></hierarchy>")
+
+        _nav26 = [_focus26("btn_menu_danmaku"), _focus26("btn_menu_next"),
+                  _focus26("btn_menu_quality"), _focus26("btn_menu_speed"),
+                  _focus26("btn_menu_settings")]
+
+        def _with_nav26(*after_nav):
+            """菜单 dump 后插入标准 D-pad 导航 dump 序列，再接面板/二级 dump。"""
+            return [playing_x, menu_vod_x, *_nav26, *after_nav]
+
+        def _key26_count(dev, code):
+            return len([e for e in dev.events if e[0] == "sh"
+                        and str(e[1]) == f"input keyevent {code}"])
+
+        _ids26_selftest = ("danmaku_more_row", "danmaku_more_toggle",
+                           "danmaku_more_hint", "danmaku_more_restore",
+                           "danmaku_more_back")
+        # 正常路径：初始 开启 → 切换 关闭 + hint 弹幕已关 → 切回 开启
+        aids26, verdict26, dev26 = _run_step26(
+            _with_nav26(_primary26, _more_x26("开启"),
+                        _more_x26("关闭", hint="弹幕已关"), _more_x26("开启")))
+        expect("step26 正常路径（初始开启）: row/toggle/hint/restore/back 全 PASS",
+               aids26.get("danmaku_more_row") == "PASS"
+               and aids26.get("danmaku_more_toggle") == "PASS"
+               and aids26.get("danmaku_more_hint") == "PASS"
+               and aids26.get("danmaku_more_restore") == "PASS"
+               and aids26.get("danmaku_more_back") == "PASS", str(sorted(aids26.items())))
+        expect("step26 正常路径: 五个 901 断言全 PASS + 截图已发"
+               "（整步 verdict 含 no_new_crash UNVERIFIED 属 crash_channel_ok=False 口径）",
+               all(aids26.get(k) == "PASS" for k in _ids26_selftest)
+               and any(e[0] == "screencap" for e in dev26.events), str(verdict26))
+        expect("step26 D-pad 导航: DOWN×2 落 ROW2 + RIGHT×3 落 btn_menu_settings "
+               "+ CENTER×5（入口/导航/更多/切换/切回），无 tap 开面板"
+               "（DOWN 总数含 _open_menu_and_dump 唤出 1 发）",
+               _key26_count(dev26, 20) == 8
+               and _key26_count(dev26, 22) == 3
+               and _key26_count(dev26, 23) == 5
+               and not any(str(e[1]).startswith("input tap")
+                           for e in dev26.events if e[0] == "sh"),
+               f"DOWN={_key26_count(dev26, 20)} RIGHT={_key26_count(dev26, 22)} "
+               f"CENTER={_key26_count(dev26, 23)} "
+               f"taps={[e for e in dev26.events if e[0]=='sh' and str(e[1]).startswith('input tap')]}")
+        # 正常路径（反向）：初始 关闭 → 切换 开启 + hint 弹幕已开 → 切回 关闭
+        aids26b, _, _ = _run_step26(
+            _with_nav26(_primary26, _more_x26("关闭"),
+                        _more_x26("开启", hint="弹幕已开"), _more_x26("关闭")))
+        expect("step26 反向路径（初始关闭）: 翻转方向/hint/restore 不硬编码初始态",
+               aids26b.get("danmaku_more_row") == "PASS"
+               and aids26b.get("danmaku_more_toggle") == "PASS"
+               and aids26b.get("danmaku_more_hint") == "PASS"
+               and aids26b.get("danmaku_more_restore") == "PASS", str(sorted(aids26b.items())))
+        # 负例：二级面板无 901 行 → FAIL（非 UNVERIFIED），且不发切换 CENTER
+        aids26c, _, dev26c = _run_step26(
+            _with_nav26(_primary26, _more_x26("开启", omit_danmaku=True)))
+        expect("step26 负例 无 901 行: danmaku_more_row FAIL + 下游 UNVERIFIED",
+               aids26c.get("danmaku_more_row") == "FAIL"
+               and aids26c.get("danmaku_more_toggle") == "UNVERIFIED"
+               and aids26c.get("danmaku_more_restore") == "UNVERIFIED",
+               str(sorted(aids26c.items())))
+        expect("step26 负例 无 901 行: 仅入口/导航/更多 CENTER 三发（不切换）",
+               _key26_count(dev26c, 23) == 3,
+               str([e for e in dev26c.events if e[0] == "sh" and "keyevent" in str(e[1])]))
+        # 负例：切换后行值未翻转 → toggle FAIL，不再盲发切回 CENTER
+        aids26d, _, dev26d = _run_step26(
+            _with_nav26(_primary26, _more_x26("开启"),
+                        _more_x26("开启", hint="弹幕已关")))
+        expect("step26 负例 切换无翻转: danmaku_more_toggle FAIL + restore UNVERIFIED",
+               aids26d.get("danmaku_more_row") == "PASS"
+               and aids26d.get("danmaku_more_toggle") == "FAIL"
+               and aids26d.get("danmaku_more_restore") == "UNVERIFIED",
+               str(sorted(aids26d.items())))
+        expect("step26 负例 切换无翻转: CENTER 恰四发（入口/导航/更多/切换），无切回 CENTER",
+               _key26_count(dev26d, 23) == 4,
+               str([e for e in dev26d.events if e[0] == "sh" and "keyevent" in str(e[1])]))
+        expect("step26 负例 切换无翻转但有 hint: hint 不 PASS（与翻转脱钩，UNVERIFIED）",
+               aids26d.get("danmaku_more_hint") == "UNVERIFIED",
+               str(sorted(aids26d.items())))
+        # 回归（reviewer-019 致命项）：一级/二级夹具含 bottom_bar/btn_menu_*
+        # 菜单 rid（_menu_visible 恒真）时仍进二级——正常路径全 PASS 已证；
+        # 进二级重试：首发 DOWN×idx+CENTER 后仍一级，整组重发后进二级
+        aids26f, _, dev26f = _run_step26(
+            _with_nav26(_primary26, _primary26, _more_x26("开启"),
+                        _more_x26("关闭", hint="弹幕已关"), _more_x26("开启")))
+        expect("step26 重试进二级（首发仍一级，整组重发 DOWN×idx+CENTER）: 五项全 PASS",
+               all(aids26f.get(k) == "PASS" for k in _ids26_selftest),
+               str(sorted(aids26f.items())))
+        expect("step26 重试进二级: CENTER 恰六发（入口/导航/首发/重试/切换/切回）",
+               _key26_count(dev26f, 23) == 6,
+               str([e for e in dev26f.events if e[0] == "sh" and "keyevent" in str(e[1])]))
+        # 未打开分支保留：无面板行（仅菜单 rid/HUD）才判面板未打开 → 全 UNVERIFIED
+        aids26g, _, _ = _run_step26(
+            _with_nav26("<hierarchy>" + _hud26 + "</hierarchy>"))
+        expect("step26 面板未打开（无面板行 + 菜单 rid 在场）: 五项 UNVERIFIED",
+               all(aids26g.get(k) == "UNVERIFIED" for k in _ids26_selftest),
+               str(sorted(aids26g.items())))
+        # 负例：行值翻转但 6 次 dump（首 dump + 轮询 5 次）全无 hint →
+        # hint UNVERIFIED（时序敏感，不假 PASS），其余 PASS
+        aids26e, _, _ = _run_step26(
+            _with_nav26(_primary26, _more_x26("开启"),
+                        *([_more_x26("关闭")] * 6), _more_x26("开启")))
+        expect("step26 负例 hint 轮询耗尽全缺失: toggle/restore PASS + hint UNVERIFIED",
+               aids26e.get("danmaku_more_toggle") == "PASS"
+               and aids26e.get("danmaku_more_hint") == "UNVERIFIED"
+               and aids26e.get("danmaku_more_restore") == "PASS",
+               str(sorted(aids26e.items())))
+        # hint 轮询：首 dump 无 hint、次 dump 命中方向一致 hint → hint PASS
+        aids26k, _, _ = _run_step26(
+            _with_nav26(_primary26, _more_x26("开启"),
+                        _more_x26("关闭"), _more_x26("关闭", hint="弹幕已关"),
+                        _more_x26("开启")))
+        expect("step26 hint 轮询首 dump 无 hint 次 dump 命中: row/toggle/hint/restore/back 全 PASS",
+               all(aids26k.get(k) == "PASS" for k in _ids26_selftest),
+               str(sorted(aids26k.items())))
+        # hint 轮询反向耗尽：初始关闭 → 6 次 dump 全无 hint → hint UNVERIFIED
+        aids26l, _, _ = _run_step26(
+            _with_nav26(_primary26, _more_x26("关闭"),
+                        *([_more_x26("开启")] * 6), _more_x26("关闭")))
+        expect("step26 反向 hint 轮询耗尽全缺失: toggle/restore PASS + hint UNVERIFIED",
+               aids26l.get("danmaku_more_toggle") == "PASS"
+               and aids26l.get("danmaku_more_hint") == "UNVERIFIED"
+               and aids26l.get("danmaku_more_restore") == "PASS",
+               str(sorted(aids26l.items())))
+        # D-pad 导航直达：首发 DOWN 即落 btn_menu_settings → RIGHT 零发进面板
+        aids26h, _, dev26h = _run_step26(
+            [playing_x, menu_vod_x, _focus26("btn_menu_settings"), _primary26,
+             _more_x26("开启"), _more_x26("关闭", hint="弹幕已关"),
+             _more_x26("开启")])
+        expect("step26 导航直达 btn_menu_settings: 五项全 PASS 且 RIGHT 零发",
+               all(aids26h.get(k) == "PASS" for k in _ids26_selftest)
+               and _key26_count(dev26h, 22) == 0
+               and _key26_count(dev26h, 20) == 7
+               and _key26_count(dev26h, 23) == 5,
+               f"{sorted(aids26h.items())} DOWN={_key26_count(dev26h, 20)} "
+               f"RIGHT={_key26_count(dev26h, 22)} CENTER={_key26_count(dev26h, 23)}")
+        # D-pad 导航失败：DOWN×6 始终未落 ROW2（首行焦点）→ RIGHT 首发
+        # 仍非 ROW2 即停，全 UNVERIFIED 且不盲发导航 CENTER
+        aids26i, _, dev26i = _run_step26(
+            [playing_x, menu_vod_x]
+            + [_focus26("btn_menu_danmaku")] * 7)
+        expect("step26 导航 DOWN 未落 ROW2: 五项 UNVERIFIED + CENTER 仅入口一发",
+               all(aids26i.get(k) == "UNVERIFIED" for k in _ids26_selftest)
+               and _key26_count(dev26i, 20) == 7
+               and _key26_count(dev26i, 22) == 1
+               and _key26_count(dev26i, 23) == 1,
+               f"{sorted(aids26i.items())} DOWN={_key26_count(dev26i, 20)} "
+               f"RIGHT={_key26_count(dev26i, 22)} CENTER={_key26_count(dev26i, 23)}")
+        # D-pad 导航失败：DOWN 落 ROW2 但 RIGHT×8 未落 btn_menu_settings
+        aids26j, _, dev26j = _run_step26(
+            [playing_x, menu_vod_x, _focus26("btn_menu_next")]
+            + [_focus26("btn_menu_quality")] * 8)
+        expect("step26 导航 RIGHT 未落 settings: 五项 UNVERIFIED + CENTER 仅入口一发",
+               all(aids26j.get(k) == "UNVERIFIED" for k in _ids26_selftest)
+               and _key26_count(dev26j, 20) == 2
+               and _key26_count(dev26j, 22) == 8
+               and _key26_count(dev26j, 23) == 1,
+               f"{sorted(aids26j.items())} DOWN={_key26_count(dev26j, 20)} "
+               f"RIGHT={_key26_count(dev26j, 22)} CENTER={_key26_count(dev26j, 23)}")
 
         # ---- P0：官方封面预览页（GM-038）适配：检测 → 起播 → 再断言 ----
         _pv_root = ET.fromstring(preview_x)

@@ -1,0 +1,158 @@
+=== date start ===
+2026-12-24 15:08:24 +0800
+=== cmd ===
+./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --no-build-cache --rerun-tasks
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:parseDebugLocalResources
+> Task :app:mergeDebugResources
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugBuildConfig
+> Task :app:javaPreCompileDebug
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:processDebugResources
+
+> Task :app:compileDebugJavaWithJavac
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: /home/csy/Code/Github/bilibili-tv/app/src/main/java/com/wintersold1er/bilitv/DanmakuView.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+
+> Task :app:compileDebugUnitTestJavaWithJavac
+注: /home/csy/Code/Github/bilibili-tv/app/src/test/java/com/wintersold1er/bilitv/PopularRankSectionTest.java使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 7s
+22 actionable tasks: 22 executed
+unit_exit=0
+=== date end ===
+2026-12-24 15:08:31 +0800
+=== test result XML totals ===
+xml_files=67 tests=989 failures=0 errors=0 skipped=0
+
+=== date start ===
+2026-12-24 15:08:34 +0800
+=== cmd ===
+./gradlew :app:assembleRelease --offline --no-build-cache --rerun-tasks
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig
+> Task :app:javaPreCompileRelease
+> Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:parseReleaseLocalResources
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseArtProfile
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:compressReleaseAssets
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseJavaResource
+> Task :app:processReleaseResources
+> Task :app:mergeExtDexRelease
+
+> Task :app:compileReleaseJavaWithJavac
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: /home/csy/Code/Github/bilibili-tv/app/src/main/java/com/wintersold1er/bilitv/DanmakuView.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:optimizeReleaseResources
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 11s
+44 actionable tasks: 44 executed
+assemble_exit=0
+=== date end ===
+2026-12-24 15:08:46 +0800
+-rw-r--r-- 1 csy csy 7886433 12月24日 15:08 app/build/outputs/apk/release/app-release.apk
+mtime=2026-12-24 15:08:45.995807083 +0800 size=7886433
+9001603d369bfd715a56de99cb2d616aa14eadc071761f29b86559adab4ec408  app/build/outputs/apk/release/app-release.apk
+=== install start ===
+2026-12-24 15:08:56 +0800
+Performing Streamed Install
+Success
+install_exit=0
+=== install end ===
+2026-12-24 15:08:57 +0800
+
+=== E2E invocation ===
+E2E_START_EPOCH=1798096149 E2E_END_EPOCH=1798096898 E2E_EXIT=0
+=== E2E summary ===
+started_at 2026-12-24T15:09:10 finished_at 2026-12-24T15:21:38 totals {'PASS': 24, 'FAIL': 0, 'UNVERIFIED': 3} overall UNVERIFIED exit_code 0
+assert totals P 168 F 0 U 3 sum_duration_s 729
+[emu-e2e 15:21:35] ◀ [26] UNVERIFIED（70s，断言 P6/F0/U1）
+[emu-e2e 15:21:38] 收尾前台: com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity
+[emu-e2e 15:21:38] 汇总: docs/e2e/rounds/round-038/summary.json / summary.tsv / defects.json / defects.md
+=== final state ===
+final-state 2026-12-24 15:21:48 +0800
+--- shell id ---
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs)
+--- foreground ---
+  mCurrentFocus=Window{899704c u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity}
+--- uname key only ---
+1
+    <string name="uname">lsCoco</string>
+--- dropbox data_app_crash entries ---
+2026-12-22 21:29:48 data_app_crash (text, 5568 bytes)
+2026-12-22 21:30:09 data_app_crash (text, 2422 bytes)
+2026-12-22 23:25:36 data_app_crash (text, 2434 bytes)
+dropbox_entry_count=3
+--- device base.apk sha256 ---
+pm_path=/data/app/~~4ZTAhEAEWf092dZwQ33G1Q==/com.wintersold1er.bilitv-GVBQnYxcNGSURgNPkSZpIA==/base.apk
+9001603d369bfd715a56de99cb2d616aa14eadc071761f29b86559adab4ec408  /data/app/~~4ZTAhEAEWf092dZwQ33G1Q==/com.wintersold1er.bilitv-GVBQnYxcNGSURgNPkSZpIA==/base.apk
+--- local apk ---
+9001603d369bfd715a56de99cb2d616aa14eadc071761f29b86559adab4ec408  app/build/outputs/apk/release/app-release.apk

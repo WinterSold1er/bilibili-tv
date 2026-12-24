@@ -1,0 +1,29 @@
+[15:33:13] cold start: Status: ok | TotalTime: 707
+[15:33:24] dump 12-home OK (41960B -> docs/e2e/rounds/round-039/dumps/12-home.xml)
+[15:33:24] key DPAD_CENTER(23)
+[15:33:27] dump 12-preview-check OK (8746B -> docs/e2e/rounds/round-039/dumps/12-preview-check.xml)
+[15:33:27] 封面预览态检查: 检测到封面预览页（锚点 preview_overlay/preview_cover/tv_preview_title/btn_preview_play）——触发起播（最多 2 次/等待上限 20.0s；docs/e2e/rounds/round-039/dumps/12-preview-check.xml）
+[15:33:27] 封面预览起播: 第 1/2 次 tap btn_preview_play 中心 (134,625)
+[15:33:27] tap 134,625
+[15:33:32] dump 12-preview-wait1 OK (29636B -> docs/e2e/rounds/round-039/dumps/12-preview-wait1.xml)
+[15:33:32] 封面预览起播确认: 预览锚点已消失，播放界面锚点在場（bottom_bar/player_progress_row/player_seek_bar/btn_play_state/root_player/player_view；触发 1 次/轮询 1 次；docs/e2e/rounds/round-039/dumps/12-preview-wait1.xml）
+[15:33:32] 封面预览适配: status=started（dump=docs/e2e/rounds/round-039/dumps/12-preview-wait1.xml; triggers=1; polls=1; anchors=bottom_bar/player_progress_row/player_seek_bar/btn_play_state/root_player/player_view）
+[15:33:52] fg_activity=com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity
+[15:33:53] screenshot 12-player-vod -> OK (docs/e2e/rounds/round-039/screenshots/12-player-vod.png)
+[15:33:56] screenshot 12-player-vod-2 -> OK (docs/e2e/rounds/round-039/screenshots/12-player-vod-2.png)
+[15:33:58] dump 12-loading OK (5398B -> docs/e2e/rounds/round-039/dumps/12-loading.xml)
+[15:33:58] 播放画面断言：playing 态一帧 PASS 一帧 FAIL（疑 screencap 瞬态空帧）——1.0s 后补拍 1/2（不改变播放状态）
+[15:33:59] screenshot 12-player-vod-r1 -> OK (docs/e2e/rounds/round-039/screenshots/12-player-vod-r1.png)
+[15:33:59] 菜单捕获前播放器状态（logcat 当前进程）：state=READY playWhenReady=True isPlaying=True menu=None（12-vod-probe）
+[15:33:59] key DPAD_CENTER(23)
+[15:34:00] 菜单捕获前暂停播放（DPAD_CENTER 隐藏态=播/暂切换+showMenu）：12-vod-probe
+[15:34:00] key DPAD_DOWN(20)
+[15:34:01] screenshot 12-menu-probe-shot -> OK (docs/e2e/rounds/round-039/screenshots/12-menu-probe-shot.png)
+[15:34:01] 保活挂起: DPAD_UP 重置自动隐藏计时，静置 0.25s 后 uidump（空闲窗口）
+[15:34:03] dump 12-menu-probe OK (30017B -> docs/e2e/rounds/round-039/dumps/12-menu-probe.xml)
+[15:34:03] 保活恢复: uidump 已完成，补发保活键并解除挂起
+[15:34:03] 保活: 2×DPAD_UP(尝试 2，间隔 1.0s，覆盖截图+dump 2.8s)
+[15:34:03] key BACK(4)
+[15:34:04] key BACK(4)
+[15:34:05] key BACK(4)
+[15:34:14] dump 12-exitdlg OK (41582B -> docs/e2e/rounds/round-039/dumps/12-exitdlg.xml)
