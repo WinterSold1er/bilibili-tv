@@ -2984,7 +2984,7 @@ public final class BiliClient {
             postError(cb, "需要先在登录页完成 TV 扫码登录");
             return;
         }
-        if (isEmptyStr(cardType) && isEmptyStr(objectId)) {
+        if (isBlankStr(cardType) && isBlankStr(objectId)) {
             postError(cb, "缺少 card_type/object_id，无法请求卡片");
             return;
         }

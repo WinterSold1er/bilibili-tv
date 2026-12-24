@@ -46,13 +46,47 @@ public class CardViewV2Test {
     }
 
     @Test
+    public void blankDoubleEmptyUsesSameTrimGateInShouldRequestAndFetch() throws Exception {
+        // 空白（非空字符串、trim 后空）双空：纯函数口径应与 fetchViewV2 的
+        // isBlankStr 双空门控一致，均不发请求（旧 isEmptyStr 口径会漏判 " " / "  "）。
+        assertFalse(BiliClient.shouldRequestViewV2(true, "KEY", " ", "  "));
+        assertFalse(BiliClient.shouldRequestViewV2(true, "KEY", "  ", " "));
+        assertFalse(BiliClient.shouldRequestViewV2(true, "KEY", "\t", " "));
+        assertFalse(BiliClient.shouldRequestViewV2(true, "KEY", " ", "\n"));
+        // 单边空白、另一边非空 → 仍放行（只双空才拦）
+        assertTrue(BiliClient.shouldRequestViewV2(true, "KEY", " ", "123456"));
+        assertTrue(BiliClient.shouldRequestViewV2(true, "KEY", "1", "  "));
+        // 源码接线：fetchViewV2 的双空门控必须在 HTTP 发送前、走 postError，
+        // 且与 shouldRequestViewV2 同用 isBlankStr（trim 后判空）。
+        String src = readRepoFile("app/src/main/java/com/wintersold1er/bilitv/BiliClient.java");
+        int start = src.indexOf("public static void fetchViewV2");
+        assertTrue(start >= 0);
+        String method = src.substring(start, src.indexOf("static Map<String, String> buildViewV2Params", start));
+        int dualBlank = method.indexOf("isBlankStr(cardType) && isBlankStr(objectId)");
+        int http = method.indexOf("HTTP.newCall");
+        assertTrue("fetchViewV2 must use isBlankStr dual-blank gate", dualBlank >= 0);
+        assertFalse("fetchViewV2 must not use isEmptyStr dual-empty gate",
+                method.contains("isEmptyStr(cardType) && isEmptyStr(objectId)"));
+        assertTrue("dual-blank gate must precede HTTP send", dualBlank >= 0 && dualBlank < http);
+        assertTrue("dual-blank gate must postError, not send",
+                method.substring(dualBlank, http).contains("postError(cb,"));
+        int should = src.indexOf("static boolean shouldRequestViewV2");
+        assertTrue(should >= 0);
+        String gateFn = src.substring(should, src.indexOf("private static boolean isBlankStr", should));
+        assertTrue("shouldRequestViewV2 must use same isBlankStr dual-blank gate",
+                gateFn.contains("isBlankStr(cardType) && isBlankStr(objectId)"));
+    }
+
+    @Test
     public void fetchViewV2ChecksGateBeforeAnyHttpCall() throws Exception {
         String src = readRepoFile("app/src/main/java/com/wintersold1er/bilitv/BiliClient.java");
         int start = src.indexOf("public static void fetchViewV2");
         assertTrue(start >= 0);
         String method = src.substring(start, src.indexOf("static Map<String, String> buildViewV2Params", start));
         int gate = method.indexOf("TvAuthStore.isValid()");
-        int dualEmpty = method.indexOf("isEmptyStr(cardType) && isEmptyStr(objectId)");
+        int dualEmpty = method.indexOf("isBlankStr(cardType) && isBlankStr(objectId)");
+        assertFalse("dual-empty gate must use trim-aware isBlankStr, not isEmptyStr",
+                method.contains("isEmptyStr(cardType) && isEmptyStr(objectId)"));
         int http = method.indexOf("HTTP.newCall");
         assertTrue("auth gate must exist", gate >= 0);
         assertTrue("dual-empty gate must exist", dualEmpty >= 0);
@@ -268,6 +302,27 @@ public class CardViewV2Test {
         assertEquals(99L, Models.AutoPlayCard.extractRoomIdFromLiveRoom(
                 "?roomId=99&roomId=100")); // 首个命中
         assertEquals(0L, Models.AutoPlayCard.extractRoomIdFromLiveRoom("?roomId=0"));
+    }
+
+    @Test
+    public void extractRoomIdPercentDecodedCases() {
+        // roomId 值百分号编码：%34%35%36 = "456"，解码后解析
+        assertEquals(456L, Models.AutoPlayCard.extractRoomIdFromLiveRoom(
+                "https://live.bilibili.com/123?roomId=%34%35%36"));
+        // 带其它参数（前/后）时仍命中解码后的 roomId
+        assertEquals(456L, Models.AutoPlayCard.extractRoomIdFromLiveRoom(
+                "https://live.bilibili.com/123?from=card&roomId=%34%35%36&extra=1"));
+        assertEquals(456L, Models.AutoPlayCard.extractRoomIdFromLiveRoom(
+                "https://live.bilibili.com/123?from=card&extra=1&roomId=%34%35%36"));
+        // 混合明文与编码：%34 + "56" = "456"
+        assertEquals(456L, Models.AutoPlayCard.extractRoomIdFromLiveRoom(
+                "?roomId=%3456"));
+        // 键名百分号编码：%72oomId = "roomId"
+        assertEquals(456L, Models.AutoPlayCard.extractRoomIdFromLiveRoom(
+                "?%72oomId=456&from=card"));
+        // 解码后非数字仍为 -1（不抛、不误解析）
+        assertEquals(-1L, Models.AutoPlayCard.extractRoomIdFromLiveRoom(
+                "?roomId=%61%62%63")); // "abc"
     }
 
     @Test
