@@ -1,0 +1,1613 @@
+--------- beginning of kernel
+12-24 04:24:02.528 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:02.528 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:02.528 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+--------- beginning of system
+12-24 04:25:55.356 I/ActivityManager(  256): Force stopping com.wintersold1er.bilitv appid=10087 user=0: from pid 23368
+12-24 04:25:55.356 E/ActivityManager(  256): Unable to freeze binder for 21336: java.lang.RuntimeException: Unable to freeze/unfreeze binder
+12-24 04:25:55.356 I/ActivityManager(  256): Killing 21336:com.wintersold1er.bilitv/u0a87 (adj 0): stop com.wintersold1er.bilitv due to from pid 23368
+--------- beginning of main
+12-24 04:25:55.357 I/ResourceManagerMetrics(  184): pushConcurrentUsageReport: Concurrent Codec Usage Report for the Process[pid(21336): uid(10087)] is Peak { AudioDec[ SW: 1 ] VideoDec[ SW: 1 ]  SW: 1 ] } Peak Pixels: 921600
+12-24 04:25:55.357 D/DisplayManagerService(  256): Drop pending events for gone uid 10087
+12-24 04:24:02.529 I/binder  (    0): 3524617:155336 ioctl 400c620e 7b2e560b2398 returned -22
+12-24 04:25:55.357 W/ActivityTaskManager(  256): Force removing ActivityRecord{f548449 u0 com.wintersold1er.bilitv/.PlayerActivity t761 f}}: app died, no saved state
+12-24 04:25:55.358 V/WindowManagerShell(  624): Transition requested: android.os.BinderProxy@d0d423b TransitionRequestInfo { type = 2, triggerTask = TaskInfo{userId=0 taskId=761 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.wintersold1er.bilitv/.PlayerActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity} numActivities=0 lastActiveTime=5514909868 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@d755d58} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-24 04:24:02.531 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:02.531 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:02.531 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:55.360 I/AppsFilter(  256): interaction: PackageSetting{b84df4 com.csy.bilitv/10119} -> PackageSetting{f0c4637 com.wintersold1er.bilitv/10087} BLOCKED
+12-24 04:25:55.360 D/StatsLog(  975): LAUNCHER_ONRESUME
+12-24 04:25:55.361 D/CarrierSvcBindHelper(  743): onHandleForceStop: [com.wintersold1er.bilitv]
+12-24 04:25:55.361 D/CarrierSvcBindHelper(  743): No carrier app for: 0
+12-24 04:25:55.372 I/BpBinder(  102): onLastStrongRef automatically unlinking death recipients: 
+12-24 04:25:55.374 D/BaseDepthController(  975): setSurface:
+12-24 04:25:55.374 D/BaseDepthController(  975): 	mWaitingOnSurfaceValidity: false
+12-24 04:25:55.374 D/BaseDepthController(  975): 	mSurface: Surface(name=com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher)/@0xaea400b
+12-24 04:25:55.374 E/OpenGLRenderer(  975): Unable to match the desired swap behavior.
+12-24 04:25:55.383 E/OMXNodeInstance(  188): !!! Observer died. Quickly, do something, ... anything...
+12-24 04:25:55.383 E/OMXNodeInstance(  188): !!! Observer died. Quickly, do something, ... anything...
+12-24 04:25:55.383 V/ActivityManager(  256): Got obituary of 21336:com.wintersold1er.bilitv
+12-24 04:25:55.383 I/MediaFocusControl(  256): AudioFocus  removeFocusStackEntryOnDeath(): removing entry for android.os.BinderProxy@4550ed3
+12-24 04:25:55.383 D/ConnectivityService(  256): releasing NetworkRequest [ REQUEST id=1740, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10087 RequestorUid: 10087 RequestorPkg: com.wintersold1er.bilitv UnderlyingNetworks: Null] ] (release request)
+12-24 04:25:55.383 I/ImeTracker(  256): com.wintersold1er.bilitv:c353d500: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-24 04:25:55.383 I/ImeTracker(  256): com.wintersold1er.bilitv:c353d500: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 04:25:55.383 E/mediaserver(  184): unlinkToDeath: removed reference to death recipient but unlink failed: DEAD_OBJECT
+12-24 04:25:55.383 E/IPCThreadState(  184): attemptIncStrongHandle(4): Not supported
+12-24 04:25:55.383 D/EthernetNetworkFactory(  256): eth0: onNetworkUnneeded for request: NetworkRequest [ REQUEST id=1740, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10087 RequestorUid: 10087 RequestorPkg: com.wintersold1er.bilitv UnderlyingNetworks: Null] ]
+12-24 04:25:55.383 I/Zygote  (  177): Process 21336 exited due to signal 9 (Killed)
+12-24 04:25:55.383 E/mediaserver(  184): unlinkToDeath: removed reference to death recipient but unlink failed: DEAD_OBJECT
+12-24 04:25:55.383 E/IPCThreadState(  184): attemptIncStrongHandle(2): Not supported
+12-24 04:24:02.555 I/binder  (    0): undelivered transaction 134887465, process died.
+12-24 04:24:02.555 I/binder  (    0): undelivered transaction 134887419, process died.
+12-24 04:24:02.555 I/binder  (    0): undelivered transaction 134887480, process died.
+12-24 04:25:55.390 W/ActivityManager(  256): pid 256 system sent binder code 3 with flags 1 to frozen apps and got error -32
+12-24 04:25:55.390 V/WindowManager(  256): Sent Transition #1924 createdAt=12-24 04:25:55.357 via request=TransitionRequestInfo { type = 2, triggerTask = TaskInfo{userId=0 taskId=761 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.wintersold1er.bilitv/.PlayerActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity} numActivities=0 lastActiveTime=5514909868 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{3267780 Task{c0c14e #761 type=standard A=10087:com.wintersold1er.bilitv}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-24 04:25:55.390 V/WindowManager(  256):     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-24 04:25:55.390 V/WindowManager(  256):     info={id=1924 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{3267780 Task{c0c14e #761 type=standard A=10087:com.wintersold1er.bilitv}}} m=CLOSE f=NONE leash=Surface(name=Task=761)/@0x55a64b2 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{RemoteToken{9f2d34a Task{2629568 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x753cd62 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{b16a75 token=android.os.Binder@3bd0dac})/@0x61cbb44 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-24 04:25:55.390 W/WindowManager(  256): Failed to deliver inset control state change to w=Window{3a1ce47 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+12-24 04:25:55.390 W/WindowManager(  256): android.os.DeadObjectException
+12-24 04:25:55.390 W/WindowManager(  256): 	at android.os.BinderProxy.transactNative(Native Method)
+12-24 04:25:55.390 W/WindowManager(  256): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-24 04:25:55.390 W/WindowManager(  256): 	at android.view.IWindow$Stub$Proxy.insetsControlChanged(IWindow.java:479)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.WindowState.notifyInsetsControlChanged(WindowState.java:3818)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.InsetsStateController.lambda$notifyPendingInsetsControlChanged$3(InsetsStateController.java:369)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.InsetsStateController.$r8$lambda$8yykPRG1GyNq_J17QvL9d5xANMc(InsetsStateController.java:0)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.InsetsStateController$$ExternalSyntheticLambda2.run(R8$$SyntheticClass:0)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.WindowAnimator.executeAfterPrepareSurfacesRunnables(WindowAnimator.java:294)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:811)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.wm.WindowSurfacePlacer$Traverser.run(WindowSurfacePlacer.java:57)
+12-24 04:25:55.390 W/WindowManager(  256): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:25:55.390 W/WindowManager(  256): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:25:55.390 W/WindowManager(  256): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:25:55.390 W/WindowManager(  256): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:25:55.390 W/WindowManager(  256): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:25:55.390 W/WindowManager(  256): 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-24 04:25:55.391 V/WindowManagerShell(  624): onTransitionReady android.os.BinderProxy@d0d423b: {id=1924 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@13a94ed} m=CLOSE f=NONE leash=Surface(name=Task=761)/@0x779beb1 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@b9fcf22} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x4d64f96 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{b16a75 token=android.os.Binder@3bd0dac})/@0xf83c717 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-24 04:25:55.391 V/WindowManagerShell(  624): Playing animation for (#1924)android.os.BinderProxy@d0d423b@0
+12-24 04:25:55.391 V/WindowManagerShell(  624):  try handler com.android.wm.shell.transition.DefaultMixedHandler@c6b918a
+12-24 04:25:55.391 V/WindowManagerShell(  624):  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@ae133fb
+12-24 04:25:55.391 V/WindowManagerShell(  624):  try handler com.android.wm.shell.pip.PipTransition@edbcc18
+12-24 04:25:55.391 V/WindowManagerShell(  624):  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@e556671
+12-24 04:25:55.391 V/WindowManagerShell(  624):  try handler com.android.wm.shell.recents.RecentsTransitionHandler@bf93c56
+12-24 04:25:55.391 V/ShellRecents(  624): RecentsTransitionHandler.startAnimation: no controller found
+12-24 04:25:55.391 V/WindowManagerShell(  624):  try handler com.android.wm.shell.splitscreen.StageCoordinator@a0514d7
+12-24 04:25:55.391 V/WindowManagerShell(  624):  try handler com.android.wm.shell.transition.RemoteTransitionHandler@5cd91c4
+12-24 04:25:55.391 V/WindowManagerShell(  624): Transition doesn't have explicit remote, search filters for match for {id=1924 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@13a94ed} m=CLOSE f=NONE leash=Surface(name=Task=761)/@0x779beb1 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@b9fcf22} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x4d64f96 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{b16a75 token=android.os.Binder@3bd0dac})/@0xf83c717 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-24 04:25:55.391 V/WindowManagerShell(  624):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@c88f8ad, appThread = android.app.IApplicationThread$Stub$Proxy@4e4c7e2, debugName = QuickstepLaunchHome }}
+12-24 04:25:55.391 V/WindowManagerShell(  624):  Delegate animation for #1924 to null
+12-24 04:25:55.391 V/WindowManagerShell(  624):  try handler com.android.wm.shell.transition.DefaultTransitionHandler@51c2773
+12-24 04:25:55.391 V/WindowManagerShell(  624): start default transition animation, info = {id=1924 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@13a94ed} m=CLOSE f=NONE leash=Surface(name=Task=761)/@0x779beb1 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@b9fcf22} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x4d64f96 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{b16a75 token=android.os.Binder@3bd0dac})/@0xf83c717 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-24 04:25:55.391 V/WindowManagerShell(  624): loadAnimation: anim=android.view.animation.AnimationSet@2867f70 animAttr=0x10 type=CLOSE isEntrance=true
+12-24 04:25:55.391 I/WindowManager(  256): WIN DEATH: Window{3a1ce47 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+12-24 04:25:55.391 W/InputManager-JNI(  256): Input channel object '3a1ce47 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity (client)' was disposed without first being removed with the input manager!
+12-24 04:25:55.391 V/WindowManagerShell(  624): loadAnimation: anim=android.view.animation.AnimationSet@f62820f animAttr=0x11 type=CLOSE isEntrance=false
+12-24 04:25:55.392 V/WindowManagerShell(  624):  animated by com.android.wm.shell.transition.DefaultTransitionHandler@51c2773
+12-24 04:25:55.440 I/ImeTracker(  256): com.android.launcher3:f60d52c2: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 04:25:55.440 I/ImeTracker(  256): com.android.launcher3:f60d52c2: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 04:25:55.442 W/ActivityManager(  256): pid 256 system sent binder code 3 with flags 1 to frozen apps and got error -32
+12-24 04:25:55.443 W/WindowManager(  256): Failed to deliver inset control state change to w=Window{3a1ce47 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity EXITING}
+12-24 04:25:55.443 W/WindowManager(  256): android.os.DeadObjectException
+12-24 04:25:55.443 W/WindowManager(  256): 	at android.os.BinderProxy.transactNative(Native Method)
+12-24 04:25:55.443 W/WindowManager(  256): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-24 04:25:55.443 W/WindowManager(  256): 	at android.view.IWindow$Stub$Proxy.insetsControlChanged(IWindow.java:479)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.WindowState.notifyInsetsControlChanged(WindowState.java:3818)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.InsetsStateController.lambda$notifyPendingInsetsControlChanged$3(InsetsStateController.java:369)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.InsetsStateController.$r8$lambda$8yykPRG1GyNq_J17QvL9d5xANMc(InsetsStateController.java:0)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.InsetsStateController$$ExternalSyntheticLambda2.run(R8$$SyntheticClass:0)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.WindowAnimator.executeAfterPrepareSurfacesRunnables(WindowAnimator.java:294)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:811)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:756)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.wm.WindowSurfacePlacer$Traverser.run(WindowSurfacePlacer.java:57)
+12-24 04:25:55.443 W/WindowManager(  256): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:25:55.443 W/WindowManager(  256): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:25:55.443 W/WindowManager(  256): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:25:55.443 W/WindowManager(  256): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:25:55.443 W/WindowManager(  256): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:25:55.443 W/WindowManager(  256): 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-24 04:25:55.449 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:55.449 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:25:55.450 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:25:55.460 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:55.706 V/WindowManagerShell(  624): Transition animation finished (aborted=false), notifying core (#1924)android.os.BinderProxy@d0d423b@0
+12-24 04:25:55.707 V/WindowManager(  256): Finish Transition #1924: created at 12-24 04:25:55.357 collect-started=0.015ms request-sent=0.059ms started=1.69ms ready=1.677ms sent=32.169ms finished=348.81ms
+12-24 04:25:55.707 W/ActivityManager(  256): pid 256 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-24 04:25:55.707 W/WindowManager(  256): Exception thrown during dispatchAppVisibility Window{3a1ce47 u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity EXITING}
+12-24 04:25:55.707 W/WindowManager(  256): android.os.DeadObjectException
+12-24 04:25:55.707 W/WindowManager(  256): 	at android.os.BinderProxy.transactNative(Native Method)
+12-24 04:25:55.707 W/WindowManager(  256): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-24 04:25:55.707 W/WindowManager(  256): 	at android.view.IWindow$Stub$Proxy.dispatchAppVisibility(IWindow.java:546)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.WindowState.sendAppVisibilityToClients(WindowState.java:3287)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.WindowContainer.sendAppVisibilityToClients(WindowContainer.java:1299)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.WindowToken.setClientVisible(WindowToken.java:409)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.ActivityRecord.setClientVisible(ActivityRecord.java:6950)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.ActivityRecord.postApplyAnimation(ActivityRecord.java:5648)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.ActivityRecord.commitVisibility(ActivityRecord.java:5590)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.Transition.finishTransition(Transition.java:1198)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.TransitionController.finishTransition(TransitionController.java:886)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.WindowOrganizerController.finishTransition(WindowOrganizerController.java:419)
+12-24 04:25:55.707 W/WindowManager(  256): 	at android.window.IWindowOrganizerController$Stub.onTransact(IWindowOrganizerController.java:280)
+12-24 04:25:55.707 W/WindowManager(  256): 	at com.android.server.wm.WindowOrganizerController.onTransact(WindowOrganizerController.java:183)
+12-24 04:25:55.707 W/WindowManager(  256): 	at android.os.Binder.execTransactInternal(Binder.java:1363)
+12-24 04:25:55.707 W/WindowManager(  256): 	at android.os.Binder.execTransact(Binder.java:1304)
+12-24 04:25:55.707 I/Process (  256): Sending signal. PID: 21336 SIG: 9
+12-24 04:25:55.709 W/ActivityManager(  256): setHasOverlayUi called on unknown pid: 21336
+12-24 04:25:55.710 V/WindowManagerShell(  624): Track 0 became idle
+12-24 04:25:55.710 V/WindowManagerShell(  624): All active transition animations finished
+12-24 04:25:55.838 E/BpTransactionCompletedListener(  102): Failed to transact (-32)
+12-24 04:24:03.560 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.560 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.560 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.389 D/CompatibilityChangeReporter(  256): Compat change id reported: 265464455; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 265452344; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 266124927; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 265451093; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 265456536; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 255940284; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 236283604; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 263959004; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 264304459; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 264301586; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 254631730; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 273509367; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 263259275; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 174042980; UID 10087; state: DISABLED
+12-24 04:25:56.390 D/CompatibilityChangeReporter(  256): Compat change id reported: 174042936; UID 10087; state: DISABLED
+12-24 04:25:56.391 D/CompatibilityChangeReporter(  256): Compat change id reported: 181136395; UID 10087; state: DISABLED
+12-24 04:25:56.391 D/CompatibilityChangeReporter(  256): Compat change id reported: 194480991; UID 10087; state: ENABLED
+12-24 04:25:56.391 E/CellBroadcastUtils(  256): getDefaultCellBroadcastReceiverPackageName: no package found
+12-24 04:25:56.393 D/CompatibilityChangeReporter(  256): Compat change id reported: 197654537; UID 10087; state: ENABLED
+12-24 04:25:56.394 V/SplashScreenExceptionList(  256): SplashScreen checking exception for package com.wintersold1er.bilitv (target sdk:34) -> false
+12-24 04:25:56.394 D/CompatibilityChangeReporter(  256): Compat change id reported: 205907456; UID 10087; state: ENABLED
+12-24 04:25:56.395 I/ActivityTaskManager(  256): START u0 {flg=0x10000000 cmp=com.wintersold1er.bilitv/.PlayerActivity (has extras)} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-24 04:25:56.395 V/WindowManagerShell(  624): Transition requested: android.os.BinderProxy@506b621 TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=762 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.wintersold1er.bilitv/.PlayerActivity } baseActivity=ComponentInfo{com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity} topActivity=ComponentInfo{com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity} origActivity=null realActivity=ComponentInfo{com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity} numActivities=1 lastActiveTime=5515876791 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@ea407} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{a02934 com.wintersold1er.bilitv.PlayerActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-24 04:25:56.397 D/SplashScreenView(  624): Build android.window.SplashScreenView{4b0a4a0 V.E...... ......ID 0,0-0,0}
+12-24 04:25:56.397 D/SplashScreenView(  624): Icon: view: android.widget.ImageView{51f0859 V.ED..... ......I. 0,0-0,0 #10204f1 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@97dc1e size: 240
+12-24 04:25:56.397 D/SplashScreenView(  624): Branding: view: android.view.View{2ee0cff G.ED..... ......I. 0,0-0,0 #10204f0 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-24 04:25:56.398 D/CompatibilityChangeReporter(  256): Compat change id reported: 135634846; UID 10087; state: DISABLED
+12-24 04:25:56.398 D/CompatibilityChangeReporter(  256): Compat change id reported: 177438394; UID 10087; state: DISABLED
+12-24 04:25:56.398 D/CompatibilityChangeReporter(  256): Compat change id reported: 135772972; UID 10087; state: DISABLED
+12-24 04:25:56.398 D/CompatibilityChangeReporter(  256): Compat change id reported: 135754954; UID 10087; state: ENABLED
+12-24 04:25:56.399 D/CompatibilityChangeReporter(  256): Compat change id reported: 143937733; UID 10087; state: ENABLED
+12-24 04:25:56.399 D/CompatibilityChangeReporter(  256): Compat change id reported: 265195908; UID 10087; state: ENABLED
+12-24 04:25:56.404 D/Zygote  (  177): Forked child process 23381
+12-24 04:25:56.405 I/ActivityManager(  256): Start proc 23381:com.wintersold1er.bilitv/u0a87 for next-top-activity {com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}
+12-24 04:25:56.418 I/Zygote  (23381): seccomp disabled by setenforce 0
+12-24 04:25:56.418 I/rsold1er.bilitv(23381): Using CollectorTypeCC GC.
+12-24 04:25:56.419 W/rsold1er.bilitv(23381): Unexpected CPU variant for x86: x86_64.
+12-24 04:25:56.419 W/rsold1er.bilitv(23381): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:25:56.421 E/rsold1er.bilitv(23381): Not starting debugger since process cannot load the jdwp agent.
+12-24 04:24:03.598 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.598 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.598 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.427 D/CompatibilityChangeReporter(23381): Compat change id reported: 171979766; UID 10087; state: ENABLED
+12-24 04:25:56.427 D/CompatibilityChangeReporter(23381): Compat change id reported: 242716250; UID 10087; state: ENABLED
+12-24 04:25:56.428 D/CompatibilityChangeReporter(  256): Compat change id reported: 170503758; UID 10087; state: ENABLED
+12-24 04:25:56.432 D/nativeloader(23381): Configuring clns-4 for other apk /data/app/~~hsL3eFJE0LYBU1KRM1i1pg==/com.wintersold1er.bilitv-FHBlW9iQHOAvEfxYF5Zyog==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~hsL3eFJE0LYBU1KRM1i1pg==/com.wintersold1er.bilitv-FHBlW9iQHOAvEfxYF5Zyog==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.wintersold1er.bilitv
+12-24 04:25:56.437 V/GraphicsEnvironment(23381): Currently set values for:
+12-24 04:25:56.437 V/GraphicsEnvironment(23381):   angle_gl_driver_selection_pkgs=[]
+12-24 04:25:56.437 V/GraphicsEnvironment(23381):   angle_gl_driver_selection_values=[]
+12-24 04:25:56.437 V/GraphicsEnvironment(23381): ANGLE GameManagerService for com.wintersold1er.bilitv: false
+12-24 04:25:56.437 V/GraphicsEnvironment(23381): com.wintersold1er.bilitv is not listed in per-application setting
+12-24 04:25:56.437 V/GraphicsEnvironment(23381): Neither updatable production driver nor prerelease driver is supported.
+12-24 04:24:03.609 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.609 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.609 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.439 D/CoreBackPreview(  256): Window{1ee39ca u0 Splash Screen com.wintersold1er.bilitv}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@10f804, mPriority=0, mIsAnimationCallback=false}
+12-24 04:24:03.611 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.611 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.611 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.441 E/OpenGLRenderer(  624): Unable to match the desired swap behavior.
+12-24 04:24:03.616 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.616 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.616 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.619 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.619 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.619 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.620 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.620 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.620 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.620 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.620 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.620 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.621 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.621 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.621 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.450 V/WindowManager(  256): Sent Transition #1925 createdAt=12-24 04:25:56.391 via request=TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=762 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.wintersold1er.bilitv/.PlayerActivity } baseActivity=ComponentInfo{com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity} topActivity=ComponentInfo{com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity} origActivity=null realActivity=ComponentInfo{com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity} numActivities=1 lastActiveTime=5515876791 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{aa79070 Task{cca581f #762 type=standard A=10087:com.wintersold1er.bilitv}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{dfacfe9 com.wintersold1er.bilitv.PlayerActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-24 04:25:56.450 V/WindowManager(  256):     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-24 04:25:56.450 V/WindowManager(  256):     info={id=1925 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{aa79070 Task{cca581f #762 type=standard A=10087:com.wintersold1er.bilitv}}} m=OPEN f=NONE leash=Surface(name=Task=762)/@0xa8c3822 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{RemoteToken{9f2d34a Task{2629568 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x753cd62 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-24 04:25:56.450 V/WindowManagerShell(  624): onTransitionReady android.os.BinderProxy@506b621: {id=1925 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@9fd8682} m=OPEN f=NONE leash=Surface(name=Task=762)/@0x4429cf7 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@a7a1193} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xa3a4764 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-24 04:25:56.450 V/WindowManagerShell(  624): Playing animation for (#1925)android.os.BinderProxy@506b621@0
+12-24 04:25:56.450 D/libEGL  (23381): dlopen (libGLESv2_angle.so) success at 0xec797de414922b19
+12-24 04:25:56.450 V/WindowManagerShell(  624):  try handler com.android.wm.shell.transition.DefaultMixedHandler@c6b918a
+12-24 04:25:56.450 V/WindowManagerShell(  624):  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@ae133fb
+12-24 04:25:56.450 V/WindowManagerShell(  624):  try handler com.android.wm.shell.pip.PipTransition@edbcc18
+12-24 04:25:56.450 V/WindowManagerShell(  624):  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@e556671
+12-24 04:25:56.450 V/WindowManagerShell(  624):  try handler com.android.wm.shell.recents.RecentsTransitionHandler@bf93c56
+12-24 04:25:56.450 V/ShellRecents(  624): RecentsTransitionHandler.startAnimation: no controller found
+12-24 04:25:56.450 V/WindowManagerShell(  624):  try handler com.android.wm.shell.splitscreen.StageCoordinator@a0514d7
+12-24 04:25:56.450 V/WindowManagerShell(  624):  try handler com.android.wm.shell.transition.RemoteTransitionHandler@5cd91c4
+12-24 04:25:56.450 V/WindowManagerShell(  624): Transition doesn't have explicit remote, search filters for match for {id=1925 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@9fd8682} m=OPEN f=NONE leash=Surface(name=Task=762)/@0x4429cf7 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@a7a1193} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xa3a4764 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-24 04:25:56.450 V/WindowManagerShell(  624):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@c88f8ad, appThread = android.app.IApplicationThread$Stub$Proxy@4e4c7e2, debugName = QuickstepLaunchHome }}
+12-24 04:25:56.450 V/WindowManagerShell(  624):  Delegate animation for #1925 to null
+12-24 04:25:56.450 V/WindowManagerShell(  624):  try handler com.android.wm.shell.transition.DefaultTransitionHandler@51c2773
+12-24 04:25:56.450 V/WindowManagerShell(  624): start default transition animation, info = {id=1925 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@9fd8682} m=OPEN f=NONE leash=Surface(name=Task=762)/@0x4429cf7 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@a7a1193} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xa3a4764 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-24 04:25:56.450 V/WindowManagerShell(  624): loadAnimation: anim=android.view.animation.AnimationSet@385b9c9 animAttr=0x13 type=OPEN isEntrance=false
+12-24 04:25:56.451 V/WindowManagerShell(  624): loadAnimation: anim=android.view.animation.AnimationSet@2272985 animAttr=0x12 type=OPEN isEntrance=true
+12-24 04:25:56.451 V/WindowManagerShell(  624):  animated by com.android.wm.shell.transition.DefaultTransitionHandler@51c2773
+12-24 04:25:56.452 D/AppCompatDelegate(23381): Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-24 04:25:56.470 D/CompatibilityChangeReporter(23381): Compat change id reported: 210923482; UID 10087; state: ENABLED
+12-24 04:25:56.474 D/CompatibilityChangeReporter(23381): Compat change id reported: 171228096; UID 10087; state: ENABLED
+12-24 04:25:56.499 W/ActivityTaskManager(  256): takeTaskSnapshot: taskId=460 not found or not visible
+12-24 04:24:03.679 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.679 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.679 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.515 I/BiliTV.Player(23381): follow-trace: wire follow wired=true hasListener=true
+12-24 04:25:56.516 I/ExoPlayerImpl(23381): Init d83e1b8 [AndroidXMedia3/1.3.1] [redroid_x86_64, redroid14_x86_64, redroid, 34]
+12-24 04:24:03.695 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.695 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.695 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.698 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.698 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.698 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.700 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.700 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.700 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.702 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.702 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.702 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.704 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.704 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.704 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.705 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.705 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.705 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.707 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.707 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.707 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.708 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.708 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.708 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.709 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.709 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.709 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.710 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.710 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.710 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.715 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.715 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.715 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.722 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.722 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.722 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.724 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.724 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.724 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.728 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.728 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.728 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.731 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.731 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.731 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.734 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.734 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.734 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.736 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.736 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.736 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.570 D/BiliTV.Api(23381): GET https://api.bilibili.com/pgc/view/web/season?season_id=28000
+12-24 04:25:56.571 D/BiliTV.Api(23381): GET https://api.bilibili.com/pgc/player/web/playurl?ep_id=276902&qn=64&fnval=4048&fnver=0&platform=pc&high_quality=1 (cookie=yes)
+12-24 04:25:56.571 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:25:56.572 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:25:56.572 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:25:56.572 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:25:56.572 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:25:56.573 I/doh::connection::driver(  185): optional_timeout: timeout=Some(998.916859ms), network 100
+12-24 04:25:56.573 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:25:56.573 I/resolv  (  185): resolv_cache_lookup: Waiting for previous request
+12-24 04:24:03.748 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.748 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.748 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.577 I/MediaFocusControl(  256): requestAudioFocus() from uid/pid 10087/23381 AA=USAGE_MEDIA/CONTENT_TYPE_MOVIE clientId=android.media.AudioManager@7cdc13acom.wintersold1er.bilitv.PlayerActivity$7@5721eb callingPack=com.wintersold1er.bilitv req=1 flags=0x0 sdk=34
+12-24 04:25:56.577 I/AudioService.FadeOutManager(  256): unfadeOutUid() uid:10087
+12-24 04:25:56.577 I/BiliTV.Player(23381): requestAudioFocus result=1 (granted=true)
+12-24 04:25:56.579 D/CompatibilityChangeReporter(23381): Compat change id reported: 237531167; UID 10087; state: DISABLED
+12-24 04:25:56.580 W/OpenGLRenderer(23381): Unknown dataspace 0
+12-24 04:25:56.581 W/WindowManager(  256): Failed looking up window session=Session{3256ea3 23381:u0a10087} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:6011 com.android.server.wm.Session.updateRequestedVisibleTypes:695 android.view.IWindowSession$Stub.onTransact:1034 
+12-24 04:25:56.641 D/CoreBackPreview(  256): Window{352151e u0 com.wintersold1er.bilitv/com.wintersold1er.bilitv.PlayerActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a36cbcc, mPriority=0, mIsAnimationCallback=false}
+12-24 04:24:03.823 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.823 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.823 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:56.653 D/libEGL  (23381): dlopen (libGLESv2_angle.so) success at 0xec797de414922b19
+12-24 04:25:56.671 W/libEGL  (23381): ANGLE Warn:vulkan_icd.cpp:346 (ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+12-24 04:25:56.672 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device VINTF manifest.
+12-24 04:25:56.672 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-24 04:25:56.672 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-24 04:25:56.672 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-24 04:25:56.672 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-24 04:25:56.672 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-24 04:25:56.672 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-24 04:25:56.672 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-24 04:25:56.672 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-24 04:25:56.673 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-24 04:25:56.673 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-24 04:25:56.673 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-24 04:25:56.673 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-24 04:25:56.673 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-24 04:25:56.673 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-24 04:25:56.673 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-24 04:25:56.673 W/SwiftShader(23381): external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-24 04:25:56.680 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:25:56.680 I/Gralloc4(23381): mapper 4.x is not supported
+12-24 04:25:56.680 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@3.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:25:56.681 W/Gralloc3(23381): mapper 3.x is not supported
+12-24 04:24:03.852 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:03.852 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:03.852 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:03.852 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-24 04:25:56.682 E/GraphicBufferAllocator(23381): Failed to allocate (4 x 4) layerCount 1 format 43 usage b00: 3
+12-24 04:25:56.682 E/AHardwareBuffer(23381): GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-24 04:25:56.682 E/GraphicBufferAllocator(23381): Failed to allocate (4 x 4) layerCount 1 format 56 usage b00: 3
+12-24 04:25:56.682 E/AHardwareBuffer(23381): GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-24 04:25:56.682 E/GraphicBufferAllocator(23381): Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 3
+12-24 04:25:56.682 E/AHardwareBuffer(23381): GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-24 04:25:56.682 E/GraphicBufferAllocator(23381): Failed to allocate (4 x 4) layerCount 1 format 43 usage b00: 3
+12-24 04:25:56.682 E/AHardwareBuffer(23381): GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-24 04:25:56.682 E/GraphicBufferAllocator(23381): Failed to allocate (4 x 4) layerCount 1 format 56 usage b00: 3
+12-24 04:25:56.682 E/AHardwareBuffer(23381): GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-24 04:25:56.682 E/GraphicBufferAllocator(23381): Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 3
+12-24 04:25:56.682 E/AHardwareBuffer(23381): GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-24 04:25:56.682 I/ANGLE   (23381): Version (2.1.1 git hash: 35552d8fca88), Renderer (Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)))
+12-24 04:25:56.683 W/OpenGLRenderer(23381): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-24 04:25:56.689 E/HWComposer(  102): getSupportedContentTypes: getSupportedContentTypes failed for display 0: Unsupported (8)
+12-24 04:25:56.690 E/OpenGLRenderer(23381): Unable to match the desired swap behavior.
+12-24 04:25:56.691 I/Surface (23381): Surface::setFrameRate is deprecated, setFrameRate hint is dropped as destination is not SurfaceFlinger
+12-24 04:25:56.838 I/BpBinder(  102): onLastStrongRef automatically unlinking death recipients: 
+12-24 04:25:56.839 V/WindowManagerShell(  624): Transition animation finished (aborted=false), notifying core (#1925)android.os.BinderProxy@506b621@0
+12-24 04:25:56.840 V/WindowManager(  256): Finish Transition #1925: created at 12-24 04:25:56.391 collect-started=0.02ms request-sent=3.576ms started=6.275ms ready=51.624ms sent=58.282ms finished=448.73ms
+12-24 04:25:56.841 V/WindowManagerShell(  624): Track 0 became idle
+12-24 04:25:56.841 V/WindowManagerShell(  624): All active transition animations finished
+12-24 04:25:56.865 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:25:56.865 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@3.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:25:56.870 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:25:56.870 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:25:56.873 I/ActivityTaskManager(  256): Displayed com.wintersold1er.bilitv/.PlayerActivity for user 0: +482ms
+12-24 04:24:04.069 I/logd    (    0): logdr: UID=0 GID=0 PID=23482 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-24 04:25:56.916 D/CompatibilityChangeReporter(  256): Compat change id reported: 214016041; UID 10087; state: ENABLED
+12-24 04:25:56.916 I/ImeTracker(  256): com.wintersold1er.bilitv:2948f695: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 04:25:56.916 I/ImeTracker(  256): com.wintersold1er.bilitv:2948f695: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 04:25:56.917 D/BaseDepthController(  975): setSurface:
+12-24 04:25:56.917 D/BaseDepthController(  975): 	mWaitingOnSurfaceValidity: false
+12-24 04:25:56.917 D/BaseDepthController(  975): 	mSurface: null
+12-24 04:25:56.917 D/b/279059025(  975): go to state Normal
+12-24 04:25:56.917 D/StatsLog(  975): LAUNCHER_ONSTOP
+12-24 04:25:56.917 I/ImeTracker(  975): com.android.launcher3:d28be54f: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-24 04:25:56.917 I/ImeTracker(  975): com.android.launcher3:d28be54f: onFailed at PHASE_CLIENT_VIEW_SERVED
+12-24 04:25:57.311 W/WindowOnBackDispatcher(  624): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@3619c2a
+12-24 04:25:57.311 D/CoreBackPreview(  256): Window{1ee39ca u0 Splash Screen com.wintersold1er.bilitv EXITING}: Setting back callback null
+12-24 04:25:57.311 W/InputManager-JNI(  256): Input channel object '1ee39ca Splash Screen com.wintersold1er.bilitv (client)' was disposed without first being removed with the input manager!
+12-24 04:25:57.360 W/FrameTracker(  624): Missing HWUI jank callback for vsyncId: 665208, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-24 04:25:57.572 I/doh::connection::driver(  185): Driver: Timer expired on network 100
+12-24 04:25:57.572 I/doh::connection::driver(  185): optional_timeout: timeout=Some(1.997856682s), network 100
+12-24 04:25:57.800 I/doh::connection::driver(  185): optional_timeout: timeout=Some(682.084138ms), network 100
+12-24 04:25:57.812 I/doh::connection::driver(  185): optional_timeout: timeout=Some(682.483686ms), network 100
+12-24 04:25:57.812 I/doh::connection::driver(  185): optional_timeout: timeout=Some(682.363135ms), network 100
+12-24 04:25:57.812 I/doh::connection::driver(  185): optional_timeout: timeout=Some(682.091061ms), network 100
+12-24 04:25:57.813 I/doh::connection::driver(  185): optional_timeout: timeout=Some(681.242297ms), network 100
+12-24 04:25:57.813 I/doh::connection::driver(  185): Connection d11aecaf62f66653659db021e2614500c731ac46 established on network 100
+12-24 04:25:57.813 I/doh::connection::driver(  185): Handling DNS request on network 100, is_in_early_data=false, stats=[recv=7 sent=9 lost=1 retrans=2 sent_bytes=1051 recv_bytes=6163 lost_bytes=312 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=100, peer_streams_left_uni=99
+12-24 04:25:57.813 I/doh::connection::driver(  185): Handled DNS request: stream ID 0, network 100, stream_capacity=Ok(9755)
+12-24 04:25:57.813 I/doh::connection::driver(  185): optional_timeout: timeout=Some(682.23932ms), network 100
+12-24 04:25:57.813 I/doh::connection::driver(  185): Handling DNS request on network 100, is_in_early_data=false, stats=[recv=7 sent=14 lost=1 retrans=2 sent_bytes=1363 recv_bytes=6163 lost_bytes=312 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=99, peer_streams_left_uni=99
+12-24 04:25:57.814 I/doh::connection::driver(  185): Handled DNS request: stream ID 4, network 100, stream_capacity=Ok(9681)
+12-24 04:25:57.814 I/doh::connection::driver(  185): optional_timeout: timeout=Some(682.090516ms), network 100
+12-24 04:25:57.900 I/doh::connection::driver(  185): optional_timeout: timeout=Some(621.10433ms), network 100
+12-24 04:25:57.900 I/doh::connection::driver(  185): optional_timeout: timeout=Some(629.742234ms), network 100
+12-24 04:25:57.901 I/doh::connection::driver(  185): optional_timeout: timeout=Some(615.793892ms), network 100
+12-24 04:25:57.904 I/doh::connection::driver(  185): Got 109 bytes of response data from stream ID 0 on network 100
+12-24 04:25:57.905 I/doh::connection::driver(  185): optional_timeout: timeout=Some(612.14233ms), network 100
+12-24 04:25:57.905 I/resolv  (  185): res_doh_send: Https query result: 109, netid=100
+12-24 04:25:57.905 I/resolv  (  185): doQuery: rcode=0, ancount=4, return value=109
+12-24 04:25:57.905 I/resolv  (  185): resolv_cache_lookup: FOUND IN CACHE entry=0x7caba1417a30
+12-24 04:25:57.905 I/resolv  (  185): doQuery: rcode=0, ancount=4, return value=109
+12-24 04:25:57.906 D/TrafficStats(23381): tagSocket(76) with statsTag=0xffffffff, statsUid=-1
+12-24 04:25:57.906 D/TrafficStats(23381): tagSocket(78) with statsTag=0xffffffff, statsUid=-1
+12-24 04:25:57.970 I/doh::connection::driver(  185): optional_timeout: timeout=Some(615.65833ms), network 100
+12-24 04:25:57.974 I/doh::connection::driver(  185): Got 109 bytes of response data from stream ID 4 on network 100
+12-24 04:25:57.975 I/doh::connection::driver(  185): optional_timeout: timeout=Some(539.016923ms), network 100
+12-24 04:25:57.975 I/resolv  (  185): res_doh_send: Https query result: 109, netid=100
+12-24 04:25:57.975 I/resolv  (  185): resolv_cache_add: ALREADY IN CACHE (0x7caba1417a30) ? IGNORING ADD
+12-24 04:25:57.975 I/resolv  (  185): doQuery: rcode=0, ancount=4, return value=109
+12-24 04:25:58.057 I/BiliTV.Player(23381): pgc episodes loaded: season=28000 count=11 current=0
+12-24 04:25:58.064 W/Glide   (23381): Failed to find GeneratedAppGlideModule. You should include an annotationProcessor compile dependency on com.github.bumptech.glide:compiler in your application and a @GlideModule annotated AppGlideModule implementation or LibraryGlideModules will be silently ignored
+12-24 04:25:58.068 D/ConnectivityService(  256): requestNetwork for uid/pid:10087/23381 activeRequest: null callbackRequest: 1741 [NetworkRequest [ REQUEST id=1742, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10087 RequestorUid: 10087 RequestorPkg: com.wintersold1er.bilitv UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 04:25:58.069 D/EthernetNetworkFactory(  256): eth0: onNetworkNeeded for request: NetworkRequest [ REQUEST id=1742, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10087 RequestorUid: 10087 RequestorPkg: com.wintersold1er.bilitv UnderlyingNetworks: Null] ]
+12-24 04:25:58.069 D/EthernetNetworkFactory(  256): IpClient already started
+12-24 04:25:58.069 D/UntrustedWifiNetworkFactory(  256): got request NetworkRequest [ REQUEST id=1742, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10087 RequestorUid: 10087 RequestorPkg: com.wintersold1er.bilitv UnderlyingNetworks: Null] ]
+12-24 04:25:58.069 D/OemPaidWifiNetworkFactory(  256): got request NetworkRequest [ REQUEST id=1742, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10087 RequestorUid: 10087 RequestorPkg: com.wintersold1er.bilitv UnderlyingNetworks: Null] ]
+12-24 04:25:58.069 D/MultiInternetWifiNetworkFactory(  256): got request NetworkRequest [ REQUEST id=1742, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10087 RequestorUid: 10087 RequestorPkg: com.wintersold1er.bilitv UnderlyingNetworks: Null] ]
+12-24 04:25:58.069 D/ConnectivityService(  256): NetReassign [1742 : null → 100] [c 1] [a 0] [i 0]
+12-24 04:25:58.094 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999944758s), network 100
+12-24 04:25:58.098 I/BiliTV.Player(23381): danmaku load: duration=1416s, segments=4
+12-24 04:25:58.099 D/BiliTV.Api(23381): GET https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=304206371&pid=58209777&segment_index=1
+12-24 04:25:58.099 I/BiliTV.Player(23381): playurl accept_quality=[125, 112, 80, 64, 32, 16]
+12-24 04:24:05.274 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:05.274 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:05.274 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:58.107 I/VideoCapabilities(23381): Unsupported profile 4 for video/mp4v-es
+12-24 04:25:58.107 I/BiliTV.Player(23381): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:25:58.107 W/BiliTV.Player(23381): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:25:58.107 I/BiliTV.Player(23381): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:25:58.107 W/BiliTV.Player(23381): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:25:58.108 I/BiliTV.Player(23381): prepare DASH requestedQn=64 actual=64 video(id=64,codecid=7,codecs=avc1.640028,bitrate=628556,res=720P,codecRank=avc-first,hwDecodable=unknown) audio(id=30280,codecs=mp4a.40.2) hwCaps=unknown hwDowngrade=false hwSoftwareFallback=false
+12-24 04:25:58.112 I/BiliTV.Player(23381): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=0, duration=-9223372036854775807
+12-24 04:25:58.114 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:25:58.114 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:25:58.115 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:25:58.115 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:25:58.116 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:25:58.116 I/doh::connection::driver(  185): Handling DNS request on network 100, is_in_early_data=false, stats=[recv=17 sent=22 lost=1 retrans=2 sent_bytes=1690 recv_bytes=7895 lost_bytes=312 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=98, peer_streams_left_uni=99
+12-24 04:25:58.116 I/doh::connection::driver(  185): Handled DNS request: stream ID 8, network 100, stream_capacity=Ok(9725)
+12-24 04:25:58.116 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:25:58.116 I/doh::connection::driver(  185): optional_timeout: timeout=Some(538.190523ms), network 100
+12-24 04:25:58.116 I/doh::connection::driver(  185): Handling DNS request on network 100, is_in_early_data=false, stats=[recv=17 sent=23 lost=1 retrans=2 sent_bytes=1809 recv_bytes=7895 lost_bytes=312 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=97, peer_streams_left_uni=99
+12-24 04:25:58.116 I/doh::connection::driver(  185): Handled DNS request: stream ID 12, network 100, stream_capacity=Ok(9636)
+12-24 04:25:58.116 I/doh::connection::driver(  185): optional_timeout: timeout=Some(538.24037ms), network 100
+12-24 04:25:58.208 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999936s), network 100
+12-24 04:25:58.210 I/doh::connection::driver(  185): Got 136 bytes of response data from stream ID 8 on network 100
+12-24 04:25:58.210 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999768978s), network 100
+12-24 04:25:58.210 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999880414s), network 100
+12-24 04:25:58.210 I/resolv  (  185): res_doh_send: Https query result: 136, netid=100
+12-24 04:25:58.210 I/resolv  (  185): doQuery: rcode=0, ancount=3, return value=136
+12-24 04:25:58.211 D/TrafficStats(23381): tagSocket(103) with statsTag=0xffffffff, statsUid=-1
+12-24 04:25:58.533 D/BiliTV.Api(23381): GET https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=304206371&pid=58209777&segment_index=2
+12-24 04:25:58.535 I/BiliTV.Player(23381): danmaku partial: +14168, total=14168
+12-24 04:25:58.616 I/doh::connection::driver(  185): Got 241 bytes of response data from stream ID 12 on network 100
+12-24 04:25:58.616 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999934711s), network 100
+12-24 04:25:58.616 I/resolv  (  185): res_doh_send: Https query result: 241, netid=100
+12-24 04:25:58.616 I/resolv  (  185): doQuery: rcode=0, ancount=8, return value=241
+12-24 04:25:58.617 D/TrafficStats(23381): tagSocket(104) with statsTag=0xffffffff, statsUid=-1
+12-24 04:25:58.693 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:25:58.694 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:25:58.694 I/doh::connection::driver(  185): Handling DNS request on network 100, is_in_early_data=false, stats=[recv=22 sent=28 lost=1 retrans=2 sent_bytes=2053 recv_bytes=8874 lost_bytes=312 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=96, peer_streams_left_uni=99
+12-24 04:25:58.694 I/doh::connection::driver(  185): Handled DNS request: stream ID 16, network 100, stream_capacity=Ok(9739)
+12-24 04:25:58.694 I/doh::connection::driver(  185): optional_timeout: timeout=Some(506.792806ms), network 100
+12-24 04:25:58.784 I/doh::connection::driver(  185): Got 257 bytes of response data from stream ID 16 on network 100
+12-24 04:25:58.784 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.99994086s), network 100
+12-24 04:25:58.784 I/resolv  (  185): res_doh_send: Https query result: 257, netid=100
+12-24 04:25:58.785 I/resolv  (  185): doQuery: rcode=0, ancount=9, return value=257
+12-24 04:25:58.785 D/TrafficStats(23381): tagSocket(109) with statsTag=0xffffffff, statsUid=-1
+12-24 04:25:58.866 D/BiliTV.Api(23381): GET https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=304206371&pid=58209777&segment_index=3
+12-24 04:25:58.869 I/BiliTV.Player(23381): danmaku partial: +10458, total=24626
+12-24 04:24:06.091 I/logd    (    0): logdr: UID=0 GID=0 PID=23510 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-24 04:25:59.146 D/BiliTV.Api(23381): GET https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=304206371&pid=58209777&segment_index=4
+12-24 04:25:59.148 I/BiliTV.Player(23381): danmaku partial: +9259, total=33885
+12-24 04:25:59.425 I/BiliTV.Api(23381): danmaku seg done: segments=4, items=44444
+12-24 04:25:59.427 I/BiliTV.Player(23381): danmaku partial: +10559, total=44444
+12-24 04:25:59.445 I/BiliTV.Player(23381): danmaku applied (seg): 44444 items
+12-24 04:25:59.445 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:25:59.504 D/hwcomposer(   91): hw_composer sent 12 syncs in 899s
+12-24 04:25:59.505 I/DMCodecAdapterFactory(23381): Creating an asynchronous MediaCodec adapter for track type video
+12-24 04:25:59.507 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:25:59.507 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:24:06.680 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.680 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.680 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.510 I/OMXClient(23381): IOmx service obtained
+12-24 04:25:59.510 I/OMXStore(  188): makeComponentInstance(OMX.google.h264.decoder) in android.hardwar process
+12-24 04:24:06.685 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.685 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.685 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.514 I/MediaCodec(23381): MediaCodec will operate in async mode
+12-24 04:25:59.514 D/MediaCodec(23381): flushMediametrics
+12-24 04:25:59.514 D/SurfaceUtils(23381): connecting to surface 0x7b30c902e120, reason connectToSurface
+12-24 04:25:59.514 I/MediaCodec(23381): [OMX.google.h264.decoder] setting surface generation to 23942145
+12-24 04:25:59.514 D/SurfaceUtils(23381): disconnecting from surface 0x7b30c902e120, reason connectToSurface(reconnect)
+12-24 04:25:59.514 D/SurfaceUtils(23381): connecting to surface 0x7b30c902e120, reason connectToSurface(reconnect)
+12-24 04:25:59.515 E/OMXNodeInstance(  188): getExtensionIndex(0xe9a00630:google.h264.decoder, OMX.google.android.index.enableAndroidNativeBuffers) ERROR: UnsupportedIndex(0x8000101a)
+12-24 04:25:59.515 E/ACodec  (23381): [OMX.google.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-24 04:25:59.515 E/OMXNodeInstance(  188): getParameter(0xe9a00630:google.h264.decoder, ??(0x6f600011)) ERROR: UnsupportedIndex(0x8000101a)
+12-24 04:25:59.515 W/OMXNodeInstance(  188): [0xe9a00630:google.h264.decoder] component does not support metadata mode; using fallback
+12-24 04:24:06.687 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.687 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.687 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.516 D/SoftVideoDecoderOMXComponent(  188): Color Aspects preference: 1 
+12-24 04:25:59.516 E/OMXNodeInstance(  188): setConfig(0xe9a00630:google.h264.decoder, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+12-24 04:25:59.516 I/ACodec  (23381): codec does not support config priority (err -1010)
+12-24 04:25:59.516 E/OMXNodeInstance(  188): getConfig(0xe9a00630:google.h264.decoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: UnsupportedIndex(0x8000101a)
+12-24 04:25:59.516 E/OMXNodeInstance(  188): getConfig(0xe9a00630:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-24 04:25:59.517 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:25:59.528 W/ResourceManagerService(  184): Ignoring request to add new resource entry with value <= 0
+12-24 04:24:06.702 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.702 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.702 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.531 D/SoftVideoDecoderOMXComponent(  188): Color Aspects preference: 1 
+12-24 04:24:06.704 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.704 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.704 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.534 I/DMCodecAdapterFactory(23381): Creating an asynchronous MediaCodec adapter for track type audio
+12-24 04:24:06.706 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.706 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.706 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.536 I/OMXClient(23381): IOmx service obtained
+12-24 04:25:59.536 I/OMXStore(  188): makeComponentInstance(OMX.google.aac.decoder) in android.hardwar process
+12-24 04:24:06.708 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.708 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.708 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.540 I/MediaCodec(23381): MediaCodec will operate in async mode
+12-24 04:24:06.711 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.711 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.711 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.540 D/MediaCodec(23381): flushMediametrics
+12-24 04:25:59.540 E/OMXNodeInstance(  188): setConfig(0xe9a014a0:google.aac.decoder, ConfigPriority(0x6f800002)) ERROR: Undefined(0x80001001)
+12-24 04:25:59.540 I/ACodec  (23381): codec does not support config priority (err -2147483648)
+12-24 04:25:59.540 E/OMXNodeInstance(  188): setConfig(0xe9a014a0:google.aac.decoder, ConfigOperatingRate(0x6f800003)) ERROR: Undefined(0x80001001)
+12-24 04:25:59.540 I/ACodec  (23381): codec does not support config operating rate (err -2147483648)
+12-24 04:25:59.540 E/OMXNodeInstance(  188): getConfig(0xe9a014a0:google.aac.decoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+12-24 04:24:06.712 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.712 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:59.541 D/SoftAAC2(  188): get OMX_IndexParamAudioAndroidAacDrcPresentation
+12-24 04:24:06.712 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.541 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:25:59.544 I/SoftAAC2(  188): Reconfiguring decoder: 0->48000 Hz, 0->2 channels
+12-24 04:25:59.544 D/SoftAAC2(  188): get OMX_IndexParamAudioAndroidAacDrcPresentation
+12-24 04:25:59.554 E/OMXNodeInstance(  188): getConfig(0xe9a00630:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-24 04:24:06.727 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.727 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.727 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.557 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:59.557 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:24:06.729 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.729 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.729 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.730 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.730 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.730 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.731 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.731 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.731 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.733 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.733 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.733 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.734 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.734 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.734 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.736 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.736 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.736 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.574 D/MediaCodec(23381): [OMX.google.h264.decoder] setting dataspace on output surface to 0x104
+12-24 04:25:59.580 D/SoftwareRenderer(23381): setting dataspace on output surface to 0x8000104
+12-24 04:25:59.583 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:25:59.583 D/audioserver(   96): logFgsApiBegin: FGS Logger Transaction failed, -129
+12-24 04:24:06.757 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.757 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.757 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.759 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.759 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.759 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.761 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.761 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.761 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.762 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.762 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.762 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.764 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.764 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.764 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.766 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.766 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.766 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.768 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.768 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.768 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:06.769 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:06.769 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:06.769 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:59.640 I/BiliTV.Player(23381): onPlaybackStateChanged: READY, playWhenReady=true, buffered=34826, duration=1415330
+12-24 04:25:59.641 I/BiliTV.Player(23381): onIsPlayingChanged: true
+12-24 04:25:59.641 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:25:59.641 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:25:59.719 E/TaskPersister(  256): File error accessing recents directory (directory doesn't exist?).
+12-24 04:25:59.837 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:00.005 I/Surface (23381): Surface::setFrameRate is deprecated, setFrameRate hint is dropped as destination is not SurfaceFlinger
+12-24 04:26:00.113 I/BiliTV.Player(23381): hw-check video format: codecs=avc1.640028 bitrate=-1 1280x720 hwSupported=unknown
+12-24 04:24:08.118 I/logd    (    0): logdr: UID=0 GID=0 PID=23636 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-24 04:24:10.139 I/logd    (    0): logdr: UID=0 GID=0 PID=23762 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): Failed to verity-protect package restrictions
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): java.io.IOException: Failed to enable fs-verity on FD(345): Operation not permitted
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:89)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2336)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2171)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at com.android.server.pm.PackageManagerService.writePendingRestrictions(PackageManagerService.java:1481)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at com.android.server.pm.PackageManagerService$2.handleMessage(PackageManagerService.java:1508)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:05.416 E/ResilientAtomicFile(  256): 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-24 04:24:12.587 E/        (    0): fs-verity (nvme0n1p2, inode 11633815): require_signatures=1, rejecting unsigned file!
+12-24 04:24:14.170 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:14.170 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:14.170 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:07.002 I/Surface (23381): Surface::setFrameRate is deprecated, setFrameRate hint is dropped as destination is not SurfaceFlinger
+12-24 04:26:07.002 I/BiliTV.Player(23381): onIsPlayingChanged: false
+12-24 04:26:07.003 I/BiliTV.Player(23381): menu shown
+12-24 04:26:07.004 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:26:07.004 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:26:07.100 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:26:07.101 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:26:07.101 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:24:14.704 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:14.704 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:14.704 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:15.147 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:15.147 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:15.147 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:15.233 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:15.233 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:26:08.062 W/BpBinder(24017): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-24 04:24:15.233 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:08.063 W/ProcessState(24017): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-24 04:26:08.064 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-menu-shot.png to set project id.: Operation not supported on transport endpoint
+12-24 04:26:08.064 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-menu-shot.png
+12-24 04:26:08.064 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-menu-shot.png
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:878)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:08.064 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:08.077 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:26:08.077 I/Gralloc4(24017): mapper 4.x is not supported
+12-24 04:26:08.077 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@3.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:26:08.077 W/Gralloc3(24017): mapper 3.x is not supported
+12-24 04:24:15.248 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:15.248 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:15.248 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:15.248 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-24 04:24:15.573 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:15.573 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:15.573 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:08.403 I/ActivityManager(  256): Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-24 04:26:08.403 I/ActivityManager(  256): Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-24 04:26:08.407 I/ActivityManager(  256): Broadcast completed: result=0
+12-24 04:24:15.581 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:15.581 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:15.581 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:08.411 I/MediaProvider( 1273): Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-24 04:26:08.417 W/MediaProvider( 1273): isAppCloneUserPair for user 0: false
+12-24 04:26:08.420 I/MediaProvider( 1273): End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-24 04:26:08.421 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-menu-shot.png to set project id.: Operation not supported on transport endpoint
+12-24 04:26:08.421 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-menu-shot.png
+12-24 04:26:08.421 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-menu-shot.png
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:878)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForUri(MediaProvider.java:857)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.-$$Nest$mupdateQuotaTypeForUri(MediaProvider.java:0)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5.lambda$onInsert$0(MediaProvider.java:916)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5.$r8$lambda$fpXVCCb4tNgN0rBFXazZWCUznbc(MediaProvider.java:0)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:08.421 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:24:15.626 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:15.627 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:15.627 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:08.842 D/AndroidRuntime(24035): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:26:08.844 I/AndroidRuntime(24035): Using default boot image
+12-24 04:26:08.844 I/AndroidRuntime(24035): Leaving lock profiling enabled
+12-24 04:26:08.846 W/app_process(24035): ART APEX data files are untrusted.
+12-24 04:26:08.846 I/app_process(24035): Core platform API reporting enabled, enforcing=false
+12-24 04:26:08.846 I/app_process(24035): Using CollectorTypeCC GC.
+12-24 04:26:08.904 D/nativeloader(24035): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:26:08.912 D/app_process(24035): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:26:08.912 D/app_process(24035): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:26:08.917 W/app_process(24035): Unexpected CPU variant for x86: x86_64.
+12-24 04:26:08.917 W/app_process(24035): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:26:08.918 W/app_process(24035): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:26:08.919 W/app_process(24035): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:26:08.933 D/AndroidRuntime(24035): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:24:16.108 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:16.108 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:16.108 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:16.111 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:16.111 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:16.111 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:16.114 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:16.114 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:16.114 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:08.945 D/UiAutomationConnection(24035): Created on user UserHandle{0}
+12-24 04:26:08.945 I/UiAutomation(24035): Initialized for user 0 on display 0
+12-24 04:26:08.945 W/UiAutomation(24035): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:24:16.117 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:16.117 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:16.117 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:08.949 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:26:08.949 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:24:16.120 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:16.120 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:16.120 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:08.951 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:24:16.122 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:16.122 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:16.122 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:08.952 V/UiAutomation(24035): Init UiAutomation@cb16af7[id=3331, displayId=0, flags=0]
+12-24 04:26:08.952 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:26:08.953 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:08.954 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:26:09.012 W/system_server(  256): Reducing the number of considered missed Gc histogram windows from 206 to 100
+12-24 04:24:17.131 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:17.131 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:17.131 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:09.962 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-menu.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:26:09.963 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-menu.xml
+12-24 04:26:09.963 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-menu.xml
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:09.963 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:09.986 I/AidlLazyServiceRegistrar(15626): Process has 0 (of 1 available) client(s) in use after notification artd has clients: 0
+12-24 04:26:09.986 I/AidlLazyServiceRegistrar(15626): Trying to shut down the service. No clients in use for any service in process.
+12-24 04:24:17.157 I/servicemanager(    0): Notifying artd they don't (previously: do) have clients when we now have no record of a client
+12-24 04:26:09.989 I/AidlLazyServiceRegistrar(15626): Unregistered all clients and exiting
+12-24 04:24:17.160 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:17.160 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:17.160 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:17.160 I/servicemanager(    0): Unregistering artd
+12-24 04:24:17.160 I/BpBinder(    0): onLastStrongRef automatically unlinking death recipients:
+12-24 04:24:17.163 I/init    (    0): Service 'artd' (pid 15626) exited with status 0 oneshot service took 116.214996 seconds in background
+12-24 04:24:17.163 I/init    (    0): Sending signal 9 to service 'artd' (pid 15626) process group...
+12-24 04:26:10.008 W/AccessibilityNodeInfoDumper(24035): Fetch time: 47ms
+12-24 04:24:17.182 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:17.182 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:17.182 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:10.012 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:10.012 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:26:10.012 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:26:10.013 D/AndroidRuntime(24035): Shutting down VM
+12-24 04:24:18.082 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:18.082 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:18.082 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:18.108 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:18.108 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:18.108 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:18.110 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:18.110 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:18.110 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:10.974 I/PlayerSettings(23381): settings panel open
+12-24 04:26:10.974 I/BiliTV.Player(23381): settings panel opened (menu kept visible for layered BACK)
+12-24 04:26:12.024 D/AndroidRuntime(24066): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:26:12.027 I/AndroidRuntime(24066): Using default boot image
+12-24 04:26:12.027 I/AndroidRuntime(24066): Leaving lock profiling enabled
+12-24 04:26:12.029 W/app_process(24066): ART APEX data files are untrusted.
+12-24 04:26:12.029 I/app_process(24066): Core platform API reporting enabled, enforcing=false
+12-24 04:26:12.029 I/app_process(24066): Using CollectorTypeCC GC.
+12-24 04:26:12.087 D/nativeloader(24066): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:26:12.095 D/app_process(24066): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:26:12.095 D/app_process(24066): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:26:12.101 W/app_process(24066): Unexpected CPU variant for x86: x86_64.
+12-24 04:26:12.101 W/app_process(24066): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:26:12.102 W/app_process(24066): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:26:12.102 W/app_process(24066): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:26:12.117 D/AndroidRuntime(24066): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:24:19.292 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:19.292 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:19.292 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:19.295 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:19.295 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:19.295 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:19.298 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:19.298 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:19.298 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:12.130 D/UiAutomationConnection(24066): Created on user UserHandle{0}
+12-24 04:26:12.130 I/UiAutomation(24066): Initialized for user 0 on display 0
+12-24 04:26:12.130 W/UiAutomation(24066): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:24:19.301 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:19.301 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:19.301 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:19.304 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:19.304 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:19.304 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:12.134 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:26:12.134 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:24:19.306 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:19.306 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:19.306 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:12.136 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:12.137 V/UiAutomation(24066): Init UiAutomation@73bd49b[id=3332, displayId=0, flags=0]
+12-24 04:26:12.137 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:26:12.138 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:12.139 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:24:20.314 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:20.314 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:20.314 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:13.146 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-panel-main.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:26:13.146 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-panel-main.xml
+12-24 04:26:13.146 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-panel-main.xml
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:13.146 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:13.195 W/AccessibilityNodeInfoDumper(24066): Fetch time: 51ms
+12-24 04:24:20.368 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:26:13.198 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:24:20.368 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:26:13.198 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:24:20.368 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:13.198 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:26:13.198 D/AndroidRuntime(24066): Shutting down VM
+12-24 04:26:13.422 D/PickerSyncController( 1273): syncAllMedia
+12-24 04:26:13.422 D/PickerSyncController( 1273): syncAllMediaFromProvider() LOCAL, auth=com.android.providers.media.photopicker, retry=true
+12-24 04:26:13.422 D/PickerSyncController( 1273): getSyncRequestParams() LOCAL, auth=com.android.providers.media.photopicker
+12-24 04:26:13.423 D/PickerSyncController( 1273):    Latest ID/Gen=1407:a940d07f-6322-4046-958f-14fdecb92377:external_primary/1884
+12-24 04:26:13.423 D/PickerSyncController( 1273):    Cached ID/Gen=1407:a940d07f-6322-4046-958f-14fdecb92377:external_primary/1880
+12-24 04:26:13.423 D/PickerSyncController( 1273):    RESULT=SyncRequestParams{type=MEDIA_INCREMENTAL, gen=1880, latest=Bundle[{last_media_sync_generation=1884, media_collection_id=1407:a940d07f-6322-4046-958f-14fdecb92377:external_primary}]}
+12-24 04:26:13.423 I/PickerSyncController( 1273): Executing SyncAdd. isLocal: true. authority: com.android.providers.media.photopicker
+12-24 04:26:13.425 I/PickerSyncController( 1273): Paged sync successful. QueryArgs: Bundle[{android.provider.extra.SYNC_GENERATION=1880}]. Result count: 1. Cursor count: 1
+12-24 04:26:13.425 I/PickerSyncController( 1273): Executing SyncRemove. isLocal: true. authority: com.android.providers.media.photopicker
+12-24 04:26:13.426 I/PickerSyncController( 1273): Paged sync successful. QueryArgs: Bundle[{android.provider.extra.SYNC_GENERATION=1880}]. Result count: 0. Cursor count: 0
+12-24 04:26:13.426 D/PickerSyncController( 1273): syncAllMediaFromProvider() CLOUD, auth=null, retry=true
+12-24 04:26:13.426 D/PickerSyncController( 1273): getSyncRequestParams() CLOUD, auth=null
+12-24 04:26:13.426 D/PickerSyncController( 1273):    RESULT=SyncRequestParams{type=MEDIA_RESET, gen=0, latest=null}
+12-24 04:26:13.426 I/PickerSyncController( 1273): Executing SyncReset. isLocal: false. authority: null
+12-24 04:26:13.426 I/PickerSyncController( 1273): SyncReset. isLocal:false. authority: null. result count: 0
+12-24 04:26:13.426 D/PickerSyncController( 1273): Ignoring cache media info for null authority with bundle: null
+12-24 04:26:13.426 I/PickerSyncController( 1273): Executing SyncAlbumReset. isLocal: true. authority: com.android.providers.media.photopicker. albumId: null
+12-24 04:26:13.426 I/PickerSyncController( 1273): Successfully executed SyncResetAlbum. authority: com.android.providers.media.photopicker. albumId: null. Result count: 0
+12-24 04:26:13.426 I/PickerSyncController( 1273): Executing SyncAlbumReset. isLocal: false. authority: null. albumId: null
+12-24 04:26:13.426 I/PickerSyncController( 1273): Successfully executed SyncResetAlbum. authority: null. albumId: null. Result count: 0
+12-24 04:26:14.118 W/BpBinder(24084): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-24 04:24:21.288 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:21.288 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:21.288 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:14.118 W/ProcessState(24084): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-24 04:26:14.119 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-panel-main.png to set project id.: Operation not supported on transport endpoint
+12-24 04:26:14.119 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-panel-main.png
+12-24 04:26:14.119 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-panel-main.png
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:878)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:14.119 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:14.132 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:26:14.132 I/Gralloc4(24084): mapper 4.x is not supported
+12-24 04:26:14.132 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@3.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:26:14.132 W/Gralloc3(24084): mapper 3.x is not supported
+12-24 04:24:21.302 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:21.302 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:21.302 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:21.303 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-24 04:24:21.595 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:26:14.426 I/ActivityManager(  256): Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-24 04:24:21.596 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:21.596 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:14.426 I/ActivityManager(  256): Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-24 04:26:14.430 I/ActivityManager(  256): Broadcast completed: result=0
+12-24 04:24:21.603 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:21.603 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:21.603 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:14.434 I/MediaProvider( 1273): Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-24 04:26:14.440 W/MediaProvider( 1273): isAppCloneUserPair for user 0: false
+12-24 04:26:14.443 I/MediaProvider( 1273): End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-24 04:26:14.443 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-panel-main.png to set project id.: Operation not supported on transport endpoint
+12-24 04:26:14.443 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-panel-main.png
+12-24 04:26:14.443 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-panel-main.png
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:878)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForUri(MediaProvider.java:857)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.-$$Nest$mupdateQuotaTypeForUri(MediaProvider.java:0)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5.lambda$onInsert$0(MediaProvider.java:916)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5.$r8$lambda$fpXVCCb4tNgN0rBFXazZWCUznbc(MediaProvider.java:0)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:14.443 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:24:21.646 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:21.646 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:21.646 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:14.478 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:14.837 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:24:22.046 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:22.046 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:22.046 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:22.428 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:22.428 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:22.428 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:22.808 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:22.808 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:22.808 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:23.189 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:23.189 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:23.189 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:16.603 D/AndroidRuntime(24123): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:26:16.606 I/AndroidRuntime(24123): Using default boot image
+12-24 04:26:16.606 I/AndroidRuntime(24123): Leaving lock profiling enabled
+12-24 04:26:16.608 W/app_process(24123): ART APEX data files are untrusted.
+12-24 04:26:16.608 I/app_process(24123): Core platform API reporting enabled, enforcing=false
+12-24 04:26:16.608 I/app_process(24123): Using CollectorTypeCC GC.
+12-24 04:26:16.665 D/nativeloader(24123): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:26:16.673 D/app_process(24123): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:26:16.673 D/app_process(24123): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:26:16.678 W/app_process(24123): Unexpected CPU variant for x86: x86_64.
+12-24 04:26:16.678 W/app_process(24123): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:26:16.680 W/app_process(24123): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:26:16.680 W/app_process(24123): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:26:16.694 D/AndroidRuntime(24123): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:24:23.869 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:23.869 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:23.869 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:23.872 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:23.872 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:23.872 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:23.874 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:23.874 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:23.874 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:16.707 D/UiAutomationConnection(24123): Created on user UserHandle{0}
+12-24 04:26:16.707 I/UiAutomation(24123): Initialized for user 0 on display 0
+12-24 04:26:16.707 W/UiAutomation(24123): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:26:16.707 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:24:23.877 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:23.877 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:23.877 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:16.710 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:26:16.710 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:24:23.880 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:23.880 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:23.880 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:23.884 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:23.884 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:23.884 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:16.714 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:16.715 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:26:16.715 V/UiAutomation(24123): Init UiAutomation@1c63e3f[id=3333, displayId=0, flags=0]
+12-24 04:26:16.716 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:16.718 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:26:17.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:17.708 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:24:24.950 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:24.950 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:24.950 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:17.782 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-more.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:26:17.783 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-more.xml
+12-24 04:26:17.783 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-more.xml
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:17.783 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:17.843 W/AccessibilityNodeInfoDumper(24123): Fetch time: 62ms
+12-24 04:24:25.016 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:25.016 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:25.016 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:17.847 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:17.847 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:26:17.847 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:26:17.848 D/AndroidRuntime(24123): Shutting down VM
+12-24 04:26:18.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:18.709 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:24:25.948 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:25.948 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:25.948 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:18.778 W/BpBinder(24141): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-24 04:26:18.778 W/ProcessState(24141): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-24 04:26:18.779 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-more.png to set project id.: Operation not supported on transport endpoint
+12-24 04:26:18.780 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-more.png
+12-24 04:26:18.780 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-more.png
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:878)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:18.780 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:18.794 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:26:18.794 I/Gralloc4(24141): mapper 4.x is not supported
+12-24 04:24:25.963 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:25.963 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:25.963 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:25.963 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-24 04:26:18.794 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@3.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:26:18.794 W/Gralloc3(24141): mapper 3.x is not supported
+12-24 04:26:19.071 I/ActivityManager(  256): Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-24 04:24:26.241 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:26.241 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:26.241 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:19.072 I/ActivityManager(  256): Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-24 04:26:19.075 I/ActivityManager(  256): Broadcast completed: result=0
+12-24 04:24:26.248 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:26.248 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:26.248 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:19.079 I/MediaProvider( 1273): Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-24 04:26:19.082 W/MediaProvider( 1273): isAppCloneUserPair for user 0: false
+12-24 04:26:19.083 I/MediaProvider( 1273): End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-24 04:26:19.085 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-907v-row-more.png to set project id.: Operation not supported on transport endpoint
+12-24 04:26:19.085 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-907v-row-more.png
+12-24 04:26:19.085 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-907v-row-more.png
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:878)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForUri(MediaProvider.java:857)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.-$$Nest$mupdateQuotaTypeForUri(MediaProvider.java:0)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5.lambda$onInsert$0(MediaProvider.java:916)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5.$r8$lambda$fpXVCCb4tNgN0rBFXazZWCUznbc(MediaProvider.java:0)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:19.085 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:19.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:24:26.291 I/logd    (    0): logdr: UID=0 GID=0 PID=24149 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-24 04:26:19.710 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:20.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:20.711 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:21.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:21.713 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:22.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:22.714 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:23.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:23.717 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:24.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:24.110 D/PickerSyncController( 1273): syncAllMedia
+12-24 04:26:24.110 D/PickerSyncController( 1273): syncAllMediaFromProvider() LOCAL, auth=com.android.providers.media.photopicker, retry=true
+12-24 04:26:24.110 D/PickerSyncController( 1273): getSyncRequestParams() LOCAL, auth=com.android.providers.media.photopicker
+12-24 04:26:24.112 D/PickerSyncController( 1273):    Latest ID/Gen=1407:a940d07f-6322-4046-958f-14fdecb92377:external_primary/1889
+12-24 04:26:24.112 D/PickerSyncController( 1273):    Cached ID/Gen=1407:a940d07f-6322-4046-958f-14fdecb92377:external_primary/1884
+12-24 04:26:24.112 D/PickerSyncController( 1273):    RESULT=SyncRequestParams{type=MEDIA_INCREMENTAL, gen=1884, latest=Bundle[{last_media_sync_generation=1889, media_collection_id=1407:a940d07f-6322-4046-958f-14fdecb92377:external_primary}]}
+12-24 04:26:24.112 I/PickerSyncController( 1273): Executing SyncAdd. isLocal: true. authority: com.android.providers.media.photopicker
+12-24 04:26:24.113 I/PickerSyncController( 1273): Paged sync successful. QueryArgs: Bundle[{android.provider.extra.SYNC_GENERATION=1884}]. Result count: 2. Cursor count: 2
+12-24 04:26:24.126 I/PickerSyncController( 1273): Executing SyncRemove. isLocal: true. authority: com.android.providers.media.photopicker
+12-24 04:26:24.127 I/PickerSyncController( 1273): Paged sync successful. QueryArgs: Bundle[{android.provider.extra.SYNC_GENERATION=1884}]. Result count: 0. Cursor count: 0
+12-24 04:26:24.127 D/PickerSyncController( 1273): syncAllMediaFromProvider() CLOUD, auth=null, retry=true
+12-24 04:26:24.127 D/PickerSyncController( 1273): getSyncRequestParams() CLOUD, auth=null
+12-24 04:26:24.127 D/PickerSyncController( 1273):    RESULT=SyncRequestParams{type=MEDIA_RESET, gen=0, latest=null}
+12-24 04:26:24.127 I/PickerSyncController( 1273): Executing SyncReset. isLocal: false. authority: null
+12-24 04:26:24.127 I/PickerSyncController( 1273): SyncReset. isLocal:false. authority: null. result count: 0
+12-24 04:26:24.127 D/PickerSyncController( 1273): Ignoring cache media info for null authority with bundle: null
+12-24 04:26:24.127 I/PickerSyncController( 1273): Executing SyncAlbumReset. isLocal: true. authority: com.android.providers.media.photopicker. albumId: null
+12-24 04:26:24.127 I/PickerSyncController( 1273): Successfully executed SyncResetAlbum. authority: com.android.providers.media.photopicker. albumId: null. Result count: 0
+12-24 04:26:24.127 I/PickerSyncController( 1273): Executing SyncAlbumReset. isLocal: false. authority: null. albumId: null
+12-24 04:26:24.127 I/PickerSyncController( 1273): Successfully executed SyncResetAlbum. authority: null. albumId: null. Result count: 0
+12-24 04:26:24.718 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:25.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:25.719 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:26.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:26.721 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:27.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:27.722 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:28.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:28.724 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:29.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:29.725 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:30.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:30.726 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:31.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:31.727 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:32.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:32.730 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:33.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:33.732 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:34.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:34.734 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:35.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:35.736 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:36.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:36.737 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:37.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:37.738 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:38.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:38.739 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:39.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:39.259 D/AndroidRuntime(24154): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:26:39.262 I/AndroidRuntime(24154): Using default boot image
+12-24 04:26:39.262 I/AndroidRuntime(24154): Leaving lock profiling enabled
+12-24 04:26:39.264 W/app_process(24154): ART APEX data files are untrusted.
+12-24 04:26:39.264 I/app_process(24154): Core platform API reporting enabled, enforcing=false
+12-24 04:26:39.264 I/app_process(24154): Using CollectorTypeCC GC.
+12-24 04:26:39.320 D/nativeloader(24154): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:26:39.328 D/app_process(24154): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:26:39.329 D/app_process(24154): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:26:39.333 W/app_process(24154): Unexpected CPU variant for x86: x86_64.
+12-24 04:26:39.333 W/app_process(24154): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:26:39.335 W/app_process(24154): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:26:39.335 W/app_process(24154): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:26:39.353 D/AndroidRuntime(24154): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:24:46.525 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:46.525 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:46.525 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:46.527 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:46.527 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:46.527 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:46.529 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:46.529 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:46.529 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:39.362 D/UiAutomationConnection(24154): Created on user UserHandle{0}
+12-24 04:26:39.362 I/UiAutomation(24154): Initialized for user 0 on display 0
+12-24 04:26:39.362 W/UiAutomation(24154): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:24:46.530 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:46.530 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:46.530 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:39.364 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:26:39.364 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:24:46.532 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:46.532 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:46.532 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:46.533 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:46.533 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:46.533 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:39.366 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:39.367 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:26:39.367 V/UiAutomation(24154): Init UiAutomation@e621dae[id=3334, displayId=0, flags=0]
+12-24 04:26:39.368 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:39.369 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:24:47.540 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:47.540 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:47.540 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:40.374 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/now.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:26:40.375 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/now.xml
+12-24 04:26:40.375 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/now.xml
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:40.375 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:40.437 W/AccessibilityNodeInfoDumper(24154): Fetch time: 64ms
+12-24 04:24:47.608 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:47.608 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:47.608 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:40.441 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:40.441 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:26:40.442 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:26:40.442 D/AndroidRuntime(24154): Shutting down VM
+12-24 04:26:41.743 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:42.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:42.744 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:43.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:43.745 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:44.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:44.746 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:24:52.005 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:52.005 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:52.005 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:45.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:24:52.436 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:52.436 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:52.436 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:52.868 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:52.868 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:52.868 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:53.303 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:53.303 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:53.303 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:53.738 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:53.738 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:53.738 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:47.262 D/AndroidRuntime(24199): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:26:47.265 I/AndroidRuntime(24199): Using default boot image
+12-24 04:26:47.265 I/AndroidRuntime(24199): Leaving lock profiling enabled
+12-24 04:26:47.266 W/app_process(24199): ART APEX data files are untrusted.
+12-24 04:26:47.266 I/app_process(24199): Core platform API reporting enabled, enforcing=false
+12-24 04:26:47.267 I/app_process(24199): Using CollectorTypeCC GC.
+12-24 04:26:47.324 D/nativeloader(24199): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:26:47.332 D/app_process(24199): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:26:47.332 D/app_process(24199): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:26:47.337 W/app_process(24199): Unexpected CPU variant for x86: x86_64.
+12-24 04:26:47.337 W/app_process(24199): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:26:47.339 W/app_process(24199): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:26:47.339 W/app_process(24199): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:26:47.354 D/AndroidRuntime(24199): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:24:54.525 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:54.525 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:54.525 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:54.527 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:54.527 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:54.527 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:54.529 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:54.529 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:54.529 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:47.363 D/UiAutomationConnection(24199): Created on user UserHandle{0}
+12-24 04:26:47.363 I/UiAutomation(24199): Initialized for user 0 on display 0
+12-24 04:26:47.363 W/UiAutomation(24199): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:24:54.531 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:54.531 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:54.531 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:24:54.533 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:54.533 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:54.533 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:47.366 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:26:47.366 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:24:54.535 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:54.535 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:54.535 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:47.368 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:47.369 V/UiAutomation(24199): Init UiAutomation@376f0f6[id=3335, displayId=0, flags=0]
+12-24 04:26:47.369 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:26:47.370 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:47.371 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:24:55.543 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:55.543 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:55.543 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:48.378 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/now2.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:26:48.379 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/now2.xml
+12-24 04:26:48.379 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/now2.xml
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:48.379 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:48.438 W/AccessibilityNodeInfoDumper(24199): Fetch time: 61ms
+12-24 04:24:55.608 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:24:55.608 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:24:55.608 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:48.442 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:48.442 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:26:48.443 D/AndroidRuntime(24199): Shutting down VM
+12-24 04:26:48.443 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:26:49.751 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:50.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:50.753 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:51.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:51.755 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:52.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:52.756 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:25:00.063 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:00.063 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:00.063 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:52.901 D/BiliTV.Api(23381): GET https://api.bilibili.com/pgc/player/web/playurl?ep_id=276902&qn=64&fnval=4048&fnver=0&platform=pc&high_quality=1 (cookie=yes)
+12-24 04:26:53.039 I/BiliTV.Player(23381): playurl accept_quality=[125, 112, 80, 64, 32, 16]
+12-24 04:26:53.039 I/BiliTV.Player(23381): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:26:53.039 W/BiliTV.Player(23381): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:26:53.039 I/BiliTV.Player(23381): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:26:53.039 W/BiliTV.Player(23381): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:26:53.039 I/BiliTV.Player(23381): prepare DASH requestedQn=64 actual=64 video(id=64,codecid=7,codecs=avc1.640028,bitrate=628556,res=720P,codecRank=avc-first,hwDecodable=unknown) audio(id=30280,codecs=mp4a.40.2) hwCaps=unknown hwDowngrade=false hwSoftwareFallback=false
+12-24 04:26:53.042 I/BiliTV.Player(23381): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=0, duration=-9223372036854775807
+12-24 04:26:53.042 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:26:53.042 I/BiliTV.Player(23381): prepareDash: user paused, keeping paused after source (re)load
+12-24 04:26:53.044 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:26:53.044 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:26:53.044 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:26:53.044 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:26:53.044 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:26:53.045 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:26:53.047 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:26:53.047 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:26:53.048 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:26:53.048 I/doh::connection::driver(  185): Handling DNS request on network 100, is_in_early_data=false, stats=[recv=24 sent=31 lost=1 retrans=2 sent_bytes=2220 recv_bytes=9417 lost_bytes=312 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=95, peer_streams_left_uni=99
+12-24 04:26:53.048 I/doh::connection::driver(  185): Handled DNS request: stream ID 20, network 100, stream_capacity=Ok(9723)
+12-24 04:26:53.048 I/doh::connection::driver(  185): optional_timeout: timeout=Some(429.046964ms), network 100
+12-24 04:26:53.048 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:26:53.048 I/resolv  (  185): resolv_cache_lookup: Waiting for previous request
+12-24 04:26:53.104 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:53.160 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999940146s), network 100
+12-24 04:26:53.488 D/AndroidRuntime(24233): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:26:53.491 I/AndroidRuntime(24233): Using default boot image
+12-24 04:26:53.491 I/AndroidRuntime(24233): Leaving lock profiling enabled
+12-24 04:26:53.493 W/app_process(24233): ART APEX data files are untrusted.
+12-24 04:26:53.493 I/app_process(24233): Core platform API reporting enabled, enforcing=false
+12-24 04:26:53.494 I/app_process(24233): Using CollectorTypeCC GC.
+12-24 04:26:53.536 I/doh::connection::driver(  185): Got 205 bytes of response data from stream ID 20 on network 100
+12-24 04:26:53.536 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999935158s), network 100
+12-24 04:26:53.536 I/resolv  (  185): res_doh_send: Https query result: 205, netid=100
+12-24 04:26:53.536 I/resolv  (  185): doQuery: rcode=0, ancount=6, return value=205
+12-24 04:26:53.536 I/resolv  (  185): resolv_cache_lookup: FOUND IN CACHE entry=0x7caae1412d70
+12-24 04:26:53.536 I/resolv  (  185): doQuery: rcode=0, ancount=6, return value=205
+12-24 04:26:53.537 D/TrafficStats(23381): tagSocket(103) with statsTag=0xffffffff, statsUid=-1
+12-24 04:26:53.537 D/TrafficStats(23381): tagSocket(105) with statsTag=0xffffffff, statsUid=-1
+12-24 04:26:53.551 D/nativeloader(24233): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:26:53.559 D/app_process(24233): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:26:53.559 D/app_process(24233): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:26:53.564 W/app_process(24233): Unexpected CPU variant for x86: x86_64.
+12-24 04:26:53.564 W/app_process(24233): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:26:53.565 W/app_process(24233): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:26:53.566 W/app_process(24233): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:26:53.581 D/AndroidRuntime(24233): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:25:00.751 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:00.751 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:00.751 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:00.754 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:00.754 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:00.754 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:00.756 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:00.756 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:00.756 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:53.591 D/UiAutomationConnection(24233): Created on user UserHandle{0}
+12-24 04:25:00.758 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:00.758 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:26:53.591 I/UiAutomation(24233): Initialized for user 0 on display 0
+12-24 04:26:53.591 W/UiAutomation(24233): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:25:00.758 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:53.593 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:26:53.593 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:25:00.760 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:00.760 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:00.760 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:00.762 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:00.762 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:00.762 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:53.596 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:53.597 V/UiAutomation(24233): Init UiAutomation@3468f6c[id=3336, displayId=0, flags=0]
+12-24 04:26:53.597 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:26:53.597 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:53.599 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:26:53.685 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:26:53.686 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:26:53.786 D/TrafficStats(23381): tagSocket(103) with statsTag=0xffffffff, statsUid=-1
+12-24 04:26:53.786 D/TrafficStats(23381): tagSocket(109) with statsTag=0xffffffff, statsUid=-1
+12-24 04:26:53.790 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:26:53.790 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:25:01.020 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:01.020 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:01.020 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:01.021 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:01.021 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:01.021 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:01.040 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:01.040 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:01.040 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:01.042 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:01.042 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:01.042 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:53.875 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:26:53.876 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:01.044 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:01.044 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:01.044 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:01.046 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:01.046 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:01.046 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:01.048 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:01.048 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:01.048 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:54.307 I/BiliTV.Player(23381): onPlaybackStateChanged: READY, playWhenReady=false, buffered=56874, duration=1415330
+12-24 04:26:54.307 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:26:54.307 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:26:55.043 I/BiliTV.Player(23381): hw-check video format: codecs=avc1.640028 bitrate=-1 1280x720 hwSupported=unknown
+12-24 04:26:55.357 W/BatteryExternalStatsWorker(  256): error reading Bluetooth stats: 9
+12-24 04:26:55.875 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:25:03.136 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:03.136 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:03.136 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:55.972 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/now3.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:26:55.972 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/now3.xml
+12-24 04:26:55.972 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/now3.xml
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:26:55.972 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:26:56.023 W/AccessibilityNodeInfoDumper(24233): Fetch time: 52ms
+12-24 04:25:03.192 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:03.193 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:03.193 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:26:56.027 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:26:56.027 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:26:56.027 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:26:56.028 D/AndroidRuntime(24233): Shutting down VM
+12-24 04:26:56.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:56.877 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:57.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:57.878 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:58.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:58.879 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:26:59.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:26:59.880 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:00.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:00.882 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:00.904 D/hwcomposer(   91): hw_composer sent 228 syncs in 61s
+12-24 04:27:01.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:01.883 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:02.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:02.885 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:03.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:03.887 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:04.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:04.889 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:05.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:05.890 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:06.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:06.892 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:07.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:07.894 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:08.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:25:15.710 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:15.710 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:15.710 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:16.248 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:16.248 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:16.248 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:16.781 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:16.781 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:16.781 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:10.307 D/AndroidRuntime(24501): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:27:10.310 I/AndroidRuntime(24501): Using default boot image
+12-24 04:27:10.310 I/AndroidRuntime(24501): Leaving lock profiling enabled
+12-24 04:27:10.311 W/app_process(24501): ART APEX data files are untrusted.
+12-24 04:27:10.311 I/app_process(24501): Core platform API reporting enabled, enforcing=false
+12-24 04:27:10.312 I/app_process(24501): Using CollectorTypeCC GC.
+12-24 04:27:10.369 D/nativeloader(24501): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:27:10.378 D/app_process(24501): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:27:10.378 D/app_process(24501): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:27:10.382 W/app_process(24501): Unexpected CPU variant for x86: x86_64.
+12-24 04:27:10.382 W/app_process(24501): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:27:10.384 W/app_process(24501): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:27:10.384 W/app_process(24501): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:27:10.398 D/AndroidRuntime(24501): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:25:17.567 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:17.567 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:17.567 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:17.568 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:17.569 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:17.569 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:17.570 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:17.570 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:17.570 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:10.406 D/UiAutomationConnection(24501): Created on user UserHandle{0}
+12-24 04:27:10.406 I/UiAutomation(24501): Initialized for user 0 on display 0
+12-24 04:27:10.406 W/UiAutomation(24501): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:25:17.571 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:17.571 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:17.571 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:10.408 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:27:10.408 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:25:17.573 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:17.573 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:17.573 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:17.575 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:17.575 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:17.575 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:10.410 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:10.411 V/UiAutomation(24501): Init UiAutomation@12d065[id=3337, displayId=0, flags=0]
+12-24 04:27:10.411 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:27:10.412 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:10.414 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:25:18.584 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:18.584 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:18.584 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:11.421 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/now4.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:27:11.422 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/now4.xml
+12-24 04:27:11.422 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/now4.xml
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:27:11.422 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:27:11.478 W/AccessibilityNodeInfoDumper(24501): Fetch time: 58ms
+12-24 04:25:18.646 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:18.646 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:18.646 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:11.482 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:11.482 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:27:11.483 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:27:11.483 D/AndroidRuntime(24501): Shutting down VM
+12-24 04:27:12.899 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:13.137 I/netd    (  185): setProcSysNet(4, 2, eth0, retrans_time_ms, 750) <0.06ms>
+12-24 04:27:13.137 I/netd    (  185): setProcSysNet(4, 2, eth0, ucast_solicit, 10) <0.06ms>
+12-24 04:27:13.138 I/netd    (  185): setProcSysNet(6, 2, eth0, retrans_time_ms, 750) <0.08ms>
+12-24 04:27:13.138 I/netd    (  185): setProcSysNet(6, 2, eth0, ucast_solicit, 10) <0.02ms>
+12-24 04:27:13.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:13.900 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:14.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:14.902 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:15.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:15.903 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:16.237 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:16.904 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:17.304 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:17.905 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:18.304 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:18.906 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:19.304 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:19.531 W/BpBinder(24519): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-24 04:25:26.695 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:26.695 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:26.695 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:19.532 W/ProcessState(24519): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-24 04:27:19.532 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-row-more.png to set project id.: Operation not supported on transport endpoint
+12-24 04:27:19.532 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-row-more.png
+12-24 04:27:19.532 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-row-more.png
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:878)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:27:19.532 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:25:26.707 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:26.707 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:26.707 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:26.707 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-24 04:27:19.543 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:27:19.543 I/Gralloc4(24519): mapper 4.x is not supported
+12-24 04:27:19.543 I/hwservicemanager(   20): getTransport: Cannot find entry android.hardware.graphics.mapper@3.0::IMapper/default in either framework or device VINTF manifest.
+12-24 04:27:19.543 W/Gralloc3(24519): mapper 3.x is not supported
+12-24 04:25:26.989 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:26.989 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:26.989 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:19.825 I/ActivityManager(  256): Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-24 04:27:19.825 I/ActivityManager(  256): Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-24 04:27:19.829 I/ActivityManager(  256): Broadcast completed: result=0
+12-24 04:25:26.996 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:26.996 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:26.996 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:19.833 I/MediaProvider( 1273): Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-24 04:27:19.838 W/MediaProvider( 1273): isAppCloneUserPair for user 0: false
+12-24 04:27:19.841 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-row-more.png to set project id.: Operation not supported on transport endpoint
+12-24 04:27:19.841 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-row-more.png
+12-24 04:27:19.841 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-row-more.png
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:878)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForUri(MediaProvider.java:857)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.-$$Nest$mupdateQuotaTypeForUri(MediaProvider.java:0)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5.lambda$onInsert$0(MediaProvider.java:916)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5.$r8$lambda$fpXVCCb4tNgN0rBFXazZWCUznbc(MediaProvider.java:0)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$5$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:27:19.841 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:27:19.841 I/MediaProvider( 1273): End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-24 04:25:27.026 I/logd    (    0): logdr: UID=0 GID=0 PID=24527 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

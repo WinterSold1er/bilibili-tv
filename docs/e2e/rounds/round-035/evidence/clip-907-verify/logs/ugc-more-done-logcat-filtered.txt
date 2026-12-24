@@ -1,0 +1,31 @@
+12-24 04:44:52.574 I/BiliTV.Player(51828): follow-trace: wire follow wired=true hasListener=true
+12-24 04:44:52.651 I/BiliTV.Player(51828): requestAudioFocus result=1 (granted=true)
+12-24 04:44:53.981 I/BiliTV.Player(51828): preview shown: cid=44702762153
+12-24 04:44:54.042 I/BiliTV.Player(51828): resume: server progress=1090s merged (target=1090000ms)
+12-24 04:45:56.514 I/BiliTV.Player(51828): enter playback: cid=44702762153
+12-24 04:45:57.836 I/BiliTV.Player(51828): playurl accept_quality=[116, 80, 64, 16]
+12-24 04:45:57.836 I/BiliTV.Player(51828): prepare url=https://upos-sz-estghw.bilivideo.com/upgcxcode/53/21/44702762153/44702762153-1-192.mp4?e=ig8euxZM2rNcNbRghbdVhwdlhWNghwdVhoNvNC8BqJIzNbfq9rVEuxTEnE8L5F6VnEsSTx0vkX8fqJeYTj_lta53NCM=&oi=989200694&platform=html5&uipk=5&deadline=1798094757&nbs=1&mid=9261535&trid=580ac29fd03f45a8bd9d87ccd40edabT&gen=playurlv3&os=estghw&og=hw&upsig=03ce37dc8b84a2cc31a8dcfaaeaa7cad&uparams=e,oi,platform,uipk,deadline,nbs,mid,trid,gen,os,og&bvc=vod&nettype=0&bw=977415&lrs=100&V=v3.1.8&agrr=0&buvid=&build=0&dl=0&f=T_0_0&mobi_app=&orderid=0,1
+12-24 04:45:57.838 I/BiliTV.Player(51828): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=0, duration=-9223372036854775807
+12-24 04:45:57.905 I/BiliTV.Player(51828): aid resolved: 117835061796501
+12-24 04:45:57.906 I/BiliTV.Player(51828): danmaku load: duration=1666s, segments=5
+12-24 04:45:57.972 I/BiliTV.Player(51828): danmaku partial: +396, total=396
+12-24 04:45:58.038 I/BiliTV.Player(51828): danmaku partial: +272, total=668
+12-24 04:45:58.100 I/BiliTV.Player(51828): danmaku partial: +129, total=797
+12-24 04:45:58.156 I/BiliTV.Player(51828): danmaku partial: +114, total=911
+12-24 04:45:58.210 I/BiliTV.Player(51828): danmaku partial: +89, total=1000
+12-24 04:45:58.211 I/BiliTV.Player(51828): danmaku applied (seg): 1000 items
+12-24 04:45:58.732 I/BiliTV.Player(51828): resume: seekTo 1090000ms (source=local)
+12-24 04:46:01.506 I/BiliTV.Player(51828): onPlaybackStateChanged: READY, playWhenReady=true, buffered=1099524, duration=1665340
+12-24 04:46:01.507 I/BiliTV.Player(51828): onIsPlayingChanged: true
+12-24 04:46:08.613 I/BiliTV.Player(51828): onIsPlayingChanged: false
+12-24 04:46:08.614 I/BiliTV.Player(51828): menu shown
+12-24 04:46:11.615 I/BiliTV.Player(51828): menu hidden
+12-24 04:46:24.026 I/BiliTV.Player(51828): history report: aid=117835061796501 cid=44702762153 progress=1098s ok
+12-24 04:46:30.753 I/BiliTV.Player(51828): onIsPlayingChanged: true
+12-24 04:46:30.760 I/BiliTV.Player(51828): menu shown
+12-24 04:46:35.072 I/BiliTV.Player(51828): menu hidden
+12-24 04:46:37.095 I/BiliTV.Player(51828): menu shown
+12-24 04:46:38.135 I/BiliTV.Player(51828): onIsPlayingChanged: false
+12-24 04:46:41.908 I/PlayerSettings(51828): settings panel open
+12-24 04:46:41.908 I/BiliTV.Player(51828): settings panel opened (menu kept visible for layered BACK)
+12-24 04:46:54.024 I/BiliTV.Player(51828): history report: aid=117835061796501 cid=44702762153 progress=1108s ok

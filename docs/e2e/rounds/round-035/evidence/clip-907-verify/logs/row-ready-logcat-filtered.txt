@@ -1,0 +1,19 @@
+12-24 04:25:56.515 I/BiliTV.Player(23381): follow-trace: wire follow wired=true hasListener=true
+12-24 04:25:56.577 I/BiliTV.Player(23381): requestAudioFocus result=1 (granted=true)
+12-24 04:25:58.057 I/BiliTV.Player(23381): pgc episodes loaded: season=28000 count=11 current=0
+12-24 04:25:58.098 I/BiliTV.Player(23381): danmaku load: duration=1416s, segments=4
+12-24 04:25:58.099 I/BiliTV.Player(23381): playurl accept_quality=[125, 112, 80, 64, 32, 16]
+12-24 04:25:58.107 I/BiliTV.Player(23381): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:25:58.107 W/BiliTV.Player(23381): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:25:58.107 I/BiliTV.Player(23381): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:25:58.107 W/BiliTV.Player(23381): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:25:58.108 I/BiliTV.Player(23381): prepare DASH requestedQn=64 actual=64 video(id=64,codecid=7,codecs=avc1.640028,bitrate=628556,res=720P,codecRank=avc-first,hwDecodable=unknown) audio(id=30280,codecs=mp4a.40.2) hwCaps=unknown hwDowngrade=false hwSoftwareFallback=false
+12-24 04:25:58.112 I/BiliTV.Player(23381): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=0, duration=-9223372036854775807
+12-24 04:25:58.535 I/BiliTV.Player(23381): danmaku partial: +14168, total=14168
+12-24 04:25:58.869 I/BiliTV.Player(23381): danmaku partial: +10458, total=24626
+12-24 04:25:59.148 I/BiliTV.Player(23381): danmaku partial: +9259, total=33885
+12-24 04:25:59.427 I/BiliTV.Player(23381): danmaku partial: +10559, total=44444
+12-24 04:25:59.445 I/BiliTV.Player(23381): danmaku applied (seg): 44444 items
+12-24 04:25:59.640 I/BiliTV.Player(23381): onPlaybackStateChanged: READY, playWhenReady=true, buffered=34826, duration=1415330
+12-24 04:25:59.641 I/BiliTV.Player(23381): onIsPlayingChanged: true
+12-24 04:26:00.113 I/BiliTV.Player(23381): hw-check video format: codecs=avc1.640028 bitrate=-1 1280x720 hwSupported=unknown

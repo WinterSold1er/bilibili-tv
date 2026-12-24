@@ -1,0 +1,1361 @@
+--------- beginning of kernel
+12-24 04:25:36.422 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.422 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.422 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+--------- beginning of main
+12-24 04:27:29.261 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.261 I/BiliTV.Player(23381): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=70070, duration=1415330
+12-24 04:27:29.261 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:27:29.261 D/MediaCodec(23381): keep callback message for reclaim
+--------- beginning of system
+12-24 04:27:29.262 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:27:29.262 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:27:29.264 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:36.428 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.428 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.428 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.431 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.431 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.431 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.438 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.438 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.438 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.441 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.441 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.441 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.278 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:29.278 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:36.444 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.444 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.444 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.447 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.447 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.447 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.449 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.449 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.449 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.294 D/AudioAnalytics(  183): gc(400, 500): key size:400
+12-24 04:25:36.572 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.572 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.572 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.433 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.434 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.436 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:36.611 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.611 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.611 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.449 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:29.449 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:36.613 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.613 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.613 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.614 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.614 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.614 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.616 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.616 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.616 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.618 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.618 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.618 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.741 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.741 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.741 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.610 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.610 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.612 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:36.787 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.787 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.787 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.625 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:29.625 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:36.789 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.789 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.789 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.791 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.791 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.791 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.792 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.792 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.792 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.794 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.794 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.794 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.637 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:25:36.903 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.903 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.903 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.762 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.763 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.765 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:36.942 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.942 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.942 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.782 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:36.945 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.945 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.945 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.782 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:36.947 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.947 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.947 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.948 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.948 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.948 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:36.952 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:36.952 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:36.952 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.066 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.066 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.066 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.929 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.930 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:29.931 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:37.107 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.108 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.108 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:29.946 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:29.946 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:37.110 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.110 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.110 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.112 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.112 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.112 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.113 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.113 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.113 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.115 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.115 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.115 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.227 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.227 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.227 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.079 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.080 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.082 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:37.258 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.259 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.259 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.098 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:30.098 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:37.261 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.262 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.262 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.265 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.265 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.265 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.268 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.268 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.268 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.270 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.270 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.270 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.377 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.377 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.377 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.234 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.235 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.236 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:37.412 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.412 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.412 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.413 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.413 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.413 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.250 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:30.250 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:37.415 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.415 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.415 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.416 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.416 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.416 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.418 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.418 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.418 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.529 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.529 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.529 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.429 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.430 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.432 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:37.609 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.609 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.609 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.612 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.612 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.612 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.449 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:30.449 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:37.616 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.616 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.616 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.619 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.619 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.619 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.623 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.623 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.623 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.689 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.689 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.689 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.551 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.552 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.553 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:37.727 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.728 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.728 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.567 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:30.568 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:37.731 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.731 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.731 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.734 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.734 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.734 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.737 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.737 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.738 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.741 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.741 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.741 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.842 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.842 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.842 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.715 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.716 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.718 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:37.894 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.894 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.894 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.734 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:30.734 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:37.897 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.897 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.897 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.901 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.901 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.901 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.904 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.904 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.904 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:37.906 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:37.906 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:37.906 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.000 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.000 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.000 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.879 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.880 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:30.882 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:38.059 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.059 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.059 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.062 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.062 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.062 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:30.899 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:30.899 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:38.065 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.065 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.066 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.068 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.068 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.068 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.071 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.071 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.071 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.161 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.162 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.162 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.027 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.028 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.030 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:38.206 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.206 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.206 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.044 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:38.208 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.208 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.208 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.045 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:38.210 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.210 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.210 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.211 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.211 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.211 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.213 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.213 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.213 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.050 D/AudioAnalytics(  183): gc(1700, 2000): log size:1700 item map size:139, item map items:1700
+12-24 04:25:38.328 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.328 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.328 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.188 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.189 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.190 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:38.367 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.367 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.367 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.207 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:31.207 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:38.370 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.370 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.370 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.374 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.374 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.374 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.377 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.377 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.377 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.381 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.381 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.381 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.484 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.485 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.485 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.362 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.363 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.364 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:38.541 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.541 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.541 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.544 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.544 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.544 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.381 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:31.381 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:38.548 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.548 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.548 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.551 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.551 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.551 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.554 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.554 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.554 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.636 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.636 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.636 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.504 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.505 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.506 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:38.680 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.680 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.680 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.518 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:31.518 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:38.681 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.682 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.682 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.683 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.683 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.683 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.684 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.684 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.684 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.686 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.686 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.686 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.787 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.787 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.787 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.646 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.647 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.648 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:38.823 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.823 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.823 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.661 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:31.661 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:38.824 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.824 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.824 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.826 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.826 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.826 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.828 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.828 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.828 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.830 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.830 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.830 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.942 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.942 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.942 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.807 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.808 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.809 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:38.986 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.986 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.986 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.825 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:38.989 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.989 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.989 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.826 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:38.992 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.992 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.992 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.995 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.995 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.995 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:38.999 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:38.999 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:38.999 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.094 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.094 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.094 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.961 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.962 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:31.964 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:39.140 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.140 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.140 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.143 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.143 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.143 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:31.980 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:31.980 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:39.147 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.147 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.147 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.150 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.150 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.150 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.153 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.153 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.153 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.260 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.260 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.260 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.121 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.122 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.124 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:39.299 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.299 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.299 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.300 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.300 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.300 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.137 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:32.137 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:39.302 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.302 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.302 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.303 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.303 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.303 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.307 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.307 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.307 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.422 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.422 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.422 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.282 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.283 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.285 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:39.458 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.458 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.458 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.297 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:39.459 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.459 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.460 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.297 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:39.462 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.462 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.462 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.463 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.463 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.463 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.465 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.465 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.465 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.585 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.585 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.585 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.445 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.446 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.448 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:39.623 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.623 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.623 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.460 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:39.624 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.624 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.624 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.461 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:39.625 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.625 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.625 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.626 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.626 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.626 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.628 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.628 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.628 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.744 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.745 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.745 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.607 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.608 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.609 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:39.785 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.785 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.785 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.787 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.787 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.787 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.624 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:32.624 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:39.789 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.789 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.789 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.791 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.791 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.791 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.794 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.794 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.794 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.902 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.902 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.902 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.761 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.762 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.763 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:39.938 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.938 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.938 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.777 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:39.940 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.940 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.940 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.777 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:39.942 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.942 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.942 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.944 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.944 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.944 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:39.947 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:39.947 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:39.947 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.062 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.062 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.062 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.922 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.923 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:32.924 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:40.099 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.099 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.099 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:32.937 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:32.937 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:40.100 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.100 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.100 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.103 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.103 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.103 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.104 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.104 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.104 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.107 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.107 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.107 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.220 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.220 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.220 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.082 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.083 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.085 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:40.259 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.259 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.259 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.260 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.260 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.260 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.097 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:33.097 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:40.264 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.264 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.264 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.267 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.267 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.267 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.269 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.269 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.269 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.391 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.391 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.391 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.255 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.255 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.257 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:40.432 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.433 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.433 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.273 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:40.436 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.436 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.436 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.273 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:40.439 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.439 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.439 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.442 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.442 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.442 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.445 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.445 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.445 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.555 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.555 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.555 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.422 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.422 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.424 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:40.600 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.600 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.600 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.440 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:40.603 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:27:33.441 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:40.603 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.603 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.606 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.606 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.606 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.607 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.607 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.607 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.608 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.608 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.608 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.725 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.725 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.725 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.583 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.584 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.586 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:40.762 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.762 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.762 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.600 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:40.763 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.763 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.763 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.601 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:40.765 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.765 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.765 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.767 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.767 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.767 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.768 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.768 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.768 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.886 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.886 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.886 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.747 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.748 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.750 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:40.926 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.926 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.926 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.929 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.930 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.930 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.767 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:33.767 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:40.933 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.933 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.933 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.936 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.936 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.937 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:40.939 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:40.939 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:40.939 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.033 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.033 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.033 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.894 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.895 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:33.896 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:41.071 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.071 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.071 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:33.909 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:33.909 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:41.072 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.072 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.072 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.074 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.074 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.074 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.076 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.076 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.076 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.079 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.079 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.079 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.185 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.185 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.185 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.043 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.044 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.046 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:41.221 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.221 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.221 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.061 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:34.061 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:41.224 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.224 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.224 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.227 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.227 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.227 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.230 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.230 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.230 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.233 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.233 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.233 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.351 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.352 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.352 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.209 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.210 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.212 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:41.388 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.388 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.388 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.228 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:41.391 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.391 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.391 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.229 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:41.395 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.395 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.395 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.398 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.398 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.398 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.402 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.402 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.402 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.512 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.512 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.512 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.370 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.371 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.372 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:41.549 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.549 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.549 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.389 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:34.389 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:41.552 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.552 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.552 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.556 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.556 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.556 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.559 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.559 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.559 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.562 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.562 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.562 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.663 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.663 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.663 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.529 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.530 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.532 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:41.706 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.706 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.706 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.546 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:34.546 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:41.709 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.709 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.709 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.713 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.713 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.713 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.716 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.716 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.716 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.719 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.719 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.719 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.815 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.815 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.815 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.674 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.675 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.676 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:41.853 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.853 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.853 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.856 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.856 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.856 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.693 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:34.693 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:41.860 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.860 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.860 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.863 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.863 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.863 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.867 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.867 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.867 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:41.967 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:41.967 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:41.967 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.823 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.824 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.826 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:42.002 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.002 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.002 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.006 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.006 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.006 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.843 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:34.843 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:42.009 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.009 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.009 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.012 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.012 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.012 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.016 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.016 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.016 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.118 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.118 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.118 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.983 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.984 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:34.986 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:42.161 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.161 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.161 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:34.999 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:34.999 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:42.162 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.162 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.162 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.164 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.164 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.164 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.165 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.165 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.165 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.167 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.167 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.167 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.278 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.278 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.278 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.135 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.136 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.138 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:42.314 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.314 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.314 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.154 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:35.154 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:42.317 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.317 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.317 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.321 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.321 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.321 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.324 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.324 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.324 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.328 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.328 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.328 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.442 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.442 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.442 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.306 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.307 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.308 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:42.485 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.485 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.485 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.489 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.489 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.489 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.326 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:35.326 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:42.492 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.492 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.492 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.495 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.495 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.495 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.498 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.498 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.498 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.595 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.595 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.595 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.465 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.466 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.468 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:42.644 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.644 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.644 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.647 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.647 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.647 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.484 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:35.484 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:42.649 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.649 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.649 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.652 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.652 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.652 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.654 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.654 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.654 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.748 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.748 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.748 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.609 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.610 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.611 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:42.787 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.787 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.787 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.627 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:35.627 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:42.790 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.790 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.790 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.794 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.794 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.794 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.797 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.797 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.797 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.800 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.800 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.800 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.910 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.910 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.910 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.766 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.767 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.769 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:42.944 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.944 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.944 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.782 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:35.783 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:42.945 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.945 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.945 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.947 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.947 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.947 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.949 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.949 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.949 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:42.951 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:42.951 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:42.951 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.070 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.070 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.070 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.928 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.929 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:35.930 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:43.107 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.107 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.107 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.110 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.110 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.110 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:35.947 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:35.947 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:43.114 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.114 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.114 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.117 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.117 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.117 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.121 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.121 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.121 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.228 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.228 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.228 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:36.089 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:36.090 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:36.092 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:25:43.268 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.268 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.268 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.271 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.271 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:27:36.108 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:25:43.271 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:36.108 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:43.274 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.274 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.274 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.276 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.276 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.276 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.278 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.278 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.278 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:36.295 D/AndroidRuntime(28156): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:27:36.298 I/AndroidRuntime(28156): Using default boot image
+12-24 04:27:36.298 I/AndroidRuntime(28156): Leaving lock profiling enabled
+12-24 04:27:36.300 W/app_process(28156): ART APEX data files are untrusted.
+12-24 04:27:36.300 I/app_process(28156): Core platform API reporting enabled, enforcing=false
+12-24 04:27:36.300 I/app_process(28156): Using CollectorTypeCC GC.
+12-24 04:27:36.360 D/nativeloader(28156): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:27:36.369 D/app_process(28156): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:27:36.369 D/app_process(28156): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:27:36.374 W/app_process(28156): Unexpected CPU variant for x86: x86_64.
+12-24 04:27:36.374 W/app_process(28156): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:27:36.375 W/app_process(28156): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:27:36.376 W/app_process(28156): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:27:36.391 D/AndroidRuntime(28156): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:25:43.559 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.559 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.559 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.562 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.562 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.562 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.565 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.565 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.565 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.568 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.568 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.568 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:36.405 D/UiAutomationConnection(28156): Created on user UserHandle{0}
+12-24 04:27:36.405 I/UiAutomation(28156): Initialized for user 0 on display 0
+12-24 04:27:36.405 W/UiAutomation(28156): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:27:36.408 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:27:36.408 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:25:43.571 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.571 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.571 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:43.574 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:43.574 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:43.575 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:36.412 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:36.413 V/UiAutomation(28156): Init UiAutomation@4967f0f[id=3338, displayId=0, flags=0]
+12-24 04:27:36.413 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:27:36.413 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:36.415 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:27:36.506 I/BiliTV.Player(23381): onPlaybackStateChanged: READY, playWhenReady=false, buffered=500625, duration=1415330
+12-24 04:27:36.508 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:27:36.508 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:27:37.977 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:25:45.244 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:45.244 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:45.244 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:38.084 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-seek-after-seek44.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:27:38.084 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-seek-after-seek44.xml
+12-24 04:27:38.084 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-seek-after-seek44.xml
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:27:38.084 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:27:38.130 W/AccessibilityNodeInfoDumper(28156): Fetch time: 47ms
+12-24 04:25:45.296 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:45.296 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:45.296 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:38.134 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:38.134 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:27:38.134 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:27:38.135 D/AndroidRuntime(28156): Shutting down VM
+12-24 04:27:38.371 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:27:38.978 D/hwcomposer(   91): VSYNC event status:1
+12-24 04:25:46.177 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.177 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.177 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:39.016 I/Surface (23381): Surface::setFrameRate is deprecated, setFrameRate hint is dropped as destination is not SurfaceFlinger
+12-24 04:27:39.016 I/BiliTV.Player(23381): onIsPlayingChanged: true
+12-24 04:27:39.017 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:27:39.017 I/BiliTV.Player(23381): menu shown
+12-24 04:27:39.017 D/audioserver(   96): logFgsApiBegin: FGS Logger Transaction failed, -129
+12-24 04:27:39.017 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:27:39.017 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:25:46.183 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.183 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.183 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:46.186 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.186 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.186 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:46.188 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.188 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.188 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:46.189 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.189 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.189 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:46.191 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.191 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.191 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:46.192 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.192 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.192 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:46.193 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.193 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.193 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:46.194 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.194 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.194 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:39.371 D/hwcomposer(   91): VSYNC event status:0
+12-24 04:25:46.718 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:46.718 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:46.718 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:39.890 D/AndroidRuntime(28355): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:27:39.892 I/AndroidRuntime(28355): Using default boot image
+12-24 04:27:39.892 I/AndroidRuntime(28355): Leaving lock profiling enabled
+12-24 04:27:39.894 W/app_process(28355): ART APEX data files are untrusted.
+12-24 04:27:39.894 I/app_process(28355): Core platform API reporting enabled, enforcing=false
+12-24 04:27:39.894 I/app_process(28355): Using CollectorTypeCC GC.
+12-24 04:27:39.952 D/nativeloader(28355): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:27:39.960 D/app_process(28355): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:27:39.960 D/app_process(28355): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:27:39.965 W/app_process(28355): Unexpected CPU variant for x86: x86_64.
+12-24 04:27:39.965 W/app_process(28355): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:27:39.966 W/app_process(28355): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:27:39.967 W/app_process(28355): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:27:39.982 D/AndroidRuntime(28355): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:25:47.148 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:47.148 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:47.148 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:47.150 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:47.150 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:47.150 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:47.153 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:47.153 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:47.153 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:39.993 D/UiAutomationConnection(28355): Created on user UserHandle{0}
+12-24 04:27:39.993 I/UiAutomation(28355): Initialized for user 0 on display 0
+12-24 04:27:39.993 W/UiAutomation(28355): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:25:47.156 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:47.156 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:47.156 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:39.997 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:27:39.997 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:25:47.160 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:47.160 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:47.160 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:47.163 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:47.163 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:47.163 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:40.001 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:40.002 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:27:40.002 V/UiAutomation(28355): Init UiAutomation@c7e4e4a[id=3339, displayId=0, flags=0]
+12-24 04:27:40.003 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:40.005 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:27:42.573 I/BiliTV.Player(23381): menu hidden
+12-24 04:25:51.274 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:51.274 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:51.274 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:44.114 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-seek-poll-0.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:27:44.114 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-seek-poll-0.xml
+12-24 04:27:44.114 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-seek-poll-0.xml
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:27:44.114 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:27:44.118 W/AccessibilityNodeInfoDumper(28355): Fetch time: 4ms
+12-24 04:25:51.283 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:51.283 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:51.283 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:44.121 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:44.122 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:27:44.122 D/AndroidRuntime(28355): Shutting down VM
+12-24 04:27:44.122 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:25:52.678 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:52.678 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:52.678 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:45.518 I/BiliTV.Player(23381): menu shown
+12-24 04:27:45.881 D/AndroidRuntime(28734): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 04:27:45.884 I/AndroidRuntime(28734): Using default boot image
+12-24 04:27:45.884 I/AndroidRuntime(28734): Leaving lock profiling enabled
+12-24 04:27:45.886 W/app_process(28734): ART APEX data files are untrusted.
+12-24 04:27:45.886 I/app_process(28734): Core platform API reporting enabled, enforcing=false
+12-24 04:27:45.886 I/app_process(28734): Using CollectorTypeCC GC.
+12-24 04:27:45.943 D/nativeloader(28734): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 04:27:45.952 D/app_process(28734): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-24 04:27:45.952 D/app_process(28734): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-24 04:27:45.957 W/app_process(28734): Unexpected CPU variant for x86: x86_64.
+12-24 04:27:45.957 W/app_process(28734): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 04:27:45.958 W/app_process(28734): ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+12-24 04:27:45.959 W/app_process(28734): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*4168958247]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]}#PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/system/framework/android.test.runner.jar*4168958247])
+12-24 04:27:45.973 D/AndroidRuntime(28734): Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:25:53.140 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:53.140 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:53.140 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:53.143 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:53.143 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:53.143 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:53.146 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:53.146 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:53.146 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:45.986 D/UiAutomationConnection(28734): Created on user UserHandle{0}
+12-24 04:27:45.987 I/UiAutomation(28734): Initialized for user 0 on display 0
+12-24 04:27:45.987 W/UiAutomation(28734): Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 04:25:53.149 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:53.149 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:53.149 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:45.990 D/AccessibilityManagerService(  256): changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 04:27:45.990 I/UiAutomationManager(  256): Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-24 04:25:53.152 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:53.152 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:53.152 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:53.156 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:53.156 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:53.156 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:45.994 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:45.995 D/BatterySaverPolicy(  256): accessibility changed to true, updating policy.
+12-24 04:27:45.995 V/UiAutomation(28734): Init UiAutomation@c4decc0[id=3340, displayId=0, flags=0]
+12-24 04:27:45.996 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:45.998 D/SafetySourceDataValidator(  256): No cert check requested for package com.android.permissioncontroller
+12-24 04:27:46.986 I/Surface (23381): Surface::setFrameRate is deprecated, setFrameRate hint is dropped as destination is not SurfaceFlinger
+12-24 04:27:46.986 I/BiliTV.Player(23381): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=549000, duration=1415330
+12-24 04:27:46.986 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:46.986 I/BiliTV.Player(23381): onIsPlayingChanged: false
+12-24 04:27:46.988 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:27:46.988 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:27:46.988 D/MediaCodec(23381): keep callback message for reclaim
+12-24 04:27:47.065 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:27:47.065 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:27:47.065 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:27:47.076 D/audioserver(   96): logFgsApiEnd: FGS Logger Transaction failed, -129
+12-24 04:27:47.088 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:27:47.089 I/resolv  (  185): GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-24 04:27:47.089 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:27:47.089 I/resolv  (  185): res_nmkquery: (QUERY, IN, A)
+12-24 04:27:47.089 I/doh::connection::driver(  185): Handling DNS request on network 100, is_in_early_data=false, stats=[recv=27 sent=34 lost=1 retrans=2 sent_bytes=2403 recv_bytes=9945 lost_bytes=312 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=94, peer_streams_left_uni=99
+12-24 04:27:47.089 I/doh::connection::driver(  185): Handled DNS request: stream ID 24, network 100, stream_capacity=Ok(9723)
+12-24 04:27:47.089 I/doh::connection::driver(  185): optional_timeout: timeout=Some(439.276079ms), network 100
+12-24 04:27:47.089 I/doh::connection::driver(  185): Handling DNS request on network 100, is_in_early_data=false, stats=[recv=27 sent=35 lost=1 retrans=2 sent_bytes=2524 recv_bytes=9945 lost_bytes=312 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=93, peer_streams_left_uni=99
+12-24 04:27:47.089 I/doh::connection::driver(  185): Handled DNS request: stream ID 28, network 100, stream_capacity=Ok(9633)
+12-24 04:27:47.089 I/doh::connection::driver(  185): optional_timeout: timeout=Some(439.313355ms), network 100
+12-24 04:27:47.178 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999948884s), network 100
+12-24 04:27:47.547 I/doh::connection::driver(  185): Got 205 bytes of response data from stream ID 24 on network 100
+12-24 04:27:47.547 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999758765s), network 100
+12-24 04:27:47.547 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999922707s), network 100
+12-24 04:27:47.547 I/resolv  (  185): res_doh_send: Https query result: 205, netid=100
+12-24 04:27:47.548 I/resolv  (  185): doQuery: rcode=0, ancount=6, return value=205
+12-24 04:27:47.548 D/TrafficStats(23381): tagSocket(103) with statsTag=0xffffffff, statsUid=-1
+12-24 04:27:47.571 I/doh::connection::driver(  185): Got 205 bytes of response data from stream ID 28 on network 100
+12-24 04:27:47.571 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999797205s), network 100
+12-24 04:27:47.571 I/doh::connection::driver(  185): optional_timeout: timeout=Some(54.999927575s), network 100
+12-24 04:27:47.571 I/resolv  (  185): res_doh_send: Https query result: 205, netid=100
+12-24 04:27:47.571 I/resolv  (  185): resolv_cache_add: ALREADY IN CACHE (0x7caae1412d70) ? IGNORING ADD
+12-24 04:27:47.571 I/resolv  (  185): doQuery: rcode=0, ancount=6, return value=205
+12-24 04:27:47.572 D/TrafficStats(23381): tagSocket(105) with statsTag=0xffffffff, statsUid=-1
+12-24 04:25:54.797 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:54.797 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:54.797 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:54.799 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:54.799 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:54.799 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:47.637 W/AudioFlinger(   96): createTrack_l(): mismatch between requested flags (00000008) and output flags (00000006)
+12-24 04:27:47.637 D/AudioFlinger(   96): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-24 04:25:54.801 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:54.801 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:54.801 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:54.802 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:54.802 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:54.802 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:54.804 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:27:47.643 D/AudioAnalytics(  183): gc(1700, 2000): log size:1700 item map size:149, item map items:1700
+12-24 04:25:54.804 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:54.804 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:48.059 I/Surface (23381): Surface::setFrameRate is deprecated, setFrameRate hint is dropped as destination is not SurfaceFlinger
+12-24 04:27:48.059 I/APM::AudioPolicyEngine(   96): getDevicesForStrategyInt no device found for strategy 9
+12-24 04:27:48.060 D/audioserver(   96): logFgsApiBegin: FGS Logger Transaction failed, -129
+12-24 04:25:55.225 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.225 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.225 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:55.228 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.228 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.228 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:55.232 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.232 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.232 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:55.235 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.235 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.235 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:55.239 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.239 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.239 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:55.242 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.242 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.242 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:55.245 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.245 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.245 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:25:55.248 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.248 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.248 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:48.106 I/BiliTV.Player(23381): onPlaybackStateChanged: READY, playWhenReady=true, buffered=616032, duration=1415330
+12-24 04:27:48.107 I/BiliTV.Player(23381): onIsPlayingChanged: true
+12-24 04:27:48.108 D/MediaMetricsManagerService(  256): failed to get player_metrics_app_blocklist from DeviceConfig
+12-24 04:27:48.108 V/MediaMetricsManagerService(  256): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-24 04:25:55.339 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.339 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.339 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:48.180 E/StorageManager( 1273): Failed to set extended attributes for /storage/emulated/0/907v-seek-poll-1.xml to set project id.: Operation not supported on transport endpoint
+12-24 04:27:48.180 W/MediaProvider( 1273): Failed to update quota type for /storage/emulated/0/907v-seek-poll-1.xml
+12-24 04:27:48.180 W/MediaProvider( 1273): java.io.IOException: Failed to update quota type for /storage/emulated/0/907v-seek-poll-1.xml
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at android.os.storage.StorageManager.updateExternalStorageFileQuotaType(StorageManager.java:2560)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.updateQuotaTypeForFileInternal(MediaProvider.java:882)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.lambda$onFileCreatedForFuse$16(MediaProvider.java:1968)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider.$r8$lambda$2xymPekDQJh5Kd8JDQRtxlL1z1s(MediaProvider.java:0)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda13.run(R8$$SyntheticClass:0)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at android.os.Looper.loop(Looper.java:294)
+12-24 04:27:48.180 W/MediaProvider( 1273): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 04:27:48.308 W/AccessibilityNodeInfoDumper(28734): Fetch time: 130ms
+12-24 04:25:55.475 I/SELinux (    0): SELinux: Loaded service context from:
+12-24 04:25:55.475 I/SELinux (    0): /system/etc/selinux/plat_service_contexts
+12-24 04:25:55.475 I/SELinux (    0): /vendor/etc/selinux/vendor_service_contexts
+12-24 04:27:48.313 W/WindowMagnificationMgr(  256): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 04:27:48.314 D/AccessibilityManagerService(  256): restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-24 04:27:48.314 D/BatterySaverPolicy(  256): accessibility changed to false, updating policy.
+12-24 04:27:48.314 D/AndroidRuntime(28734): Shutting down VM
+12-24 04:27:48.519 I/BiliTV.Player(23381): menu hidden
+12-24 04:25:56.338 I/logd    (    0): logdr: UID=0 GID=0 PID=29048 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

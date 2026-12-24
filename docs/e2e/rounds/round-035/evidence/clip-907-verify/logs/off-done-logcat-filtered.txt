@@ -1,0 +1,59 @@
+12-24 04:28:08.038 I/BiliTV.Player(30131): follow-trace: wire follow wired=true hasListener=true
+12-24 04:28:08.081 I/BiliTV.Player(30131): requestAudioFocus result=1 (granted=true)
+12-24 04:28:08.353 I/BiliTV.Player(30131): pgc episodes loaded: season=28000 count=11 current=0
+12-24 04:28:08.376 I/BiliTV.Player(30131): playurl accept_quality=[125, 112, 80, 64, 32, 16]
+12-24 04:28:08.383 I/BiliTV.Player(30131): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:28:08.383 W/BiliTV.Player(30131): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:28:08.383 I/BiliTV.Player(30131): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:28:08.383 W/BiliTV.Player(30131): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:28:08.383 I/BiliTV.Player(30131): prepare DASH requestedQn=64 actual=64 video(id=64,codecid=7,codecs=avc1.640028,bitrate=628556,res=720P,codecRank=avc-first,hwDecodable=unknown) audio(id=30280,codecs=mp4a.40.2) hwCaps=unknown hwDowngrade=false hwSoftwareFallback=false
+12-24 04:28:08.385 I/BiliTV.Player(30131): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=0, duration=-9223372036854775807
+12-24 04:28:08.395 I/BiliTV.Player(30131): danmaku load: duration=1416s, segments=4
+12-24 04:28:08.641 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=true, buffered=25901, duration=1415330
+12-24 04:28:08.641 I/BiliTV.Player(30131): onIsPlayingChanged: true
+12-24 04:28:08.852 I/BiliTV.Player(30131): danmaku partial: +14168, total=14168
+12-24 04:28:09.150 I/BiliTV.Player(30131): danmaku partial: +10458, total=24626
+12-24 04:28:09.404 I/BiliTV.Player(30131): danmaku partial: +9259, total=33885
+12-24 04:28:09.708 I/BiliTV.Player(30131): danmaku partial: +10559, total=44444
+12-24 04:28:09.726 I/BiliTV.Player(30131): danmaku applied (seg): 44444 items
+12-24 04:28:10.387 I/BiliTV.Player(30131): hw-check video format: codecs=avc1.640028 bitrate=-1 1280x720 hwSupported=unknown
+12-24 04:28:16.438 I/BiliTV.Player(30131): onIsPlayingChanged: false
+12-24 04:28:16.439 I/BiliTV.Player(30131): menu shown
+12-24 04:28:20.443 I/PlayerSettings(30131): settings panel open
+12-24 04:28:20.443 I/BiliTV.Player(30131): settings panel opened (menu kept visible for layered BACK)
+12-24 04:28:27.722 I/PlayerSettings(30131): settings panel close
+12-24 04:28:27.722 I/BiliTV.Player(30131): settings panel close: focus fell back to menu default target
+12-24 04:28:28.252 I/BiliTV.Player(30131): menu hidden
+12-24 04:28:33.286 I/BiliTV.Player(30131): onIsPlayingChanged: true
+12-24 04:28:33.288 I/BiliTV.Player(30131): menu shown
+12-24 04:28:36.306 I/BiliTV.Player(30131): menu hidden
+12-24 04:28:38.418 I/BiliTV.Player(30131): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=76033, duration=1415330
+12-24 04:28:38.418 I/BiliTV.Player(30131): onIsPlayingChanged: false
+12-24 04:28:42.239 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=true, buffered=311466, duration=1415330
+12-24 04:28:42.240 I/BiliTV.Player(30131): onIsPlayingChanged: true
+12-24 04:28:42.248 I/BiliTV.Player(30131): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=311465, duration=1415330
+12-24 04:28:42.248 I/BiliTV.Player(30131): onIsPlayingChanged: false
+12-24 04:28:42.373 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=true, buffered=325909, duration=1415330
+12-24 04:28:42.373 I/BiliTV.Player(30131): onIsPlayingChanged: true
+12-24 04:28:42.397 I/BiliTV.Player(30131): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=325908, duration=1415330
+12-24 04:28:42.398 I/BiliTV.Player(30131): onIsPlayingChanged: false
+12-24 04:28:43.039 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=true, buffered=363434, duration=1415330
+12-24 04:28:43.040 I/BiliTV.Player(30131): onIsPlayingChanged: true
+12-24 04:28:43.040 I/BiliTV.Player(30131): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=363434, duration=1415330
+12-24 04:28:43.041 I/BiliTV.Player(30131): onIsPlayingChanged: false
+12-24 04:28:43.173 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=true, buffered=372414, duration=1415330
+12-24 04:28:43.173 I/BiliTV.Player(30131): onIsPlayingChanged: true
+12-24 04:28:43.196 I/BiliTV.Player(30131): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=372413, duration=1415330
+12-24 04:28:43.197 I/BiliTV.Player(30131): onIsPlayingChanged: false
+12-24 04:28:43.506 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=true, buffered=389418, duration=1415330
+12-24 04:28:43.507 I/BiliTV.Player(30131): onIsPlayingChanged: true
+12-24 04:28:43.535 I/BiliTV.Player(30131): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=389418, duration=1415330
+12-24 04:28:43.536 I/BiliTV.Player(30131): onIsPlayingChanged: false
+12-24 04:28:43.841 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=true, buffered=415338, duration=1415330
+12-24 04:28:43.842 I/BiliTV.Player(30131): onIsPlayingChanged: true
+12-24 04:28:43.861 I/BiliTV.Player(30131): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=415337, duration=1415330
+12-24 04:28:43.861 I/BiliTV.Player(30131): onIsPlayingChanged: false
+12-24 04:28:45.473 I/BiliTV.Player(30131): menu shown
+12-24 04:28:45.840 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=false, buffered=509843, duration=1415330
+12-24 04:28:49.009 I/BiliTV.Player(30131): menu hidden
+12-24 04:28:50.000 I/BiliTV.Player(30131): menu shown

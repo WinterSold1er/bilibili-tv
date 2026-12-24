@@ -1,0 +1,312 @@
+[12:25:56] am start ep276902: rc=0
+Starting: Intent { cmp=com.wintersold1er.bilitv/.PlayerActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.wintersold1er.bilitv/.PlayerActivity
+TotalTime: 482
+WaitTime: 485
+Complete
+
+[12:26:00] READY: 12-24 04:25:59.640 I/BiliTV.Player(23381): onPlaybackStateChanged: READY, playWhenReady=true, buffered=34826, duration=1415330
+[12:26:02] logcat row-ready: full=81662 filtered_lines=19
+[12:26:08] shot 907v-row-menu-shot: rc=0
+[12:26:10] dump 907v-row-menu: len=31981 ok=True
+[12:26:10] menu_capture 907v-row-menu: ka ok=1/1 settings=True
+[12:26:10] tap btn_menu_settings [623,613][741,660] -> (682,636)
+[12:26:14] dump 907v-row-panel-main: len=41303 ok=True
+[12:26:14] shot 907v-row-panel-main: rc=0
+[12:26:18] dump 907v-row-more: len=41302 ok=True
+[12:26:19] shot 907v-row-more: rc=0
+[12:26:19]   more-node text='开启' bounds=[113,554][150,583] rid=com.wintersold1er.bilitv:id/tv_menu_dm_label
+[12:26:19]   more-node text='点赞' bounds=[225,554][263,583] rid=com.wintersold1er.bilitv:id/tv_menu_like_label
+[12:26:19]   more-node text='不感兴趣' bounds=[338,554][413,583] rid=com.wintersold1er.bilitv:id/tv_menu_disliked_label
+[12:26:19]   more-node text='收藏' bounds=[488,554][525,583] rid=com.wintersold1er.bilitv:id/tv_menu_fav_label
+[12:26:19]   more-node text='投币' bounds=[600,554][638,583] rid=com.wintersold1er.bilitv:id/tv_menu_coin_label
+[12:26:19]   more-node text='分享' bounds=[713,554][750,583] rid=
+[12:26:19]   more-node text='下一集' bounds=[88,621][144,650] rid=
+[12:26:19]   more-node text='720P 高清' bounds=[219,621][303,650] rid=com.wintersold1er.bilitv:id/tv_menu_quality_label
+[12:26:19]   more-node text='倍速 1.25x' bounds=[378,621][463,650] rid=com.wintersold1er.bilitv:id/tv_menu_speed_label
+[12:26:19]   more-node text='追番' bounds=[538,621][575,650] rid=com.wintersold1er.bilitv:id/tv_menu_follow_label
+[12:26:19]   more-node text='设置' bounds=[676,621][714,650] rid=
+[12:26:19]   more-node text='线路' bounds=[789,621][826,650] rid=
+[12:26:19]   more-node text='播放列表' bounds=[901,621][976,650] rid=
+[12:26:19]   more-node text='00:09' bounds=[1096,623][1151,649] rid=com.wintersold1er.bilitv:id/tv_time_current
+[12:26:19]   more-node text='/23:35' bounds=[1156,623][1220,649] rid=com.wintersold1er.bilitv:id/tv_time_total
+[12:26:19]   more-node text='选集' bounds=[48,686][85,715] rid=com.wintersold1er.bilitv:id/tv_tab_episodes
+[12:26:19]   more-node text='系列' bounds=[124,688][161,716] rid=com.wintersold1er.bilitv:id/tv_tab_series
+[12:26:19]   more-node text='花絮' bounds=[200,689][238,718] rid=com.wintersold1er.bilitv:id/tv_tab_extras
+[12:26:19]   more-node text='按' bounds=[584,675][603,704] rid=
+[12:26:19]   more-node text='键选集' bounds=[639,675][695,704] rid=
+[12:26:19]   more-node text='907-verify-ep276902' bounds=[48,29][628,65] rid=com.wintersold1er.bilitv:id/tv_player_title
+[12:26:19]   more-node text='全11集' bounds=[48,65][105,94] rid=com.wintersold1er.bilitv:id/tv_player_episode
+[12:26:19]   more-node text='9.3分' bounds=[119,65][163,94] rid=com.wintersold1er.bilitv:id/tv_player_score
+[12:26:19]   more-node text='设置' bounds=[885,50][930,88] rid=
+[12:26:19]   more-node text='播放方式' bounds=[905,108][975,135] rid=
+[12:26:19]   more-node text='单集播放' bounds=[975,108][1170,135] rid=
+[12:26:19]   more-node text='弹幕设置' bounds=[905,175][975,203] rid=
+[12:26:19]   more-node text='线路' bounds=[905,243][940,270] rid=
+[12:26:19]   more-node text='主线路' bounds=[940,243][1170,270] rid=
+[12:26:19]   more-node text='全屏长按【OK】效果' bounds=[905,310][1069,338] rid=
+[12:26:19]   more-node text='二倍速' bounds=[1069,310][1170,338] rid=
+[12:26:19]   more-node text='更多' bounds=[905,378][940,405] rid=
+[12:26:19] 907 row present in more panel: False
+[12:26:19] logcat row-more: full=133774 filtered_lines=23
+[12:27:36] DPAD_RIGHT x44 (10s each) done
+[12:27:38] dump seek-after-seek44: len=31981 ok=True
+[12:27:38] after seek44 (paused, menu may be hidden) tc=07:29
+[12:27:44] dump seek-poll-0: len=8387 ok=True
+[12:27:44] poll seek-poll-0: tv_time_current=None (Nones) hint='即将跳过片头，可在播放设置中取消'
+[12:27:49] dump seek-poll-1: len=31981 ok=True
+[12:27:49] poll seek-poll-1: tv_time_current=09:09 (549s) hint='已跳过片头'
+[12:27:49] poll seek-poll: reached >=549 at round 1
+[12:27:49] logcat seek-done: full=120457 filtered_lines=11
+[12:28:08] am start ep276902: rc=0
+Starting: Intent { cmp=com.wintersold1er.bilitv/.PlayerActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.wintersold1er.bilitv/.PlayerActivity
+TotalTime: 427
+WaitTime: 429
+Complete
+
+[12:28:10] READY: 12-24 04:28:08.641 I/BiliTV.Player(30131): onPlaybackStateChanged: READY, playWhenReady=true, buffered=25901, duration=1415330
+[12:28:17] shot 907v-off-menu-shot: rc=0
+[12:28:20] dump 907v-off-menu: len=31976 ok=True
+[12:28:20] menu_capture 907v-off-menu: ka ok=1/1 settings=True
+[12:28:20] tap btn_menu_settings [623,613][741,660] -> (682,636)
+[12:28:23] dump 907v-off-panel-main: len=41300 ok=True
+[12:28:23] shot 907v-off-panel-main: rc=0
+[12:28:27] dump 907v-off-more: len=41299 ok=True
+[12:28:27] shot 907v-off-more: rc=0
+[12:28:27]   more-node text='开启' bounds=[113,554][150,583] rid=com.wintersold1er.bilitv:id/tv_menu_dm_label
+[12:28:27]   more-node text='点赞' bounds=[225,554][263,583] rid=com.wintersold1er.bilitv:id/tv_menu_like_label
+[12:28:27]   more-node text='不感兴趣' bounds=[338,554][413,583] rid=com.wintersold1er.bilitv:id/tv_menu_disliked_label
+[12:28:27]   more-node text='收藏' bounds=[488,554][525,583] rid=com.wintersold1er.bilitv:id/tv_menu_fav_label
+[12:28:27]   more-node text='投币' bounds=[600,554][638,583] rid=com.wintersold1er.bilitv:id/tv_menu_coin_label
+[12:28:27]   more-node text='分享' bounds=[713,554][750,583] rid=
+[12:28:27]   more-node text='下一集' bounds=[88,621][144,650] rid=
+[12:28:27]   more-node text='720P 高清' bounds=[219,621][303,650] rid=com.wintersold1er.bilitv:id/tv_menu_quality_label
+[12:28:27]   more-node text='倍速 1.25x' bounds=[378,621][463,650] rid=com.wintersold1er.bilitv:id/tv_menu_speed_label
+[12:28:27]   more-node text='追番' bounds=[538,621][575,650] rid=com.wintersold1er.bilitv:id/tv_menu_follow_label
+[12:28:27]   more-node text='设置' bounds=[676,621][714,650] rid=
+[12:28:27]   more-node text='线路' bounds=[789,621][826,650] rid=
+[12:28:27]   more-node text='播放列表' bounds=[901,621][976,650] rid=
+[12:28:27]   more-node text='00:09' bounds=[1096,623][1151,649] rid=com.wintersold1er.bilitv:id/tv_time_current
+[12:28:27]   more-node text='/23:35' bounds=[1156,623][1220,649] rid=com.wintersold1er.bilitv:id/tv_time_total
+[12:28:27]   more-node text='选集' bounds=[48,686][85,715] rid=com.wintersold1er.bilitv:id/tv_tab_episodes
+[12:28:27]   more-node text='系列' bounds=[124,688][161,716] rid=com.wintersold1er.bilitv:id/tv_tab_series
+[12:28:27]   more-node text='花絮' bounds=[200,689][238,718] rid=com.wintersold1er.bilitv:id/tv_tab_extras
+[12:28:27]   more-node text='按' bounds=[584,675][603,704] rid=
+[12:28:27]   more-node text='键选集' bounds=[639,675][695,704] rid=
+[12:28:27]   more-node text='907-verify-off' bounds=[48,29][628,65] rid=com.wintersold1er.bilitv:id/tv_player_title
+[12:28:27]   more-node text='全11集' bounds=[48,65][105,94] rid=com.wintersold1er.bilitv:id/tv_player_episode
+[12:28:27]   more-node text='9.3分' bounds=[119,65][163,94] rid=com.wintersold1er.bilitv:id/tv_player_score
+[12:28:27]   more-node text='设置' bounds=[885,50][930,88] rid=
+[12:28:27]   more-node text='播放方式' bounds=[905,108][975,135] rid=
+[12:28:27]   more-node text='单集播放' bounds=[975,108][1170,135] rid=
+[12:28:27]   more-node text='弹幕设置' bounds=[905,175][975,203] rid=
+[12:28:27]   more-node text='线路' bounds=[905,243][940,270] rid=
+[12:28:27]   more-node text='备用线路2' bounds=[940,243][1170,270] rid=
+[12:28:27]   more-node text='全屏长按【OK】效果' bounds=[905,310][1069,338] rid=
+[12:28:27]   more-node text='二倍速' bounds=[1069,310][1170,338] rid=
+[12:28:27]   more-node text='更多' bounds=[905,378][940,405] rid=
+[12:28:27] OFF PHASE: 907 row not found, abort toggle
+[12:28:27] logcat off-norow: full=127016 filtered_lines=23
+[12:28:45] DPAD_RIGHT x44 (10s each) done
+[12:28:49] dump off-poll-0: len=31976 ok=True
+[12:28:49] poll off-poll-0: tv_time_current=07:36 (456s) hint=None
+[12:28:52] dump off-poll-1: len=31976 ok=True
+[12:28:52] poll off-poll-1: tv_time_current=07:36 (456s) hint=None
+[12:28:55] dump off-poll-2: len=31976 ok=True
+[12:28:55] poll off-poll-2: tv_time_current=07:36 (456s) hint=None
+[12:28:58] dump off-poll-3: len=31976 ok=True
+[12:28:58] poll off-poll-3: tv_time_current=07:36 (456s) hint=None
+[12:29:01] dump off-poll-4: len=31976 ok=True
+[12:29:01] poll off-poll-4: tv_time_current=07:36 (456s) hint=None
+[12:29:03] dump off-poll-5: len=31976 ok=True
+[12:29:03] poll off-poll-5: tv_time_current=07:36 (456s) hint=None
+[12:29:06] dump off-poll-6: len=31976 ok=True
+[12:29:06] poll off-poll-6: tv_time_current=07:36 (456s) hint=None
+[12:29:09] dump off-poll-7: len=31976 ok=True
+[12:29:09] poll off-poll-7: tv_time_current=07:36 (456s) hint=None
+[12:29:12] dump off-poll-8: len=31976 ok=True
+[12:29:12] poll off-poll-8: tv_time_current=07:36 (456s) hint=None
+[12:29:15] dump off-poll-9: len=31976 ok=True
+[12:29:15] poll off-poll-9: tv_time_current=07:36 (456s) hint=None
+[12:29:18] dump off-poll-10: len=31976 ok=True
+[12:29:18] poll off-poll-10: tv_time_current=07:36 (456s) hint=None
+[12:29:21] dump off-poll-11: len=31976 ok=True
+[12:29:21] poll off-poll-11: tv_time_current=07:36 (456s) hint=None
+[12:29:24] dump off-poll-12: len=31976 ok=True
+[12:29:24] poll off-poll-12: tv_time_current=07:36 (456s) hint=None
+[12:29:26] dump off-poll-13: len=31976 ok=True
+[12:29:26] poll off-poll-13: tv_time_current=07:36 (456s) hint=None
+[12:29:29] dump off-poll-14: len=31976 ok=True
+[12:29:29] poll off-poll-14: tv_time_current=07:36 (456s) hint=None
+[12:29:32] dump off-poll-15: len=31976 ok=True
+[12:29:32] poll off-poll-15: tv_time_current=07:36 (456s) hint=None
+[12:29:35] dump off-poll-16: len=31976 ok=True
+[12:29:35] poll off-poll-16: tv_time_current=07:36 (456s) hint=None
+[12:29:38] dump off-poll-17: len=31976 ok=True
+[12:29:38] poll off-poll-17: tv_time_current=07:36 (456s) hint=None
+[12:29:41] dump off-poll-18: len=31976 ok=True
+[12:29:41] poll off-poll-18: tv_time_current=07:36 (456s) hint=None
+[12:29:44] dump off-poll-19: len=31976 ok=True
+[12:29:44] poll off-poll-19: tv_time_current=07:36 (456s) hint=None
+[12:29:44] logcat off-done: full=427393 filtered_lines=59
+[12:32:30] am start ep276902: rc=0
+Starting: Intent { cmp=com.wintersold1er.bilitv/.PlayerActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.wintersold1er.bilitv/.PlayerActivity
+TotalTime: 498
+WaitTime: 500
+Complete
+
+[12:32:32] READY: 12-24 04:32:32.149 I/BiliTV.Player(37419): onPlaybackStateChanged: READY, playWhenReady=true, buffered=34159, duration=1415330
+[12:32:39] shot 907v-off2-menu-shot: rc=0
+[12:32:42] dump 907v-off2-menu: len=31977 ok=True
+[12:32:42] menu_capture 907v-off2-menu: ka ok=1/1 settings=True
+[12:32:45] dump 907v-off2-panel-main: len=41301 ok=True
+[12:32:46] shot 907v-off2-panel-main: rc=0
+[12:32:54] dump 907v-off2-more: len=41300 ok=True
+[12:32:54] shot 907v-off2-more: rc=0
+[12:32:54] off2 more: 907 present=False value=(None, None, None)
+[12:32:54] logcat off2-norow: full=134827 filtered_lines=23
+[12:34:57] DPAD_RIGHT x44 (10s each) done
+[12:35:00] dump off2-poll-0: len=31977 ok=True
+[12:35:00] poll off2-poll-0: tv_time_current=07:34 (454s) hint=None
+[12:35:03] dump off2-poll-1: len=31977 ok=True
+[12:35:03] poll off2-poll-1: tv_time_current=07:34 (454s) hint=None
+[12:35:06] dump off2-poll-2: len=31977 ok=True
+[12:35:06] poll off2-poll-2: tv_time_current=07:34 (454s) hint=None
+[12:35:09] dump off2-poll-3: len=31977 ok=True
+[12:35:09] poll off2-poll-3: tv_time_current=07:34 (454s) hint=None
+[12:35:12] dump off2-poll-4: len=31977 ok=True
+[12:35:12] poll off2-poll-4: tv_time_current=07:34 (454s) hint=None
+[12:35:15] dump off2-poll-5: len=31977 ok=True
+[12:35:15] poll off2-poll-5: tv_time_current=07:34 (454s) hint=None
+[12:35:17] dump off2-poll-6: len=31977 ok=True
+[12:35:17] poll off2-poll-6: tv_time_current=07:34 (454s) hint=None
+[12:35:20] dump off2-poll-7: len=31977 ok=True
+[12:35:20] poll off2-poll-7: tv_time_current=07:34 (454s) hint=None
+[12:35:23] dump off2-poll-8: len=31977 ok=True
+[12:35:23] poll off2-poll-8: tv_time_current=07:34 (454s) hint=None
+[12:35:26] dump off2-poll-9: len=31977 ok=True
+[12:35:26] poll off2-poll-9: tv_time_current=07:34 (454s) hint=None
+[12:35:29] dump off2-poll-10: len=31977 ok=True
+[12:35:29] poll off2-poll-10: tv_time_current=07:34 (454s) hint=None
+[12:35:32] dump off2-poll-11: len=31977 ok=True
+[12:35:32] poll off2-poll-11: tv_time_current=07:34 (454s) hint=None
+[12:35:35] dump off2-poll-12: len=31977 ok=True
+[12:35:35] poll off2-poll-12: tv_time_current=07:34 (454s) hint=None
+[12:35:38] dump off2-poll-13: len=31977 ok=True
+[12:35:38] poll off2-poll-13: tv_time_current=07:34 (454s) hint=None
+[12:35:41] dump off2-poll-14: len=31977 ok=True
+[12:35:41] poll off2-poll-14: tv_time_current=07:34 (454s) hint=None
+[12:35:43] dump off2-poll-15: len=31977 ok=True
+[12:35:43] poll off2-poll-15: tv_time_current=07:34 (454s) hint=None
+[12:35:46] dump off2-poll-16: len=31977 ok=True
+[12:35:46] poll off2-poll-16: tv_time_current=07:34 (454s) hint=None
+[12:35:49] dump off2-poll-17: len=31977 ok=True
+[12:35:49] poll off2-poll-17: tv_time_current=07:34 (454s) hint=None
+[12:35:52] dump off2-poll-18: len=31977 ok=True
+[12:35:52] poll off2-poll-18: tv_time_current=07:34 (454s) hint=None
+[12:35:55] dump off2-poll-19: len=31977 ok=True
+[12:35:55] poll off2-poll-19: tv_time_current=07:34 (454s) hint=None
+[12:35:55] logcat off2-done: full=464182 filtered_lines=36
+[12:36:14] dump off2-play-0: len=7996 ok=True
+[12:36:14] poll off2-play-0: tv_time_current=None (Nones) hint=None
+[12:36:19] dump off2-play-1: len=7996 ok=True
+[12:36:19] poll off2-play-1: tv_time_current=None (Nones) hint=None
+[12:36:25] dump off2-play-2: len=7996 ok=True
+[12:36:25] poll off2-play-2: tv_time_current=None (Nones) hint=None
+[12:36:30] dump off2-play-3: len=7996 ok=True
+[12:36:30] poll off2-play-3: tv_time_current=None (Nones) hint=None
+[12:36:36] dump off2-play-4: len=7996 ok=True
+[12:36:36] poll off2-play-4: tv_time_current=None (Nones) hint=None
+[12:36:41] dump off2-play-5: len=7996 ok=True
+[12:36:41] poll off2-play-5: tv_time_current=None (Nones) hint=None
+[12:36:47] dump off2-play-6: len=7996 ok=True
+[12:36:47] poll off2-play-6: tv_time_current=None (Nones) hint=None
+[12:36:52] dump off2-play-7: len=7996 ok=True
+[12:36:52] poll off2-play-7: tv_time_current=None (Nones) hint=None
+[12:36:58] dump off2-play-8: len=7996 ok=True
+[12:36:58] poll off2-play-8: tv_time_current=None (Nones) hint=None
+[12:37:04] dump off2-play-9: len=7996 ok=True
+[12:37:04] poll off2-play-9: tv_time_current=None (Nones) hint=None
+[12:37:09] dump off2-play-10: len=7996 ok=True
+[12:37:09] poll off2-play-10: tv_time_current=None (Nones) hint=None
+[12:37:13] dump off2-play-11: len=31601 ok=True
+[12:37:13] poll off2-play-11: tv_time_current=08:54 (534s) hint=None
+[12:37:19] dump off2-play-12: len=7996 ok=True
+[12:37:19] poll off2-play-12: tv_time_current=None (Nones) hint=None
+[12:37:22] dump off2-play-13: len=31601 ok=True
+[12:37:22] poll off2-play-13: tv_time_current=09:06 (546s) hint=None
+[12:37:27] dump off2-play-14: len=7996 ok=True
+[12:37:27] poll off2-play-14: tv_time_current=None (Nones) hint=None
+[12:37:31] dump off2-play-15: len=31601 ok=True
+[12:37:31] poll off2-play-15: tv_time_current=09:17 (557s) hint=None
+[12:37:31] poll off2-play: reached >=549 at round 15
+[12:37:31] logcat off2-play-done: full=592578 filtered_lines=70
+[12:37:46] shot 907v-restore-menu-shot: rc=0
+[12:37:49] dump 907v-restore-menu: len=31977 ok=True
+[12:37:49] menu_capture 907v-restore-menu: ka ok=1/1 settings=True
+[12:37:53] dump 907v-restore-panel-main: len=41302 ok=True
+[12:37:53] shot 907v-restore-panel-main: rc=0
+[12:38:07] dump 907v-restore-more: len=41301 ok=True
+[12:38:08] shot 907v-restore-more: rc=0
+[12:38:20] dump 907v-restore-toggled: len=41508 ok=True
+[12:38:20] shot 907v-restore-toggled: rc=0
+[12:38:20] logcat restore-done: full=688610 filtered_lines=76
+[12:38:53] shot 907v-restore2-1-menu-shot: rc=0
+[12:38:58] dump 907v-restore2-1-menu: len=7996 ok=True
+[12:38:58] menu_capture 907v-restore2-1-menu: ka ok=1/1 settings=False
+[12:39:01] shot 907v-restore2-1-menu-r2-shot: rc=0
+[12:39:03] dump 907v-restore2-1-menu-r2: len=31977 ok=True
+[12:39:03] menu_capture 907v-restore2-1-menu-r2: ka ok=1/1 settings=True
+[12:39:09] dump 907v-restore2-1-panel: len=41302 ok=True
+[12:39:27] dump 907v-restore2-1-more: len=41301 ok=True
+[12:39:28] shot 907v-restore2-1-more: rc=0
+[12:39:28] restore2 attempt 1: 907 present=False
+[12:39:45] shot 907v-restore2-2-menu-shot: rc=0
+[12:39:50] dump 907v-restore2-2-menu: len=7996 ok=True
+[12:39:50] menu_capture 907v-restore2-2-menu: ka ok=1/1 settings=False
+[12:39:52] shot 907v-restore2-2-menu-r2-shot: rc=0
+[12:39:55] dump 907v-restore2-2-menu-r2: len=31977 ok=True
+[12:39:55] menu_capture 907v-restore2-2-menu-r2: ka ok=1/1 settings=True
+[12:40:00] dump 907v-restore2-2-panel: len=41302 ok=True
+[12:40:19] dump 907v-restore2-2-more: len=41301 ok=True
+[12:40:19] shot 907v-restore2-2-more: rc=0
+[12:40:19] restore2 attempt 2: 907 present=False
+[12:40:36] shot 907v-restore2-3-menu-shot: rc=0
+[12:40:41] dump 907v-restore2-3-menu: len=7996 ok=True
+[12:40:41] menu_capture 907v-restore2-3-menu: ka ok=1/1 settings=False
+[12:40:44] shot 907v-restore2-3-menu-r2-shot: rc=0
+[12:40:46] dump 907v-restore2-3-menu-r2: len=31977 ok=True
+[12:40:46] menu_capture 907v-restore2-3-menu-r2: ka ok=1/1 settings=True
+[12:40:51] dump 907v-restore2-3-panel: len=41302 ok=True
+[12:41:10] dump 907v-restore2-3-more: len=41301 ok=True
+[12:41:10] shot 907v-restore2-3-more: rc=0
+[12:41:10] restore2 attempt 3: 907 present=False
+[12:41:10] logcat restore2-fail: full=904535 filtered_lines=107
+[12:42:01] shot 907v-restore3-menu-shot: rc=0
+[12:42:06] dump 907v-restore3-menu: len=7996 ok=True
+[12:42:06] menu_capture 907v-restore3-menu: ka ok=1/1 settings=False
+[12:42:08] shot 907v-restore3-menu-r2-shot: rc=0
+[12:42:11] dump 907v-restore3-menu-r2: len=31977 ok=True
+[12:42:11] menu_capture 907v-restore3-menu-r2: ka ok=1/1 settings=True
+[12:42:16] dump 907v-restore3-panel: len=41301 ok=True
+[12:42:16] shot 907v-restore3-panel: rc=0
+[12:42:32] dump 907v-restore3-more: len=41300 ok=True
+[12:42:32] shot 907v-restore3-more: rc=0
+[12:46:32] shot 907v-ugc-menu-shot: rc=0
+[12:46:37] dump 907v-ugc-menu: len=8001 ok=True
+[12:46:37] menu_capture 907v-ugc-menu: ka ok=1/1 settings=False
+[12:46:39] shot 907v-ugc-menu-r2-shot: rc=0
+[12:46:41] dump 907v-ugc-menu-r2: len=29800 ok=True
+[12:46:41] menu_capture 907v-ugc-menu-r2: ka ok=1/1 settings=True
+[12:46:46] dump 907v-ugc-panel: len=39123 ok=True
+[12:47:05] dump 907v-ugc-more: len=39122 ok=True
+[12:47:05] shot 907v-ugc-more: rc=0
+[12:47:05] logcat ugc-more-done: full=159536 filtered_lines=31

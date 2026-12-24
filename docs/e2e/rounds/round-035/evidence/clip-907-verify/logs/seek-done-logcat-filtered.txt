@@ -1,0 +1,11 @@
+12-24 04:27:29.261 I/BiliTV.Player(23381): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=70070, duration=1415330
+12-24 04:27:36.506 I/BiliTV.Player(23381): onPlaybackStateChanged: READY, playWhenReady=false, buffered=500625, duration=1415330
+12-24 04:27:39.016 I/BiliTV.Player(23381): onIsPlayingChanged: true
+12-24 04:27:39.017 I/BiliTV.Player(23381): menu shown
+12-24 04:27:42.573 I/BiliTV.Player(23381): menu hidden
+12-24 04:27:45.518 I/BiliTV.Player(23381): menu shown
+12-24 04:27:46.986 I/BiliTV.Player(23381): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=549000, duration=1415330
+12-24 04:27:46.986 I/BiliTV.Player(23381): onIsPlayingChanged: false
+12-24 04:27:48.106 I/BiliTV.Player(23381): onPlaybackStateChanged: READY, playWhenReady=true, buffered=616032, duration=1415330
+12-24 04:27:48.107 I/BiliTV.Player(23381): onIsPlayingChanged: true
+12-24 04:27:48.519 I/BiliTV.Player(23381): menu hidden

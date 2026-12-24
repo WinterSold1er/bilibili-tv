@@ -1,0 +1,76 @@
+12-24 04:32:29.931 I/BiliTV.Player(37419): follow-trace: wire follow wired=true hasListener=true
+12-24 04:32:29.998 I/BiliTV.Player(37419): requestAudioFocus result=1 (granted=true)
+12-24 04:32:31.390 I/BiliTV.Player(37419): playurl accept_quality=[125, 112, 80, 64, 32, 16]
+12-24 04:32:31.398 I/BiliTV.Player(37419): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:32:31.398 W/BiliTV.Player(37419): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:32:31.398 I/BiliTV.Player(37419): hw caps scanned: avc=0,hevc=0,av01=0 (exactHw=true)
+12-24 04:32:31.398 W/BiliTV.Player(37419): no video hw decoder component detected; hw filter disabled (caps treated as unknown)
+12-24 04:32:31.398 I/BiliTV.Player(37419): prepare DASH requestedQn=64 actual=64 video(id=64,codecid=7,codecs=avc1.640028,bitrate=628556,res=720P,codecRank=avc-first,hwDecodable=unknown) audio(id=30280,codecs=mp4a.40.2) hwCaps=unknown hwDowngrade=false hwSoftwareFallback=false
+12-24 04:32:31.403 I/BiliTV.Player(37419): onPlaybackStateChanged: BUFFERING, playWhenReady=false, buffered=0, duration=-9223372036854775807
+12-24 04:32:31.441 I/BiliTV.Player(37419): pgc episodes loaded: season=28000 count=11 current=0
+12-24 04:32:31.505 I/BiliTV.Player(37419): danmaku load: duration=1416s, segments=4
+12-24 04:32:31.939 I/BiliTV.Player(37419): danmaku partial: +14168, total=14168
+12-24 04:32:32.149 I/BiliTV.Player(37419): onPlaybackStateChanged: READY, playWhenReady=true, buffered=34159, duration=1415330
+12-24 04:32:32.150 I/BiliTV.Player(37419): onIsPlayingChanged: true
+12-24 04:32:32.284 I/BiliTV.Player(37419): danmaku partial: +10458, total=24626
+12-24 04:32:32.550 I/BiliTV.Player(37419): danmaku partial: +9259, total=33885
+12-24 04:32:32.867 I/BiliTV.Player(37419): danmaku partial: +10559, total=44444
+12-24 04:32:32.879 I/BiliTV.Player(37419): danmaku applied (seg): 44444 items
+12-24 04:32:33.404 I/BiliTV.Player(37419): hw-check video format: codecs=avc1.640028 bitrate=-1 1280x720 hwSupported=unknown
+12-24 04:32:38.371 I/BiliTV.Player(37419): onIsPlayingChanged: false
+12-24 04:32:38.372 I/BiliTV.Player(37419): menu shown
+12-24 04:32:42.242 I/PlayerSettings(37419): settings panel open
+12-24 04:32:42.242 I/BiliTV.Player(37419): settings panel opened (menu kept visible for layered BACK)
+12-24 04:33:15.821 I/BiliTV.Player(37419): danmaku settings overlay open
+12-24 04:33:15.848 I/BiliTV.Player(37419): dm overlay focus guard: anchored to overlay root
+12-24 04:33:30.309 I/BiliTV.Player(37419): danmaku settings overlay close -> settings row 1
+12-24 04:34:38.446 I/PlayerSettings(37419): settings panel close
+12-24 04:34:38.446 I/BiliTV.Player(37419): settings panel close: focus fell back to menu default target
+12-24 04:34:41.447 I/BiliTV.Player(37419): menu hidden
+12-24 04:34:44.478 I/BiliTV.Player(37419): onIsPlayingChanged: true
+12-24 04:34:44.479 I/BiliTV.Player(37419): menu shown
+12-24 04:34:47.506 I/BiliTV.Player(37419): menu hidden
+12-24 04:34:50.022 I/BiliTV.Player(37419): onPlaybackStateChanged: BUFFERING, playWhenReady=true, buffered=65064, duration=1415330
+12-24 04:34:50.022 I/BiliTV.Player(37419): onIsPlayingChanged: false
+12-24 04:34:57.232 I/BiliTV.Player(37419): menu shown
+12-24 04:34:57.439 I/BiliTV.Player(37419): onPlaybackStateChanged: READY, playWhenReady=false, buffered=508883, duration=1415330
+12-24 04:35:56.049 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:08.395 I/BiliTV.Player(37419): onIsPlayingChanged: true
+12-24 04:36:08.395 I/BiliTV.Player(37419): menu shown
+12-24 04:36:12.467 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:14.908 I/BiliTV.Player(37419): menu shown
+12-24 04:36:17.909 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:20.449 I/BiliTV.Player(37419): menu shown
+12-24 04:36:23.507 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:25.978 I/BiliTV.Player(37419): menu shown
+12-24 04:36:28.979 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:31.499 I/BiliTV.Player(37419): menu shown
+12-24 04:36:34.507 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:36.974 I/BiliTV.Player(37419): menu shown
+12-24 04:36:39.975 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:42.447 I/BiliTV.Player(37419): menu shown
+12-24 04:36:45.448 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:47.977 I/BiliTV.Player(37419): menu shown
+12-24 04:36:50.978 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:53.518 I/BiliTV.Player(37419): menu shown
+12-24 04:36:56.573 I/BiliTV.Player(37419): menu hidden
+12-24 04:36:59.025 I/BiliTV.Player(37419): menu shown
+12-24 04:37:02.039 I/BiliTV.Player(37419): menu hidden
+12-24 04:37:04.556 I/BiliTV.Player(37419): menu shown
+12-24 04:37:07.573 I/BiliTV.Player(37419): menu hidden
+12-24 04:37:10.053 I/BiliTV.Player(37419): menu shown
+12-24 04:37:13.053 I/BiliTV.Player(37419): menu hidden
+12-24 04:37:14.045 I/BiliTV.Player(37419): menu shown
+12-24 04:37:17.046 I/BiliTV.Player(37419): menu hidden
+12-24 04:37:19.571 I/BiliTV.Player(37419): menu shown
+12-24 04:37:22.573 I/BiliTV.Player(37419): menu hidden
+12-24 04:37:22.978 I/BiliTV.Player(37419): menu shown
+12-24 04:37:25.978 I/BiliTV.Player(37419): menu hidden
+12-24 04:37:28.517 I/BiliTV.Player(37419): menu shown
+12-24 04:37:31.518 I/BiliTV.Player(37419): menu hidden
+12-24 04:37:45.612 I/BiliTV.Player(37419): onIsPlayingChanged: false
+12-24 04:37:45.613 I/BiliTV.Player(37419): menu shown
+12-24 04:37:49.509 I/PlayerSettings(37419): settings panel open
+12-24 04:37:49.509 I/BiliTV.Player(37419): settings panel opened (menu kept visible for layered BACK)
+12-24 04:38:16.656 I/BiliTV.Player(37419): danmaku settings overlay open
+12-24 04:38:16.708 I/BiliTV.Player(37419): dm overlay focus guard: anchored to overlay root
