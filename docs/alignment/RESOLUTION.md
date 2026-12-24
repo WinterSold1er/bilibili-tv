@@ -1196,6 +1196,105 @@ dump），已装 APK 与 `2e68f2e` 对应、无需重装：
 - 910（音量均衡，49）：ExoPlayer 无 loudnorm 等价 DSP，维持缺席，
   不展示入口（见 §1 / TRI-05 行）。
 
+## 1.16 SettingActivity「跳过片头片尾」行与 fetchViewV2 空白口径修复（2026-12-24，`009af2f` / `dfa21f9`；round-041 / round-042）
+
+> 本节为 §1.15 之后 round-041 / round-042 的 app 侧收口：先
+> `fetchViewV2` 空白双空口径统一（`009af2f`，round-041），后
+> `SettingActivity` 播放设置新增「跳过片头片尾」行（`dfa21f9`，
+> round-042）。数字以 `docs/e2e/rounds/round-041/` /
+> `docs/e2e/rounds/round-042/`（`REPORT.md` / `summary.json`）与
+> `round-042/evidence/setting-skip-supplement.md` 为准。
+> Setting skip 行取代 §1.5「其它行（…跳过片头片尾…）因无消费点
+> 不展示」的口径——该行现已有 907 同源消费点（见下）。
+
+### fetchViewV2 空白双空口径修复（`009af2f`，round-041）
+
+- 修复：`BiliClient.fetchViewV2` 的 `card_type` / `object_id` 双空
+  判空由 `isEmptyStr`（不 trim）统一为 `isBlankStr`（trim 后判空），
+  与 `shouldRequestViewV2` 同口径；纯空白 `" "` 不再误发请求，双空
+  仍 `postError`「缺少 card_type/object_id」不发 HTTP。顺带闭合
+  §1.15 / `EVIDENCE_INDEX.md` §20.1 记下的 `isEmptyStr` vs
+  `isBlankStr` 轻微不一致（`PlayerActivity` 恒传非空，UI 不可达，
+  本轮以纯函数 / 源码接线断言钉死口径）。
+- `extractRoomIdFromLiveRoom` 百分号解码正例：`roomId=%34%35%36→456`
+  （带前后参数）、混合 `%3456`、键 `%72oomId`、解码后 `abc→-1`。
+- 审查 / 单测：`CardViewV2Test` 13 → **15/0/0/0**，全量单测
+  **1004/0/0/0**（round-040 的 1002，+2）。
+- round-041 复验（27 步，2026-12-24 16:29:54→16:42:10，736s）：
+  **PASS 25 / FAIL 0 / UNVERIFIED 2**，断言 **P169 / F0 / U2**
+  （171 条），exit_code=0，`defects.json=[]`；step19–26 全部保持
+  PASS，step11/12/13/14 播放全部 PASS；APK 7,890,126 B，sha256
+  `7ca1467b81f4343c7116e8b7db18f607e3119e086de157b7608fd36e4dfbef55`；
+  保数据 `install -r`、`firstInstallTime` 不变、`uname=lsCoco`
+  计数 1、dropbox 3→3；工具 selftest 526/526、`pngstat.py` 12/12。
+
+### SettingActivity「跳过片头片尾」行（`dfa21f9`，round-042）
+
+- 实现：`SettingActivity.rebuildPlayRows` 播放设置 pane 新增
+  `ROW_SKIP_TITLES_ENDINGS` 行，官方子序
+  **清晰度 → 跳过片头片尾 → 在线人数显示**（quality → skip →
+  online_display）；读写复用 `Prefs.getSkipTitlesAndEndings()`，
+  默认 true，与播放器 907（§1.13）同源——Setting 行是设置入口，
+  907 动态行仍只在播放器「更多」二级面板、仅 `clipAvailable` 时
+  展示，两个入口不合并。
+- 审查：reviewer-setting-skip **APPROVE**。
+- 单测：`SettingPageTest` **24/0/0/0**，全量单测
+  **1007/0/0/0**（round-041 的 1004，+3）。
+- round-042（27 步，2026-12-24 16:57:03→17:09:45，762s）：
+  **PASS 24 / FAIL 0 / UNVERIFIED 3**，断言 **P168 / F0 / U3**
+  （171 条），exit_code=0，`defects.json=[]`；step19–25 保持 PASS，
+  step11/12/13/14 播放全部 PASS。注意 step21 PASS 但其
+  `setting_play_default` 只断言「清晰度 + 在线人数显示」两行，
+  **未含新 skip 行**（工具三行断言在 round-043 落地，见 §1.17）；
+  唯一新增 UNVERIFIED 为 step26 `danmaku_more_hint`（1600ms
+  窗口内 6 次 dump 均无 `tv_player_hint`，行值已翻转，属时序
+  波动，round-043 已收口）。APK 7,890,634 B，sha256
+  `12e12db44013159f18714161f0b912bc1e68fb7a20758bf6ee8e0c62d7c96917`；
+  保数据 `install -r`、`firstInstallTime` 不变、`uname=lsCoco`
+  计数 1、dropbox 3→3；工具 selftest 526/526。
+- 补充实测（E2E 之后单独执行，**PASS**，
+  `round-042/evidence/setting-skip-supplement.md`）：直启
+  `SettingActivity`，三行 bounds 序：清晰度
+  `[464,221][531,255]` → 跳过片头片尾 `[464,381][599,415]` →
+  在线人数显示 `[464,541][599,575]`；skip 行初始「开启」
+  `selected=true`；tap「关闭」chip（606,467）翻转为「关闭」
+  `selected=true`；tap「开启」chip（506,467）切回「开启」
+  `selected=true`；恢复后 `bilitv_prefs.xml` 中
+  `skip_titles_endings=true`；全程前台 `SettingActivity`，无新
+  崩溃，BACK 回 `MainActivity`。
+
+## 1.17 E2E 工具 step21 / step26 改进（2026-12-24，`a1fb1d4`；round-043）
+
+> 本节为 §1.16 之后 E2E 工具（`tools/emulator-e2e/run_round.py`）
+> 收口：step21 播放设置三行顺序断言 + step26 hint logcat 兜底。
+> app 代码自 round-042（`dfa21f9`）未改，单测恒 1007；数字以
+> `docs/e2e/rounds/round-043/`（`REPORT.md` / `summary.json`）为准。
+
+- step21：`setting_play_default` 由「清晰度 + 在线人数显示」两行
+  AND 断言改为按 bounds top 升序断言三行
+  **清晰度 → 跳过片头片尾 → 在线人数显示**（含 §1.16 新行）。
+- step26：`danmaku_more_hint` dump 轮询耗尽后新增 logcat 兜底——
+  切换前 `logcat -c` 清空，取切换后末条 `danmaku toggled`
+  方向（`off` / `on`）与行值翻转方向比对；dump 命中时不走兜底。
+- 审查：reviewer-020 **REJECT**（乱序夹具测屏外门控）→ fix →
+  reviewer-020-2 **APPROVE**。工具 selftest **526/526 → 541/541**
+  （+15，含 step21 三行顺序 + step26 轮询耗尽 / 反向 / 负例夹具），
+  `pngstat.py` 恒 12/12。
+- round-043 复验（27 步，2026-12-24 17:33:27→17:45:58，751s）：
+  **PASS 25 / FAIL 0 / UNVERIFIED 2**，断言 **P169 / F0 / U2**
+  （171 条），exit_code=0，`defects.json=[]`；step21
+  `setting_play_default` 三行顺序断言 **PASS**；step26
+  `danmaku_more_hint` **PASS**（dump 轮询命中
+  `tv_player_hint='弹幕已关'`，与「开启」→「关闭」翻转方向一致；
+  本轮未触发 logcat 兜底，兜底路径仅由 selftest 541/541 夹具
+  覆盖——如实区分，未夸大为真机兜底实测）；step19–26 全部 PASS，
+  step11/12/13/14 播放全部 PASS。APK 7,890,639 B，sha256
+  `79b150609c23d4578ee187ad6d31f1d4ecbdeb7ac277a9678067894b5e51be06`
+  （app 源码未改，`assembleRelease --rerun-tasks` 新鲜重建，
+  较 round-042 +5 B）；保数据 `install -r`、`firstInstallTime`
+  不变、`uname=lsCoco` 计数 1、dropbox 3→3。剩余 UNVERIFIED 2
+  仍为 step03 气泡 / step07「猜你想搜」数据态。
+
 ## 2. reviewer-4 额外缺口（`docs/alignment` 仅 vectr note #1380 留档）
 
 | 缺口 | 状态 | 证据 / 原因 | 解锁条件 |
@@ -1378,6 +1477,32 @@ dump），已装 APK 与 `2e68f2e` 对应、无需重装：
   `defects.json=[]`、APK `ca3f1225…`（7,890,121 B），无 key 门控
   不发请求、播放正常。带 key 下发四 ext / `object_id=aid` 口径未
   实测，42 数据层待带 key 验证（见 §1.15）；910 维持缺席。
+- **fetchViewV2 空白双空口径修复（`009af2f`，round-041）**：
+  `fetchViewV2` 双空判空 `isEmptyStr` → 统一 `isBlankStr`（trim），
+  与 `shouldRequestViewV2` 同口径（纯空白不再误发请求）；`roomId`
+  百分号解码正例（`%34%35%36→456` 等）。`CardViewV2Test` 15/0/0/0，
+  单测 **1004/0/0/0**（+2 vs 1002）；round-041 27 步 **PASS 25 /
+  FAIL 0 / UNVERIFIED 2**、断言 P169/F0/U2、APK `7ca1467b…`
+  （7,890,126 B），step19–26 全部 PASS（见 §1.16）。
+- **SettingActivity「跳过片头片尾」行（`dfa21f9`，round-042）**：
+  播放设置 pane 新增 skip 行，官方子序 quality → skip →
+  online_display，复用 `Prefs skip_titles_endings`（默认 true）
+  与 907 同源；reviewer-setting-skip **APPROVE**。单测
+  **1007/0/0/0**（`SettingPageTest` 24，+3 vs 1004）；round-042
+  27 步 **PASS 24 / FAIL 0 / UNVERIFIED 3**、断言 P168/F0/U3，
+  APK `12e12db4…`（7,890,634 B）；step21 当轮只断言两行，skip 行
+  由补充实测单独验证 **PASS**（三行 bounds 序 + 开启→关闭→开启
+  恢复 + prefs `skip_titles_endings=true`，见 §1.16）。
+- **E2E 工具 step21 / step26 改进（`a1fb1d4`，round-043）**：
+  step21 `setting_play_default` 改 bounds top 升序三行断言；
+  step26 `danmaku_more_hint` dump 轮询耗尽后 logcat 兜底
+  （切换前 `logcat -c`、末条 `danmaku toggled` 方向判据）；
+  reviewer-020 REJECT（乱序夹具测屏外门控）→ fix →
+  reviewer-020-2 **APPROVE**；selftest **541/541**（+15 vs 526）。
+  app 代码自 round-042 未改，单测恒 1007；round-043 27 步
+  **PASS 25 / FAIL 0 / UNVERIFIED 2**、断言 P169/F0/U2、APK
+  `79b15060…`（7,890,639 B）；step21 三行断言 PASS，step26 hint
+  PASS（dump 命中，logcat 兜底仅 selftest 夹具覆盖，见 §1.17）。
 - **Phase 2b（903 + 通知中心 code 14）**：reviewer-39 / 41（play 903）REJECT →
   整改 → reviewer-41 REJECT（启动异常）→ fix2 → reviewer-43 **APPROVE**；
   reviewer-40 / 42 / 44（通知）REJECT → fix → reviewer-42 REJECT（code 小数）
@@ -1436,11 +1561,16 @@ dump），已装 APK 与 `2e68f2e` 对应、无需重装：
    下发**，39 / 53 只解析不消费，59 无入口。剩余阻塞：带 key
    下发四 ext / `object_id=aid` 口径实测、39 / 53 消费链路、
    59 资金链路评审（优先级 42 → 39 → 53 → 59 保留）；
+   `fetchViewV2` 双空判空 `isEmptyStr`（不 trim）与
+   `shouldRequestViewV2` 的 `isBlankStr` 不一致已在 `009af2f`
+   修复（统一 `isBlankStr`，round-041 复验，见 §1.16）；
     907 的原 `fetchTvPlayUrlMeta` 游客态 `data.clip` 探针已被
     `fetchTvPlayUrlClip` 实现取代（见 §1.13）；15/12/05 维持阻塞，
     59 涉资金不做假入口；910（49 音量均衡）ExoPlayer 无 loudnorm
     等价 DSP，维持缺席、不展示入口。
 3. **数据态（非缺陷）**：step03 气泡、step07「猜你想搜」随服务端数据变化而 UNVERIFIED。
+   round-041~043 均仍为此 2 步 UNVERIFIED（round-042 的第 3 步
+   step26 hint 时序 UNVERIFIED 已在 round-043 收口，见 §1.17）。
 4. **个人中心 Phase 2/3 剩余**：setting grid 仍未实现的模式（code 8，
    待 `access_key`、不实现）、播放器检测完整页（code 12 目前仅 uri
    门控）、帮助反馈 FEEDBACK / KEFU 提交端点（type1/3 展示版已做，
@@ -1498,6 +1628,15 @@ dump），已装 APK 与 `2e68f2e` 对应、无需重装：
     门控 + TV-only cheese 分流，reviewer-81 APPROVE，见 §1.12）；
     round-031/032 最终验收通过；`container_hot` 仍待 `access_key`。
     项。
+     2026-12-24 已完成：`SettingActivity` 播放设置新增「跳过片头片尾」
+     行（`dfa21f9`，官方子序 quality → skip → online_display，复用
+     `Prefs skip_titles_endings` 与 907 同源，reviewer-setting-skip
+     APPROVE，见 §1.16）；round-042 补充实测三行顺序 + 开关恢复
+     PASS，round-043 step21 三行顺序断言 PASS、step26 hint 由
+     round-042 的时序 UNVERIFIED 转 PASS（`a1fb1d4`，selftest
+     541/541，见 §1.17）。播放设置 pane 现为三行（清晰度 / 跳过
+     片头片尾 / 在线人数显示）；画面比例 / 编码格式 / 开机自动播放
+     / 音量均衡 / 解码等仍无消费点、不展示。
 5. **TV 部署**：round-014 APK 未入电视（两次尝试均 BLOCKED，电视不可达，
    见 `tv-deploy-round014.md` §1–§6 与 §7 重试）；round-015 部署亦 BLOCKED
    （2026-12-23 00:33–00:34，跳板机 `weather` 离线，两轮未安装，见

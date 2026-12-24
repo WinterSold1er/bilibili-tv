@@ -123,6 +123,9 @@ python3 tools/emulator-e2e/run_round.py \
 | round-038 | 2026-12-24 | UNVERIFIED（P24/F0/U3，断言 P168/F0/U3，exit 0） | 0（D-pad 导航进面板修复复验：step26 二级面板已进入、行 / 切换 / 切回 / BACK 全部 PASS，但 `danmaku_more_hint` 未捕获（1600ms 淡出时序）整步 UNVERIFIED P6/F0/U1；989 tests；APK `9001603d` 7,886,433 B；selftest 524/524） | [REPORT.md](rounds/round-038/REPORT.md) |
 | round-039 | 2026-12-24 | UNVERIFIED（P25/F0/U2，断言 P169/F0/U2，exit 0） | 0（hint 轮询抓取修复复验：step26 含 hint **PASS P7/F0/U0**（`弹幕已关` 与翻转方向一致）；989 tests；APK `2cc3d8f4` 7,886,433 B；selftest 526/526；901 已验证） | [REPORT.md](rounds/round-039/REPORT.md) |
 | round-040 | 2026-12-24 | UNVERIFIED（P25/F0/U2，断言 P169/F0/U2，exit 0） | 0（gated card/view_v2 数据层复验：27 步，1002 tests（+13 `CardViewV2Test`）；APK `ca3f1225` 7,890,121 B，commit `4387249`；无 TV key 门控不发请求、step11–14 播放正常；42 数据层已实现待带 key 实测，39/53 只解析、59 无入口；selftest 526/526） | [REPORT.md](rounds/round-040/REPORT.md) |
+| round-041 | 2026-12-24 | UNVERIFIED（P25/F0/U2，断言 P169/F0/U2，exit 0） | 0（fetchViewV2 空白双空口径修复复验：27 步，`isEmptyStr` → 统一 `isBlankStr`（trim）与 `shouldRequestViewV2` 同口径 + roomId 百分号解码正例；1004 tests（+2 `CardViewV2Test` 15）；APK `7ca1467b` 7,890,126 B，commit `009af2f`；step19–26 全部 PASS、播放正常；selftest 526/526） | [REPORT.md](rounds/round-041/REPORT.md) |
+| round-042 | 2026-12-24 | UNVERIFIED（P24/F0/U3，断言 P168/F0/U3，exit 0） | 0（SettingActivity 跳过片头片尾行实测：27 步，1007 tests（+3 `SettingPageTest` 24）；APK `12e12db4` 7,890,634 B，commit `dfa21f9`；step21 PASS 但只断言两行，补充实测三行 bounds 序 + 开启→关闭→开启恢复 PASS；step26 仅 `danmaku_more_hint` UNVERIFIED（1600ms 时序）；selftest 526/526） | [REPORT.md](rounds/round-042/REPORT.md) |
+| round-043 | 2026-12-24 | UNVERIFIED（P25/F0/U2，断言 P169/F0/U2，exit 0） | 0（E2E 工具 step21/26 改进复验：27 步，step21 三行顺序断言 + step26 hint logcat 兜底；reviewer-020 REJECT → fix → reviewer-020-2 APPROVE；app 代码自 round-042 未改，1007 tests；APK `79b15060` 7,890,639 B，commit `a1fb1d4`；step21 三行 PASS、step26 hint PASS（dump 命中，兜底仅 selftest 541/541 夹具覆盖）；selftest 541/541） | [REPORT.md](rounds/round-043/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -483,3 +486,28 @@ UNVERIFIED 2**、断言 P169/F0/U2、`defects.json=[]`、APK `ca3f1225`
 ext / `object_id=aid` 口径未实测（游客恒 76346），42 待带 key 验证。
 910（音量均衡）ExoPlayer 无 loudnorm 等价 DSP，维持缺席。TV 部署：
 round-036~040 无 TV 部署记录，电视当前仍为 round-011 APK。
+
+**2026-12-24 fetchViewV2 空白口径修复 + Setting skip 行 + step21/26
+工具改进（commit `009af2f` / `dfa21f9` / `a1fb1d4`）**：`fetchViewV2`
+双空判空 `isEmptyStr` → 统一 `isBlankStr`（trim）与
+`shouldRequestViewV2` 同口径（纯空白不再误发请求）+ roomId
+百分号解码正例（`%34%35%36→456` 等），`CardViewV2Test` 15、单测
+**1004/0/0/0**；round-041 27 步 **PASS 25 / FAIL 0 /
+UNVERIFIED 2**、断言 P169/F0/U2、APK `7ca1467b`（7,890,126 B），
+step19–26 全部 PASS。`SettingActivity` 播放设置新增「跳过片头片尾」
+行（官方子序 清晰度 → 跳过片头片尾 → 在线人数显示，复用
+`Prefs skip_titles_endings` 默认 true，与 907 同源），
+reviewer-setting-skip APPROVE，`SettingPageTest` 24、单测
+**1007/0/0/0**；round-042 27 步 **PASS 24 / FAIL 0 /
+UNVERIFIED 3**、断言 P168/F0/U3、APK `12e12db4`（7,890,634 B），
+step21 只断言两行，补充实测三行 bounds 序 + 开启→关闭→开启恢复
+PASS，step26 仅 `danmaku_more_hint` 时序 UNVERIFIED。E2E 工具
+改进：step21 `setting_play_default` 改 bounds top 升序三行断言；
+step26 hint dump 轮询耗尽后 logcat 兜底（切换前 `logcat -c`、
+末条 `danmaku toggled` 方向判据）；reviewer-020 REJECT（乱序夹具
+测屏外门控）→ fix → reviewer-020-2 APPROVE，selftest
+**541/541**（+15）；app 代码自 round-042 未改，单测恒 1007；
+round-043 27 步 **PASS 25 / FAIL 0 / UNVERIFIED 2**、断言
+P169/F0/U2、APK `79b15060`（7,890,639 B），step21 三行断言 PASS、
+step26 hint PASS（dump 命中，logcat 兜底仅 selftest 夹具覆盖）。
+TV 部署：round-041~043 无记录，电视当前仍为 round-011 APK。

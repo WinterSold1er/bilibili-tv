@@ -562,6 +562,34 @@ reviewer-901-2 REJECT → fix → reviewer-901-3 APPROVE。`fetchViewV2`
 | gated card/view_v2 审查 | reviewer-card-2 **APPROVE**（vectr #1675） | diff 只读审查：门控真实、四 ext 真实、参数 / 签名与 `fetchTvFollowList` 模板一致；未运行测试 / 构建，1002 自报需 round-040 实测（已确认）；轻微不一致：`fetchViewV2` 用 `isEmptyStr`（不 trim）vs `shouldRequestViewV2` 用 `isBlankStr`（trim），`PlayerActivity` 恒传非空、UI 不可达 |
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.14 / §1.15、`docs/alignment/PHASE2_BACKLOG.md` §7.12 / §7.13 | 901 已实现已验证；42 数据层已实现待带 key 实测、39 / 53 只解析、59 无入口；910（49）ExoPlayer 无 loudnorm 等价 DSP，维持缺席 |
 
+## 21. fetchViewV2 空白口径修复 + Setting skip 行 + step21/26 工具改进 + round-041~043 证据索引（2026-12-24）
+
+2026-12-24，commit `009af2f`（fetchViewV2 空白双空门控统一
+`isBlankStr` + roomId 百分号解码正例）+ `dfa21f9`
+（SettingActivity 播放设置「跳过片头片尾」行，官方子序
+quality → skip → online_display，复用 `Prefs
+skip_titles_endings` 与 907 同源；reviewer-setting-skip
+APPROVE）+ `a1fb1d4`（E2E 工具 step21 三行顺序断言 + step26
+hint logcat 兜底；reviewer-020 REJECT → fix → reviewer-020-2
+APPROVE）。数字以各轮 `summary.json` 为最终依据。app 代码自
+`dfa21f9` 至 round-043 未改，单测恒 1007。round-041~043 无
+TV 部署记录；电视当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-041 | 2026-12-24 | **25/0/2** | **169/0/2** | **0** | **`7ca1467b…`**（7,890,126 B，`7ca1467b81f4343c7116e8b7db18f607e3119e086de157b7608fd36e4dfbef55`） | **1004/0/0/0**（+2 `CardViewV2Test` 15） | `REPORT.md`（16:29:54→16:42:10，736s）；`defects.json=[]`；fetchViewV2 空白双空 `isEmptyStr` → 统一 `isBlankStr`（trim）与 `shouldRequestViewV2` 同口径（纯空白不误发），roomId 百分号解码正例（`%34%35%36→456` 等）；step19–26 全部 PASS、step11/12/13/14 播放全部 PASS；selftest 526/526、`pngstat.py` 12/12；`evidence/build-and-tests.txt`；保数据 `install -r`、dropbox 3→3 |
+| round-042 | 2026-12-24 | **24/0/3** | **168/0/3** | **0** | **`12e12db4…`**（7,890,634 B，`12e12db44013159f18714161f0b912bc1e68fb7a20758bf6ee8e0c62d7c96917`） | **1007/0/0/0**（+3 `SettingPageTest` 24） | `REPORT.md`（16:57:03→17:09:45，762s）；`defects.json=[]`；step21 PASS 但 `setting_play_default` 只断言两行（未含 skip 行）；补充实测 `evidence/setting-skip-supplement.md` **PASS**：三行 bounds 序 清晰度 `[464,221][531,255]` → 跳过片头片尾 `[464,381][599,415]` → 在线人数显示 `[464,541][599,575]`，开启 → 关闭 → 开启恢复、`skip_titles_endings=true`；step26 仅 `danmaku_more_hint` UNVERIFIED（1600ms 窗口 6 次 dump 均无 `tv_player_hint`，行值已翻转）；selftest 526/526；dropbox 3→3 |
+| round-043 | 2026-12-24 | **25/0/2** | **169/0/2** | **0** | **`79b15060…`**（7,890,639 B，`79b150609c23d4578ee187ad6d31f1d4ecbdeb7ac277a9678067894b5e51be06`） | **1007/0/0/0** | `REPORT.md`（17:33:27→17:45:58，751s）；`defects.json=[]`；step21 `setting_play_default` bounds top 升序三行断言 **PASS**；step26 `danmaku_more_hint` **PASS**（dump 命中 `tv_player_hint='弹幕已关'` 与翻转方向一致，本轮未触发 logcat 兜底，兜底仅 selftest 夹具覆盖）；app 源码未改、APK 新鲜重建较 round-042 +5 B；selftest **541/541**（+15）、`pngstat.py` 12/12；step03 / step07 数据态 UNVERIFIED；dropbox 3→3 |
+
+### 21.1 fetchViewV2 修复 / Setting skip 行 / step21-26 工具指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| fetchViewV2 空白口径修复 | `009af2f`：`BiliClient.java`（`isEmptyStr` → `isBlankStr`）+ `CardViewV2Test.java`（空白双空同口径纯函数 / 源码接线 + `extractRoomIdPercentDecodedCases` 解码正例） | 纯空白 `" "` 不再误发请求，双空仍 `postError` 不发 HTTP；闭合 §20.1 所记 `isEmptyStr` vs `isBlankStr` 不一致；round-041 实测 1004/0/0/0 |
+| Setting skip 行补充实测 | `rounds/round-042/evidence/setting-skip-supplement.md` + `evidence/setting-skip-supplement/dumps/{01-initial,02-after-toggle-off,03-restored}.xml`、`screenshots/*.png` | 直启 `SettingActivity` 三行 bounds 序 + 初始开启；tap（606,467）关闭翻转；tap（506,467）切回开启；`bilitv_prefs.xml` `skip_titles_endings=true`；无新崩溃 |
+| step21 / step26 工具改进 | `a1fb1d4`：`tools/emulator-e2e/run_round.py`（step21 三行 bounds top 升序断言；step26 切换前 `logcat -c` + dump 耗尽后末条 `danmaku toggled` 方向兜底） | reviewer-020 REJECT（乱序夹具测屏外门控）→ fix → reviewer-020-2 APPROVE；selftest 526 → **541/541**（含轮询耗尽 / 反向 / 负例夹具）；round-043 真机 dump 命中 hint，兜底未真实触发 |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.16 / §1.17、`docs/alignment/PHASE2_BACKLOG.md` §7.14、`docs/e2e/FINAL_ACCEPTANCE_REPORT_ALIGNMENT.md` §25 | Setting skip 行已实现已实测；42 数据层仍待带 TV `access_key` 实测、39 / 53 只解析、59 无入口；910（49）维持缺席 |
+
 ## 5. 检索建议
 
 - 复核某轮数字：先读该轮 `summary.json` 的 `totals`/`overall`/`exit_code`/`defects`，

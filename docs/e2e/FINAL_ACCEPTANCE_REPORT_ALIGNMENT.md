@@ -1233,3 +1233,103 @@ change_mode（code 8）**不实现、待 `access_key`**；help 提交
 任务清单见 `docs/alignment/PHASE2_BACKLOG.md` §7.12 / §7.13。
 TV 部署：round-036~040 无记录；电视当前仍为 round-011 APK
 （`bdc2f7ea…`）。
+
+## 25. 增补（2026-12-24）：fetchViewV2 空白口径修复 + Setting skip 行 + step21/26 工具改进 + round-041~043
+
+> 本节为增补，不改写 §1~§24 的收口记录。代码基线：`009af2f`
+> （fetchViewV2 空白双空门控统一 `isBlankStr` + roomId 百分号
+> 解码正例）+ `dfa21f9`（SettingActivity 播放设置「跳过片头
+> 片尾」行）+ `a1fb1d4`（E2E 工具 step21 三行顺序断言 + step26
+> hint logcat 兜底）。数字以 `docs/e2e/rounds/round-041` ~
+> `round-043/`（`REPORT.md` / `summary.json` / `defects.json` /
+> `evidence/`）为准；E2E 工具 27 步（step21 `setting-pages` /
+> step26 `danmaku-more`）；`isImplementedCode` 不变。app 代码
+> 自 `dfa21f9` 至 round-043 未改，单测恒 1007。round-041~043
+> 无 TV 部署记录，电视当前仍为 round-011 APK。
+
+### 25.1 fetchViewV2 空白双空口径修复（`009af2f`，round-041）
+
+- 修复：`BiliClient.fetchViewV2` 的 `card_type` / `object_id`
+  双空判空由 `isEmptyStr`（不 trim）统一为 `isBlankStr`（trim
+  后判空），与 `shouldRequestViewV2` 同口径；纯空白 `" "` 不再
+  误发请求，双空仍 `postError`「缺少 card_type/object_id」不发
+  HTTP，闭合 §24.2 / `EVIDENCE_INDEX.md` §20.1 所记不一致。
+  `extractRoomIdFromLiveRoom` 百分号解码正例：`roomId=%34%35%36→456`
+  （带前后参数）、混合 `%3456`、键 `%72oomId`、解码后 `abc→-1`。
+- 单测：`CardViewV2Test` 13 → **15/0/0/0**，全量单测
+  **1004/0/0/0**（+2 vs 1002）。round-041 27 步 **PASS 25 /
+  FAIL 0 / UNVERIFIED 2**、断言 P169/F0/U2、exit 0、
+  `defects.json=[]`，APK `7ca1467b…`（7,890,126 B）；
+  step19–26 全部 PASS、step11/12/13/14 播放全部 PASS；
+  selftest 526/526。
+
+### 25.2 SettingActivity「跳过片头片尾」行（`dfa21f9`，round-042）
+
+- 实现：`SettingActivity.rebuildPlayRows` 播放设置 pane 新增
+  `ROW_SKIP_TITLES_ENDINGS` 行，官方子序
+  **清晰度 → 跳过片头片尾 → 在线人数显示**（quality → skip →
+  online_display）；读写复用 `Prefs.getSkipTitlesAndEndings()`，
+  默认 true，与播放器 907（§23）同源。Setting 行是设置入口，
+  907 动态行仍只在播放器「更多」二级面板、仅 `clipAvailable`
+  时展示，两个入口不合并。
+- 审查：reviewer-setting-skip **APPROVE**。单测
+  `SettingPageTest` **24/0/0/0**，全量单测 **1007/0/0/0**
+  （+3 vs 1004）。
+- round-042 27 步 **PASS 24 / FAIL 0 / UNVERIFIED 3**、断言
+  P168/F0/U3、APK `12e12db4…`（7,890,634 B）；step21 PASS 但
+  `setting_play_default` 只断言两行，skip 行由补充实测单独
+  验证 **PASS**：三行 bounds 序 清晰度 `[464,221][531,255]` →
+  跳过片头片尾 `[464,381][599,415]` → 在线人数显示
+  `[464,541][599,575]`；开启 → 关闭 → 开启恢复，恢复后
+  `bilitv_prefs.xml` 中 `skip_titles_endings=true`。step26 唯一
+  新增 UNVERIFIED 为 `danmaku_more_hint`（1600ms 窗口 6 次
+  dump 均无 `tv_player_hint`，行值已翻转，时序波动）。
+
+### 25.3 E2E 工具 step21 / step26 改进（`a1fb1d4`，round-043）
+
+- step21：`setting_play_default` 由两行 AND 断言改为按 bounds
+  top 升序断言三行（清晰度 → 跳过片头片尾 → 在线人数显示），
+  含 §25.2 新行。step26：`danmaku_more_hint` dump 轮询耗尽后
+  新增 logcat 兜底——切换前 `logcat -c` 清空，取切换后末条
+  `danmaku toggled` 方向（`off` / `on`）与行值翻转方向比对；
+  dump 命中时不走兜底。
+- 审查：reviewer-020 **REJECT**（乱序夹具测屏外门控）→ fix →
+  reviewer-020-2 **APPROVE**。工具 selftest **526/526 →
+  541/541**（+15，含 step21 三行顺序 + step26 轮询耗尽 /
+  反向 / 负例夹具），`pngstat.py` 恒 12/12。
+- round-043 27 步 **PASS 25 / FAIL 0 / UNVERIFIED 2**、断言
+  P169/F0/U2、exit 0、`defects.json=[]`；step21 三行顺序断言
+  **PASS**；step26 `danmaku_more_hint` **PASS**（dump 轮询命中
+  `tv_player_hint='弹幕已关'`，与「开启」→「关闭」翻转方向
+  一致；本轮未触发 logcat 兜底，兜底路径仅由 selftest
+  541/541 夹具覆盖——如实区分，未夸大为真机兜底实测）。
+  APK `79b15060…`（7,890,639 B，app 源码未改，新鲜重建较
+  round-042 +5 B）；step19–26 全部 PASS、播放正常。
+
+### 25.4 round-041~043 结果
+
+| 轮次 | 步骤 P/F/U | 断言 P/F/U | exit | 单测 | APK | 要点 |
+|---|---|---|---|---|---|---|
+| round-041 | **25/0/2** | **169/0/2** | **0** | **1004/0/0/0**（+2） | **7,890,126 B**，`7ca1467b81f4343c7116e8b7db18f607e3119e086de157b7608fd36e4dfbef55` | fetchViewV2 空白口径修复复验（16:29:54→16:42:10，736s）；`defects.json=[]`；step19–26 全部 PASS；selftest 526/526 |
+| round-042 | **24/0/3** | **168/0/3** | **0** | **1007/0/0/0**（+3） | **7,890,634 B**，`12e12db44013159f18714161f0b912bc1e68fb7a20758bf6ee8e0c62d7c96917` | Setting skip 行（16:57:03→17:09:45，762s）；step21 只断言两行，补充实测三行顺序 + 切换恢复 PASS；step26 仅 hint UNVERIFIED；selftest 526/526 |
+| round-043 | **25/0/2** | **169/0/2** | **0** | **1007/0/0/0** | **7,890,639 B**，`79b150609c23d4578ee187ad6d31f1d4ecbdeb7ac277a9678067894b5e51be06` | step21/26 工具改进复验（17:33:27→17:45:58，751s）；step21 三行断言 PASS、step26 hint PASS（dump 命中）；app 代码未改；selftest 541/541 |
+
+三轮保数据 `install -r`、`firstInstallTime` 不变、`uname=lsCoco`
+计数 1、dropbox 3→3；UNVERIFIED（step03 气泡 / step07「猜你想搜」）
+均为服务端数据态，与本批改动无关。
+
+### 25.5 剩余阻塞与 TV 部署现状
+
+fetchViewV2 空白口径已统一、Setting skip 行已实现已实测、
+step21/26 工具改进已收口，均不再阻塞；42 数据层仍待带 TV
+`access_key` 实测下发四 ext / `object_id=aid` 口径，39 / 53
+只解析、59 涉资金须独立评审；910（49）维持缺席。剩余：
+TRI-05 / 12 / 14 维持阻塞；change_mode（code 8）**不实现、
+待 `access_key`**；help 提交（不可做，端点未证实）；已登录
+`switch_account` 账号管理（AccountManager **不建议**）；vip /
+coupon 与 `cl_my_asset` → `/coupon`；myinfo / combine 的 TV
+`access_key` 态实测；`his_favo_guide_model`；`container_hot`
+仍待 `access_key`；播放器检测完整页（code 12 仅 uri 门控）。
+任务清单见 `docs/alignment/PHASE2_BACKLOG.md` §7.14。
+TV 部署：round-041~043 无记录；电视当前仍为 round-011 APK
+（`bdc2f7ea…`）。

@@ -798,3 +798,79 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   key 实测；39 / 53 只解析；59 无入口、涉资金须独立评审。
 - 910（音量均衡，49）：ExoPlayer 无 loudnorm 等价 DSP，维持缺席，
   不展示入口（TRI-05 / §4 口径不变）。
+
+## 7.14 验证状态（2026-12-24，fetchViewV2 空白口径修复 + Setting skip 行 + step21/26 工具改进 + round-041~043）
+
+- 代码：commit `009af2f`（fetchViewV2 空白双空门控统一
+  `isBlankStr` + roomId 百分号解码正例）+ `dfa21f9`
+  （SettingActivity 播放设置「跳过片头片尾」行）+ `a1fb1d4`
+  （E2E 工具 step21 三行顺序断言 + step26 hint logcat 兜底，
+  `tools/emulator-e2e/run_round.py`）；app 代码自 `dfa21f9`
+  至 round-043 未改。清单见 `docs/alignment/RESOLUTION.md`
+  §1.16 / §1.17。
+- fetchViewV2 修复：`fetchViewV2` 的 `card_type` / `object_id`
+  双空判空由 `isEmptyStr`（不 trim）统一为 `isBlankStr`（trim
+  后判空），与 `shouldRequestViewV2` 同口径，纯空白不再误发
+  HTTP；`extractRoomIdFromLiveRoom` 百分号解码正例
+  （`roomId=%34%35%36→456`、混合 `%3456`、键 `%72oomId`、
+  解码后 `abc→-1`）。`CardViewV2Test` 13 → 15/0/0/0，全量单测
+  **1004/0/0/0**（round-041）。
+- Setting skip 行：`SettingActivity.rebuildPlayRows` 播放设置
+  pane 新增 `ROW_SKIP_TITLES_ENDINGS` 行，官方子序
+  清晰度 → 跳过片头片尾 → 在线人数显示，读写复用
+  `Prefs.getSkipTitlesAndEndings()`（默认 true），与播放器
+  907 同源；reviewer-setting-skip **APPROVE**。`SettingPageTest`
+  **24/0/0/0**，全量单测 **1007/0/0/0**（round-042 起恒 1007）。
+- E2E 工具改进：step21 `setting_play_default` 改 bounds top
+  升序三行断言；step26 `danmaku_more_hint` dump 轮询耗尽后
+  logcat 兜底（切换前 `logcat -c`、末条 `danmaku toggled`
+  方向判据）；reviewer-020 **REJECT**（乱序夹具测屏外门控）→
+  fix → reviewer-020-2 **APPROVE**；selftest
+  **526/526 → 541/541**（+15），`pngstat.py` 恒 12/12。
+- E2E round-041（27 步，2026-12-24 16:29:54→16:42:10，736s）：
+  **PASS 25 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），
+  断言 **P169 / F0 / U2**（171 条），exit_code=0，`defects.json=[]`；
+  step19–26 全部保持 PASS，step11/12/13/14 播放全部 PASS；
+  APK 7,890,126 B，sha256
+  `7ca1467b81f4343c7116e8b7db18f607e3119e086de157b7608fd36e4dfbef55`；
+  保数据 `install -r`、`firstInstallTime` 不变、`uname=lsCoco`
+  计数 1、dropbox 3→3；selftest 526/526。
+- E2E round-042（27 步，2026-12-24 16:57:03→17:09:45，762s）：
+  **PASS 24 / FAIL 0 / UNVERIFIED 3**，断言 **P168 / F0 / U3**
+  （171 条），exit_code=0，`defects.json=[]`；step19–25 保持
+  PASS，step11/12/13/14 播放全部 PASS；step21 PASS 但
+  `setting_play_default` 只断言两行（未含 skip 行），skip 行
+  由补充实测单独验证 **PASS**（三行 bounds 序：清晰度
+  `[464,221][531,255]` → 跳过片头片尾 `[464,381][599,415]` →
+  在线人数显示 `[464,541][599,575]`；开启 → 关闭 → 开启恢复，
+  `bilitv_prefs.xml` `skip_titles_endings=true`，
+  `evidence/setting-skip-supplement.md`）；step26 唯一新增
+  UNVERIFIED 为 `danmaku_more_hint`（1600ms 窗口 6 次 dump 均
+  无 `tv_player_hint`，行值已翻转，时序波动）；APK 7,890,634 B，
+  sha256
+  `12e12db44013159f18714161f0b912bc1e68fb7a20758bf6ee8e0c62d7c96917`；
+  保数据 `install -r`、`firstInstallTime` 不变、`uname=lsCoco`
+  计数 1、dropbox 3→3；selftest 526/526。
+- E2E round-043（27 步，2026-12-24 17:33:27→17:45:58，751s）：
+  **PASS 25 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），
+  断言 **P169 / F0 / U2**（171 条），exit_code=0，`defects.json=[]`；
+  step21 `setting_play_default` 三行顺序断言 **PASS**；step26
+  `danmaku_more_hint` **PASS**（dump 命中
+  `tv_player_hint='弹幕已关'`，与翻转方向一致；本轮未触发
+  logcat 兜底，兜底仅 selftest 夹具覆盖）；step19–26 全部 PASS，
+  step11/12/13/14 播放全部 PASS；APK 7,890,639 B，sha256
+  `79b150609c23d4578ee187ad6d31f1d4ecbdeb7ac277a9678067894b5e51be06`
+  （app 源码未改，新鲜 `assembleRelease --rerun-tasks` 重建，
+  较 round-042 +5 B）；保数据 `install -r`、`firstInstallTime`
+  不变、`uname=lsCoco` 计数 1、dropbox 3→3；selftest
+  **541/541**。
+- 部署 / 剩余：round-041~043 无 TV 部署记录，电视当前仍为
+  round-011 APK；42 数据层仍待带 TV `access_key` 实测下发四
+  ext / `object_id=aid` 口径，39 / 53 只解析、59 无入口；
+  TRI-05/09/10/11/12/14/15 阻塞口径不变；`container_hot` 仍待
+  `access_key`；change_mode（code 8）不实现、待 `access_key`；
+  help 提交不可做；已登录 `switch_account` 账号管理不建议
+  实现；vip / coupon 与 `cl_my_asset` → `/coupon`；
+  `his_favo_guide_model`；播放器检测完整页（code 12 仅 uri
+  门控）；myinfo / combine 的 TV `access_key` 态仍待实测；
+  910（49）维持缺席。
