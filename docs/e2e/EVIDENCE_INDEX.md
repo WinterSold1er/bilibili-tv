@@ -531,6 +531,37 @@ reviewer-907-3 **APPROVE**。数字以 `round-035/summary.json` 为最终
 | 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.13、`docs/alignment/PHASE2_BACKLOG.md` §7.11 | TRI-16 由阻塞转为已实现已复现；剩余：TRI-05/09/10/11/12/14/15 阻塞（`fetchTvCardView` 探针解锁 39/42/53/59）、`container_hot` 仍待 `access_key`、change_mode（待 `access_key`）、help 提交（不可做）、vip / coupon、`his_favo_guide_model`、播放器检测完整页（code 12 仅 uri 门控） |
 | 电视连通性 | `evidence/tv-connectivity-2026-12-24.md` | **BLOCKED**：2026-12-24 09:51 跳板机 `weather` 离线约 9 小时、SSH 超时、两轮 `tvconnect.sh` 均 fail fast，未到达电视、零 UI 操作；用户指示电视不可用、全部改在 `emulator-5556` 复现（只读引用、未修改） |
 
+## 20. 901「弹幕开关」+ gated card/view_v2 + round-036~040 证据索引（2026-12-24）
+
+2026-12-24，commit `b2d2753`（901 实现）+ `b79d691`（step26 D-pad
+导航 + hint 轮询修复）+ `4387249`（gated card/view_v2 数据层，已推送
+origin main）：901 插为「更多」二级面板第二位（906→**901**→902→903→
+908→911），`PlayerActivity` 同步当前态、overlay / 进「更多」重同步；
+reviewer-901-2 REJECT → fix → reviewer-901-3 APPROVE。`fetchViewV2`
+仅 `TvAuthStore.isValid()` 发请求、四 ext 解析、42 `roomId` 提取 →
+直播路由；39 / 53 只解析、59 无入口；reviewer-card-2 APPROVE
+（diff 只读，未运行测试 / 构建）。数字以各轮 `summary.json` 为最终
+依据。round-036~040 无 TV 部署记录；电视当前仍为 round-011 APK。
+
+| 轮次 | 日期 | 步骤 P/F/U | 断言 P/F/U | exit | APK sha256（前缀） | 单测 | 关键证据 |
+|---|---|---|---|---|---|---|---|
+| round-036 | 2026-12-24 | **24/0/2** | **162/0/2** | **0** | **`c7a36512…`**（7,886,429 B，`c7a3651219af468fa88f120773c193ced27cf3d6432d9d8f0c7a8db6528d9a1e`） | **989/0/0/0**（+6 vs 983） | `REPORT.md`（13:14:16→13:25:35，679s）；`defects.json=[]`；26 步（00–25，无 step 26）；未重装，设备 base.apk 与本地一致；step19–25 全部保持 PASS；901 补充实测 `evidence/danmaku-901-supplement.md`（最终一轮 **6/6 PASS**：第 2 位 / 切换 hint `弹幕已关` + logcat `danmaku toggled: off` / 切回 `danmaku toggled: on`；首轮 13:27 未进二级 UNVERIFIED 如实保留，`run.log` 尾行 UNVERIFIED 与 `901-result.json` 并存）；dropbox 3→3 |
+| round-037 | 2026-12-24 | **24/1/2** | **164/1/6** | **1** | **`6c2542b5…`**（7,886,433 B，`6c2542b5412eb12a128829073e2ba3196fc5131078770a5ad5b9e477914d5130`） | **989/0/0/0** | `REPORT.md`（14:11:24→14:23:33，729s）；27 步首跑 step26；`NEW_DEFECT` 1：`EMU-26-danmaku-more-row`（step26 FAIL P2/F1/U4，两次进入 dump 仍为一级 5 行）；`evidence/step26-diagnosis.md`（tap 首键被焦点层夺焦、计数偏移一格，非面板逻辑错误）；selftest 520/520、`pngstat.py` 12/12；保数据 `install -r` |
+| round-038 | 2026-12-24 | **24/0/3** | **168/0/3** | **0** | **`9001603d…`**（7,886,433 B，`9001603d369bfd715a56de99cb2d616aa14eadc071761f29b86559adab4ec408`） | **989/0/0/0** | `REPORT.md`（15:09:10→15:21:38，749s）；`defects.json=[]`；D-pad 导航修复复验：step26 二级面板已进入、行 / 切换 / 切回 / BACK 全部 PASS，但 `danmaku_more_hint` 未捕获（1600ms 淡出）整步 **UNVERIFIED P6/F0/U1**；selftest 524/524、`pngstat.py` 12/12 |
+| round-039 | 2026-12-24 | **25/0/2** | **169/0/2** | **0** | **`2cc3d8f4…`**（7,886,433 B，`2cc3d8f4b9f40aaeecffb0a0f7200dee07f6b0b0e30777628935eba38e6c79ac`） | **989/0/0/0** | `REPORT.md`（15:28:55→15:41:26，751s）；`defects.json=[]`；hint 轮询修复复验：step26 **PASS P7/F0/U0**（`tv_player_hint='弹幕已关'` 与翻转方向一致，切回 dump 含 `弹幕已开`）；selftest **526/526**、`pngstat.py` 12/12；step03 / step07 数据态 UNVERIFIED；dropbox 3→3 |
+| round-040 | 2026-12-24 | **25/0/2** | **169/0/2** | **0** | **`ca3f1225…`**（7,890,121 B，`ca3f122522989d1dedf533ddc9108700ddeaab5b3b9ef52ab3ede926a0241822`） | **1002/0/0/0**（+13 `CardViewV2Test`） | `REPORT.md`（16:01:33→16:14:05，752s）；`defects.json=[]`；step19–26 全部保持 PASS（step26 P7/F0/U0）；step11/12/13/14 播放全部 PASS；无 TV `access_key`，门控不发请求且不影响播放；selftest 526/526、`pngstat.py` 12/12；`evidence/build-and-tests.txt`；dropbox 3→3 |
+
+### 20.1 901 与 gated card/view_v2 指针（本批）
+
+| 证据 | 位置 | 内容 |
+|---|---|---|
+| 901 补充实测 | `rounds/round-036/evidence/danmaku-901-supplement.md` + `evidence/danmaku-901-supplement-work/901-result.json`（6 项检查）+ `dumps/901-{more-try1,after-toggle,after-restore}.xml` | 最终一轮 13:34:08→13:35:21：901 第 2 位、初始 `开启`；切换翻 `关闭` + `tv_player_hint`「弹幕已关」+ logcat `danmaku toggled: off`；切回 `开启` + `danmaku toggled: on`。首轮（13:27）未进二级面板 UNVERIFIED 如实保留 |
+| step26 FAIL 诊断 | `rounds/round-037/evidence/step26-diagnosis.md` | tap 开面板后首个 DPAD_DOWN 被焦点层夺焦（`focused=(none)` → `btn_icon_next`，`selectedRow` 保持 0），其余键被预路由消费、计数偏移一格；`PlayerSettingsPanel` `DOWN×4+CENTER` 在纯 D-pad 路径下成立，修复只需改 harness 开面板方式，不改 app 代码 |
+| step26 hint 轮询修复 | `b79d691`（`tools/emulator-e2e/run_round.py`）+ round-038 / round-039 `REPORT.md` | 1600ms 窗口内 ~200ms 轮询 dump（最多 6 次）；round-038 仍 UNVERIFIED（P6/F0/U1），round-039 PASS P7/F0/U0 捕获 `弹幕已关` |
+| gated card/view_v2 实现 | vectr #1674（实现）/ #1672（官方规格与判定）/ `4387249`：`BiliClient.java`（`fetchViewV2` 门控 + `buildViewV2Params` 38 参）、`Models.java`（四 ext + `extractRoomIdFromLiveRoom`）、`PlayerActivity.java`（`STATE_READY` 门控拉取 + `roomId>0` 路由）、`CardViewV2Test.java`（13 用例） | 仅 `TvAuthStore.isValid()` + key 非空发请求；39 / 53 只解析存 `lastViewV2Card`；59 无入口。未验证：带 key 下发四 ext / `object_id=aid` 口径（游客恒 76346） |
+| gated card/view_v2 审查 | reviewer-card-2 **APPROVE**（vectr #1675） | diff 只读审查：门控真实、四 ext 真实、参数 / 签名与 `fetchTvFollowList` 模板一致；未运行测试 / 构建，1002 自报需 round-040 实测（已确认）；轻微不一致：`fetchViewV2` 用 `isEmptyStr`（不 trim）vs `shouldRequestViewV2` 用 `isBlankStr`（trim），`PlayerActivity` 恒传非空、UI 不可达 |
+| 对齐权威表 / 待办 | `docs/alignment/RESOLUTION.md` §1.14 / §1.15、`docs/alignment/PHASE2_BACKLOG.md` §7.12 / §7.13 | 901 已实现已验证；42 数据层已实现待带 key 实测、39 / 53 只解析、59 无入口；910（49）ExoPlayer 无 loudnorm 等价 DSP，维持缺席 |
+
 ## 5. 检索建议
 
 - 复核某轮数字：先读该轮 `summary.json` 的 `totals`/`overall`/`exit_code`/`defects`，

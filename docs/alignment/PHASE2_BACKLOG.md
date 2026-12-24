@@ -119,9 +119,9 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
 |---|---|---|
 | TRI-05 | 音量均衡(49) 子面板 | ExoPlayer 栈无 loudnorm 等价 DSP；需能力评估 |
 | TRI-06 | 举报(47) | **已实现（reviewer-70 复查）**：`BiliClient.buildTvLiveFeedbackListUrl` / `fetchTvLiveFeedbackList` / `submitTvLiveFeedback`（`/x/tv/live/feedback/list`、`/x/tv/live/feedback/add`）+ `PlayerActivity.openLiveFeedbackPanel`；`FeedbackDataTest` / `PlayerFeedbackPanelTest`；需 `access_key` |
-| TRI-09 | 「视频同款」(53=`0x35`) | `AutoPlayCard.ad_ext.blue_link_ad`（`LinkAd`），数据源为 `GET /x/tv/card/view_v2`（**不是** playurl 字段）；无 TV `access_key` 时阻塞；待 `fetchTvCardView` 探针 |
-| TRI-10 | 「去看原片」(39=`0x27`) | `AutoPlayCard.pgc_ext` 的 `entrance` / `entrance_v2` / `entrance_v3`（`buttons[].schema` / `jump_url`）→ Router `handStrUrl` 深链；数据源为 `GET /x/tv/card/view_v2`（**不是** playurl 字段）；无 TV `access_key` 时阻塞；待 `fetchTvCardView` 探针 |
-| TRI-11 | 「正在直播」(42=`0x2a`) | `AutoPlayCard.ugc_ext.up_ext.live_room` 含 `roomId`，数据源为 `GET /x/tv/card/view_v2`（**不是** playurl 字段）；无 TV `access_key` 时阻塞；待 `fetchTvCardView` 探针（优先级最高，解析 `roomId` 成本小） |
+| TRI-09 | 「视频同款」(53=`0x35`) | `AutoPlayCard.ad_ext.blue_link_ad`（`LinkAd`），数据源为 `GET /x/tv/card/view_v2`（**不是** playurl 字段）；无 TV `access_key` 时阻塞。**数据层已实现（2026-12-24，`4387249`，见 §7.13）：`ad_ext` 解析（`LinkAd` 空模型占位）仅解析、不消费 / 不上报；入口仍缺席** |
+| TRI-10 | 「去看原片」(39=`0x27`) | `AutoPlayCard.pgc_ext` 的 `entrance` / `entrance_v2` / `entrance_v3`（`buttons[].schema` / `jump_url`）→ Router `handStrUrl` 深链；数据源为 `GET /x/tv/card/view_v2`（**不是** playurl 字段）；无 TV `access_key` 时阻塞。**数据层已实现（2026-12-24，`4387249`，见 §7.13）：`pgc_ext` 仅解析存 `lastViewV2Card`、不消费跳转；入口仍缺席** |
+| TRI-11 | 「正在直播」(42=`0x2a`) | `AutoPlayCard.ugc_ext.up_ext.live_room` 含 `roomId`，数据源为 `GET /x/tv/card/view_v2`（**不是** playurl 字段）；无 TV `access_key` 时阻塞。**数据层已实现（2026-12-24，`4387249`，见 §7.13）：`extractRoomIdFromLiveRoom` + `roomId>0` → `openLiveFromEndPage` 直播路由；待带 TV key 实测下发** |
 | TRI-12 | 「听视频」(54=`0x36`) | 仅儿童模式 `BlockScreenListen` 遮罩；维持阻塞 |
 | TRI-14 | 「多视角切换」(15=`0xf`) | `RelatedLiveMenuData` 用 `PlayerDataSource` 多路列表，本仓直播单格式；维持阻塞 |
 | TRI-15 | 「为TA充电」(59=`0x3b`) | `AutoPlayCard.purchase_entry`（`button_style` / `jump_type` / `schema` 等）→ `cashier_desk` 原生收银台（非 WebView）；数据源为 `GET /x/tv/card/view_v2`，无 TV `access_key` 时阻塞；涉资金不做假入口，维持阻塞 |
@@ -707,3 +707,94 @@ Round 8 已实现 code 11 的 type1/3 展示版（见下表，提交仍未做）
   coupon 与 `cl_my_asset` → `/coupon`；`his_favo_guide_model`；播放器
   检测完整页（code 12 仅 uri 门控）；myinfo / combine 的 TV
   `access_key` 态仍待实测。
+
+## 7.12 验证状态（2026-12-24，901「弹幕开关」VOD/PGC「更多」二级面板 + round-036~039）
+
+- 代码：commit `b2d2753`（901 实现，step 26 自动化修复 `b79d691`）；
+  `PlayerSettingsPanel`「更多」二级面板 901 插为第二位（906→**901**→
+  902→903→908→911，907 仅 `clipAvailable` 时动态插入）；初始值取
+  当前弹幕开关态，切换翻转行值并走 `setDanmakuEnabled` 链路
+  （hint `弹幕已关` / `弹幕已开` + logcat `danmaku toggled: off/on`）；
+  `PlayerActivity` 打开「更多」同步当前态，弹幕设置 overlay /
+  进「更多」重同步 901 行值。本节 901 是 VOD/PGC「更多」二级面板
+  行，与 TRI-33 直播形态 901（并入直播单行菜单）是两个入口。
+  清单见 `docs/alignment/RESOLUTION.md` §1.14。
+- 审查：reviewer-901-2 **REJECT**（overlay 不同步）→ fix →
+  reviewer-901-3 **APPROVE**。
+- 单测：**989/0/0/0**（round-035 的 983，+6；`PlayerMorePanelTest` /
+  `PlayerLiveMorePanelTest`）；app 代码自 `b2d2753` 至 round-039
+  未改，单测恒 989。
+- E2E round-036（26 步，2026-12-24 13:14:16→13:25:35，679s）：
+  **PASS 24 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），
+  断言 **P162 / F0 / U2**（164 条），exit_code=0，`defects.json=[]`；
+  APK 7,886,429 B，sha256
+  `c7a3651219af468fa88f120773c193ced27cf3d6432d9d8f0c7a8db6528d9a1e`
+  （未重装，设备 base.apk 与本地一致）；901 补充实测
+  `evidence/danmaku-901-supplement.md`（最终一轮 13:34:08→13:35:21，
+  `901-result.json`）：**6/6 PASS**——第 2 位 / 初始 `开启` /
+  切换翻 `关闭` + hint `弹幕已关` + logcat `danmaku toggled: off` /
+  切回 `开启` + `danmaku toggled: on`（首轮与补充前两轮未进二级 /
+  落空结果如实保留）。
+- step 26 自动化（27 步，工具扩至 00–26）：
+  round-037（14:11:24→14:23:33，729s）**PASS 24 / FAIL 1 /
+  UNVERIFIED 2**、断言 P164/F1/U6、exit_code=1，`NEW_DEFECT` 1
+  `EMU-26-danmaku-more-row`（step26 FAIL P2/F1/U4）——根因
+  `evidence/step26-diagnosis.md`：harness tap 开面板后首个
+  DPAD_DOWN 被焦点层夺焦、计数整体偏移一格，非面板导航逻辑错误；
+  D-pad 导航修复（`b79d691`，不改 app 代码）→ round-038
+  （15:09:10→15:21:38，749s）**PASS 24 / FAIL 0 / UNVERIFIED 3**、
+  断言 P168/F0/U3、exit_code=0，`defects.json=[]`，step26
+  **UNVERIFIED P6/F0/U1**（行 / 切换 / 切回 / BACK 全部 PASS，
+  仅 `danmaku_more_hint` 未捕获，hint 1600ms 淡出时序敏感）→
+  hint 1600ms 窗口 ~200ms 轮询抓取修复（`b79d691`）→ round-039
+  （15:28:55→15:41:26，751s）**PASS 25 / FAIL 0 / UNVERIFIED 2**、
+  断言 **P169 / F0 / U2**（171 条），exit_code=0，`defects.json=[]`，
+  step26 **PASS P7/F0/U0**（含 hint `弹幕已关`，切回 dump 含
+  `弹幕已开`）；selftest 520/520 → 524/524 → **526/526**，
+  `pngstat.py` 恒 12/12；APK `6c2542b5…` → `9001603d…` →
+  `2cc3d8f4b9f40aaeecffb0a0f7200dee07f6b0b0e30777628935eba38e6c79ac`
+  （7,886,433 B）；保数据 `install -r`、`firstInstallTime` 不变、
+  `uname=lsCoco` 计数 1、dropbox 3→3。
+- 结论：901 **已实现、已验证**（人工 6/6 + step 26 自动化含 hint
+  全 PASS）。剩余 UNVERIFIED 2（step03 / step07）均为服务端数据态。
+
+## 7.13 验证状态（2026-12-24，gated card/view_v2 数据层 + round-040；910 维持缺席）
+
+- 代码：commit `4387249`（父 `b79d691`，已推送 origin main）；
+  `BiliClient.fetchViewV2(cardType, objectId, cb)` 仅
+  `TvAuthStore.isValid()` + access_key 非空时发请求（异常按无凭据），
+  `card_type` / `object_id` 双空 → `postError` 不发 HTTP；参数
+  `buildViewV2Params` 按官方 38 参顺序（`view_type="1"` … `playlist_id`）
+  后接公共参数 + `ts`，`signParams(APPSEC)` + TV UA + Buvid；
+  `Models.AutoPlayCard` 补 `autoPlay` / `liveExt` / `pgcExt`
+  （`entrance` 7 字段 + `entranceV2` / `entranceV3` 空模型占位）/
+  `ugcExt.upExt.liveRoom`（String URL）/ `adExt`（`blue_link_ad`
+  `List<LinkAd>` 空模型占位）/ `purchaseEntry`（9 字段 String
+  占位，不消费）；纯函数 `extractRoomIdFromLiveRoom`（无 `?` /
+  无 `roomId` / 空值 / 非数字 → -1，首个命中、百分号解码）。
+  `PlayerActivity` 仅 `STATE_READY` 且 `!isLive && epId<=0 &&
+  resolvedAid>0` 时以 `card_type="1"` / `object_id=aid` 拉取，
+  `viewV2Gen` + `issuedKey` 去重、回调代际校验；**仅 `roomId>0`
+  → `openLiveFromEndPage` 直播路由**（42）。39 / 53 仅解析存
+  `lastViewV2Card`、不消费；59 无消费入口。清单见
+  `docs/alignment/RESOLUTION.md` §1.15。
+- 审查：reviewer-card-2 **APPROVE**（diff 只读审查，未运行测试 /
+  构建；1002 为实现自报，round-040 实测确认；vectr #1675）。
+- 单测：新增 `CardViewV2Test` 13 用例 → **1002/0/0/0**（基线 989
+  +13）；`:app:assembleRelease --offline` BUILD SUCCESSFUL。
+- E2E round-040（27 步，2026-12-24 16:01:33→16:14:05，752s）：
+  **PASS 25 / FAIL 0 / UNVERIFIED 2**（step03 / step07 数据态），
+  断言 **P169 / F0 / U2**（171 条），exit_code=0，`defects.json=[]`
+  （NEW_DEFECT 0）；step19–26 全部保持 PASS（step26 P7/F0/U0）；
+  step11/12/13/14 播放全部 PASS；APK 7,890,121 B，sha256
+  `ca3f122522989d1dedf533ddc9108700ddeaab5b3b9ef52ab3ede926a0241822`；
+  保数据 `install -r`、`firstInstallTime` 不变、`uname=lsCoco`
+  计数 1、dropbox 3→3；selftest **526/526**、`pngstat.py` 12/12；
+  本轮无 TV `access_key`，门控不发请求且不影响播放。
+- 未验证风险：带 TV access_key 时 `view_type=1` 是否下发四 ext、
+  `object_id=aid` 口径均未带 key 实测（游客 `view_type=1` 恒
+  76346、`view_type=2` 无四 ext）；`EntranceV2` / `EntranceV3` /
+  `LinkAd` 内部字段未取证（空模型占位）。42 数据层已实现、待带
+  key 实测；39 / 53 只解析；59 无入口、涉资金须独立评审。
+- 910（音量均衡，49）：ExoPlayer 无 loudnorm 等价 DSP，维持缺席，
+  不展示入口（TRI-05 / §4 口径不变）。

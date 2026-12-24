@@ -1137,3 +1137,99 @@ TV 部署：round-035 无记录；电视连通性探测
 用户指示电视不可用、全部改在 `emulator-5556` 复现），只读引用、
 本文未修改；电视当前仍为 round-011 APK
 （`bdc2f7ea…`）。
+
+## 24. 增补（2026-12-24）：901「弹幕开关」+ gated card/view_v2 数据层 + round-036~040
+
+> 本节为增补，不改写 §1~§23 的收口记录。代码基线：`b2d2753`
+> （901 实现）+ `b79d691`（step26 D-pad 导航 + hint 轮询修复）+
+> `4387249`（gated card/view_v2 数据层，已推送 origin main）。
+> 数字以 `docs/e2e/rounds/round-036` ~ `round-040/`（`REPORT.md` /
+> `summary.json` / `defects.json` / `evidence/`）为准；E2E 工具 27
+> 步（step26 `danmaku-more`）；`isImplementedCode` 不变。round-036~040
+> 无 TV 部署记录，电视当前仍为 round-011 APK。
+
+### 24.1 901「弹幕开关」VOD/PGC「更多」二级面板（已实现、已验证）
+
+- 槽位：`PlayerSettingsPanel`「更多」二级面板 901 插为第二位
+  （906 进度显示 → **901 弹幕开关** → 902 视频信息 → 903 问题反馈
+  → 908 镜像播放 → 911 在线人数显示，907 仅 `clipAvailable` 时
+  动态插入）；初始值取当前弹幕开关态，切换翻转行值并走
+  `setDanmakuEnabled` 链路（hint `弹幕已关` / `弹幕已开` + logcat
+  `danmaku toggled: off/on`）。`PlayerActivity` 打开「更多」同步
+  当前态，弹幕设置 overlay 打开 / 关闭与进「更多」时重同步 901
+  行值。本节 901 是 VOD/PGC「更多」二级面板行，与 TRI-33 直播
+  形态 901（并入直播单行菜单）是两个入口。
+- 审查：reviewer-901-2 **REJECT**（overlay 不同步）→ fix →
+  reviewer-901-3 **APPROVE**。单测 **989/0/0/0**（+6 vs 983）。
+- round-036 补充实测（`evidence/danmaku-901-supplement.md`，最终
+  一轮 13:34:08→13:35:21，`901-result.json`）：**6/6 PASS**——
+  第 2 位 / 初始 `开启` / 切换翻 `关闭` + hint `弹幕已关` + logcat
+  `danmaku toggled: off` / 切回 `开启` + `danmaku toggled: on`；
+  首轮未进二级面板 UNVERIFIED 如实保留。
+- step 26 自动化：round-037 **FAIL**（P24/F1/U2、断言 P164/F1/U6、
+  `EMU-26-danmaku-more-row`；`evidence/step26-diagnosis.md`：harness
+  tap 开面板首键被焦点层夺焦、计数偏移一格）→ D-pad 导航修复
+  （`b79d691`，不改 app 代码）→ round-038 **UNVERIFIED**（P24/F0/U3、
+  step26 P6/F0/U1，行 / 切换 / 切回 / BACK 全部 PASS，仅
+  `danmaku_more_hint` 未捕获）→ hint 1600ms 窗口 ~200ms 轮询修复
+  → round-039 step26 含 hint **PASS P7/F0/U0**。app 代码自
+  `b2d2753` 至 round-039 未改，单测恒 989。
+
+### 24.2 gated card/view_v2 数据层（数据层已实现；42 待带 key 实测）
+
+- 门控：`BiliClient.fetchViewV2` 仅 `TvAuthStore.isValid()` +
+  access_key 非空时发请求（异常按无凭据），`card_type` /
+  `object_id` 双空 → `postError` 不发 HTTP；参数按官方 38 参
+  顺序（`view_type="1"` … `playlist_id`）后接公共参数 + `ts`，
+  `signParams(APPSEC)` + TV UA + Buvid。
+- 四 ext 解析：`Models.AutoPlayCard` 补 `autoPlay` / `liveExt` /
+  `pgcExt`（`entrance` 7 字段 + `entranceV2` / `entranceV3` 空模型
+  占位）/ `ugcExt.upExt.liveRoom`（String URL）/ `adExt`
+  （`blue_link_ad` 空模型占位）/ `purchaseEntry`（9 字段占位，
+  不消费）；纯函数 `extractRoomIdFromLiveRoom`（无 `?` / 无
+  `roomId` / 空值 / 非数字 → -1，首个命中、百分号解码）。
+  `PlayerActivity` 仅 `STATE_READY` 且 `!isLive && epId<=0 &&
+  resolvedAid>0` 时以 `card_type="1"` / `object_id=aid` 拉取，
+  `viewV2Gen` + `issuedKey` 去重、回调代际校验；**仅 `roomId>0`
+  → `openLiveFromEndPage` 直播路由**（42）。39 / 53 仅解析存
+  `lastViewV2Card`、不消费；59 无消费入口。
+- 审查：reviewer-card-2 **APPROVE**（diff 只读，未运行测试 /
+  构建；1002 自报，round-040 实测确认）。单测 **1002/0/0/0**
+  （+13 `CardViewV2Test`）。
+- 未验证风险：带 TV access_key 时 `view_type=1` 是否下发四 ext、
+  `object_id=aid` 口径未带 key 实测（游客恒 76346，`view_type=2`
+  无四 ext）；`EntranceV2` / `EntranceV3` / `LinkAd` 内部字段未
+  取证（空模型占位）。42 数据层已实现、待带 key 实测；39 / 53
+  只解析；59 涉资金须独立评审。910（音量均衡，49）：ExoPlayer
+  无 loudnorm 等价 DSP，维持缺席、不展示入口。
+
+### 24.3 round-036~040 结果
+
+| 轮次 | 步骤 P/F/U | 断言 P/F/U | exit | 单测 | APK | 要点 |
+|---|---|---|---|---|---|---|
+| round-036 | **24/0/2** | **162/0/2** | **0** | **989/0/0/0**（+6 vs 983） | **7,886,429 B**，`c7a3651219af468fa88f120773c193ced27cf3d6432d9d8f0c7a8db6528d9a1e` | 26 步（13:14:16→13:25:35，679s）；未重装；901 补充实测 6/6 PASS |
+| round-037 | **24/1/2** | **164/1/6** | **1** | **989/0/0/0** | **7,886,433 B**，`6c2542b5412eb12a128829073e2ba3196fc5131078770a5ad5b9e477914d5130` | 27 步首跑 step26；`NEW_DEFECT` 1 `EMU-26-danmaku-more-row`（tap 首键夺焦）；selftest 520/520 |
+| round-038 | **24/0/3** | **168/0/3** | **0** | **989/0/0/0** | **7,886,433 B**，`9001603d369bfd715a56de99cb2d616aa14eadc071761f29b86559adab4ec408` | D-pad 导航修复复验；step26 P6/F0/U1（仅 hint 未捕获）；selftest 524/524 |
+| round-039 | **25/0/2** | **169/0/2** | **0** | **989/0/0/0** | **7,886,433 B**，`2cc3d8f4b9f40aaeecffb0a0f7200dee07f6b0b0e30777628935eba38e6c79ac` | hint 轮询修复复验；step26 **PASS P7/F0/U0**；selftest 526/526；901 已验证 |
+| round-040 | **25/0/2** | **169/0/2** | **0** | **1002/0/0/0**（+13） | **7,890,121 B**，`ca3f122522989d1dedf533ddc9108700ddeaab5b3b9ef52ab3ede926a0241822` | gated card/view_v2 复验；`defects.json=[]`；无 TV key 门控不发请求、step11–14 播放正常；selftest 526/526 |
+
+五轮保数据 `install -r`、`firstInstallTime` 不变、`uname=lsCoco`
+计数 1、dropbox 3→3；UNVERIFIED（step03 气泡 / step07「猜你想搜」）
+均为服务端数据态，与本批改动无关。round-036~039 的 app 代码自
+`b2d2753` 未改（单测恒 989）；round-040 单测 1002（+13）。
+
+### 24.4 剩余阻塞与 TV 部署现状
+
+901 已实现、已验证，不再阻塞；gated card/view_v2 数据层已实现
+（42 待带 key 实测、39 / 53 只解析、59 无入口）；910（49）维持
+缺席。剩余：带 TV key 下发四 ext / `object_id=aid` 口径实测、
+39 / 53 消费链路、59 资金链路评审；TRI-05 / 12 / 14 维持阻塞；
+change_mode（code 8）**不实现、待 `access_key`**；help 提交
+（不可做，端点未证实）；已登录 `switch_account` 账号管理
+（AccountManager **不建议**）；vip / coupon 与
+`cl_my_asset` → `/coupon`；myinfo / combine 的 TV
+`access_key` 态实测；`his_favo_guide_model`；`container_hot`
+仍待 `access_key`；播放器检测完整页（code 12 仅 uri 门控）。
+任务清单见 `docs/alignment/PHASE2_BACKLOG.md` §7.12 / §7.13。
+TV 部署：round-036~040 无记录；电视当前仍为 round-011 APK
+（`bdc2f7ea…`）。

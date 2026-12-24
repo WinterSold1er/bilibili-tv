@@ -118,6 +118,11 @@ python3 tools/emulator-e2e/run_round.py \
 | round-031 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（Round 13：收藏容器门控验证，26 步；947 tests；APK `c8c8eabe` 7,875,290 B，commit `0ac52f2`；selftest 492/492；step25 PASS（P8），`container_watch_later` bounds 右移 `(471, 366, 791, 551)` 仍屏内；收藏容器补充实测 folders=9 totalMedia=95 visible=true、点 → FavActivity 9 夹 → BACK 仍可见；dropbox 3→3） | [REPORT.md](rounds/round-031/REPORT.md) |
 | round-032 | 2026-12-23 | UNVERIFIED（P24/F0/U2，断言 P158/F0/U2，exit 0） | 0（**最终验收**：reviewer-81 APPROVE 后最终代码重跑；949 tests；APK `d46f10d9` 7,875,339 B；selftest 492/492、26 步、pngstat 12/12；收藏容器复核 COLD 447ms、folders=9 totalMedia=95、点 → FavActivity 9 夹 → BACK；dropbox 3→3） | [REPORT.md](rounds/round-032/REPORT.md) |
 | round-035 | 2026-12-24 | UNVERIFIED（P24/F0/U2，断言 P162/F0/U2，exit 0） | 0（907「跳过片头片尾」实现后回归：26 步，983 tests（+34 vs 949）；APK `948cfaa8` 7,885,157 B，commit `2e68f2e`；step19–25 全部保持 PASS；907 补充实测 PGC 预警 toast 已捕获，907 行 / seek 因 HUD 竞态 UNVERIFIED；复现验证（`6205982`）907 行 / 458→549 seek / 开关关闭不再跳 PASS，UGC 行缺席 dump UNVERIFIED；电视连通性 BLOCKED，改虚拟机复现） | [REPORT.md](rounds/round-035/REPORT.md) |
+| round-036 | 2026-12-24 | UNVERIFIED（P24/F0/U2，断言 P162/F0/U2，exit 0） | 0（901「弹幕开关」实现后回归：26 步，989 tests（+6 vs 983）；APK `c7a36512` 7,886,429 B，commit `b2d2753`；step19–25 全部保持 PASS；901 补充实测最终一轮 **6/6 PASS**（第 2 位 / 切换 hint+logcat / 切回开启），首轮未进二级面板 UNVERIFIED 如实保留） | [REPORT.md](rounds/round-036/REPORT.md) |
+| round-037 | 2026-12-24 | FAIL（P24/F1/U2，断言 P164/F1/U6，exit 1） | 1（27 步新增 step26 `danmaku-more` 首跑 FAIL：`EMU-26-danmaku-more-row` step26 `danmaku_more_row` P2/F1/U4——tap 开面板首键被焦点层夺焦、计数偏移一格（`evidence/step26-diagnosis.md`）；989 tests；APK `6c2542b5` 7,886,433 B；selftest 520/520；app 代码自 `b2d2753` 未改） | [REPORT.md](rounds/round-037/REPORT.md) |
+| round-038 | 2026-12-24 | UNVERIFIED（P24/F0/U3，断言 P168/F0/U3，exit 0） | 0（D-pad 导航进面板修复复验：step26 二级面板已进入、行 / 切换 / 切回 / BACK 全部 PASS，但 `danmaku_more_hint` 未捕获（1600ms 淡出时序）整步 UNVERIFIED P6/F0/U1；989 tests；APK `9001603d` 7,886,433 B；selftest 524/524） | [REPORT.md](rounds/round-038/REPORT.md) |
+| round-039 | 2026-12-24 | UNVERIFIED（P25/F0/U2，断言 P169/F0/U2，exit 0） | 0（hint 轮询抓取修复复验：step26 含 hint **PASS P7/F0/U0**（`弹幕已关` 与翻转方向一致）；989 tests；APK `2cc3d8f4` 7,886,433 B；selftest 526/526；901 已验证） | [REPORT.md](rounds/round-039/REPORT.md) |
+| round-040 | 2026-12-24 | UNVERIFIED（P25/F0/U2，断言 P169/F0/U2，exit 0） | 0（gated card/view_v2 数据层复验：27 步，1002 tests（+13 `CardViewV2Test`）；APK `ca3f1225` 7,890,121 B，commit `4387249`；无 TV key 门控不发请求、step11–14 播放正常；42 数据层已实现待带 key 实测，39/53 只解析、59 无入口；selftest 526/526） | [REPORT.md](rounds/round-040/REPORT.md) |
 
 **历史收敛（round-002/003 连续两轮 0 新增缺陷）**：**通过**——0 未解决缺陷。
 详见 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md)（早期最终验收报告）与
@@ -458,3 +463,23 @@ PGC ep 276902 / season 28000 预警 toast 两次捕获、clip 日志无失败；
 09:51，**BLOCKED**：跳板机 `weather` 离线约 9 小时、SSH 超时、零 UI
 操作；用户指示电视不可用、全部改在 `emulator-5556` 复现），只读引用、
 本段未修改；电视当前仍为 round-011 APK。
+
+**2026-12-24 901「弹幕开关」+ gated card/view_v2（commit `b2d2753` /
+`b79d691` / `4387249`）**：901 插为 VOD/PGC「更多」二级面板第二位
+（906→**901**→902→903→908→911），`PlayerActivity` 打开面板同步当前态、
+弹幕 overlay / 进「更多」重同步；reviewer-901-2 REJECT（overlay 不同步）
+→ fix → reviewer-901-3 APPROVE。round-036（26 步）901 补充实测最终一轮
+**6/6 PASS**；step 26 自动化 round-037 **FAIL**（tap 首键夺焦，`EMU-26-danmaku-more-row`）
+→ D-pad 导航修复 → round-038 **UNVERIFIED**（step26 P6/F0/U1，hint 未捕获）
+→ hint 1600ms 轮询修复 → round-039 step26 含 hint **PASS P7/F0/U0**，
+27 步 P25/F0/U2、断言 P169/F0/U2、selftest 526/526、APK `2cc3d8f4`，
+单测恒 989。gated card/view_v2：`fetchViewV2` 仅
+`TvAuthStore.isValid()` 发请求（38 参官方顺序 + 公共参数 + `ts`），
+四 ext 解析、42 `extractRoomIdFromLiveRoom` → 直播路由；39/53 只解析、
+59 无入口；reviewer-card-2 APPROVE；单测 **1002/0/0/0**（+13
+`CardViewV2Test`）。round-040（27 步）**PASS 25 / FAIL 0 /
+UNVERIFIED 2**、断言 P169/F0/U2、`defects.json=[]`、APK `ca3f1225`
+（7,890,121 B），无 TV key 门控不发请求、播放正常；带 key 下发四
+ext / `object_id=aid` 口径未实测（游客恒 76346），42 待带 key 验证。
+910（音量均衡）ExoPlayer 无 loudnorm 等价 DSP，维持缺席。TV 部署：
+round-036~040 无 TV 部署记录，电视当前仍为 round-011 APK。
