@@ -5305,7 +5305,8 @@ def step_20(rnd):
 # 源码口径（SettingActivity/SettingPageLogic/strings_setting.xml +
 # round-019 setting-supplement 实测 dump）：左栏 setting_tab_text 四 tab
 # （播放设置/隐私设置/高级设置/分区管理，TextView 本身 clickable/focusable）；
-# 播放 pane 行程序化无 rid（文案 清晰度/在线人数显示 + chips 文案）；
+# 播放 pane 行程序化无 rid（文案 清晰度/跳过片头片尾/在线人数显示 + chips 文案，
+# 子序见 PLAY_ROWS_ORDER，round-042 setting-skip-supplement 实测）；
 # 隐私 pane：setting_privacy_status/setting_privacy_rv/setting_privacy_retry
 # （错误态 retry 由 GONE→VISIBLE，uiautomator 排除 GONE 子树 → retry 节点在场
 # ⇔ 错误重试态）/ 行 privacy_item_label；高级 pane：setting_advanced_title/
@@ -5317,11 +5318,39 @@ def step_20(rnd):
 # 分区管理 tab：selectTab(3) 直接 startActivity RegionManageActivity（无内嵌
 # pane），BACK 返回 SettingActivity（selectedTab 保持 3）。
 SETTING_TABS = ("播放设置", "隐私设置", "高级设置", "分区管理")
+# 播放设置 pane 三行官方子序（round-042 setting-skip-supplement 实测 dump
+# 01-initial.xml bounds top：清晰度 [464,221] → 跳过片头片尾 [464,381] →
+# 在线人数显示 [464,541]；行程序化无 rid，文案为唯一口径）。三行初始
+# chip 选中态不硬编码（skip/在线人数默认开启但 5205 类记忆/上次态可变），
+# 仅断行在场 + 屏内 + 按 bounds top 升序与本序一致。
+PLAY_ROWS_ORDER = ("清晰度", "跳过片头片尾", "在线人数显示")
 SETTING_DIALOG_TITLES = ("关闭个性化内容推荐", "关闭个性化内容显示")
 SETTING_PRIVACY_WAIT_S = float(os.environ.get("E2E_SETTING_PRIVACY_WAIT", "10"))
 SETTING_PRIVACY_POLL_S = float(os.environ.get("E2E_SETTING_PRIVACY_POLL", "1.0"))
 SETTING_DIALOG_WAIT_S = float(os.environ.get("E2E_SETTING_DIALOG_WAIT", "5"))
 SETTING_DIALOG_POLL_S = float(os.environ.get("E2E_SETTING_DIALOG_POLL", "0.5"))
+
+
+def _play_rows_order(root, w, h):
+    """播放设置 pane 三行顺序判据 → (ok, found)：
+    仅收文案精确等于 PLAY_ROWS_ORDER 任一成员且 bounds 完全屏内的节点
+    （屏外已布局节点在 dump 中也算在场，不得作屏内证据），按 bounds top
+    升序排列后须与 PLAY_ROWS_ORDER 逐项一致（缺行/乱序/重复同名不计——
+    每行只取首个屏内命中）；found 为按 top 升序的命中文案列表（供 FAIL
+    detail 定位缺哪行/序错在哪）。root=None → (False, [])。不查 chip
+    selected——初始值不硬编码。"""
+    if root is None or not w or not h:
+        return False, []
+    hits = {}
+    for n in iter_nodes(root):
+        label = node_label(n)
+        if label not in PLAY_ROWS_ORDER or label in hits:
+            continue
+        b = parse_bounds(n.get("bounds"))
+        if b and _bounds_on_screen(b, w, h):
+            hits[label] = b[1]
+    found = [label for label, _top in sorted(hits.items(), key=lambda kv: kv[1])]
+    return found == list(PLAY_ROWS_ORDER), found
 
 
 def _find_setting_tab(root, label):
@@ -5713,25 +5742,28 @@ def step_21(rnd):
             rnd.record("setting_tabs", "FAIL",
                        f"左栏 tab 缺失: {missing_tabs}（在场: {tab_texts}；{p_d}）",
                        expected="、".join(SETTING_TABS), actual="missing=" + "|".join(missing_tabs))
-        texts = {node_label(n) for n in iter_nodes(root_d)}
         title_ok = any(node_label(n) == "播放设置"
                        and (n.get("resource-id") or "").endswith("/setting_play_title")
                        for n in iter_nodes(root_d))
-        # VISIBLE_PLAY_ROWS 恒两行：须两行皆在，任一缺失即锚点不完整。
-        rows_ok = "清晰度" in texts and "在线人数显示" in texts
+        # 三行顺序判据（round-042 实测）：清晰度 → 跳过片头片尾 → 在线人数显示，
+        # 按 bounds top 升序、屏内门控；任一行缺失/乱序即锚点不完整。
+        _w21, _h21 = rnd.geometry[:2] if rnd.geometry else (1280, 720)
+        rows_ok, rows_found = _play_rows_order(root_d, _w21, _h21)
         if title_ok and rows_ok:
             rnd.record("setting_play_default", "PASS",
-                       "默认播放 pane 在场（setting_play_title=播放设置）且两行皆在"
-                       "（清晰度 + 在线人数显示）")
+                       "默认播放 pane 在场（setting_play_title=播放设置）且三行按"
+                       "bounds top 升序齐备（清晰度 → 跳过片头片尾 → 在线人数显示）")
         elif visible_text_count(root_d) == 0:
             rnd.unverified("setting_play_default",
                            "dump 0 可见文本节点——无法区分「播放 pane 未上屏」与"
                            f"「通道失明」，不下 FAIL（{p_d}）")
         else:
             rnd.record("setting_play_default", "FAIL",
-                       f"默认播放 pane 锚点缺失: title_ok={title_ok} rows_ok={rows_ok}（{p_d}）",
-                       expected="setting_play_title=播放设置 + 清晰度/在线人数显示行",
-                       actual=f"title_ok={title_ok} rows_ok={rows_ok}")
+                       f"默认播放 pane 锚点缺失/行序不符: title_ok={title_ok} "
+                       f"rows_ok={rows_ok} rows_found={rows_found}（{p_d}）",
+                       expected="setting_play_title=播放设置 + 清晰度/跳过片头片尾/"
+                                "在线人数显示三行按 bounds top 升序且屏内",
+                       actual=f"title_ok={title_ok} rows_found={rows_found}")
     rnd.shot("21-setting-play")
     # 隐私 → 高级 → 分区管理；任一段前台已非 SettingActivity 则后续段显式
     # UNVERIFIED（不静默省略），清理回 MainActivity。
@@ -7120,6 +7152,67 @@ def _poll_danmaku_hint(rnd, expected_hint, flipped_value, w, h):
     return last_hint, False
 
 
+# 弹幕切换 logcat 兜底（round-036 人工实测：PlayerActivity.setDanmakuEnabled
+# 以 TAG=BiliTV.Player 打 `danmaku toggled: on|off`，直播附 ` (live)` 后缀；
+# tv_player_hint 仅 1600ms 淡出，dump 轮询 6 次仍可能全 miss——logcat 为
+# 同一 setDanmakuEnabled 调用点的第二证据通道）。仅在 dump 轮询耗尽且行值
+# 已翻转时作兜底：方向须与翻转一致（开启→关闭=off、关闭→开启=on），
+# 取 buffer 内最后一条（切换前已 logcat -c 清 buffer，历史条目不得作证）；
+# 无条目/方向相反 → 不命中，调用方记 UNVERIFIED，绝不假 PASS。
+DANMAKU_TOGGLED_RE = re.compile(
+    r"BiliTV\.Player[^:\n]*: danmaku toggled: (on|off)\b")
+
+
+def _danmaku_toggled_states(text):
+    """logcat 文本中 TAG=BiliTV.Player 的 `danmaku toggled: on|off` 有序状态
+    列表（其它 tag 的同文案/其它 BiliTV.Player 日志均排除；` (live)` 后缀
+    兼容）。text 为空/None → []。"""
+    return DANMAKU_TOGGLED_RE.findall(text or "")
+
+
+def _danmaku_logcat_match(text, initial, flipped_value):
+    """logcat 兜底方向判据 → (matched, last_state)：
+    须 flipped_value ∈ DANMAKU_ROW_VALUES 且与 initial 不同；取最后一条
+    toggled 状态，flipped_value 为「关闭」期望末条 off、「开启」期望末条
+    on——仅末条方向一致才命中（历史条目在末条之前不作证，防旧日志假 PASS）。
+    无条目/方向相反/未翻转 → (False, 末条或 None)。"""
+    if flipped_value not in DANMAKU_ROW_VALUES or flipped_value == initial:
+        return False, None
+    states = _danmaku_toggled_states(text)
+    if not states:
+        return False, None
+    expected = "off" if flipped_value == "关闭" else "on"
+    return states[-1] == expected, states[-1]
+
+
+def _clear_logcat_before_toggle(rnd):
+    """切换 CENTER 前清 logcat buffer（`logcat -c`），使兜底抓取只含本次
+    切换产生的条目——历史 toggled 条目不得污染方向判据。失败仅记日志
+    （兜底仍以末条方向判，不因清 buffer 失败中止切换）。"""
+    try:
+        rnd.dev.shr("logcat -c", timeout=10)
+    except Exception as e:
+        rnd.slog(f"26: logcat -c 清 buffer 失败（兜底以末条方向判）: {e!r}")
+
+
+def _danmaku_hint_logcat(rnd, initial, flipped_value):
+    """dump 轮询耗尽后 logcat 兜底：复用 logcat_slice_cmd 的 tag 白名单
+    精确过滤（BiliTV.Player:V，结构化 shr 通道查 rc/超时），→
+    (matched, last_state)（语义见 _danmaku_logcat_match；通道失败 →
+    (False, None)，不以空输出猜「无条目」）。"""
+    try:
+        r = rnd.dev.shr(logcat_slice_cmd((PLAYER_STATE_LOG_TAG,), tail=100),
+                        timeout=25)
+    except Exception as e:
+        rnd.slog(f"26: hint logcat 兜底抓取异常: {e!r}")
+        return False, None
+    if not getattr(r, "ok", False) or getattr(r, "timed_out", False):
+        rnd.slog(f"26: hint logcat 兜底通道失败 rc={getattr(r, 'rc', '?')} "
+                 f"timed_out={getattr(r, 'timed_out', '?')}")
+        return False, None
+    return _danmaku_logcat_match(r.stdout or "", initial, flipped_value)
+
+
 def _danmaku_more_cleanup(rnd):
     """早期失败/中止清理：四发 BACK（二级→一级→关面板→退出播放器）+ 回首页。
     不记 danmaku_more_back——成功路径的 BACK 断言在 _danmaku_more_exit 单独核验。"""
@@ -7158,8 +7251,10 @@ def step_26(rnd):
     settle 立即截图+复 dump，hint 仅 1600ms）→ 行值翻转且 tv_player_hint
     「弹幕已关」/「弹幕已开」与翻转方向一致（未翻转则 hint 不作 PASS 证据；
     首 dump 未命中方向一致 hint 时在 1600ms 窗口内以 ~200ms 间隔至多再
-    dump 5 次、共 6 次轮询抓 hint，任一次命中即 PASS、全部未命中仍
-    UNVERIFIED）→ DPAD_CENTER 切回恢复原值（切回段沿用单次 dump 判行值
+    dump 5 次、共 6 次轮询抓 hint，任一次命中即 PASS；轮询耗尽时以切换
+    前 logcat -c 清 buffer 后的 BiliTV.Player `danmaku toggled: off|on`
+    末条方向兜底（与翻转一致即 PASS，否则 UNVERIFIED，不假 PASS）
+    ）→ DPAD_CENTER 切回恢复原值（切回段沿用单次 dump 判行值
     恢复，不设 hint 判定）→
     四发 BACK 回 Main。⚠️ 全程屏内 bounds 门控、禁无门控 OK/CENTER，不触
     退出登录/危险操作。失败分流：二级面板未进/无 901 行 → FAIL（901 已在
@@ -7351,9 +7446,11 @@ def step_26(rnd):
     rnd.shot("26-danmaku-more")
     # 切换：DOWN×idx901 落 901 行（moreSelectedRow 初始 0），DPAD_CENTER 切换；
     # 短 settle 立即截图+复 dump——tv_player_hint 仅 1600ms 淡出，首 dump
-    # 未命中方向一致 hint 时由 _poll_danmaku_hint 在窗口内快速轮询抓取。
+    # 未命中方向一致 hint 时由 _poll_danmaku_hint 在窗口内快速轮询抓取；
+    # 轮询耗尽后以切换时刻 logcat（切换前 logcat -c 清 buffer）兜底。
     for _ in range(idx901):
         rnd.key("DPAD_DOWN", settle=0.5)
+    _clear_logcat_before_toggle(rnd)
     rnd.key("DPAD_CENTER", settle=0.15)
     shot_off = rnd.shot("26-after-toggle")
     if shot_off is not None:
@@ -7397,17 +7494,29 @@ def step_26(rnd):
             rnd.record("danmaku_more_hint", "PASS",
                        f"tv_player_hint={polled_hint!r} 轮询捕获且与翻转方向一致"
                        f"（{initial!r} -> {val_a!r}）")
-        elif polled_hint:
-            rnd.unverified("danmaku_more_hint",
-                           f"轮询期间 tv_player_hint={polled_hint!r} 未命中方向一致"
-                           f"hint（期望『{expected_hint}』，{initial!r} -> {val_a!r}）"
-                           "（1600ms 淡出窗口内 6 次 dump 均未捕获方向一致 hint，"
-                           "方向/时序不可证，不假 FAIL；dump 已留档）")
         else:
-            rnd.unverified("danmaku_more_hint",
-                           f"切换后 1600ms 窗口内 6 次 dump 均无 tv_player_hint"
-                           f"（hint 仅 1600ms 淡出，dump 时序敏感；行值已翻转"
-                           f"={flipped}；dump {p_a} 已留档）")
+            # dump 轮询耗尽：logcat 兜底（切换前已 logcat -c 清 buffer，
+            # 末条 BiliTV.Player `danmaku toggled: off|on` 方向须与行值
+            # 翻转一致才命中——同一 setDanmakuEnabled 调用点第二证据）。
+            logcat_ok, log_state = _danmaku_hint_logcat(rnd, initial, val_a)
+            if logcat_ok:
+                rnd.record("danmaku_more_hint", "PASS",
+                           f"dump 轮询 6 次未捕获 tv_player_hint，logcat 兜底命中"
+                           f"BiliTV.Player `danmaku toggled: {log_state}` 与翻转"
+                           f"方向一致（{initial!r} -> {val_a!r}）")
+            elif polled_hint:
+                rnd.unverified("danmaku_more_hint",
+                               f"轮询期间 tv_player_hint={polled_hint!r} 未命中方向一致"
+                               f"hint（期望『{expected_hint}』，{initial!r} -> {val_a!r}）；"
+                               f"logcat 兜底末条 toggled={log_state!r} 方向不一致/无条目"
+                               "（1600ms 淡出窗口内 6 次 dump 均未捕获方向一致 hint，"
+                               "方向/时序不可证，不假 FAIL；dump 已留档）")
+            else:
+                rnd.unverified("danmaku_more_hint",
+                               f"切换后 1600ms 窗口内 6 次 dump 均无 tv_player_hint"
+                               f"（hint 仅 1600ms 淡出，dump 时序敏感；行值已翻转"
+                               f"={flipped}）；logcat 兜底末条 toggled={log_state!r}"
+                               f"无方向一致条目（dump {p_a} 已留档）")
     elif hint:
         rnd.unverified("danmaku_more_hint",
                        f"tv_player_hint={hint!r} 未获翻转佐证"
@@ -10651,14 +10760,19 @@ def selftest():
                 f"bounds=\"[50,{y}][414,{y + 75}]\" clickable=\"true\"/>"
                 for t, y in (("播放设置", 141), ("隐私设置", 229),
                              ("高级设置", 316), ("分区管理", 404)))
+        # round-042 setting-skip-supplement 01-initial.xml 等价三行顺序：
+        # 清晰度 [464,221] → 跳过片头片尾 [464,381] → 在线人数显示 [464,541]。
         setting_play21 = ("<hierarchy>" + _setting_tabs21()
                           + "<node text=\"播放设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_play_title\" bounds=\"[464,140][574,181]\"/>"
-                          + "<node resource-id=\"com.wintersold1er.bilitv:id/setting_play_rows\" bounds=\"[464,221][1180,541]\">"
-                          + "<node text=\"在线人数显示\" bounds=\"[464,221][599,255]\"/>"
-                          + "<node text=\"开启\" bounds=\"[464,274][549,341]\" selected=\"true\" clickable=\"true\"/>"
-                          + "<node text=\"关闭\" bounds=\"[564,274][649,341]\" selected=\"false\" clickable=\"true\"/>"
-                          + "<node text=\"清晰度\" bounds=\"[464,381][531,415]\"/>"
-                          + "<node text=\"720P 高清\" bounds=\"[766,434][903,501]\" selected=\"true\" clickable=\"true\"/>"
+                          + "<node resource-id=\"com.wintersold1er.bilitv:id/setting_play_rows\" bounds=\"[464,221][1180,645]\">"
+                          + "<node text=\"清晰度\" bounds=\"[464,221][531,255]\"/>"
+                          + "<node text=\"720P 高清\" bounds=\"[766,274][903,341]\" selected=\"true\" clickable=\"true\"/>"
+                          + "<node text=\"跳过片头片尾\" bounds=\"[464,381][599,415]\"/>"
+                          + "<node text=\"开启\" bounds=\"[464,434][549,501]\" selected=\"true\" clickable=\"true\"/>"
+                          + "<node text=\"关闭\" bounds=\"[564,434][649,501]\" selected=\"false\" clickable=\"true\"/>"
+                          + "<node text=\"在线人数显示\" bounds=\"[464,541][599,575]\"/>"
+                          + "<node text=\"开启\" bounds=\"[464,594][549,605]\" selected=\"true\" clickable=\"true\"/>"
+                          + "<node text=\"关闭\" bounds=\"[564,594][649,605]\" selected=\"false\" clickable=\"true\"/>"
                           + "</node></hierarchy>")
         setting_privacy_list21 = ("<hierarchy>" + _setting_tabs21()
                           + "<node text=\"隐私设置\" resource-id=\"com.wintersold1er.bilitv:id/setting_privacy_title\" bounds=\"[464,140][574,181]\"/>"
@@ -10914,6 +11028,50 @@ def selftest():
                _dialog_state(_root_dlg21)[0] == "关闭个性化内容推荐"
                and _dialog_state(_root_dlg21)[1] == (893, 418, 1013, 490)
                and _dialog_state(_root_adv21) == (None, None, None))
+        # _play_rows_order：三行 top 升序正例；缺 skip 行/乱序/屏外均拒，
+        # 且不查 chip selected（初始值不硬编码）。
+        expect("step21 helper: _play_rows_order 三行 top 升序 → ok",
+               _play_rows_order(_root_play21, 1280, 720)
+               == (True, ["清晰度", "跳过片头片尾", "在线人数显示"]))
+        _play_noskip21 = setting_play21.replace(
+            '<node text="跳过片头片尾" bounds="[464,381][599,415]"/>', '')
+        expect("step21 helper: _play_rows_order 缺跳过片头片尾行 → 不 ok（found 仅两行）",
+               _play_rows_order(ET.fromstring(_play_noskip21), 1280, 720)
+               == (False, ["清晰度", "在线人数显示"]))
+        # 屏内互换：跳过片头片尾 381→541、在线人数显示 541→381（两行均
+        # 完全屏内，575<=720），只改 top 序不触发 _bounds_on_screen 排除——
+        # 否则 found 仅剩两行、忽略 top 排序的实现也能通过，隔离不到排序。
+        _play_reorder21 = setting_play21.replace(
+            'bounds="[464,381][599,415]"', 'bounds="[464,1111][599,1112]"').replace(
+            'bounds="[464,541][599,575]"', 'bounds="[464,381][599,415]"').replace(
+            'bounds="[464,1111][599,1112]"', 'bounds="[464,541][599,575]"')
+        expect("step21 helper: _play_rows_order skip/在线人数 top 互换（乱序）→ 不 ok",
+               _play_rows_order(ET.fromstring(_play_reorder21), 1280, 720)
+               == (False, ["清晰度", "在线人数显示", "跳过片头片尾"]))
+        _play_offscreen21 = setting_play21.replace(
+            'bounds="[464,381][599,415]"', 'bounds="[464,2000][599,2034]"')
+        expect("step21 helper: _play_rows_order skip 行屏外 → 不 ok（屏内门控）",
+               _play_rows_order(ET.fromstring(_play_offscreen21), 1280, 720)
+               == (False, ["清晰度", "在线人数显示"]))
+        expect("step21 helper: _play_rows_order(None) → (False, [])",
+               _play_rows_order(None, 1280, 720) == (False, []))
+        # step21 负例：仅缺跳过片头片尾行（其余两行顺序/屏内正常）→
+        # setting_play_default FAIL（旧两行口径会假 PASS），后续段仍正常。
+        with tempfile.TemporaryDirectory() as td:
+            dev, rnd = _run21(
+                [nodlg19.encode(), home_mine19.encode(), mine_grid21.encode(),
+                 _play_noskip21.encode(), setting_play21.encode(),
+                 setting_privacy_list21.encode(), setting_privacy_list21.encode(),
+                 setting_advanced21.encode(), setting_dialog21.encode(),
+                 setting_advanced21.encode(), setting_advanced21.encode()],
+                _tap21, _key21)
+            aids = {a["id"]: a["verdict"] for a in rnd.steps[0]["assertions"]}
+            expect("step21: 缺跳过片头片尾行 → setting_play_default FAIL（tabs/后续段不受连带）",
+                   aids.get("setting_tabs") == "PASS"
+                   and aids.get("setting_play_default") == "FAIL"
+                   and aids.get("setting_privacy_state") == "PASS"
+                   and aids.get("setting_category_nav") == "PASS", str(aids))
+            rnd.close()
 
         # ---- step 22：PlayerLabActivity 播放实验室（code6）----
         def _playerlab_xml22(speed_on=False, include_speed=True):
@@ -12717,10 +12875,13 @@ def selftest():
                and _rows_m26[1]["value"] == "开启"
                and _menu_visible(ET.fromstring(_more_x26("开启"))), str(_rows_m26))
 
-        def _run_step26(uidumps):
+        def _run_step26(uidumps, logcat=None):
             with tempfile.TemporaryDirectory() as td:
                 dev = FakeDev()
                 dev.fg = PKG + "/.PlayerActivity"
+                if logcat is not None:
+                    # logcat -d 注入（hint 兜底用例）；logcat -c 仍返回空串。
+                    dev.sh_map.append(("logcat -d", logcat))
                 dev.uidump_responses = [u.encode() for u in uidumps]
                 _backs = {"n": 0}
 
@@ -12872,6 +13033,72 @@ def selftest():
                and aids26l.get("danmaku_more_hint") == "UNVERIFIED"
                and aids26l.get("danmaku_more_restore") == "PASS",
                str(sorted(aids26l.items())))
+        # logcat 兜底纯函数：TAG 精确 + 末条方向 + 历史条目不作证
+        _lc_off = ("12-24 05:35:08.400  2822  2822 I BiliTV.Player: "
+                   "danmaku toggled: off\n")
+        _lc_on_live = ("12-24 05:35:11.168 I/BiliTV.Player(2822): "
+                       "danmaku toggled: on (live)\n")
+        expect("step26 _danmaku_toggled_states: 两种 logcat 形态解析 + 其它 tag/日志排除",
+               _danmaku_toggled_states(_lc_off + _lc_on_live) == ["off", "on"]
+               and _danmaku_toggled_states(
+                   "12-24 05:35:08.400 I BiliTV.Api: danmaku toggled: off\n"
+                   "12-24 05:35:08.401 I BiliTV.Player: menu shown\n") == []
+               and _danmaku_toggled_states("") == [])
+        expect("step26 _danmaku_logcat_match: 方向一致命中（开启→关闭 off / 关闭→开启 on）",
+               _danmaku_logcat_match(_lc_off, "开启", "关闭") == (True, "off")
+               and _danmaku_logcat_match(_lc_on_live, "关闭", "开启") == (True, "on"))
+        expect("step26 _danmaku_logcat_match: 方向相反/无条目/未翻转 → 不命中",
+               _danmaku_logcat_match(_lc_on_live, "开启", "关闭") == (False, "on")
+               and _danmaku_logcat_match("", "开启", "关闭") == (False, None)
+               and _danmaku_logcat_match(_lc_off, "关闭", "关闭") == (False, None))
+        expect("step26 _danmaku_logcat_match: 仅末条作证（历史 off 后末条 on ≠ 关闭翻转）",
+               _danmaku_logcat_match(_lc_off + _lc_on_live, "开启", "关闭") == (False, "on"))
+        # logcat 兜底集成：dump 轮询 6 次全无 hint，但 logcat 末条方向一致 → PASS
+        aids26m, _, dev26m = _run_step26(
+            _with_nav26(_primary26, _more_x26("开启"),
+                        *([_more_x26("关闭")] * 6), _more_x26("开启")),
+            logcat=_lc_off)
+        expect("step26 logcat 兜底（开启→关闭 off）: dump 全 miss + logcat 方向一致 → hint PASS",
+               aids26m.get("danmaku_more_toggle") == "PASS"
+               and aids26m.get("danmaku_more_hint") == "PASS"
+               and aids26m.get("danmaku_more_restore") == "PASS"
+               and any("logcat -c" in str(e[1]) for e in dev26m.events
+                       if e[0] == "sh"), str(sorted(aids26m.items())))
+        _clear_idx26m = next((i for i, e in enumerate(dev26m.events)
+                              if e[0] == "sh" and str(e[1]) == "logcat -c"), -1)
+        _next_key26m = next((str(e[1]) for e in dev26m.events[_clear_idx26m + 1:]
+                             if e[0] == "sh" and "input keyevent" in str(e[1])),
+                            "") if _clear_idx26m >= 0 else ""
+        expect("step26 logcat -c 清 buffer 在切换 CENTER 之前（首个后续 keyevent 为 CENTER）",
+               _clear_idx26m >= 0 and _next_key26m == "input keyevent 23",
+               f"clear_idx={_clear_idx26m} next_key={_next_key26m!r} "
+               f"events={[e for e in dev26m.events if e[0] == 'sh' and ('logcat' in str(e[1]) or 'keyevent' in str(e[1]))]}")
+        aids26n, _, _ = _run_step26(
+            _with_nav26(_primary26, _more_x26("关闭"),
+                        *([_more_x26("开启")] * 6), _more_x26("关闭")),
+            logcat=_lc_on_live)
+        expect("step26 logcat 兜底反向（关闭→开启 on (live)）: hint PASS",
+               aids26n.get("danmaku_more_hint") == "PASS"
+               and aids26n.get("danmaku_more_restore") == "PASS",
+               str(sorted(aids26n.items())))
+        # logcat 方向相反 → 仍 UNVERIFIED（不假 PASS）；logcat 无 toggled 条目 → UNVERIFIED
+        aids26o, _, _ = _run_step26(
+            _with_nav26(_primary26, _more_x26("开启"),
+                        *([_more_x26("关闭")] * 6), _more_x26("开启")),
+            logcat=_lc_on_live)
+        expect("step26 logcat 兜底方向相反（开启→关闭却末条 on）: hint UNVERIFIED",
+               aids26o.get("danmaku_more_toggle") == "PASS"
+               and aids26o.get("danmaku_more_hint") == "UNVERIFIED"
+               and aids26o.get("danmaku_more_restore") == "PASS",
+               str(sorted(aids26o.items())))
+        aids26p, _, _ = _run_step26(
+            _with_nav26(_primary26, _more_x26("开启"),
+                        *([_more_x26("关闭")] * 6), _more_x26("开启")),
+            logcat="12-24 05:35:08.401 I BiliTV.Player: menu shown\n")
+        expect("step26 logcat 兜底无 toggled 条目: hint UNVERIFIED",
+               aids26p.get("danmaku_more_hint") == "UNVERIFIED"
+               and aids26p.get("danmaku_more_restore") == "PASS",
+               str(sorted(aids26p.items())))
         # D-pad 导航直达：首发 DOWN 即落 btn_menu_settings → RIGHT 零发进面板
         aids26h, _, dev26h = _run_step26(
             [playing_x, menu_vod_x, _focus26("btn_menu_settings"), _primary26,

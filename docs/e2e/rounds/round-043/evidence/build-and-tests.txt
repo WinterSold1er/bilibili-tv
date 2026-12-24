@@ -1,0 +1,145 @@
+== round-043 build-and-tests (2026-12-24T17:32:43+08:00, ANDROID_ADB_SERVER_PORT=5041) ==
+git HEAD: dfa21f9 feat(setting): 播放设置「跳过片头片尾」行（官方子序 quality→skip→online_display，复用 Prefs skip_titles_endings 与 907 同源；reviewer-setting-skip APPROVE）
+git status:
+ M tools/emulator-e2e/README.md
+ M tools/emulator-e2e/run_round.py
+--- 网络预检 ping -c 3 api.bilibili.com ---
+PING a.w.bilicdn1.com (112.83.140.12) 56(84) 字节的数据。
+64 字节，来自 112.83.140.12: icmp_seq=1 ttl=64 时间=0.177 毫秒
+64 字节，来自 112.83.140.12: icmp_seq=2 ttl=64 时间=0.316 毫秒
+64 字节，来自 112.83.140.12: icmp_seq=3 ttl=64 时间=0.336 毫秒
+
+--- a.w.bilicdn1.com ping 统计 ---
+已发送 3 个包， 已接收 3 个包, 0% packet loss, time 2041ms
+rtt min/avg/max/mdev = 0.177/0.276/0.336/0.070 ms
+ping_exit=0
+--- 工具自测 run_round.py --selftest ---
+SELFTEST: 541/541 通过
+selftest_exit=0
+--- run_round.py --list ---
+步骤计划（共 27 步；serial 唯一允许 emulator-5556）:
+--- pngstat.py --selftest ---
+SELFTEST: 12/12 通过 → /tmp/emu-pngstat-selftest-nnnaqo7f
+
+--- 单测 ./gradlew :app:processDebugResources :app:cleanTestDebugUnitTest :app:testDebugUnitTest --offline --rerun-tasks ---
+== start 2026-12-24T17:32:45+08:00 ==
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugResources
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugBuildConfig
+> Task :app:javaPreCompileDebug
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:processDebugResources
+
+> Task :app:compileDebugJavaWithJavac
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: /home/csy/Code/Github/bilibili-tv/app/src/main/java/com/wintersold1er/bilitv/DanmakuView.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+
+> Task :app:compileDebugUnitTestJavaWithJavac
+注: /home/csy/Code/Github/bilibili-tv/app/src/test/java/com/wintersold1er/bilitv/PopularRankSectionTest.java使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 7s
+22 actionable tasks: 22 executed
+unit_rc=0
+== end 2026-12-24T17:32:53+08:00 ==
+XML汇总: files=68 tests=1007 failures=0 errors=0 skipped=0
+
+--- 发布构建 ./gradlew :app:assembleRelease --offline --rerun-tasks ---
+== start 2026-12-24T17:32:53+08:00 ==
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig
+> Task :app:javaPreCompileRelease
+> Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseAssets
+> Task :app:processReleaseManifestForPackage
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:compressReleaseAssets
+> Task :app:mergeReleaseResources
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:mergeReleaseJavaResource
+> Task :app:processReleaseResources
+
+> Task :app:compileReleaseJavaWithJavac
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: /home/csy/Code/Github/bilibili-tv/app/src/main/java/com/wintersold1er/bilitv/DanmakuView.java使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:mergeExtDexRelease
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:optimizeReleaseResources
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 10s
+44 actionable tasks: 44 executed
+assemble_rc=0
+== end 2026-12-24T17:33:03+08:00 ==
+79b150609c23d4578ee187ad6d31f1d4ecbdeb7ac277a9678067894b5e51be06  app/build/outputs/apk/release/app-release.apk
+-rw-r--r-- 1 csy csy 7890639 12月24日 17:33 app/build/outputs/apk/release/app-release.apk
+
+--- 保数据安装 ---
+adb -s emulator-5556 install -r app/build/outputs/apk/release/app-release.apk -> Success rc=0 (2026-12-24 17:33:10 -> 17:33:11 +0800)
+pre: evidence/00-pre/pre-install-login.txt（设备旧 APK 12e12db4… 7,890,634 B，lastUpdateTime=2026-12-24 08:56:58 设备时区，firstInstallTime=2026-12-18 04:02:31，uname_count=1/lsCoco）
+post: evidence/00-pre/post-install-login.txt（设备 base.apk sha256=79b15060… 与本地一致，lastUpdateTime=2026-12-24 09:33:10 设备时区，firstInstallTime 不变，uname_count=1/lsCoco）
+--- E2E ---
+ANDROID_ADB_SERVER_PORT=5041 python3 tools/emulator-e2e/run_round.py --serial emulator-5556 --out docs/e2e/rounds/round-043 --baseline docs/e2e/rounds/round-042/summary.json --known-defects docs/e2e/rounds/round-042/defects.json -> exit 0，SUMMARY PASS=25 FAIL=0 UNVERIFIED=2（started 2026-12-24T17:33:27 -> finished 17:45:58，墙钟 751s）

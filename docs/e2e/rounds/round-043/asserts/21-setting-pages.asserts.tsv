@@ -1,0 +1,10 @@
+setting_tabs	PASS	左栏四 tab 齐备: 播放设置、隐私设置、高级设置、分区管理
+setting_play_default	PASS	默认播放 pane 在场（setting_play_title=播放设置）且三行按bounds top 升序齐备（清晰度 → 跳过片头片尾 → 在线人数显示）
+setting_privacy_state	PASS	隐私 pane 终态 kind=list：privacy_item_label=同步历史记录、展示收藏记录
+setting_advanced_label	PASS	setting_advanced_title=高级设置 + setting_advanced_label=个性化推荐
+setting_advanced_dialog	PASS	关闭确认 AlertDialog 在场: alertTitle='关闭个性化内容推荐' + button1「保持现状」/button2「关闭」
+setting_advanced_keep	PASS	保持现状后对话框已消失且「开启」chip selected=true——持久化状态未改
+setting_category_nav	PASS	tap「分区管理」tab 后前台 RegionManageActivity（临时复用既有实现）
+setting_category_back	PASS	BACK 返回 SettingActivity
+activity	PASS	前台=com.wintersold1er.bilitv/com.wintersold1er.bilitv.MainActivity（期望 BACK 回首页）
+no_new_crash	PASS	dropbox 无新增目标包崩溃（3→3；限定 dropbox 通道，rc+有效头已校验）
